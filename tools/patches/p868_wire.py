@@ -32,4 +32,13 @@ function cntTheme() { const c = AU.ctx; if (!c) return;
   if (AU.cnt.el.paused && !AU.cnt.tried) { AU.cnt.tried = 1; AU.cnt.el.play().catch(() => { AU.cnt.tried = 0; }); } }
 setInterval(() => { try { cntTheme(); } catch (e) {} }, 1000);""")
 rep("function bossWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready) return false; if (cubeWant()) return false;", "function bossWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready) return false; if (cubeWant() || cntWant()) return false;")
+# the tide's last word: Korvax, and the Abyssal Legion
+rep("function crcCine(k) { if (document.getElementById(\"omcine\")) return;", open(D + "/p868_kor.js", encoding="utf-8").read() + "function crcCine(k) { if (document.getElementById(\"omcine\")) return;")
+rep('rsurge: "Shipyard Surge" }', 'rsurge: "Shipyard Surge", legion: "Abyssal Legion" }')
+rep("const C = st.b.cc; if (C && C.dead && !M.fin) { M.fin = 1; dirty();", "const C = st.b.cc; if (C && C.dead && !M.fin) { M.fin = 1; S.buffs = S.buffs || {}; S.buffs.legion = { until: Math.max(T, (S.buffs.legion || {}).until || 0) + LEGION_D }; /* v868 */ dirty();")
+rep('w.addEventListener("click", () => { if (n < q.length) n = q.length - 1; else { w.classList.add("out"); setTimeout(() => w.remove(), 600); } }); }',
+    'w.addEventListener("click", () => { if (n < q.length) n = q.length - 1; else { w.classList.add("out"); setTimeout(() => w.remove(), 600); if (k === "fin") setTimeout(() => { try { crcCine("kor"); } catch (e) {} }, 1000); /* v868 Korvax */ } }); }')
+rep("try { if (document.body.contains(w)) sbSay(CRC_SAY[\"cine_\" + k]); } catch (e) {}", "try { if (document.body.contains(w) && CRC_SAY[\"cine_\" + k]) sbSay(CRC_SAY[\"cine_\" + k]); } catch (e) {}")
+rep("simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl)), xStacks(x))", "simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, f.arrive)), xStacks(x)) /* v868 the Abyssal Legion */")
+rep("f.n = Object.assign({}, f.allies ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep); repairDocks(rep, lossesOf(mine0, f.n));", "f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep); repairDocks(rep, lossesOf(mine0, f.n));")
 open(p, "w", encoding="utf-8").write(s); print("ok")
