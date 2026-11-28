@@ -8449,7 +8449,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 866;
+const GAME_V = 867;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -28541,7 +28541,7 @@ const CNT_SCAN_LINE = "They're scanning us, Commander. Every hull, every crew. T
 const cntQ = q => q && CNT_U[q.k];
 const cntIn = b => b && b.Q && (b.cntOn != null ? b.cntOn : (b.cntOn = b.Q.some(q => cntQ(q))));
 const CNT_XA = { cnint: "needle", cncor: "jam", cnexe: "execute", cnfab: "launch", cnasm: "overwrite", cndre: "broadside", cnrel: "relay", cnark: "resurrect", cnprime: "resurrect", cncom: "lance" };
-const CNT_XD = { needle: .7, jam: 1.3, execute: 1.3, launch: 1.4, overwrite: 1.5, broadside: 1.6, relay: 1.2, resurrect: 1.9, lance: 1.2, eLance: 2.2, eTalon: 1.8, eOrb: 2.3, eGrid: 2.2, eRes: 2.4, eSwarm: 3.4, eBarrage: 3.6 };
+const CNT_XD = { needle: .7, jam: 1.3, execute: 1.3, launch: 1.4, overwrite: 1.5, broadside: 1.6, relay: 1.2, resurrect: 1.9, lance: 1.2, eLance: 2.2, eTalon: 1.8, eOrb: 2.3, eGrid: 2.2, eRes: 2.4, eSwarm: 3.4, eBarrage: 3.8 }; /* v867 room for the great blast */
 const CNT_E5 = ["eSwarm", "eBarrage", "eTalon", "eOrb", "eGrid", "eRes"]; /* v862 the Barrage for the Lance */ /* v860 the swarm first */
 function cntAtkAdd(b, v) { const q = b.Q[v.s]; if (!cntQ(q) || v.e == null || v.e < 0) return; const L = b.kAtk || (b.kAtk = []), last = b.kAtkT || (b.kAtkT = {});
   let a = CNT_XA[q.k]; if (q.k === "cnprime") { const ph = cntEterPh(b, v.s), n = (b.kPN = (b.kPN || 0) + 1); a = CNT_P5[(n - 1) % CNT_P5.length]; const gap = ph >= 2 ? 1.3 : ph >= 1 ? 2 : 2.7; if (last[v.s] != null && v.t - last[v.s] < gap) { b.kPN--; return; } } else if (q.k === "cneter") { const ph = cntEterPh(b, v.s), n = (b.kEN = (b.kEN || 0) + 1); a = CNT_E5[(n - 1) % CNT_E5.length]; const gap = ph >= 2 ? 1.2 : ph >= 1 ? 1.8 : 2.6; if (last[v.s] != null && v.t - last[v.s] < gap) { b.kEN--; return; } }
@@ -28554,11 +28554,11 @@ function kBeam(ctx, x0, y0, x1, y1, w, a, d, core) { ctx.globalAlpha = a; ctx.st
 function kBox(ctx, x, y, r, d) { const s = r * .35; ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x + sx * r, y + sy * r * .6 - sy * s); ctx.lineTo(x + sx * r, y + sy * r * .6); ctx.lineTo(x + sx * r - sx * s, y + sy * r * .6); } ctx.stroke(); }
 function cntAtkDraw(ctx, b, scr, T, W, H, d, t) { const A = b.kAtk; if (!A || !A.length) return; ctx.save(); ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter"; const rs = glowSprite(`rgba(${CNT_RED},1)`), ws = glowSprite("#ffffff");
   const hit = (m, x, y, big) => { if (m.hit) return; m.hit = 1; b.shake = Math.max(b.shake || 0, (big ? 12 : 5) * d); b.flash = Math.max(b.flash || 0, big ? .22 : .06); if (big) b.slowUntil = Math.max(b.slowUntil || 0, t + 200); m.hx = x; m.hy = y; m.ht = T; };
-  for (const m of A) { const D = CNT_XD[m.a] || 1.4, u = (T - m.t0) / D; if (u < 0 || u > 1.3) continue; const S0 = scr[m.s], E0 = scr[m.e]; if (!S0 || !E0 || !(b.n[m.s] > 0)) continue;
+  for (const m of A) { const D = CNT_XD[m.a] || 1.4, u = (T - m.t0) / D; if (u < 0 || u > 1.3) continue; const S0 = scr[m.s]; let E0 = scr[m.e]; if (E0 && b.n[m.e] > 0) m.lE = { x: E0.x, y: E0.y }; else if (m.lE) E0 = m.lE; /* v867 */ if (!S0 || !E0 || !(b.n[m.s] > 0)) continue;
     const g = b.geo && b.geo[m.s], Lg = g ? g.L : 50, dir = Math.sign(E0.x - S0.x) || 1, N = { x: S0.x + dir * Lg * .45, y: S0.y }, gE = b.geo && b.geo[m.e], LE = gE ? gE.L : 30;
     if (!m.snd) { m.snd = 1; try { mimSfx(/lance|execute|eLance|eBarrage|resurrect/.test(m.a) ? "omega" : /broadside|eTalon|needle/.test(m.a) ? "whip" : "hum", clamp(S0.x / W * 2 - 1, -1, 1)); } catch (e) {} }
     if (m.ht != null) { const k = (T - m.ht) / .5; if (k >= 0 && k < 1) { const r = LE * (.4 + k * 1.2); ctx.globalAlpha = (1 - k) * .8; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = (4 - 3 * k) * d; ctx.beginPath(); ctx.ellipse(m.hx, m.hy, r, r * .45, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = (1 - k) * .6; ctx.drawImage(rs, m.hx - r * .5, m.hy - r * .5, r, r); } }
-    if (u > 1) continue;
+    if (u > (m.a === "eBarrage" ? 1.12 : 1)) continue;
     if (m.a === "needle") { if (u < .35) { ctx.globalAlpha = (T * 20 | 0) % 2 ? .9 : .3; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = 1.4 * d; kBox(ctx, E0.x, E0.y, LE * .5, d); }
       else { const k = (u - .35) / .45; for (const o of [-1, 1]) { const kk = Math.min(1, k * 1.6), x = N.x + (E0.x - N.x) * kk, y = N.y + o * 4 * d + (E0.y - N.y) * kk; ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = 2.2 * d; ctx.beginPath(); ctx.moveTo(x - (E0.x - N.x) * .08, y - (E0.y - N.y) * .08); ctx.lineTo(x, y); ctx.stroke(); } if (k >= .62) hit(m, E0.x, E0.y, false); } }
     else if (m.a === "jam") { const k = Math.min(1, u / .25); ctx.globalAlpha = .7; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = 1.2 * d; ctx.setLineDash([3 * d, 5 * d]); ctx.lineDashOffset = -T * 80; ctx.beginPath(); ctx.moveTo(N.x, N.y - Lg * .2); ctx.lineTo(N.x + (E0.x - N.x) * k, N.y - Lg * .2 + (E0.y - N.y + Lg * .2) * k); ctx.stroke(); ctx.setLineDash([]);
@@ -28724,15 +28724,24 @@ function cntVac(ctx, x, y, R, k, d, rs, seed) { /* one red vacuum blast at stage
   else { const q = (k - .55) / .45, R2 = R * (.2 + 1.6 * q); ctx.globalAlpha = 1 - q; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = (5 - 4 * q) * d; ctx.beginPath(); ctx.ellipse(x, y, R2, R2 * .6, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = (1 - q) * .8; ctx.drawImage(rs, x - R2 * .6, y - R2 * .6, R2 * 1.2, R2 * 1.2);
     if (q < .25) { ctx.globalAlpha = (1 - q * 4); ctx.drawImage(glowSprite("#ffffff"), x - R * .3, y - R * .3, R * .6, R * .6); }
     for (let j = 0; j < 10; j++) { const a = j * .628 + seed * 1.7, dd = R * (.3 + 1.5 * q) * (.7 + .3 * Math.sin(j * 2.3)); ctx.globalAlpha = 1 - q; ctx.fillStyle = j % 3 ? `rgba(${CNT_RED},1)` : "rgba(255,230,230,1)"; ctx.fillRect(x + Math.cos(a) * dd - d, y + Math.sin(a) * dd * .65 - d, 2.4 * d, 2.4 * d); } } } /* the release */
+/* v867 the Annihilation Barrage rebuilt (owner: "why is eternal commander annihilation missiles not working ?"). They flew, but as thin
+   red streaks with small blasts, and the whole volley vanished if the ship it was aimed at died in mid-flight. Now: each missile is a real
+   missile (a white-hot body, a red flame, a long grey smoke trail), every missile keeps the spot it was fired at even when its target dies,
+   the blasts are larger, and the last, great one plays out in full. */
 function cntEterBarrage(ctx, b, m, u, S0, E0, Lg, d, T, t, scr, hit, rs, W, H) { const arms = [[.42, -.3], [.42, .3], [-.35, -.28], [-.35, .28]].map(([x, y]) => ({ x: S0.x + x * Lg, y: S0.y + y * Lg * .5 }));
-  const fo = m.fo || (m.fo = kFoes(b, m.s).filter(j => scr[j]));
-  if (u < .2) for (const P of arms) { ctx.globalAlpha = (T * 8 | 0) % 2 ? 1 : .45; ctx.drawImage(rs, P.x - 10 * d, P.y - 10 * d, 20 * d, 20 * d); } /* the bays open, pulsing red */
-  const N = 40;
-  for (let j = 0; j < N; j++) { const wave = j % 3, k = clamp((u - .18 - wave * .07 - (j / N) * .05) / .42, 0, 1); if (k <= 0) continue; const P = arms[j % 4], tg = scr[fo[(j * 7) % Math.max(1, fo.length)]] || E0, ox = Math.sin(j * 12.9) * 26 * d, oy = Math.cos(j * 7.3) * 14 * d, TX = tg.x + ox, TY = tg.y + oy, apex = Math.min(P.y, TY) - H * (.25 + .12 * (j % 4));
-    const at = q => ({ x: P.x + (TX - P.x) * q, y: (1 - q) * (1 - q) * P.y + 2 * (1 - q) * q * apex + q * q * TY });
-    if (k < 1) { const h = at(k), tl = at(Math.max(0, k - .1)); ctx.globalAlpha = .35; ctx.strokeStyle = "rgba(190,170,170,1)"; ctx.lineWidth = 2.4 * d; ctx.beginPath(); ctx.moveTo(at(Math.max(0, k - .22)).x, at(Math.max(0, k - .22)).y); ctx.lineTo(h.x, h.y); ctx.stroke(); /* smoke */
-      ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(${CNT_RED},1)`; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(tl.x, tl.y); ctx.lineTo(h.x, h.y); ctx.stroke(); ctx.drawImage(rs, h.x - 7 * d, h.y - 7 * d, 14 * d, 14 * d); }
-    else { const last = j === N - 1, kv = (u - (.18 + wave * .07 + (j / N) * .05 + .42)) / (last ? .35 : .22); if (kv >= 0 && kv < 1) { cntVac(ctx, TX, TY, (last ? 90 : 26) * d, kv, d, rs, j); hit(m, E0.x, E0.y, true); if (last && !m.big) { m.big = 1; b.slowUntil = Math.max(b.slowUntil || 0, t + 900); b.shake = Math.max(b.shake || 0, 22 * d); } if (last && kv < .55) b.kDark = Math.max(b.kDark || 0, .35 * Math.sin(Math.PI * kv / .55)); } } } }
+  const fo = m.fo || (m.fo = kFoes(b, m.s).filter(j => scr[j])), lp = m.lp || (m.lp = {}); /* lp: where each missile lands, fixed when it is fired */
+  if (u < .2) for (const P of arms) { const p = .55 + .45 * Math.sin(T * 9); ctx.globalAlpha = p; ctx.drawImage(rs, P.x - 16 * d, P.y - 16 * d, 32 * d, 32 * d); } /* the bays open, pulsing red */
+  const N = 40, ws = glowSprite("#ffffff");
+  for (let j = 0; j < N; j++) { const wave = j % 3, t0 = .18 + wave * .07 + (j / N) * .05, k = clamp((u - t0) / .42, 0, 1); if (u < t0) continue; const P = arms[j % 4];
+    if (!lp[j]) { const tg = scr[fo[(j * 7) % Math.max(1, fo.length)]] || E0; lp[j] = { x: tg.x + Math.sin(j * 12.9) * 26 * d, y: tg.y + Math.cos(j * 7.3) * 14 * d }; }
+    const TX = lp[j].x, TY = lp[j].y, apex = Math.max(H * .07, Math.min(P.y, TY) - H * (.14 + .06 * (j % 4))), at = q => ({ x: P.x + (TX - P.x) * q, y: (1 - q) * (1 - q) * P.y + 2 * (1 - q) * q * apex + q * q * TY });
+    if (k < 1) { const h = at(k); ctx.lineCap = "round";
+      for (let s = 0; s < 6; s++) { const q0 = Math.max(0, k - .05 * (s + 1)), q1 = Math.max(0, k - .05 * s), A = at(q0), B = at(q1); ctx.globalAlpha = .3 * (1 - s / 6); ctx.strokeStyle = "rgba(200,185,185,1)"; ctx.lineWidth = (3 + s * 1.3) * d; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } /* smoke, widening as it drifts */
+      const pv = at(Math.max(0, k - .02)), dx = h.x - pv.x, dy = h.y - pv.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, fl = .7 + .3 * Math.sin(T * 40 + j);
+      ctx.globalAlpha = 1; ctx.drawImage(rs, h.x - ux * 8 * d - 13 * d * fl, h.y - uy * 8 * d - 13 * d * fl, 26 * d * fl, 26 * d * fl); /* the flame */
+      ctx.strokeStyle = "rgba(255,235,225,1)"; ctx.lineWidth = 3.2 * d; ctx.beginPath(); ctx.moveTo(h.x - ux * 9 * d, h.y - uy * 9 * d); ctx.lineTo(h.x + ux * 3 * d, h.y + uy * 3 * d); ctx.stroke(); /* the body */
+      ctx.globalAlpha = .9; ctx.drawImage(ws, h.x - 5 * d, h.y - 5 * d, 10 * d, 10 * d); }
+    else { const last = j === N - 1, kv = (u - (t0 + .42)) / (last ? .4 : .24); if (kv >= 0 && kv < 1) { cntVac(ctx, TX, TY, (last ? 150 : 44) * d, kv, d, rs, j); hit(m, TX, TY, true); if (last && !m.big) { m.big = 1; b.slowUntil = Math.max(b.slowUntil || 0, t + 900); b.shake = Math.max(b.shake || 0, 24 * d); } if (last && kv < .55) b.kDark = Math.max(b.kDark || 0, .4 * Math.sin(Math.PI * kv / .55)); } } } }
 function cntEterAtk(ctx, b, m, u, S0, E0, Lg, LE, d, T, t, scr, hit, rs, ws, W, H) { if (m.a === "eBarrage") return cntEterBarrage(ctx, b, m, u, S0, E0, Lg, d, T, t, scr, hit, rs, W, H); if (m.a === "eSwarm") return cntEterSwarm(ctx, b, m, u, S0, E0, Lg, d, T, scr, hit, rs); const arms = [[.42, -.3], [.42, .3], [-.35, -.28], [-.35, .28]].map(([x, y]) => ({ x: S0.x + x * Lg, y: S0.y + y * Lg * .5 }));
   if (m.a === "eLance") { /* light drains from the four claw-tips into the heart, then one beam across the whole field */
     if (u < .45) { const k = u / .45; for (const P of arms) for (let j = 0; j < 4; j++) { const kk = (k * 2 + j / 4) % 1, x = P.x + (S0.x - P.x) * kk, y = P.y + (S0.y - P.y) * kk; ctx.globalAlpha = .9; ctx.drawImage(rs, x - 5 * d, y - 5 * d, 10 * d, 10 * d); } const r = Lg * (.1 + .3 * k); ctx.globalAlpha = .5 + .5 * k; ctx.drawImage(rs, S0.x - r, S0.y - r, r * 2, r * 2); ctx.drawImage(ws, S0.x - r * .3, S0.y - r * .3, r * .6, r * .6); b.kDark = Math.max(b.kDark || 0, k * .35); }
@@ -28777,9 +28786,10 @@ function cntDread(ctx, b, scr0, T, W, H, d, t, lo) { if (!cntIn(b)) return; cons
       ctx.fillText(big.includes(i) ? (big.indexOf(i) ? "THREAT CATALOGUED" : "TARGET ACQUIRED") : "TARGET", P.x, P.y - Lg * .5); ctx.globalCompositeOperation = "lighter"; }
     if (!b.kScanSnd && sT > .7) { b.kScanSnd = 1; try { mimSfx("hum", 0); } catch (e) {} try { if (!them.some(i => b.Q[i].k === "cneter") && advOnce("cntScan")) sbSay(CNT_SCAN_LINE); } catch (e) {} } }
   else if (sT >= 4.2) b.kScanDone = 1;
+  if (sT > 3.4) { ctx.globalCompositeOperation = "lighter"; const ef = Math.min(1, (sT - 3.4) / .8); for (const i of them) { if (!(b.n[i] > 0)) continue; const P = scr[i], Lg = geoL(i), p = .7 + .3 * Math.sin(T * 1.6 + i * 1.7); ctx.globalAlpha = .85 * ef * p; ctx.drawImage(rs, P.x - Lg * .15, P.y - Lg * .15, Lg * .3, Lg * .3); } } /* v867 their eyes stay lit */
   /* the dread: a red haze at the edges that beats like a heart, faster as our fleet dies */
-  if (!lo) { const n0 = b.kUs0 || (b.kUs0 = us.reduce((a, i) => a + (b.n[i] || 0), 0) || 1), f = us.reduce((a, i) => a + (b.n[i] || 0), 0) / n0, bpm = 55 + 75 * (1 - f), ph = (T * bpm / 60) % 1, beat = Math.exp(-ph * 14) + .6 * Math.exp(-Math.max(0, ph - .18) * 14) * (ph > .18 ? 1 : 0);
-    ctx.globalCompositeOperation = "source-over"; const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); gr.addColorStop(0, "rgba(120,0,8,0)"); gr.addColorStop(1, `rgba(120,0,8,${(.16 + .16 * beat + (b.kDark || 0) * .6).toFixed(3)})`); ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); b.kDark = Math.max(0, (b.kDark || 0) - .02); }
+  { const n0 = b.kUs0 || (b.kUs0 = us.reduce((a, i) => a + (b.n[i] || 0), 0) || 1), f = us.reduce((a, i) => a + (b.n[i] || 0), 0) / n0, bpm = 55 + 75 * (1 - f), ph = (T * bpm / 60) % 1, beat = Math.exp(-ph * 14) + .6 * Math.exp(-Math.max(0, ph - .18) * 14) * (ph > .18 ? 1 : 0);
+    ctx.globalCompositeOperation = "source-over"; const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); gr.addColorStop(0, "rgba(120,0,8,0)"); gr.addColorStop(1, `rgba(120,0,8,${(.22 + .18 * beat + (b.kDark || 0) * .6).toFixed(3)})`); ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); b.kDark = Math.max(0, (b.kDark || 0) - .02); }
   /* the Eternal Commander: its entrance, its phases, its death */
   for (let i = 0; i < b.Q.length; i++) { const q = b.Q[i]; if (!q || q.k !== "cneter") continue; const P = scr[i], Lg = geoL(i), alive = b.n[i] > 0, sn = b.kES || (b.kES = {});
     if (alive && P && sn[i] == null && !(b.intro > 0)) sn[i] = t;
