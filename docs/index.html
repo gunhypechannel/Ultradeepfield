@@ -7170,7 +7170,7 @@ Object.assign(MON, {
   hcpat: { n: "Choir Scout Patrol", sp: "Choir Scouts", ic: "◇", col: "#fff2c8", rgb: "255,242,200", per: 99, d: "Crescent-hulled scouts that move without engines, following an Eclipse Reaver from one dying star to the next. They are mapping something.", names: ["Scouts"] },
   hcanom: { n: "Silent Star", sp: "Silent Star", ic: "◌", col: "#9a8a6a", rgb: "154,138,106", per: 99, d: "A star that went out. Not collapsed, not exploded: out, as if its light had been taken somewhere else.", names: ["Silent Star"] } });
 const HC_M = { hcfrag: "hcfrag", hcpat: "hcpat", hcanom: "hcanom" };
-const HC_NF = 36, HC_NP = 12, HC_NA = 16, HC_WK = 7 * 864e5, HC_LEN = 28 * 864e5, HC_REGROW = 10 * 3600e3, HC_WAVES = 1; /* phase I: week 1 */
+const HC_NF = 36, HC_NP = 12, HC_NA = 16, HC_WK = 7 * 864e5, HC_LEN = 28 * 864e5, HC_REGROW = 10 * 3600e3, HC_WAVES = 2; /* phase I: week 1 */
 const HC_WEEKS = [["The Silent Stars", "Stars are going out across the galaxy, one at a time. Navigation arrays fail near them, and something is answering a signal nobody sent on purpose."],
   ["The Spires Descend", "Not built yet: colossal Null Spires and their suppression fields."], ["The Harvest Begins", "Not built yet: the Star Harvesters."], ["The Choir Awakens", "Not built yet: the breach, the Choir Sovereign and The Last Light."]];
 const hcSpiral = (n, seed, lo0, hi0, f) => { const out = [], GOLD = Math.PI * (3 - Math.sqrt(5)), lo = Math.max(LAYERS[LAYERS.length - 1].r0, 18 * SC) + lo0, hi = LAYERS[0].r1 - hi0;
@@ -7187,17 +7187,17 @@ const hcFlag = () => !!(G.flags && G.flags.hc);
 const hcWeek = T => { const e = hcClock(T).e; return e < 0 ? 0 : e >= HC_LEN ? 5 : 1 + Math.floor(e / HC_WK); };
 const hcOn = T => { const w = hcWeek(T); return w >= 1 && w <= 4 && (hcPrevOn() || hcFlag()); };
 const hcEm = x => x.mon === "hcpat" ? x.hj * 4 * 3600e3 : x.mon === "hcanom" ? x.hj * 3.5 * 3600e3 : x.hj * 1.8 * 3600e3;
-function hcLive(x, T) { if (!hcOn(T)) return false; const e = hcClock(T).e; return e >= hcEm(x) && e < Math.min(HC_LEN, HC_WAVES * HC_WK + (HC_WAVES < 4 ? 3 * HC_WK : 0)); }
+function hcLive0(x, T) { if (!hcOn(T)) return false; const e = hcClock(T).e; return e >= hcEm(x) && e < Math.min(HC_LEN, HC_WAVES * HC_WK + (HC_WAVES < 4 ? 3 * HC_WK : 0)); }
 const hcHid = (x, T) => !hcLive(x, T);
-function hcForce(x) { const n = 1 + Math.floor(x.lvl / 4); return x.mon === "hcpat" ? { hcseek: 3 + (n >> 1), hcreav: 1 + Math.floor(n / 4) } : x.mon === "hcfrag" ? { hcfrag: 1, hcseek: 2 + (n >> 1) } : {}; }
-const hcForceTxt = x => Object.entries(hcForce(x)).filter(([k]) => k !== "hcfrag").map(([k, v]) => `${v} ${AL[k].n}`).join(" · ");
+function hcForce0(x) { const n = 1 + Math.floor(x.lvl / 4); return x.mon === "hcpat" ? { hcseek: 3 + (n >> 1), hcreav: 1 + Math.floor(n / 4) } : x.mon === "hcfrag" ? { hcfrag: 1, hcseek: 2 + (n >> 1) } : {}; }
+const hcForceTxt = x => Object.entries(hcForce(x)).filter(([k]) => !["hcfrag", "hcspire", "hcanc"].includes(k)).map(([k, v]) => `${v} ${AL[k].n}`).join(" · ");
 /* the materials (the rest of the set comes with the later phases) */
 const HC_ART = { hcseek: "c_seeker", hcreav: "c_reaver", hcpat: "c_reaver", hcanom: "s_silent" }, HC_ICON = { nullf: "m_null", resid: "m_residue" }; /* the owner's paintings (art/hc; the rest of the set waits for the later phases) */
 const HC_MAT = { nullf: ["Null Fragment", "◇", "#e8d49a"], resid: ["Dimensional Residue", "◌", "#b89aff"] };
 const hcKey = () => (hcPrevOn() ? "p" : "") + String(hcT0());
 function hcS() { const k = hcKey(); if (!S.hc || S.hc.k !== k) S.hc = { k, m: {}, pts: 0, wk: {}, got: {}, inv: {}, sig: [], dec: {}, said: {} }; return S.hc; }
 const hcWk = (M, w) => { M.wk = M.wk || {}; return M.wk[w] || (M.wk[w] = { anom: 0, frag: 0, pat: 0, sig: 0 }); };
-function hcLoot(x) { return x.mon === "hcpat" ? { nullf: 1 + Math.floor(x.lvl / 12), resid: 2 + Math.floor(x.lvl / 7), pts: 18 + (x.lvl >> 1) } : { nullf: 4 + Math.floor(x.lvl / 5), resid: 0, pts: 22 + x.lvl }; }
+function hcLoot0(x) { return x.mon === "hcpat" ? { nullf: 1 + Math.floor(x.lvl / 12), resid: 2 + Math.floor(x.lvl / 7), pts: 18 + (x.lvl >> 1) } : { nullf: 4 + Math.floor(x.lvl / 5), resid: 0, pts: 22 + x.lvl }; }
 /* the intercepted transmissions: one comes back from every Silent Star you investigate, in order. Decoding them reveals the season's
    first threads, never the whole story */
 const HC_SIG = [
@@ -7220,9 +7220,9 @@ function hcCine() { if (document.getElementById("hccine")) return; const L = HC_
     cap.style.opacity = 0; setTimeout(() => { cap.innerHTML = `${esc(L[i])}<small>Tap to continue</small>`; cap.style.opacity = 1; try { sbSay(L[i]); } catch (e) {} }, 500); t = setTimeout(next, 8000); };
   el.addEventListener("click", next); requestAnimationFrame(() => el.classList.add("on")); setTimeout(next, 1400); }
 function hcWin(x, rep, T) { const M = hcS(), L = hcLoot(x), w = Math.max(1, Math.min(4, hcWeek(T))), W = hcWk(M, w);
-  for (const k of ["nullf", "resid"]) if (L[k]) M.m[k] = (M.m[k] || 0) + L[k]; M.pts += L.pts; try { hcLQueue(L.pts); } catch (e) {} if (x.mon === "hcpat") { W.pat++; M.pat = (M.pat || 0) + 1; hcSay("pat"); } else { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); }
+  for (const k of ["nullf", "resid", "reson"]) if (L[k]) M.m[k] = (M.m[k] || 0) + L[k]; M.pts += L.pts; try { hcLQueue(L.pts); } catch (e) {} if (x.mon === "hcpat") { W.pat++; M.pat = (M.pat || 0) + 1; hcSay("pat"); } else if (x.mon === "hcfrag") { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); } else hcSpWin(x, T, W); /* v881 */
   rep.hc = { nullf: L.nullf, resid: L.resid, pts: L.pts }; dirty(); try { hcArch(); } catch (e) {}
-  const got = [L.nullf ? `${L.nullf} Null Fragment${L.nullf > 1 ? "s" : ""}` : "", L.resid ? `${L.resid} Dimensional Residue` : ""].filter(Boolean).join(", ");
+  const got = [L.nullf ? `${L.nullf} Null Fragment${L.nullf > 1 ? "s" : ""}` : "", L.resid ? `${L.resid} Dimensional Residue` : "", L.reson ? `${L.reson} Resonance Crystal${L.reson > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
   note(x.mon === "hcpat" ? `${x.name} destroyed. Recovered ${got} · +${L.pts} invasion points.` : `${x.name} salvaged. Recovered ${got} · +${L.pts} invasion points.`, "win"); }
 /* a Silent Star is investigated, not fought: open it and run the scan once */
 function hcInvestigate(x) { const T = now(), M = hcS(), w = hcWeek(T); if (!hcLive(x, T) || M.inv[x.id]) return false; M.inv[x.id] = 1; const W = hcWk(M, w); W.anom++; M.m.nullf = (M.m.nullf || 0) + 2; M.pts += 12; try { hcLQueue(12); } catch (e) {}
@@ -7232,10 +7232,10 @@ function hcDecode(i) { const M = hcS(), w = Math.max(1, hcWeek(now())); if (!M.s
 const HC_OBJ = [["anom", "Investigate 3 Silent Stars", 3, 6, { nullf: 4 }], ["frag", "Salvage 3 Null Fragment drifts", 3, 10, { nullf: 10 }], ["pat", "Destroy 2 Choir scout patrols", 2, 8, { resid: 4 }], ["sig", "Decode 2 intercepted transmissions", 2, 8, { resid: 3 }]];
 const hcObjN = (w, id) => hcWk(hcS(), w)[id] || 0;
 function hcNearest(T, mon) { const h = originPlanet() || myPlanets()[0]; if (!h) return null; const hp = pos(h, T), M = hcS(); let best = null, bd = 1e9;
-  for (const x of mon === "hcpat" ? HC_PATS : mon === "hcanom" ? HC_ANOMS : HC_FRAGS) { if (!hcLive(x, T) || pirDown(x) > T || (mon === "hcanom" && M.inv[x.id])) continue; const q = pos(x, T), d = Math.hypot(q.x - hp.x, q.y - hp.y) * (fogSeen(q.x, q.y) ? 1 : 3); if (d < bd) { bd = d; best = x; } } return best; }
-function hcBand(T) { try { if (!hcOn(T)) return ""; const w = hcWeek(T); { const M = hcS(); if (!M.intro && G.ready && w === 1 && view === "galaxy" && !battle && !sheet) { M.intro = 1; dirty(); setTimeout(() => { try { hcCine(); } catch (e) {} }, 600); } }
+  for (const x of mon === "hcpat" ? HC_PATS : mon === "hcanom" ? HC_ANOMS : mon === "hcspire" ? HC_SPIRES : mon === "hcanc" ? HC_ANCS : HC_FRAGS) { if (!hcLive(x, T) || pirDown(x) > T || (mon === "hcanom" && M.inv[x.id])) continue; const q = pos(x, T), d = Math.hypot(q.x - hp.x, q.y - hp.y) * (fogSeen(q.x, q.y) ? 1 : 3); if (d < bd) { bd = d; best = x; } } return best; }
+function hcBand(T) { try { if (!hcOn(T)) return ""; const w = hcWeek(T); if (w >= 2 && G.ready && view === "galaxy") { hcSay("spire"); if (hcLearned(T).length) hcSay("learn"); } { const M = hcS(); if (!M.intro && G.ready && w === 1 && view === "galaxy" && !battle && !sheet) { M.intro = 1; dirty(); setTimeout(() => { try { hcCine(); } catch (e) {} }, 600); } }
   return `<button class="omb fin hcb" data-act="hcOpen"><b>◇ THE HOLLOW CHOIR</b><span>Week ${w} · ${HC_WEEKS[w - 1][0]}</span></button>`; } catch (e) { return ""; } }
-function hcInfo(x, T) { if (x.mon === "hcanom") return `A star that went out</dd><dt>Investigation</dt><dd>${hcS().inv[x.id] ? "Done" : "Open it to scan what is left"}`; const L = hcLoot(x);
+function hcInfo(x, T) { if (x.mon === "hcspire" || x.mon === "hcanc") return hcSpInfo(x, T); if (x.mon === "hcanom") return `A star that went out</dd><dt>Investigation</dt><dd>${hcS().inv[x.id] ? "Done" : "Open it to scan what is left"}`; const L = hcLoot(x);
   return (x.mon === "hcpat" ? `Scout patrol</dd><dt>The patrol</dt><dd>${hcForceTxt(x)}` : `A drift of Null Fragments</dd><dt>Its guard</dt><dd>${hcForceTxt(x)}`) + `</dd><dt>Recovered</dt><dd>${[L.nullf ? `${L.nullf} Null Fragments` : "", L.resid ? `${L.resid} Dimensional Residue` : ""].filter(Boolean).join(" · ")} · +${L.pts} invasion points`; }
 /* a Silent Star's own page: no fleet to send, a scan to run */
 function shHcAnom(x) { const T = now(), M = hcS(), done = !!M.inv[x.id], live = hcLive(x, T);
@@ -7250,7 +7250,7 @@ function shHc() { const T = now(), M = hcS(), w = hcWeek(T), c = hcClock(T), own
   const when = w === 0 ? `Begins in ${ftime(-c.e)}` : w === 5 ? "The Choir has gone quiet" : w === 4 ? `Ends in ${ftime(HC_LEN - c.e)}` : `Week ${w + 1} in ${ftime(w * HC_WK - c.e)}`;
   const weeks = HC_WEEKS.map(([t], i) => `<div class="mimwk hcwk${i + 1 === w ? " on" : i + 1 < w ? " past" : ""}"><b>Week ${i + 1}</b><span>${t}</span></div>`).join("");
   const n = k => (k === "hcanom" ? HC_ANOMS.filter(x => hcLive(x, T) && !M.inv[x.id]) : (k === "hcpat" ? HC_PATS : HC_FRAGS).filter(x => hcLive(x, T) && pirDown(x) <= T)).length;
-  const obj = on && w <= HC_WAVES ? `<h3>Investigation orders · week ${w}</h3>` + HC_OBJ.map(([id, t, need, sh, mt]) => { const k = Math.min(need, hcObjN(w, id)), done = k >= need, got = M.got[`w${w}${id}`];
+  const obj = on && w <= HC_WAVES ? `<h3>Investigation orders · week ${w}</h3>` + hcObjs(w).map(([id, t, need, sh, mt]) => { const k = Math.min(need, hcObjN(w, id)), done = k >= need, got = M.got[`w${w}${id}`];
     return `<div class="mimobj hcobj"><div><b>${t}</b><div class="bar"><i style="width:${k / need * 100}%"></i></div><small>${k}/${need} · reward ◆${sh} and ${Object.entries(mt).map(([m, v]) => `${v} ${HC_MAT[m][0]}`).join(", ")}</small></div>${got ? `<span class="pill">Claimed</span>` : `<button class="btn${done ? " pri" : ""}" data-act="hcClaim" data-w="${w}" data-id="${id}"${done ? "" : " disabled"}>Claim</button>`}</div>`; }).join("") : "";
   const sig = M.sig.length ? `<h3>Intercepted transmissions</h3>` + M.sig.map(i => { const [t, d] = HC_SIG[i]; return M.dec[i] ? `<div class="hcsig dec"><b>${esc(t)}</b><p>${esc(d)}</p></div>` : `<div class="hcsig"><b>Transmission ${i + 1} · encrypted</b><p class="hcnoise">${"▮▯◇▯▮◌▯▮▯◇".repeat(4)}</p><button class="btn pri" data-act="hcDec" data-i="${i}">Decode</button></div>`; }).join("")
     : on ? `<h3>Intercepted transmissions</h3><p class="note">Investigate a Silent Star to recover the transmission repeating in its silence.</p>` : "";
@@ -7261,8 +7261,8 @@ function shHc() { const T = now(), M = hcS(), w = hcWeek(T), c = hcClock(T), own
   <p class="note">${on ? HC_WEEKS[w - 1][1] : w === 0 ? "Long-range arrays report nothing unusual. The stars are where they should be." : "The silent stars stay dark. The Choir is gone, for now."}</p>
   <div class="mimwks">${weeks}</div>
   ${on ? `<div class="mimst hcst"><div><b>${n("hcanom")}</b><small>Silent Stars<br>to investigate</small></div><div><b>${n("hcfrag")}</b><small>Null Drifts</small></div><div><b>${n("hcpat")}</b><small>Scout patrols</small></div><div><b>${fmt(M.pts)}</b><small>Invasion<br>points</small></div></div>
-  <div class="crcfind"><button class="btn pri" data-act="hcFind" data-m="hcanom"${n("hcanom") ? "" : " disabled"}>Nearest Silent Star</button><button class="btn" data-act="hcFind" data-m="hcfrag"${n("hcfrag") ? "" : " disabled"}>Nearest Null Drift</button><button class="btn" data-act="hcFind" data-m="hcpat"${n("hcpat") ? "" : " disabled"}>Nearest scouts</button></div>` : ""}
-  ${obj}${on ? hcLightHTML() : ""}${sig}
+  <div class="crcfind"><button class="btn pri" data-act="hcFind" data-m="hcanom"${n("hcanom") ? "" : " disabled"}>Nearest Silent Star</button><button class="btn" data-act="hcFind" data-m="hcfrag"${n("hcfrag") ? "" : " disabled"}>Nearest Null Drift</button><button class="btn" data-act="hcFind" data-m="hcspire"${HC_SPIRES.some(x => hcLive(x, T)) ? "" : " disabled"}>Nearest Spire</button><button class="btn" data-act="hcFind" data-m="hcanc"${HC_ANCS.some(x => hcLive(x, T)) ? "" : " disabled"}>Nearest anchor</button><button class="btn" data-act="hcFind" data-m="hcpat"${n("hcpat") ? "" : " disabled"}>Nearest scouts</button></div>` : ""}
+  ${obj}${on ? hcLightHTML() : ""}${on && w >= 2 ? hcSpHTML(T) : ""}${sig}
   <h3>Season materials</h3><div class="mimmats">${mats}</div><p class="note" style="margin-top:6px">Null Fragments come from every drift and silent star; Choir scouts carry Dimensional Residue, and so does every transmission you decode. Keep them: what they're for comes later in the invasion.</p>
   <h3>The Hollow Choir</h3><div class="mimcls">${["hcseek", "hcreav", "hcfrag"].map(k => `<div class="mimcl hccl">${HC_ART[k] ? `<img src="art/hc/${HC_ART[k]}.webp" alt="" loading="lazy">` : `<canvas data-ship="${k}" width="224" height="144"></canvas>`}<div><b>${AL[k].n}</b><small>${HC_CD[k]}</small><em>${HC_CS[k]}</em></div></div>`).join("")}</div>
   ${own ? `<div class="mimown"><small>Owner preview: see the invasion as it will look in a given week (this device only). Switched off for players until version.json carries "hc": 1.</small><div>${[0, 1, 2, 3, 4].map(k => `<button class="btn${((S.hcPrev || {}).w || 0) === k ? " pri" : ""}" data-act="hcPrev" data-w="${k}">${k ? "Week " + k : "Off"}</button>`).join("")}</div></div>` : ""}`; }
@@ -7282,7 +7282,7 @@ setTimeout(() => Object.assign(ACT, {
   hcInv: d => { const x = HC_ANOMS.find(a => a.id === d.id); if (!x) return; const i = hcInvestigate(x); if (i === false) return; toast(i >= 0 ? "Scan complete: +2 Null Fragments and an intercepted transmission." : "Scan complete: +2 Null Fragments.", "win"); renderSheet(); },
   hcDec: d => { hcDecode(+d.i); renderSheet(); },
   hcPrev: d => { if (!ownerFree() && !duelOwner()) return; const w = +(d.w != null ? d.w : d.k); S.hcPrev = w ? { w, at: now() } : null; dirty(); toast(w ? `Previewing week ${w} of the Hollow Choir (this device only).` : "Hollow Choir preview off."); renderSheet(); },
-  hcClaim: d => { const w = +d.w, o = HC_OBJ.find(x => x[0] === d.id), M = hcS(), id = `w${w}${d.id}`; if (!o || M.got[id] || hcObjN(w, o[0]) < o[2]) return; M.got[id] = 1; S.shards = (S.shards || 0) + o[3];
+  hcClaim: d => { const w = +d.w, o = hcObjs(w).find(x => x[0] === d.id), M = hcS(), id = `w${w}${d.id}`; if (!o || M.got[id] || hcObjN(w, o[0]) < o[2]) return; M.got[id] = 1; S.shards = (S.shards || 0) + o[3];
     for (const [m, v] of Object.entries(o[4])) M.m[m] = (M.m[m] || 0) + v; dirty(); toast(`+◆${o[3]} and ${Object.entries(o[4]).map(([m, v]) => `${v} ${HC_MAT[m][0]}`).join(", ")}`, "win"); try { logReward(`The Hollow Choir · week ${w} order`, null, { shards: o[3], kind: "event" }); } catch (e) {} renderSheet(); },
   hcLabFight: d => { if (!duelOwner()) return; labReset(); hcLabFight(d.k); } }), 0);
 /* the look of the invasion: pale gold over black, a thin ultraviolet edge */
@@ -7292,7 +7292,8 @@ setTimeout(() => { try { const st = document.createElement("style"); st.textCont
 .hclore{flex:none;margin:2px 0 8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,212,154,.25);background:rgba(8,8,10,.6)}.hclore summary{cursor:pointer;font-weight:700;color:#f0dca0}.hclore p{margin:6px 0 0;font-size:13px;line-height:1.45;color:#e6e2d8}
 .hcwk{border-color:rgba(232,212,154,.2)}.hcwk.on{border-color:#e8d49a;background:rgba(232,212,154,.08);box-shadow:inset 0 0 12px rgba(232,212,154,.12)}.hcwk b{color:#f0dca0}
 .hcst{grid-template-columns:repeat(4,1fr)}.hcst div{background:rgba(10,10,14,.6);border-color:rgba(232,212,154,.18)}.hcst b{color:#fff2cc}
-.hcobj{border-color:rgba(232,212,154,.25);background:rgba(8,8,12,.6)}.hcobj .bar i{background:linear-gradient(90deg,#e8d49a,#b89aff)}.hcbar i{background:linear-gradient(90deg,#b89aff,#e8d49a,#fff6dc)}.hcm{border-color:rgba(232,212,154,.2);background:rgba(10,8,14,.5)}.hcm b{color:#fff2cc}.hcm.ok{border-color:#e8d49a}
+.hcobj{border-color:rgba(232,212,154,.25);background:rgba(8,8,12,.6)}.hcobj .bar i{background:linear-gradient(90deg,#e8d49a,#b89aff)}.hcsp.open{border-color:#fff2c8;box-shadow:0 0 14px rgba(232,212,154,.35)}.hcsp.dead{opacity:.6}.hcsp .bar i{background:linear-gradient(90deg,#cdbdff,#e8d49a)}.hcrules{display:grid;gap:5px;margin:6px 0 10px}.hcrules div{padding:7px 10px;border-radius:9px;border:1px solid rgba(205,189,255,.2);background:rgba(10,8,18,.55)}.hcrules b{display:block;color:#f0dca0;font-size:12px}.hcrules span{font-size:12px;color:#d8d2e6}
+.hcbar i{background:linear-gradient(90deg,#b89aff,#e8d49a,#fff6dc)}.hcm{border-color:rgba(232,212,154,.2);background:rgba(10,8,14,.5)}.hcm b{color:#fff2cc}.hcm.ok{border-color:#e8d49a}
 .hcsig{flex:none;margin:0 0 6px;padding:8px 10px;border-radius:10px;border:1px solid rgba(184,154,255,.25);background:rgba(10,8,18,.6)}.hcsig b{color:#f0dca0;font-size:13px}.hcsig p{margin:4px 0 6px;font-size:13px;line-height:1.45;color:#e6e2d8}
 .hcsig.dec{border-color:rgba(232,212,154,.35)}.hcnoise{font-family:monospace;letter-spacing:2px;color:#7a6aa0!important;overflow:hidden;white-space:nowrap}
 .hccl{border-color:rgba(232,212,154,.14);background:rgba(8,8,12,.6)}.hccl canvas{width:112px;height:72px;flex:none;border-radius:7px;background:radial-gradient(ellipse,rgba(232,212,154,.12),#050506 70%)}.hccl em{color:#e8d49a}
@@ -7300,7 +7301,91 @@ setTimeout(() => { try { const st = document.createElement("style"); st.textCont
 #hccine{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:0;transition:opacity 1.6s ease;cursor:pointer}#hccine.on{opacity:1}#hccine .hcchap{position:absolute;z-index:2;top:calc(10% + env(safe-area-inset-top,0px));left:0;right:0;padding:22px 16px;text-align:center;opacity:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(0,0,0,.78),rgba(0,0,0,0));animation:hcChap 9s ease 1.2s forwards;pointer-events:none}#hccine .hcchap small{display:block;font:600 13px/1 Oxanium,sans-serif;letter-spacing:.5em;color:#e8d49a;text-transform:uppercase}#hccine .hcchap b{display:block;margin-top:8px;font:700 clamp(28px,7vw,54px)/1.1 Oxanium,sans-serif;letter-spacing:.08em;color:#fff6e0;text-shadow:0 0 24px rgba(232,212,154,.7)}@keyframes hcChap{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}#hccine img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:hcZoom 40s linear forwards}@keyframes hcZoom{from{transform:scale(1.0)}to{transform:scale(1.12)}}
 #hccine .cap{position:relative;box-sizing:border-box;width:calc(100% - 32px);max-width:640px;margin:0 16px calc(28px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:12px;background:rgba(0,0,0,.66);border:1px solid rgba(232,212,154,.35);color:#f4ecd8;font-size:15px;line-height:1.5;text-align:center;min-height:3em;transition:opacity .8s}#hccine .cap small{display:block;margin-top:6px;color:#b8a888;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .hcart{background:radial-gradient(ellipse at 50% 60%,rgba(184,154,255,.16),rgba(4,4,6,.8) 70%)}`; document.head.appendChild(st); } catch (e) {} }, 0);
-const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS).filter(x => !monGone(x));
+/* ---------- v881 THE HOLLOW CHOIR, phase II: The Spires Descend (owner: "build it all") ----------
+   From week 2, six Null Spires stand in the galaxy. Each is shielded by three resonance anchors. A broken anchor rebuilds after 15
+   minutes, so the shield only falls when all three are down at once: an alliance has to agree a time and split its fleets (the Rally
+   button posts the time to alliance chat). While its shield is down, every win against the Spire breaks two of its sections; at zero it
+   falls for the rest of the season and its suppression zone clears. Inside a zone (18 around a living Spire) the Choir's hulls are 15%
+   tougher, said on every page. Also: the Choir learns the server's favourite ships (the two most used against it last week take 20% less
+   damage), the Seal Ledger (each seal that cracked last year makes it 3% stronger, each that held 2% weaker), and the Harbinger sings back
+   (Choir shields 20% weaker when one flies with you). All lines are drafts awaiting the owner's approval. */
+Object.assign(AL, {
+  hclanc: { n: "Void Lancer", atk: 1900, sh: 700, hull: 12500, val: 56000, one: 1 },
+  hcspire: { n: "Null Spire", atk: 1400, sh: 5200, hull: 90000, val: 160000, one: 1 },
+  hcanc: { n: "Resonance Anchor", atk: 600, sh: 3200, hull: 34000, val: 70000, one: 1 } });
+Object.assign(HC_U, { hclanc: 1, hcspire: 1, hcanc: 1 });
+Object.assign(MON, {
+  hcspire: { n: "Null Spire", sp: "Null Spire", ic: "▲", col: "#e8d49a", rgb: "232,212,154", per: 99, d: "A black-glass spire the height of a moon, crowned with rings of pale gold. Space goes quiet around it: sensors fail, shields falter, and the Choir's ships grow harder to break.", names: ["Spire"] },
+  hcanc: { n: "Resonance Anchor", sp: "Anchor", ic: "◇", col: "#cdbdff", rgb: "205,189,255", per: 99, d: "One of the three anchors that hold a Null Spire's shield. Break all three within fifteen minutes of each other and the shield falls.", names: ["Anchor"] } });
+Object.assign(HC_M, { hcspire: "hcspire", hcanc: "hcanc" });
+Object.assign(HC_ART, { hclanc: "c_lancer", hcspire: "c_spire", hcanc: "s_spires" });
+const HC_NS = 6, HC_SPHP = 20, HC_AW = 15 * 60e3, HC_ZONE = 18;
+const HC_SPIRES = hcSpiral(HC_NS, 2.7, 22, 22, (j, r, a0, lvl) => ({ id: "hs" + j, kind: "pirate", mon: "hcspire", hj: j, lvl: lvl + 4, r, a0, name: `Null Spire ${["Aletheia", "Cantus", "Vesper", "Tacet", "Requiem", "Nadir"][j]}` }));
+const HC_ANCS = HC_SPIRES.flatMap(S0 => [0, 1, 2].map(i => ({ id: `${S0.id}a${i}`, kind: "pirate", mon: "hcanc", hj: S0.hj, ai: i, lvl: S0.lvl - 2, r: S0.r, a0: S0.a0, name: `${S0.name} · Anchor ${"ABC"[i]}`,
+  mv: (T, o) => { o = P3(S0, T, o || {}); const a = i / 3 * TAU + .4; o.x += Math.cos(a) * 9; o.z += Math.sin(a) * 9; o.y += 1.5; return o; } }))); /* each anchor rides with its Spire, a third of the way round it */
+HC_WEEKS[1] = ["The Spires Descend", "Null Spires have come down out of the dark. Each one holds a zone of silence around it, and each is shielded by three anchors that must fall together."];
+/* the shared record of the Spires: event/hc_sp {k, s: {j: {a: [t, t, t], hp, dead, hit: {uid: 1}}}} */
+const hcSpDoc = () => "event/hc_sp" + (hcPrevOn() ? "_prev" : "");
+function hcSpRaw() { return G.mode === "online" ? (G.hcDoc || {})[hcSpDoc()] || null : ((S && S.ldb) || {})[hcSpDoc()] || null; }
+function hcSpNorm(src) { const k = hcKey(), o = src && src.k === k ? src : { k }; o.s = o.s || {}; return o; }
+let HSC = {};
+function hcSpSt(T) { const src = hcSpRaw(), d = hcSpDoc(); if (HSC.src === src && HSC.d === d && Math.abs(T - HSC.t) < 1500) return HSC.st; HSC = { src, d, t: T, st: hcSpNorm(src ? jcopy(src) : null) }; return HSC.st; }
+const hcSpOf = (st, j) => st.s[j] || (st.s[j] = { a: [0, 0, 0], hp: HC_SPHP, dead: 0, hit: {} });
+const hcAncDown = (s, i, T) => T - (s.a[i] || 0) < HC_AW;
+const hcSpOpen = (s, T) => !s.dead && [0, 1, 2].every(i => hcAncDown(s, i, T));
+async function hcSpWrite(fn) { const T = now(); try { const ref = adb().doc(hcSpDoc()); for (let i = 0; i < 6; i++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 10000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(900); }
+    const snap = await casGet(ref), cur = hcSpNorm(snap.exists ? snap.data() : null); const out = fn(cur, T); if (await casSet(ref, snap, cur)) { if (G.mode === "online") { G.hcDoc = G.hcDoc || {}; G.hcDoc[hcSpDoc()] = cur; } HSC = {}; dirty(); try { renderSheet(); } catch (e) {} return out; } } catch (e) {} return null; }
+/* the week the Spires come down: week 2 onward, one every 8 hours */
+const hcSpEm = x => HC_WK + x.hj * 8 * 3600e3;
+/* the Choir learns: what the server sent against it last week */
+function hcLearned(T) { const w = hcWeek(T); if (w < 2 || w > 4) return []; const st = hcLSt(T), u = Object.assign({}, ((st.use || {})[w - 1]) || {}); const loc = ((hcS().use || {})[w - 1]) || {}; for (const k in loc) u[k] = Math.max(u[k] || 0, loc[k]);
+  return Object.entries(u).filter(([k, n]) => SH[k] && n >= 20).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => e[0]); }
+function hcUseMerge(cur, M) { if (!M.upend) return; cur.use = cur.use || {}; for (const w in M.upend) { const o = cur.use[w] = cur.use[w] || {}; for (const k in M.upend[w]) o[k] = (o[k] || 0) + M.upend[w][k]; } }
+/* the Seal Ledger: what last year's finales did to how loud we are */
+function hcSeals(T) { T = T || now(); let cr = 0, held = 0; try { for (const k of finKeys()) { const s0 = finLast(k, T); if (s0 == null || T - s0 > FIN_YEAR * 1.2) continue; const o = finOutcome(k, s0, T); if (o === "cracked") cr++; else if (o === "held") held++; } } catch (e) {}
+  return { cr, held, k: Math.max(.85, Math.min(1.3, 1 + .03 * cr - .02 * held)) }; }
+function hcZoneOf(x, T) { const st = hcSpSt(T), q = P3(x, T, {}); for (const S0 of HC_SPIRES) { if (!hcLive(S0, T)) continue; const s = hcSpOf(st, S0.hj); if (s.dead) continue; const p = P3(S0, T, {}); if (Math.hypot(p.x - q.x, p.z - q.z) < HC_ZONE) return S0; } return null; }
+const HC_TAC = { learn: ["The Choir has learned", "Our most-used ships deal 20% less damage to it this week."], song: ["The Harbinger sings back", "Choir shields are 20% weaker while it flies with us."], zone: ["Suppression zone", "Inside a living Spire's zone the Choir's hulls are 15% tougher."], seal: ["The Seal Ledger", "Last year's cracked seals made us louder: the Choir is stronger."], held: ["The Seal Ledger", "The seals that held keep part of us hidden: the Choir is weaker."] };
+/* every Choir fight: the usual hunt, with the Choir's own rules applied and noted */
+function hcFight(x, f) { if (!HC_M[x.mon] || x.mon === "hcanom") return null; const force = xForce(x); if (!Object.keys(force).length) return null; const T = f.arrive, tac = [];
+  const A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), L = hcLearned(T);
+  let hitL = false; for (const s of A) if (L.includes(s.k)) { s.atk *= .8; hitL = true; } if (hitL) tac.push("learn");
+  const harb = A.some(s => s.k === "harbinger" && s.own === G.me), zone = x.mon !== "hcspire" && hcZoneOf(x, T), seal = hcSeals(T);
+  const D = stacksOf(force, xTech(x), "monster"); for (const s of D) { s.atk *= seal.k; s.hull *= seal.k * (zone || x.mon === "hcspire" ? 1.15 : 1); if (harb) s.sh *= .8; }
+  if (harb) tac.push("song"); if (zone || x.mon === "hcspire") tac.push("zone"); if (seal.k > 1.001) tac.push("seal"); else if (seal.k < .999) tac.push("held");
+  const M = hcS(), w = Math.max(1, Math.min(4, hcWeek(T))); M.upend = M.upend || {}; M.use = M.use || {}; const P = M.upend[w] = M.upend[w] || {}, U = M.use[w] = M.use[w] || {}; for (const k in f.n) if (SH[k] && f.n[k] > 0) { P[k] = (P[k] || 0) + f.n[k]; U[k] = (U[k] || 0) + f.n[k]; } dirty();
+  if (harb) hcSay("song"); const res = simulate(A, D); res.hcTac = tac; return res; }
+Object.assign(HC_SAY, { spire: "Commander, something just came down out of the dark. A spire. Space around it has gone quiet.", anc: "One anchor is down. Its shield is still holding on the other two. We need all three at once.",
+  open: "The shield is down! Every fleet we have, hit the Spire now, before the anchors rebuild!", fall: "The Spire is falling, Commander. Listen. The silence around it is lifting.",
+  song: "The Harbinger is singing back to them, Commander. I don't know how it knows the words.", learn: "They're learning us, Commander. Whatever we send most, they're ready for." });
+/* the Spires and their anchors are out from week 2 until they fall; an anchor that is down is hidden until it rebuilds */
+function hcLive(x, T) { if (x.mon === "hcspire" || x.mon === "hcanc") { if (!hcOn(T)) return false; const e = hcClock(T).e; if (e < hcSpEm(x) || e >= HC_LEN) return false; const s = hcSpOf(hcSpSt(T), x.hj); if (s.dead) return false; return !(x.mon === "hcanc" && hcAncDown(s, x.ai, T)); } return hcLive0(x, T); }
+function hcForce(x) { const n = 1 + Math.floor(x.lvl / 4); return x.mon === "hcanc" ? { hcanc: 1, hcseek: 2 + (n >> 1), hclanc: 1 + Math.floor(n / 4) } : x.mon === "hcspire" ? { hcspire: 1, hcreav: 2 + Math.floor(n / 3), hclanc: 2 + Math.floor(n / 3) } : hcForce0(x); }
+function hcLoot(x) { return x.mon === "hcanc" ? { nullf: 3, resid: 2, reson: 0, pts: 30 + (x.lvl >> 1) } : x.mon === "hcspire" ? { nullf: 0, resid: 0, reson: 2 + Math.floor(x.lvl / 15), pts: 60 + x.lvl } : hcLoot0(x); }
+Object.assign(HC_MAT, { reson: ["Resonance Crystal", "✦", "#f0dca0"] }); Object.assign(HC_ICON, { reson: "m_resonance" });
+const hcObjs = w => w >= 2 ? HC_OBJ2 : HC_OBJ;
+const HC_OBJ2 = [["anc", "Break 3 resonance anchors", 3, 10, { resid: 6 }], ["spire", "Strike a Null Spire while its shield is down", 1, 15, { reson: 4 }], ["pat", "Destroy 2 Choir scout patrols", 2, 8, { resid: 4 }], ["anom", "Investigate 2 Silent Stars", 2, 6, { nullf: 4 }]];
+function hcSpWin(x, T, W) { const M = hcS(), S0 = HC_SPIRES[x.hj];
+  if (x.mon === "hcanc") { W.anc = (W.anc || 0) + 1; M.anc = (M.anc || 0) + 1; hcSpWrite((cur, T2) => { const s = hcSpOf(cur, x.hj); if (!hcAncDown(s, x.ai, T2)) s.a[x.ai] = T2; return [0, 1, 2].every(i => hcAncDown(s, i, T2)); })
+      .then(open => { if (open == null) return; hcSay(open ? "open" : "anc"); if (open) note(`${S0.name}'s shield is down for the next 15 minutes. Strike the Spire now!`, "win"); try { hcArch2(); } catch (e) {} }); return; }
+  if (x.mon === "hcspire") { hcSpWrite((cur, T2) => { const s = hcSpOf(cur, x.hj); if (!hcSpOpen(s, T2)) return "closed"; s.hp = Math.max(0, s.hp - 2); s.hit = s.hit || {}; s.hit[G.me] = 1; if (s.hp <= 0 && !s.dead) { s.dead = T2; return "fell"; } return "hit"; })
+      .then(r => { if (r === "fell") { hcSay("fall"); note(`${x.name} has fallen. Its zone of silence is lifting, and everyone who struck it can claim Spirebreaker in the hub.`, "win"); } else if (r === "hit") note(`${x.name}: two sections broken while its shield was down.`, "win"); else if (r === "closed") note(`${x.name}'s shield came back up before the strike landed. No sections broken.`, "warn");
+        if (r === "fell" || r === "hit") { W.spire = (W.spire || 0) + 1; M.spHit = M.spHit || {}; M.spHit[x.hj] = 1; dirty(); } try { hcArch2(); } catch (e) {} }); } }
+function hcSpInfo(x, T) { const st = hcSpSt(T), s = hcSpOf(st, x.hj), S0 = HC_SPIRES[x.hj], ag = i => { const d = hcAncDown(s, i, T); return `${"ABC"[i]} ${d ? `down · rebuilds in ${ftime(HC_AW - (T - s.a[i]))}` : "holding"}`; };
+  if (x.mon === "hcanc") return `Anchor ${"ABC"[x.ai]} of ${esc(S0.name)}</dd><dt>The shield</dt><dd>Falls only when all three anchors are down at once (each rebuilds 15 minutes after it breaks): ${[0, 1, 2].map(ag).join(" · ")}</dd><dt>Its guard</dt><dd>${hcForceTxt(x)}`;
+  const open = hcSpOpen(s, T); return `${open ? "<b style=\"color:#fff2c8\">Shield DOWN</b>" : "Shielded"} · ${s.hp}/${HC_SPHP} sections</dd><dt>Anchors</dt><dd>${[0, 1, 2].map(ag).join(" · ")}</dd><dt>Zone of silence</dt><dd>Within ${HC_ZONE} of it the Choir's hulls are 15% tougher</dd><dt>Its guard</dt><dd>${hcForceTxt(x)}</dd><dt>Coordinate</dt><dd><button class="btn sm" data-act="hcRally" data-j="${x.hj}">Rally your alliance on it</button>`; }
+function hcSpHTML(T) { const st = hcSpSt(T), M = hcS(), L = hcLearned(T), seal = hcSeals(T);
+  const rows = HC_SPIRES.filter(S0 => hcClock(T).e >= hcSpEm(S0)).map(S0 => { const s = hcSpOf(st, S0.hj), open = hcSpOpen(s, T), dn = [0, 1, 2].filter(i => hcAncDown(s, i, T)).length, mine = s.hit && s.hit[G.me], got = M.got["sp" + S0.hj];
+    return `<div class="mimobj hcobj hcsp${s.dead ? " dead" : open ? " open" : ""}"><div><b>▲ ${esc(S0.name)}</b><div class="bar"><i style="width:${s.hp / HC_SPHP * 100}%"></i></div><small>${s.dead ? "Fallen · its zone has cleared" : open ? "SHIELD DOWN · strike it now" : `Shield up · anchors down ${dn}/3`} · ${s.hp}/${HC_SPHP} sections</small></div>
+      ${s.dead ? (mine ? (got ? `<span class="pill">Claimed</span>` : `<button class="btn pri" data-act="hcSpClaim" data-j="${S0.hj}">Spirebreaker</button>`) : "") : `<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn sm" data-act="hcGo" data-id="${S0.id}">Go</button><button class="btn sm" data-act="hcRally" data-j="${S0.hj}">Rally</button></div>`}</div>`; }).join("");
+  return `<h3>The Null Spires</h3><p class="note">Each Spire's shield holds while any of its three anchors stands. A broken anchor rebuilds after 15 minutes, so break all three together: agree a time with your alliance (Rally posts it to alliance chat). With the shield down, every win breaks two of its sections.</p>${rows || `<p class="note">The first Spire comes down at the start of week 2.</p>`}
+  <div class="hcrules"><div><b>The Choir has learned</b><span>${L.length ? L.map(k => SH[k].n).join(", ") + " · 20% less damage" : "Nothing yet: it studies what the galaxy sends against it each week."}</span></div><div><b>The Seal Ledger</b><span>${seal.cr} seal${seal.cr === 1 ? "" : "s"} cracked, ${seal.held} held last year · the Choir is ${seal.k >= 1 ? Math.round((seal.k - 1) * 100) + "% stronger" : Math.round((1 - seal.k) * 100) + "% weaker"}</span></div><div><b>The Harbinger</b><span>Fly an Eclipse Harbinger and it sings back: Choir shields 20% weaker</span></div></div>`; }
+setTimeout(() => Object.assign(ACT, {
+  hcGo: d => { const x = PB[d.id]; if (x) mimGo(x); },
+  hcRally: d => { const S0 = HC_SPIRES[+d.j]; if (!S0) return; if (!S.ally) return toast("Join an alliance to rally on a Spire.", "warn"); const at = new Date(Math.ceil((now() + 30 * 60e3) / 300e3) * 300e3), hh = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    chatPost("a", null, { u: G.me, x: `▲ RALLY on ${S0.name}: break all three anchors together at ${hh}, within 15 minutes of each other. Then everyone hit the Spire.`, t: now() }).then(ok => toast(ok ? `Rally posted to alliance chat for ${hh}.` : "Couldn't post the rally.", ok ? "win" : "warn")); },
+  hcSpClaim: d => { const j = +d.j, M = hcS(), s = hcSpOf(hcSpSt(now()), j); if (!s.dead || !(s.hit && s.hit[G.me]) || M.got["sp" + j]) return; M.got["sp" + j] = 1; S.shards = (S.shards || 0) + 25; M.m.reson = (M.m.reson || 0) + 6; dirty(); toast(`Spirebreaker: +◆25 and 6 Resonance Crystals`, "win"); try { logReward(`Spirebreaker · ${HC_SPIRES[j].name}`, null, { shards: 25, kind: "event" }); } catch (e) {} renderSheet(); } }), 0);
+const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS).filter(x => !monGone(x));
 const findHit = x => (G.find === "x" && !x.boss && !x.mon) || (G.find === "q" && !!x.boss) || (G.find === "w" && !!x.mon);const PB = Object.fromEntries(PIRATES.map(p => [p.id, p]));
 /* ---------- abandoned pyramids: 1,500 ancient vaults scattered evenly over the map ----------
    Send any fleet to explore one. From Lv.3 up, Hive guardians still haunt the halls and must be beaten first. The vault pays
@@ -8626,7 +8711,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 880;
+const GAME_V = 881;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -10314,11 +10399,12 @@ function pirateArrive(f) {
   if (pirDown(x) > f.arrive) { note(`${x.name} was already empty. Fleet returning.`, "warn"); return; }
   if (x.mon === "mimic" && !mimLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v663 */
   if (CRC_M[x.mon] && !crcLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v703 */
+  if (x.mon === "hcspire" && hcLive(x, f.arrive) && !hcSpOpen(hcSpOf(hcSpSt(f.arrive), x.hj), f.arrive)) { note(`${x.name}'s shield is up. Break all three of its anchors within 15 minutes of each other first. Fleet returning, nothing lost.`, "warn"); return; } /* v881 */
   if (HC_M[x.mon] && (x.mon === "hcanom" || !hcLive(x, f.arrive))) { note(x.mon === "hcanom" ? `There is nothing to fight at ${x.name}: open it on the map to investigate. Fleet returning.` : `${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v878 */
   if (CNT_M[x.mon] && !cntLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v740 */
   if (x.aetSg != null && !aetSgLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v803 */
   const mimSt = x.mon === "mimic" ? mimStage(x, f.arrive) : 0, crcOn = !!CRC_M[x.mon];
-  const mine0 = Object.assign({}, f.n), res = cntFight(x, f) || simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, f.arrive)), xStacks(x)) /* v868 the Abyssal Legion */; /* v740 the machine tactics */ if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, "info");
+  const mine0 = Object.assign({}, f.n), res = cntFight(x, f) || hcFight(x, f) || simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, f.arrive)), xStacks(x)) /* v868 the Abyssal Legion */; /* v740 the machine tactics */ if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, "info"); if (res.hcTac) for (const t of res.hcTac) note(`${HC_TAC[t][0]}: ${HC_TAC[t][1]}`, "info"); /* v881 */
   const rep = mkRep({ at: f.arrive, kind: "attack", title: x.mon ? `Hunt: ${isElite(x) ? "Elite " : ""}${x.name} (${MON[x.mon].n} Lv.${x.lvl})` : x.boss ? `Assault on ${x.name} (Cube Lv.${x.lvl})` : `Raid on ${isElite(x) ? "Elite " : ""}${x.name} (Pirates Lv.${x.lvl})`, aUids: [G.me].concat(f.allies || []), aName: S.homeName + " Fleet", dName: x.boss || x.mon ? x.name : `${x.name} Pirates`, boss: !!x.boss, mon: x.mon || null, elAff: x.mon ? elAffRep(MON_EL[x.mon]) : undefined, lvl: x.lvl, ptype: "desert", fortL: 0, alien: !!x.mon, pirate: true,
     start: res.start, rounds: res.rounds, winner: res.winner, sim: res.sim, lossA: lossesOf(res.start.a, res.aLeft), lossD: lossesOf(res.start.d, res.dLeft) });
   f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep); repairDocks(rep, lossesOf(mine0, f.n));
@@ -11525,10 +11611,10 @@ function hcLight(st) { st = st || hcLSt(now()); const n = Object.keys(st.con).le
 function hcLCon(st, pts, T) { const day = Math.floor(T / 864e5), c = st.cday[G.me] && st.cday[G.me][0] === day ? st.cday[G.me] : [day, 0], add = Math.max(0, Math.min(pts, HC_LDAY - c[1])); c[1] += add; st.cday[G.me] = c; st.con[G.me] = (st.con[G.me] || 0) + add; st.lt += add; return add; }
 function hcLQueue(pts) { const M = hcS(); M.lpend = (M.lpend || 0) + pts; dirty(); hcLFlush(); }
 let HC_LFL = 0;
-async function hcLFlush(force) { const M = hcS(), T = now(); if (!M.lpend || G.hcFlushing || (!force && T - HC_LFL < 120e3) || !G.ready) return; HC_LFL = T; G.hcFlushing = 1;
+async function hcLFlush(force) { const M = hcS(), T = now(); if (!(M.lpend || M.upend) || G.hcFlushing || (!force && T - HC_LFL < 120e3) || !G.ready) return; HC_LFL = T; G.hcFlushing = 1;
   try { const ref = adb().doc(hcLDoc()); for (let i = 0; i < 6; i++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 10000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(1200); }
-    const snap = await casGet(ref), cur = hcLNorm(snap.exists ? snap.data() : null); hcLCon(cur, M.lpend, T);
-    if (await casSet(ref, snap, cur)) { M.lpend = 0; if (G.mode === "online") { G.hcDoc = G.hcDoc || {}; G.hcDoc[hcLDoc()] = cur; } HLC = {}; dirty(); } } catch (e) {} finally { G.hcFlushing = 0; } }
+    const snap = await casGet(ref), cur = hcLNorm(snap.exists ? snap.data() : null); hcLCon(cur, M.lpend || 0, T); hcUseMerge(cur, M);
+    if (await casSet(ref, snap, cur)) { M.lpend = 0; M.upend = null; if (G.mode === "online") { G.hcDoc = G.hcDoc || {}; G.hcDoc[hcLDoc()] = cur; } HLC = {}; dirty(); } } catch (e) {} finally { G.hcFlushing = 0; } }
 setInterval(() => { try { if (S && S.hc && S.hc.lpend) hcLFlush(); } catch (e) {} }, 60e3);
 /* how dark it is: the week's darkness, less what the server has relit */
 const hcDarkOf = (w, L) => [.12, .25, .5, .75, 1][Math.max(0, Math.min(4, w))] * (1 - L);
@@ -11564,6 +11650,13 @@ function hcLightHTML() { const T = now(), M = hcS(), st = hcLSt(T), L = hcLight(
   <div class="crcms">${HC_LM.map(([pc, sh, mt]) => { const got = M.got["l" + pc], ok = L * 100 >= pc && my > 0; return `<div class="crcm hcm${got ? " got" : ok ? " ok" : ""}"><b>${pc}%</b><small>◆${sh} · ${Object.entries(mt).map(([m, v]) => v + " " + HC_MAT[m][0].split(" ")[0]).join("")}</small>${got ? `<span class="pill">Claimed</span>` : `<button class="btn${ok ? " pri" : ""}" data-act="hcLClaim" data-p="${pc}"${ok ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}</div>`; }
 setTimeout(() => Object.assign(ACT, { hcLClaim: d => { const pc = +d.p, Rw = HC_LM.find(x => x[0] === pc), M = hcS(), st = hcLSt(now()); if (!Rw || M.got["l" + pc] || hcLight(st) * 100 < pc || !((st.con[G.me] || 0) + (M.lpend || 0) > 0)) return;
   M.got["l" + pc] = 1; S.shards = (S.shards || 0) + Rw[1]; for (const [m, v] of Object.entries(Rw[2])) M.m[m] = (M.m[m] || 0) + v; dirty(); toast(`The Light of the Galaxy ${pc}%: +◆${Rw[1]}`, "win"); try { logReward(`The Light of the Galaxy ${pc}%`, null, { shards: Rw[1], kind: "event" }); } catch (e) {} renderSheet(); } }), 0);
+/* v881 the Spires' zones of silence on the map: a dim violet disc and a thin gold ring round every Spire still standing (week 2 on) */
+{ const b0 = MARC[14].build, t0 = MARC[14].tick;
+  MARC[14].build = (W, A) => { b0(W, A); A.zn = HC_SPIRES.map(() => { const d = finSpr(W, A, "40,20,70", 0x2a1846, true); d.material.blending = TH.NormalBlending; d.renderOrder = 1; const r = finRing(A, 0xcdbdff, 128); return { d, r }; }); A.zq = {}; };
+  MARC[14].tick = (W, A, st, t, T) => { t0(W, A, st, t, T); const sst = hcSpSt(T);
+    for (const S0 of HC_SPIRES) { const z = A.zn[S0.hj], s = hcSpOf(sst, S0.hj), on = st.w >= 2 && !s.dead && (st.prev ? true : hcLive(S0, T) || hcClock(T).e >= hcSpEm(S0)); z.d.visible = z.r.visible = on; if (!on) continue;
+      const q = P3(S0, T, A.zq), op = hcSpOpen(s, T); z.d.position.set(q.x, q.y + .2, q.z); z.d.scale.setScalar(HC_ZONE * 2.6); z.d.material.opacity = op ? .18 : .4;
+      z.r.position.set(q.x, q.y + .3, q.z); z.r.scale.setScalar(HC_ZONE); z.r.material.opacity = (op ? .9 : .45) * (.8 + .2 * Math.sin(t * .0016 + S0.hj)); z.r.rotation.z = -t * .00003; } }; }
 function finTick(W, t, T) { const F = finNow(T); try { finScars(W, t, T); } catch (e) { mapErr(e); } if (!F || F.e > FIN_EV[F.k].set + 60e3) { if (W.fin) finFree(W); return; } try { finSay(F); } catch (e) {}
   const fn = FIN_SET[F.k]; if (fn) fn(W, t, F); const X = W.fin; if (!X) return;
   if (G.finFollow && performance.now() < G.finFollow && X.foc && G3 && G3.cam && !G3.cam.follow && !G3.cam.cineObj && !G3.cam.cine) { const c = G3.cam; if (c.goal && c.goal.dist == null) c.goal = null; if (!c.goal && c.tx != null) { c.tx += (X.foc.x - c.tx) * .04; c.ty += (X.foc.y - c.ty) * .04; c.tz += (X.foc.z - c.tz) * .04; } } // v573 ride with it (eased; the fly-to goal goes first)
@@ -13594,6 +13687,14 @@ Object.assign(ARCH, {
     adv: "They're not here to take our worlds, Commander. Not yet. They're here to take the light we live by.",
     enc: ["Commander, our sensors are picking up a sound from their ships. Like singing, far away."], def: ["We've destroyed enough of their scouts to see the pattern, Commander.", "They're not scouting us. They're surveying the stars. Like a harvest crew walking the field."] } });
 ARCH_ORD.push("h_silent", "h_choir");
+/* v881 the Spires' record (draft) */
+Object.assign(ARCH, { h_spires: { cat: "choir", t: "The Spires", era: "This season", civ: "The Hollow Choir", loc: "Wherever the stars went out", img: null, th: "Catastrophic",
+  frag: "Every Spire stands where a star used to be. Every one is listening to the others.",
+  interp: "The Null Spires are not weapons. They are instruments: each one hums at a pitch that silences the space around it, and together they are tuned to one another across the galaxy. Break the three anchors that hold a Spire in tune and it falls silent, and so does the zone around it.",
+  adv: "Three anchors, one Spire, fifteen minutes. They built something that can only be broken by people who trust each other, Commander. I hope that was a mistake on their part.",
+  enc: ["Commander, an anchor broke and the Spire's pitch dropped. It's tuned to the others. They're all one instrument."], def: ["The Spire fell, and the silence round it lifted.", "Somewhere far away, the others went off key."] } });
+ARCH_ORD.push("h_spires");
+function hcArch2() { const M = hcS(); if (!archLv("h_spires") && (M.anc || 0) >= 1) archUnlock("h_spires", 1); if (archLv("h_spires") === 1 && Object.keys(M.spHit || {}).some(j => hcSpOf(hcSpSt(now()), +j).dead)) archUnlock("h_spires", 2); }
 function hcArch() { const M = hcS(); if (!archLv("h_silent") && Object.keys(M.inv).length) archUnlock("h_silent", 1); if (archLv("h_silent") === 1 && Object.keys(M.dec).length >= 3) archUnlock("h_silent", 2);
   if (!archLv("h_choir") && (M.pat || 0) >= 1) archUnlock("h_choir", 1); if (archLv("h_choir") === 1 && (M.pat || 0) >= 5) archUnlock("h_choir", 2); }
 /* her lines one after another: each stays up until its voice clip ends, or long enough to read when it has none */
@@ -14917,6 +15018,7 @@ async function connectCloud() {
     db.doc("event/nexus").onSnapshot(s => { G.nexus = s.exists ? cleanNexus(s.data()) : null; softRender(); }, () => {});
     db.doc("event/wboss").onSnapshot(s => { G.wb = s.exists ? s.data() : null; wbSeen(G.wb); wbClaim(); softRender(); }, () => {});
     for (const d of ["event/cnt", "event/cnt_prev"]) db.doc(d).onSnapshot(s => { (G.cntDoc = G.cntDoc || {})[d] = s.exists ? s.data() : null; CNTC = {}; try { cntClaim(); } catch (e) {} softRender(); }, () => {}); /* v740 */
+    for (const d of ["event/hc_sp", "event/hc_sp_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HSC = {}; softRender(); }, () => {}); /* v881 */
     for (const d of ["event/hc", "event/hc_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HLC = {}; softRender(); }, () => {}); /* v880 */
     for (const d of ["event/carcinid", "event/carcinid_prev"]) db.doc(d).onSnapshot(s => { (G.crcDoc = G.crcDoc || {})[d] = s.exists ? s.data() : null; CSC = {}; try { crcClaim(); } catch (e) {} softRender(); }, () => {}); /* v703 */
     for (const d of ["event/mimic", "event/mimic_prev"]) db.doc(d).onSnapshot(s => { (G.mimDoc = G.mimDoc || {})[d] = s.exists ? s.data() : null; mimClaim(); softRender(); }, () => {}); /* v665 */
@@ -29649,9 +29751,25 @@ function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("h
     add(new TH.Mesh(new TH.SphereGeometry(1.3, 40, 26), C.dead), 0, 1.4, 0); add(new TH.Mesh(new TH.SphereGeometry(1.55, 24, 16), C.uv), 0, 1.4, 0);
     halo(2.1, 0, 1.4, 0, Math.PI / 2 - .35, .2); halo(2.5, 0, 1.4, 0, Math.PI / 2 + .25, -.4);
     for (let i = 0; i < 10; i++) { const a = r() * TAU, d = 2.0 + r() * 1.2; shard(.18 + r() * .3, C.glass, Math.cos(a) * d, 1.4 + (r() - .5) * 1.6, Math.sin(a) * d); } }
+  else if (k === "hclanc") { /* the Void Lancer: a long black-glass spinal cannon with stabilising blades hung free of it */
+    const sp = add(new TH.Mesh(new TH.CylinderGeometry(.09, .2, 3.6, 10), C.glass), .4, 0, 0); sp.rotation.z = -Math.PI / 2; for (let i = 0; i < 5; i++) add(new TH.Mesh(new TH.TorusGeometry(.24 - i * .02, .025, 6, 20), C.gold), -.9 + i * .55, 0, 0).rotation.y = Math.PI / 2;
+    add(new TH.Mesh(new TH.SphereGeometry(.09, 10, 8), C.gold), 2.25, 0, 0); for (const s of [1, -1]) { crescent(1.2, .16, Math.PI * .7, C.glass, -.3, 0, s * .75, Math.PI / 2, 0, s > 0 ? Math.PI * .62 : -Math.PI * 1.32, 1); crescent(.9, .08, Math.PI * .6, C.bone, -.6, s * .35, 0, 0, 0, s > 0 ? Math.PI * .2 : -Math.PI * 1.2); }
+    eng(-1.5, 0, 0, .1); }
+  else if (k === "hcspire") { /* a Null Spire: a black-glass spike cluster crowned with stacked gold halos, the silence pooled at its foot */
+    const main = add(new TH.Mesh(new TH.ConeGeometry(.55, 6.5, 6), C.glass), 0, 3.25, 0); main.rotation.y = .3; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, h = 2.4 + (i % 3) * .9, c = add(new TH.Mesh(new TH.ConeGeometry(.22, h, 5), i % 2 ? C.bone : C.glass), Math.cos(a) * .75, h / 2, Math.sin(a) * .75); c.rotation.set(Math.sin(a) * .12, 0, -Math.cos(a) * .12); }
+    for (let i = 0; i < 3; i++) halo(1.1 + i * .55, 0, 3.6 + i * 1.1, 0, Math.PI / 2, 0); add(new TH.Mesh(new TH.SphereGeometry(.2, 12, 8), C.gold), 0, 4.6, 0); add(new TH.Mesh(new TH.SphereGeometry(.5, 10, 8), C.goldS), 0, 4.6, 0);
+    const pool = add(new TH.Mesh(new TH.CircleGeometry(2.2, 40), C.uv), 0, .02, 0); pool.rotation.x = -Math.PI / 2; for (let i = 0; i < 8; i++) { const a = r() * TAU, d = 1.6 + r() * 1.2; shard(.25 + r() * .3, C.glass, Math.cos(a) * d, .4 + r() * 2, Math.sin(a) * d); } }
+  else if (k === "hcanc") { /* a resonance anchor: a black obelisk with a gold node, a beam rising out of it */
+    add(new TH.Mesh(new TH.CylinderGeometry(.18, .4, 2.6, 4), C.glass), 0, 1.3, 0).rotation.y = Math.PI / 4; add(new TH.Mesh(new TH.OctahedronGeometry(.28, 0), C.gold), 0, 2.85, 0); add(new TH.Mesh(new TH.SphereGeometry(.55, 10, 8), C.goldS), 0, 2.85, 0);
+    const beam = add(new TH.Mesh(new TH.CylinderGeometry(.03, .03, 4, 6), C.goldS), 0, 4.9, 0); halo(.8, 0, 2.85, 0, Math.PI / 2, 0); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; crescent(.7, .07, Math.PI * .5, C.bone, Math.cos(a) * .5, .6, Math.sin(a) * .5, 0, a, Math.PI * .3); } }
   else if (k === "hcpat") { /* scouts on the map: a Reaver with two Seekers at its wingtips */
     g.add(buildChoir("hcreav")); for (const s of [1, -1]) { const c = buildChoir("hcseek"); c.scale.setScalar(.75); c.position.set(-1.6, .3, s * 2.6); g.add(c); } }
   return g; }
+/* v881 the Spire, its anchors and the Void Lancer in battle */
+Object.assign(CPROF, { hclanc: ["frigate", "laser", .1, .12, 4.5, 1], hcspire: ["station", "ion", .3, 0, 0, 2], hcanc: ["station", "laser", .3, 0, 0, 2] });
+Object.assign(BOSSK, { hclanc: 1.7, hcspire: 2.3, hcanc: 1.9 }); Object.assign(MIM_HULL, { hclanc: 1.15, hcspire: 1.9, hcanc: 1.4 }); MIM_STA.hcspire = .5; MIM_STA.hcanc = .44;
+Object.assign(MON_ATK, { hclanc: [["laser", 2, "#fff6dc", .3, { hv: 1 }], ["ion", 2, "#e8d49a", .16, {}]], hcspire: [["ion", 5, "#e8d49a", .2, { flank: 1 }], ["laser", 3, "#b89aff", .26, { hv: 1 }]], hcanc: [["laser", 3, "#cdbdff", .16, {}], ["ion", 3, "#e8d49a", .16, {}]] });
+Object.assign(MON_EL, { hcspire: "spirit", hcanc: "spirit" });
 function mimAtkAdd(b, v) { const q = b.Q[v.s]; if (!q) return; let a = MIM_ATK[q.k]; if (!a || v.e == null || v.e < 0) return; const L = b.mAtk || (b.mAtk = []), last = b.mAtkT || (b.mAtkT = {});
   if (a === "omega") { const n = b.mSig || 0; if (n < 2 && (n === 0 || v.t > (b.end || 40) * .5)) { a = "omegaX"; b.mSig = n + 1; } }
   if (last[v.s] != null && v.t - last[v.s] < MIM_DUR[a] * 1.1) return; last[v.s] = v.t;
