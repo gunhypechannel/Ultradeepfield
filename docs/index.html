@@ -8458,7 +8458,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 869;
+const GAME_V = 870;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -29682,13 +29682,29 @@ Object.assign(ARCH, {
     interp: "The Crown's last cry was answered from far beneath the Abyss, from the prison's floor. The Carcinid were never invading. They were fleeing the same thing every Warden guards: the Unmade, stirring below the deep.",
     adv: "Everything that lives in the deep is running toward us, Commander. Not to fight us. To get away. That should frighten us more than any claw.",
     enc: ["Commander, something answered the Crown. From below the Abyss."], def: ["I've listened to the answer a hundred times, Commander.", "It's the same voice as the black hole. The Unmade is underneath everything."] } });
-ARCH_ORD.push("q_abyss", "q_empire", "q_kraken", "q_admirals", "q_guard", "q_korvax", "q_crown", "q_answer");
+ARCH_ORD.push("q_abyss", "q_empire", "q_kraken", "q_admirals", "q_guard", "q_atlantis", "q_korvax", "q_lastgen", "q_crown", "q_answer"); /* v870 Atlantis */
 if (!ARCH_ORD.includes("krk")) ARCH_ORD.splice(Math.max(0, ARCH_ORD.indexOf("lev") + 1), 0, "krk"); /* the Kraken is back: its record can be found again */
+/* v870 Atlantis in the Archives (owner: "can we make the crabs tie to Atlantis story and lore" ... Atlantis is the Carcinid's lost homeland;
+   the records and lines approved: "Approved build it all"). Two records join the Tide of the Carcinid: The Drowned City (opens when a Deep
+   Guardian falls, whole when the Crown dies) and The Last General (opens when Korvax takes the field, whole at the finale); and the Advisor
+   answers Korvax's kneeling. */
+Object.assign(ARCH, {
+  q_atlantis: { cat: "tide", t: "The Drowned City", era: "Before the Architects", civ: "The Carcinid", loc: "Atlantis, beneath the Abyss", img: "art/carcinid/s_reefcity.webp", th: "Extreme",
+    frag: "Before the wall, before the Wardens, we had a city with a name. The sea took it. We kept the name.",
+    interp: "Atlantis was the Carcinid's first city and their homeland, raised on the shell of the first Crown in a sea above the Abyss. When the Unmade stirred, that sea drained into the deep and Atlantis drowned with it. Every city on a guardian's back is built in its memory.",
+    adv: "Every empire we've met has lost somewhere, Commander. Theirs has a name. Atlantis.",
+    enc: ["Commander, the guardian's city had a name carved over every gate. The same name, in every city. Atlantis."], def: ["I've found Atlantis on the Crown's star charts, Commander.", "It isn't a destination. It's a grave. They've been running from it ever since."] },
+  q_lastgen: { cat: "tide", t: "The Last General", era: "This tide", civ: "The Carcinid", loc: "The heart of the Breach", img: "art/carcinid/korvax.webp", th: "Catastrophic",
+    frag: "I swore my claw to a city. The city drowned. The oath did not.",
+    interp: "Korvax was Atlantis's last general, the only one of its commanders to survive the drowning. He has served every Crown since, not out of loyalty to them, but to the city they promise to raise again. When the Crown falls, his army can be taken. His oath cannot.",
+    adv: "He gave us his army and kept his heart, Commander. I'd rather have the army. But I'd keep an eye on him.",
+    enc: ["Commander, Korvax's flagship flies a banner older than the Empire. It's the crest of Atlantis."], def: ["The Abyssal Legion is flying with us, Commander.", "They follow our orders. They still salute Atlantis."] } });
+CRC_SAY.cine_kor = "His army is ours, Commander. His heart went down with Atlantis.";
 /* the tide's records open as it unfolds (one at a time, so each gets its moment) */
 function crcArchTick() { if (!S || !G.ready || battle || G.cineOn || document.getElementById("omcine")) return; const T = now(), w = crcWeek(T), M = crcS(), st = crcStC(T), e = crcClock(T).e, K = S.crcKrk || {}, dead = id => !!(st.b[id] && st.b[id].dead);
   const kills = (M.kills || []).reduce((a, b) => a + b, 0), out = crcYearOutcome(T), C = st.b.cc;
   const want = [["q_abyss", kills >= 1, kills >= 5], ["q_empire", (M.pat || 0) >= 1, (M.pat || 0) >= 3], ["q_kraken", (K.n || 0) >= 1, (K.n || 0) >= 2], ["krk", (K.n || 0) >= 1, (K.n || 0) >= 2],
-    ["q_admirals", w >= 2 && w <= 5, ["ca0", "ca1", "ca2", "ca3", "ca4"].some(dead)], ["q_guard", w >= 3 && w <= 5, ["cg0", "cg1", "cg2"].some(dead)], ["q_korvax", w >= 4 && w <= 5, dead("ca4")],
+    ["q_admirals", w >= 2 && w <= 5, ["ca0", "ca1", "ca2", "ca3", "ca4"].some(dead)], ["q_guard", w >= 3 && w <= 5, ["cg0", "cg1", "cg2"].some(dead)], ["q_atlantis", ["cg0", "cg1", "cg2"].some(dead), !!(C && C.dead)], /* v870 */ ["q_korvax", w >= 4 && w <= 5, dead("ca4")], ["q_lastgen", w >= 4 && w <= 5, !!M.fin || legionOn(T)], /* v870 */
     ["q_crown", e >= CRC_CROWN0 || !!out, !!(C && C.dead) || !!out], ["q_answer", !!(C && C.dead) || !!out, !!(C && C.dead) || !!out]];
   for (const [k, a, b] of want) { const lv = archLv(k); if (b && lv < 2) { archUnlock(k, 2); return; } if (a && lv < 1) { archUnlock(k, 1); return; } } }
 /* the Leviathan's hunt, told as part of the tide; and the Crown's escape, once, when the tide ends without its death */
