@@ -7958,7 +7958,7 @@ setTimeout(() => Object.assign(ACT, {
     chatPost("a", null, { u: G.me, x: `${x.mon === "hccantor" ? "✧" : "◎"} RALLY on ${x.name} at ${hh}: every fleet we have. Each win breaks a section.`, t: now() }).then(ok => toast(ok ? `Rally posted to alliance chat for ${hh}.` : "Couldn't post the rally.", ok ? "win" : "warn")); } }), 0);
 /* ---------- the map: a river of light from each draining star into its Harvester, the star dimming as it drains, an eclipse where
    a star has gone dark, and the Star Eater's maw drinking its star ---------- */
-function hvTick(W, t, T) { if (!W || !W.scene) return; const on = view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim && hcOn(T) && hcWeek(T) >= 3 && W.gs;
+function hvTick(W, t, T) { HC_TU.value = t * .001; try { if (HC_DM && W && W.size) HC_DM.px.value = W.size[1] * (W.renderer ? W.renderer.getPixelRatio() : 1) * .5; } catch (e) {} if (!W || !W.scene) return; const on = view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim && hcOn(T) && hcWeek(T) >= 3 && W.gs;
   if (!on) { if (W.hv) hvFree(W); return; }
   if (!W.hv) { const Z = W.hv = { grp: new TH.Group(), R: [], K: [] }; W.scene.add(Z.grp);
     const pm = (rgb, n, sz) => { const g = new TH.BufferGeometry(), P = new Float32Array(n * 3), A = new Float32Array(n); for (let j = 0; j < n; j++) A[j] = j / n + Math.random() * .02; g.setAttribute("position", new TH.BufferAttribute(P, 3)); g.setAttribute("aU", new TH.BufferAttribute(A, 1));
@@ -7976,7 +7976,7 @@ function hvTick(W, t, T) { if (!W || !W.scene) return; const on = view === "gala
   for (let i = 0; i < 12; i++) { const D = GS_DEF[i], X = W.gs.S[i], R = Z.R[i], r = hvDrain(i, T, st), dk = hvDark(i, T), q = GSO[i].mv(0, {});
     R.ecl.visible = dk; if (dk) { R.ecl.position.set(q.x, q.y, q.z); R.ring.rotation.z = t * .00004 + i; }
     if (X && !dk) { const k = 1 - r.d; for (const B of X.bodies) { B.core.scale.setScalar(.72 + .28 * k); if (k >= 1) continue; B.cor[0].scale.multiplyScalar(.6 + .4 * k); for (let c = 1; c < 4; c++) B.cor[c].material.opacity *= .25 + .75 * k; B.rays.material.opacity *= .3 + .7 * k; } } /* the star dims as it drains (each of these is set afresh by gsTick every frame) */
-    R.river.visible = r.on && !dk; if (!R.river.visible) continue; hvOut(i, sp, 1, GS_Y + 2.5); { const dx = q.x - sp.x, dz = q.z - sp.z, l = Math.hypot(dx, dz) || 1, mk = (.6 + (D.lvl + 2) * .0082) * 1.5 * 2.85; sp.x += dx / l * mk; sp.z += dz / l * mk; } /* into its maw */
+    R.river.visible = r.on && !dk; if (!R.river.visible) continue; hvOut(i, sp, 1, GS_Y + 2.5); { const dx = q.x - sp.x, dz = q.z - sp.z, l = Math.hypot(dx, dz) || 1, mk = (.6 + (D.lvl + 2) * .0082) * HC_MSC.hcharv * 2.55; sp.x += dx / l * mk; sp.z += dz / l * mk; } /* into its maw */
     const P = R.river.geometry.attributes.position, A = R.river.geometry.attributes.aU, n = P.count, sx = sp.x - q.x, sz = sp.z - q.z, L = Math.hypot(sx, sz) || 1, nx = -sz / L, nz = sx / L;
     for (let j = 0; j < n; j++) { const u = (A.array[j] + t * .00005) % 1, w = Math.sin(u * Math.PI), sw = Math.sin(j * 12.9898 + t * .0007) * D.R * .35 * w + Math.sin(u * 9 + i) * D.R * .2 * w;
       P.setXYZ(j, q.x + sx * u + nx * sw, q.y + (sp.y - q.y) * u + Math.sin(u * Math.PI) * D.R * .6 + Math.cos(j * 4.1 + t * .0009) * .3 * w, q.z + sz * u + nz * sw); }
@@ -9322,7 +9322,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 884;
+const GAME_V = 885;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -18988,7 +18988,7 @@ function draw3D(t) {
         if (it.mon === "swasp") { o.body.position.set(0, Math.sin(t * .0005 + it.a0) * .3, 0); o.body.rotation.set(0, t * .00008 + it.a0, 0); }
         const evStay = !!(MIM_BOSS[it.id] || CNT_M[it.mon] || CRC_M[it.mon] || (HC_M[it.mon] && it.mon !== "hcpat") || it.mon === "mimic" || MON_STILL.has(it.mon)); /* v818 the egg clutch, the Sentinel and the Rock Eaters float where they are */ /* v750 an event unit holds its spot */
         if (evStay && !MIM_BOSS[it.id] && it.mon !== "mimic" && it.mon !== "carcinid") { o.body.position.set(0, Math.sin(t * .0004 + it.a0) * .2, 0); o.body.rotation.set(0, it.a0 + Math.sin(t * .00006 + it.a0 * 3) * .5, 0); } // v515 a Starhive hangs where it is; its swarm does the moving
-        if (it.hvx) { o.body.rotation.set(0, it.a0 + Math.sin(t * .00005 + it.hj) * .06, 0); o.body.scale.setScalar((.6 + it.lvl * .0082) * (it.mon === "hceater" ? 2.2 : it.mon === "hccantor" ? 2 : it.mon === "hcharv" ? 1.5 : 1)); } /* v884 */
+        if (it.hvx) o.body.rotation.set(0, it.a0 + Math.sin(t * .00005 + it.hj) * .06, 0); if (HC_M[it.mon] && HC_MSC[it.mon]) o.body.scale.setScalar((.6 + it.lvl * .0082) * HC_MSC[it.mon]); /* v884, v885 */
         if (it.mon === "ssquid") { const p = 1 + .07 * Math.sin(t * .006 + it.a0); o.body.scale.set(o.body.scale.y * p, o.body.scale.y, o.body.scale.y / Math.sqrt(p)); }
         /* v264 a monster in a battle stays on screen until the fight is over (it was marked slain, and hidden, the moment the result was known),
            and stops swimming to face the fleet where it stands */
@@ -20610,7 +20610,7 @@ function monSculpted(k) { const D = MON_SC[k], g = new TH.Group(), m = new TH.Me
 function buildMonster(k, part) {
   if (k === "mimic") return buildMimic("mnest"); /* v663 */
   if (CRC_M[k]) return buildCarc(CRC_M[k]); /* v703 */
-  if (HC_M[k]) return buildChoir(HC_M[k]); /* v878 */
+  if (HC_M[k]) return hcDress(buildChoir(HC_M[k]), k); /* v878, v885 */
   if (CNT_M[k]) return buildCnt(CNT_M[k]); /* v740 */
   if (AET_M[k]) return buildAet(AET_M[k]); /* v801 */
   if (/^alpha\d$/.test(k)) return buildMimic("malpha" + k.slice(5)); if (k === "nexus") return buildMimic("mnexus"); if (k === "omega") return buildMimic("momega"); /* v665, v667 */
@@ -30357,6 +30357,63 @@ Object.assign(MIM_PACK, { hcseek: 1 }); MIM_STA.hcfrag = .44;
 Object.assign(MON_ATK, { hcseek: [["laser", 3, "#fff2c8", .1, {}], ["ion", 2, "#b89aff", .14, {}]], hcreav: [["laser", 4, "#ffe8b0", .14, { hv: 1 }], ["plasma", 2, "#fff6dc", .22, { hv: 1 }]], hcfrag: [["ion", 4, "#e8d49a", .18, { flank: 1 }], ["laser", 3, "#b89aff", .14, {}]] });
 Object.assign(MON_EL, { hcfrag: "spirit", hcpat: "spirit", hcanom: "spirit" });
 Object.assign(MON_MV, { hcpat: [1.7, .6, 1.3, .15] }); /* the scouts sweep a long, low arc between the dying stars */
+/* ---------- v885 THE HOLLOW CHOIR, remastered (owner: "choir models need a major remaster and revision ... amazing and unique and
+   unimaginably grand in scale, a force with ancient black ships that leave nothing in their wake") ----------
+   One surface for every Choir hull: black obsidian glass with a violet-to-gold sheen where it turns from the light, and hairline gold
+   fractures through it that pulse, slowly, along the ship. Parts that hang free turn, slowly. On the map the great ships are vast, each
+   with a swarm of escorts round it for scale, a pool of darkness behind it that swallows the stars, and the moving ones leave a wake of
+   black. */
+const HC_TU = { value: 0 }; /* the Choir's own clock (seconds), kept by the map */
+const HC_MSC = { hcspire: 3.2, hcanc: 1.7, hcfrag: 1.4, hcpat: 1.6, hcanom: 1.4, hcharv: 3, hcconv: 1.6, hccantor: 3.5, hceater: 4.6 }; /* how much larger than an ordinary beast each stands on the map */
+const HC_VH = `uniform float uHT; uniform vec4 uSp; uniform float uSpA; varying vec3 vHP;
+vec3 hcRot(vec3 p, float a) { float c = cos(a), s = sin(a); if (uSpA < .5) return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); if (uSpA < 1.5) return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }`;
+const HC_FH = `uniform float uHT; uniform vec3 uVein; varying vec3 vHP;
+float hcH(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float hcN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(hcH(i), hcH(i + vec3(1., 0., 0.)), f.x), mix(hcH(i + vec3(0., 1., 0.)), hcH(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(hcH(i + vec3(0., 0., 1.)), hcH(i + vec3(1., 0., 1.)), f.x), mix(hcH(i + vec3(0., 1., 1.)), hcH(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }`;
+/* the fractures: the half-way contour of a noise field, kept to patches, a slow pulse running stern to bow; the sheen: violet into gold at the rim */
+const HC_FB = `{ vec3 q = vHP * 2.1; float n = hcN(q) * .62 + hcN(q * 2.7 + 7.3) * .38; float v = 1. - smoothstep(0., .028, abs(n - .5)); v *= v * smoothstep(.32, .62, hcN(q * .55 + 3.1));
+  float pl = .3 + .7 * pow(.5 + .5 * sin(uHT * .42 - vHP.x * .8 + vHP.y * .5 + vHP.z * .3), 4.);
+  vec3 vd = normalize(vViewPosition); float fr = pow(1. - abs(dot(normalize(normal), vd)), 3.);
+  vec3 shn = mix(vec3(.42, .26, .95), vec3(1., .76, .38), .5 + .5 * sin(fr * 6. + vHP.y * 1.7 + vHP.x * .5));
+  totalEmissiveRadiance += vec3(1., .74, .36) * v * pl * uVein.x + shn * fr * uVein.y; }`;
+function hcObc(U) { return sh => { sh.uniforms.uHT = HC_TU; sh.uniforms.uSp = U.sp; sh.uniforms.uSpA = U.spa; sh.uniforms.uVein = U.vein;
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + HC_VH).replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nif (uSp.w != 0.) objectNormal = hcRot(objectNormal, uHT * uSp.w);")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHP = position; if (uSp.w != 0.) transformed = hcRot(transformed - uSp.xyz, uHT * uSp.w) + uSp.xyz;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + HC_FH).replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + HC_FB); }; }
+function hcFxMat(m, vein, sheen) { const U = { sp: { value: new TH.Vector4(0, 0, 0, 0) }, spa: { value: 0 }, vein: { value: new TH.Vector3(vein, sheen, 0) } }; m.userData.hcU = U; m.userData.obc = m.onBeforeCompile = hcObc(U); return m; }
+function hcFx(C) { C.glass.emissiveMap = null; C.glass.emissive.set(0x000000); C.glass.envMapIntensity = .3; C.glass.clearcoat = .7; C.glass.color.set(0x020203); C.glass.roughness = .14; hcFxMat(C.glass, 1.15, .24); hcFxMat(C.bone, .28, .22); hcFxMat(C.silver, .14, .42);
+  for (const k of ["gold", "goldS", "uv"]) hcFxMat(C[k], 0, 0); }
+/* a part that turns: its own copy of the material, the axis (0 x, 1 y, 2 z) through a point, radians a second */
+const HC_SPC = new Map();
+function hcSpinM(base, a, p, w) { const key = base.uuid + "|" + a + "|" + p.map(v => v.toFixed(3)).join() + "|" + w.toFixed(4); if (HC_SPC.has(key)) return HC_SPC.get(key);
+  const m = base.clone(), U = { sp: { value: new TH.Vector4(p[0], p[1], p[2], w) }, spa: { value: a }, vein: base.userData.hcU ? base.userData.hcU.vein : { value: new TH.Vector3() } };
+  m.userData.hcU = U; m.userData.hcSpin = { base, a, p, w }; m.userData.obc = m.onBeforeCompile = hcObc(U); HC_SPC.set(key, m); return m; }
+/* bake the part into the model's frame (so it turns about the same point whether merged for the map or drawn as is in battle) */
+function hcSpin(mesh, a, px, py, pz, w) { mesh.updateMatrix(); mesh.geometry = mesh.geometry.clone(); mesh.geometry.applyMatrix4(mesh.matrix); mesh.position.set(0, 0, 0); mesh.rotation.set(0, 0, 0); mesh.scale.set(1, 1, 1);
+  mesh.material = hcSpinM(mesh.material, a, [px, py, pz], w); return mesh; }
+/* a model placed inside another (scouts round a Reaver, the Weaver at the head of a convoy): its turning parts turn about their new place */
+function hcRepivot(c) { c.updateMatrix(); c.traverse(m => { const s = m.material && m.material.userData && m.material.userData.hcSpin; if (!s) return; const v = new TH.Vector3(s.p[0], s.p[1], s.p[2]).applyMatrix4(c.matrix); m.material = hcSpinM(s.base, s.a, [v.x, v.y, v.z], s.w); }); }
+/* ---------- on the map: darkness behind every Choir ship, escorts round the great ones, a black wake behind the moving ones ---------- */
+let HC_DM = null;
+function hcDressMats() { if (HC_DM) return HC_DM; const px = { value: 800 };
+  const voidM = new TH.ShaderMaterial({ uniforms: { uR: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: "uniform float uR; varying vec2 vU; void main() { vU = position.xy; vec4 mv = modelViewMatrix * vec4(0., 0., 0., 1.); float s = length(modelMatrix[0].xyz); mv.xy += position.xy * uR * s; mv.z -= uR * s * .85; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying vec2 vU; void main() { float d = length(vU); if (d > 1.) discard; float a = smoothstep(1., .25, d); gl_FragColor = vec4(0., 0., 0., a * .82); }" });
+  const swarmM = new TH.ShaderMaterial({ uniforms: { uT: HC_TU, uPx: px }, transparent: true, depthWrite: false,
+    vertexShader: "uniform float uT, uPx; attribute vec4 aO; varying float vA; void main() { float a = aO.y + uT * aO.z; vec3 p = vec3(cos(a) * aO.x, position.y + sin(uT * .3 + aO.y * 3.) * .15 * aO.x, sin(a) * aO.x); vec4 mv = modelViewMatrix * vec4(p, 1.); vA = aO.w; gl_PointSize = clamp(uPx * aO.w * length(modelMatrix[0].xyz) / -mv.z, 2.5, 30.); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying float vA; void main() { vec2 q = gl_PointCoord - .5; float o = length(q), i = length(q - vec2(.16, 0.)); float c = step(o, .42) * step(.3, i); if (c < .5) discard; float rim = smoothstep(.3, .38, i) * step(o, .42); gl_FragColor = vec4(mix(vec3(.01), vec3(1., .8, .45), rim * .8), 1.); }" });
+  const wakeM = new TH.ShaderMaterial({ uniforms: { uT: HC_TU, uPx: px }, transparent: true, depthWrite: false,
+    vertexShader: "uniform float uT, uPx; attribute vec4 aW; varying float vA; varying float vG; void main() { float u = fract(aW.x + uT * .06); vec3 p = vec3(-aW.w * (.3 + u * 3.2), aW.y * (.2 + u) * aW.w * .5, aW.z * (.2 + u) * aW.w * .5); vec4 mv = modelViewMatrix * vec4(p, 1.); vA = (1. - u) * smoothstep(0., .08, u); vG = step(.93, fract(aW.x * 37.)); gl_PointSize = clamp(uPx * aW.w * length(modelMatrix[0].xyz) * (.6 + u * 1.6) / -mv.z, 2., 90.); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying float vA; varying float vG; void main() { float d = length(gl_PointCoord - .5); if (d > .5) discard; float f = smoothstep(.5, 0., d); gl_FragColor = vG > .5 ? vec4(vec3(1., .75, .4) * f * 2., f * vA * .7) : vec4(0., 0., 0., f * vA * .55); }" });
+  return HC_DM = { voidM, swarmM, wakeM, px }; }
+function hcDress(g, k) { try { const M = hcDressMats(), bb = new TH.Box3().setFromObject(g), sp = bb.getBoundingSphere(new TH.Sphere()), R = Math.max(.8, sp.radius);
+    const v = new TH.Mesh(new TH.PlaneGeometry(2, 2), M.voidM.clone()); v.material.uniforms.uR.value = R * 1.25; v.position.copy(sp.center); v.frustumCulled = false; v.userData.sculpt = 1; v.renderOrder = -1; g.add(v); /* darkness behind it: the stars there are simply gone */
+    const n = { hcspire: 28, hcharv: 22, hccantor: 34, hceater: 40 }[k] || 0;
+    if (n) { const P = new Float32Array(n * 3), O = new Float32Array(n * 4), r = rnd(hash("sw" + k)); for (let i = 0; i < n; i++) { P[i * 3 + 1] = sp.center.y + (r() - .5) * R * .9; O[i * 4] = R * (1.05 + r() * .7); O[i * 4 + 1] = r() * TAU; O[i * 4 + 2] = (r() < .5 ? -1 : 1) * (.02 + r() * .05); O[i * 4 + 3] = R * (.04 + r() * .04); }
+      const sg = new TH.BufferGeometry(); sg.setAttribute("position", new TH.BufferAttribute(P, 3)); sg.setAttribute("aO", new TH.BufferAttribute(O, 4)); const s = new TH.Points(sg, M.swarmM); s.frustumCulled = false; s.renderOrder = 5; g.add(s); } /* escorts, each the size of a cruiser, circling it */
+    if (k === "hcpat" || k === "hcconv") { const m = 70, A = new Float32Array(m * 4), P = new Float32Array(m * 3), r = rnd(hash("wk" + k)); for (let i = 0; i < m; i++) { A[i * 4] = r(); A[i * 4 + 1] = r() * 2 - 1; A[i * 4 + 2] = r() * 2 - 1; A[i * 4 + 3] = R; }
+      const wg = new TH.BufferGeometry(); wg.setAttribute("position", new TH.BufferAttribute(P, 3)); wg.setAttribute("aW", new TH.BufferAttribute(A, 4)); const w = new TH.Points(wg, M.wakeM); w.frustumCulled = false; w.renderOrder = 4; g.add(w); } /* a wake of black, with the odd ember of stolen light dying in it */
+  } catch (e) {} return g; }
 let HC_MC = null;
 function hcMats() { if (HC_MC) return HC_MC; const C = HC_MC = {}, tex = (w, h, draw) => { const t = texCanvas(w, h, draw); t.wrapS = t.wrapT = TH.RepeatWrapping; return t; };
   /* gold hairline seams across the black glass, like the concept art's fractures */
@@ -30372,15 +30429,21 @@ function hcMats() { if (HC_MC) return HC_MC; const C = HC_MC = {}, tex = (w, h, 
   const fE = tex(512, 256, (x, W, H) => { x.fillStyle = "#000"; x.fillRect(0, 0, W, H); const r = rnd(8782); /* a dead star's fractures */
     for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(255,${200 + r() * 40 | 0},${120 + r() * 60 | 0},${.5 + r() * .5})`; x.lineWidth = .6 + r() * 2.2; x.beginPath(); let px = r() * W, py = H * (.2 + r() * .6); x.moveTo(px, py); for (let j = 0; j < 9; j++) { px += (r() - .5) * 70; py += (r() - .5) * 26; x.lineTo(px, py); } x.stroke(); } });
   C.dead = new TH.MeshStandardMaterial({ color: 0x000000, emissiveMap: fE, emissive: 0xe8bc6a, emissiveIntensity: 1.2, roughness: 1, metalness: 0, envMapIntensity: .05 }); C.dead.userData.pulse = "(.75 + .25 * sin(uMT * .6))";
-  return C; }
+  hcFx(C); /* v885 */ return C; }
 function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("hc" + k)); g.userData.eng = []; g.userData.engCol = [0xfff6dc, 0xe8d49a];
   const V = (x, y, z) => new TH.Vector3(x, y, z), add = (m, x, y, z) => { if (x != null) m.position.set(x, y || 0, z || 0); g.add(m); return m; };
   /* a crescent: a flattened, tapered arc of black glass with a bone-white inner edge (head toward +x, the battle frame) */
-  const crescent = (R, th, arc, mat, x, y, z, rx, ry, rz, edge) => { const geo = new TH.TorusGeometry(R, th, 10, 40, arc), P = geo.attributes.position;
-    for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getY(i), P.getX(i)), t = Math.max(0, Math.min(1, a / arc)), taper = Math.sin(Math.PI * t) * .85 + .15, cx = Math.cos(a) * R, cy = Math.sin(a) * R; P.setX(i, cx + (P.getX(i) - cx) * taper); P.setY(i, cy + (P.getY(i) - cy) * taper); P.setZ(i, P.getZ(i) * taper * .35); }
-    geo.computeVertexNormals(); const m = add(new TH.Mesh(geo, mat), x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
-    if (edge) { const e = add(new TH.Mesh(new TH.TorusGeometry(R * .96, th * .18, 6, 40, arc * .9), C.gold), x, y, z); e.rotation.copy(m.rotation); e.rotateZ(arc * .05); } return m; };
-  const halo = (R, x, y, z, rx, ry) => { const h = add(new TH.Mesh(new TH.TorusGeometry(R, R * .012, 6, 72), C.gold), x, y, z); h.rotation.set(rx || 0, ry || 0, 0); const s = add(new TH.Mesh(new TH.TorusGeometry(R, R * .028, 6, 72), C.goldS), x, y, z); s.rotation.copy(h.rotation); return h; };
+  /* a crescent blade: a sharp, bevelled sickle of black glass, serrated along its inner curve, a gold inlay along its outer edge (v885;
+     head toward +x, the battle frame) */
+  const crescent = (R, th, arc, mat, x, y, z, rx, ry, rz, edge) => { const N = 30, sh = new TH.Shape(), O = [], I = [], wd = t => th * 2.1 * Math.pow(Math.sin(Math.PI * t), .7);
+    for (let i = 0; i <= N; i++) { const t = i / N, a = t * arc, w = wd(t), tooth = i % 4 === 2 && t > .14 && t < .86 ? th * .5 : 0, c = Math.cos(a), s = Math.sin(a); O.push([c * (R + w * .5), s * (R + w * .5)]); const ct = tooth ? Math.cos(a + arc / N * .9) : c, st = tooth ? Math.sin(a + arc / N * .9) : s; I.push([ct * (R - w * .5 - tooth), st * (R - w * .5 - tooth)]); }
+    sh.moveTo(O[0][0], O[0][1]); for (let i = 1; i <= N; i++) sh.lineTo(O[i][0], O[i][1]); for (let i = N - 1; i > 0; i--) sh.lineTo(I[i][0], I[i][1]); sh.closePath();
+    const d = th * .42, geo = new TH.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: th * .2, bevelSize: th * .1, bevelSegments: 2, curveSegments: 1 }); geo.translate(0, 0, -d / 2); geo.computeVertexNormals();
+    const m = add(new TH.Mesh(geo, mat), x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
+    if (edge) { const es = new TH.Shape(), E = []; for (let i = 0; i <= N; i++) { const t = .03 + i / N * .94, a = t * arc, w = wd(t), c = Math.cos(a), s = Math.sin(a); E.push([c * (R + w * .44), s * (R + w * .44), c * (R + w * .3), s * (R + w * .3)]); }
+      es.moveTo(E[0][0], E[0][1]); for (let i = 1; i <= N; i++) es.lineTo(E[i][0], E[i][1]); for (let i = N; i >= 0; i--) es.lineTo(E[i][2], E[i][3]); es.closePath(); const ed = d + th * .46, eg = new TH.ExtrudeGeometry(es, { depth: ed, bevelEnabled: false, curveSegments: 1 }); eg.translate(0, 0, -ed / 2);
+      const e = add(new TH.Mesh(eg, C.gold), x, y, z); e.rotation.copy(m.rotation); } return m; };
+  const halo = (R, x, y, z, rx, ry) => { const h = add(new TH.Mesh(new TH.TorusGeometry(R, R * .012, 6, 72), C.gold), x, y, z); h.rotation.set(rx || 0, ry || 0, 0); const s = add(new TH.Mesh(new TH.TorusGeometry(R, R * .028, 6, 72), C.goldS), x, y, z); s.rotation.copy(h.rotation); const w = (R * 7 % 2 < 1 ? 1 : -1) * (.035 + R * 3.1 % 1 * .03); hcSpin(h, 1, x || 0, 0, z || 0, w); hcSpin(s, 1, x || 0, 0, z || 0, w); return h; };
   const shard = (s, mat, x, y, z) => { const m = add(new TH.Mesh(new TH.OctahedronGeometry(1, 0), mat), x, y, z); m.scale.set(s * .35, s, s * .35); m.rotation.set(r() * 3, r() * 3, r() * 3); return m; };
   const eng = (x, y, z, s) => { g.userData.eng.push([x, y, z, s]); };
   if (k === "hcseek") { /* the Null Seeker: one narrow crescent of black glass, blade-thin, a pale-gold sensor core in its hollow */
@@ -30396,7 +30459,7 @@ function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("h
     add(new TH.Mesh(new TH.SphereGeometry(.1, 12, 8), C.gold), .9, 0, 0); halo(1.25, -.1, 0, 0, 0, Math.PI / 2); eng(-.9, 0, .35, .08); eng(-.9, 0, -.35, .08); }
   else if (k === "hcfrag") { /* a Null Fragment cluster: black shards in slow orbit round a warm gold core */
     add(new TH.Mesh(new TH.SphereGeometry(.28, 18, 12), C.gold), 0, 1.0, 0); add(new TH.Mesh(new TH.SphereGeometry(.5, 14, 10), C.goldS), 0, 1.0, 0); add(new TH.Mesh(new TH.SphereGeometry(.95, 12, 8), C.uv), 0, 1.0, 0);
-    for (let i = 0; i < 16; i++) { const a = r() * TAU, d = .8 + r() * 1.5, y = 1.0 + (r() - .5) * 1.4; shard(.35 + r() * .55, i % 4 ? C.glass : C.bone, Math.cos(a) * d, y, Math.sin(a) * d); }
+    for (let i = 0; i < 16; i++) { const a = r() * TAU, d = .8 + r() * 1.5, y = 1.0 + (r() - .5) * 1.4; hcSpin(shard(.35 + r() * .55, i % 4 ? C.glass : C.bone, Math.cos(a) * d, y, Math.sin(a) * d), 1, 0, 0, 0, .05 / d); }
     halo(1.6, 0, 1.0, 0, Math.PI / 2 - .3, 0); }
   else if (k === "hcanom") { /* a Silent Star: a dead black sphere netted with pale-gold fractures, one thin eclipse ring, ultraviolet haze */
     add(new TH.Mesh(new TH.SphereGeometry(1.3, 40, 26), C.dead), 0, 1.4, 0); add(new TH.Mesh(new TH.SphereGeometry(1.55, 24, 16), C.uv), 0, 1.4, 0);
@@ -30406,16 +30469,22 @@ function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("h
     const sp = add(new TH.Mesh(new TH.CylinderGeometry(.09, .2, 3.6, 10), C.glass), .4, 0, 0); sp.rotation.z = -Math.PI / 2; for (let i = 0; i < 5; i++) add(new TH.Mesh(new TH.TorusGeometry(.24 - i * .02, .025, 6, 20), C.gold), -.9 + i * .55, 0, 0).rotation.y = Math.PI / 2;
     add(new TH.Mesh(new TH.SphereGeometry(.09, 10, 8), C.gold), 2.25, 0, 0); for (const s of [1, -1]) { crescent(1.2, .16, Math.PI * .7, C.glass, -.3, 0, s * .75, Math.PI / 2, 0, s > 0 ? Math.PI * .62 : -Math.PI * 1.32, 1); crescent(.9, .08, Math.PI * .6, C.bone, -.6, s * .35, 0, 0, 0, s > 0 ? Math.PI * .2 : -Math.PI * 1.2); }
     eng(-1.5, 0, 0, .1); }
-  else if (k === "hcspire") { /* a Null Spire: a black-glass spike cluster crowned with stacked gold halos, the silence pooled at its foot */
-    const main = add(new TH.Mesh(new TH.ConeGeometry(.55, 6.5, 6), C.glass), 0, 3.25, 0); main.rotation.y = .3; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, h = 2.4 + (i % 3) * .9, c = add(new TH.Mesh(new TH.ConeGeometry(.22, h, 5), i % 2 ? C.bone : C.glass), Math.cos(a) * .75, h / 2, Math.sin(a) * .75); c.rotation.set(Math.sin(a) * .12, 0, -Math.cos(a) * .12); }
-    for (let i = 0; i < 3; i++) halo(1.1 + i * .55, 0, 3.6 + i * 1.1, 0, Math.PI / 2, 0); add(new TH.Mesh(new TH.SphereGeometry(.2, 12, 8), C.gold), 0, 4.6, 0); add(new TH.Mesh(new TH.SphereGeometry(.5, 10, 8), C.goldS), 0, 4.6, 0);
-    const pool = add(new TH.Mesh(new TH.CircleGeometry(2.2, 40), C.uv), 0, .02, 0); pool.rotation.x = -Math.PI / 2; for (let i = 0; i < 8; i++) { const a = r() * TAU, d = 1.6 + r() * 1.2; shard(.25 + r() * .3, C.glass, Math.cos(a) * d, .4 + r() * 2, Math.sin(a) * d); } }
+  else if (k === "hcspire") { /* a Null Spire (v885): a cathedral of black glass the height of a moon: one great spike in a ring of lesser spires,
+       flying buttresses of crescent blades, a crown of horns and turning gold halos, shards drifting round it, the silence pooled at its foot */
+    const main = add(new TH.Mesh(new TH.ConeGeometry(.6, 9, 6), C.glass), 0, 4.5, 0); main.rotation.y = .3; add(new TH.Mesh(new TH.ConeGeometry(.75, 1.6, 6), C.silver), 0, .8, 0).rotation.y = .8;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .26, h = 4.4 + (i % 3) * 1.1, c = add(new TH.Mesh(new TH.ConeGeometry(.27, h, 5), i % 2 ? C.bone : C.glass), Math.cos(a) * .95, h / 2, Math.sin(a) * .95); c.rotation.set(Math.sin(a) * .1, 0, -Math.cos(a) * .1); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, h = 1.8 + r() * 1.9, c = add(new TH.Mesh(new TH.ConeGeometry(.17, h, 4), i % 3 ? C.glass : C.bone), Math.cos(a) * 1.85, h / 2, Math.sin(a) * 1.85); c.rotation.set(Math.sin(a) * .22, a, -Math.cos(a) * .22); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; crescent(1.9, .12, Math.PI * .5, i % 2 ? C.bone : C.glass, Math.cos(a) * 2.2, .2, Math.sin(a) * 2.2, 0, -a + Math.PI, Math.PI * .52, i % 2 ? 0 : 1); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; crescent(.8, .07, Math.PI * .6, C.glass, Math.cos(a) * .35, 6.7, Math.sin(a) * .35, 0, -a, Math.PI * .45, 1); }
+    for (let i = 0; i < 3; i++) halo(1.2 + i * .62, 0, 5.2 + i * 1.25, 0, Math.PI / 2, 0); add(new TH.Mesh(new TH.SphereGeometry(.24, 14, 10), C.gold), 0, 6.6, 0); add(new TH.Mesh(new TH.SphereGeometry(.65, 12, 8), C.goldS), 0, 6.6, 0); add(new TH.Mesh(new TH.CylinderGeometry(.02, .02, 5, 6), C.goldS), 0, 9.5, 0);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r() * .3, d = 2.6 + r() * .8, m = shard(.5 + r() * .5, C.glass, Math.cos(a) * d, .15, Math.sin(a) * d); m.rotation.set(Math.PI / 2 - .2, 0, a); }
+    const pool = add(new TH.Mesh(new TH.CircleGeometry(3.4, 48), C.uv), 0, .02, 0); pool.rotation.x = -Math.PI / 2; for (let i = 0; i < 12; i++) { const a = r() * TAU, d = 2.2 + r() * 2; hcSpin(shard(.25 + r() * .35, C.glass, Math.cos(a) * d, .8 + r() * 5, Math.sin(a) * d), 1, 0, 0, 0, i % 2 ? .04 : -.03); } }
   else if (k === "hcanc") { /* a resonance anchor: a black obelisk with a gold node, a beam rising out of it */
     add(new TH.Mesh(new TH.CylinderGeometry(.18, .4, 2.6, 4), C.glass), 0, 1.3, 0).rotation.y = Math.PI / 4; add(new TH.Mesh(new TH.OctahedronGeometry(.28, 0), C.gold), 0, 2.85, 0); add(new TH.Mesh(new TH.SphereGeometry(.55, 10, 8), C.goldS), 0, 2.85, 0);
     const beam = add(new TH.Mesh(new TH.CylinderGeometry(.03, .03, 4, 6), C.goldS), 0, 4.9, 0); halo(.8, 0, 2.85, 0, Math.PI / 2, 0); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; crescent(.7, .07, Math.PI * .5, C.bone, Math.cos(a) * .5, .6, Math.sin(a) * .5, 0, a, Math.PI * .3); } }
   else if (k === "hcweave") { /* the Gravity Weaver: three black-glass rings turning on three axes round a gold core, bone crescents hung outside */
     add(new TH.Mesh(new TH.SphereGeometry(.26, 16, 12), C.gold), 0, 0, 0); add(new TH.Mesh(new TH.SphereGeometry(.55, 12, 8), C.goldS), 0, 0, 0); add(new TH.Mesh(new TH.SphereGeometry(1.2, 12, 8), C.uv), 0, 0, 0);
-    [[.75, 0, 0], [.95, Math.PI / 2, .4], [1.15, .5, Math.PI / 2]].forEach(([R, rx, ry], i) => { const m = add(new TH.Mesh(new TH.TorusGeometry(R, .06, 8, 56), i === 1 ? C.silver : C.glass)); m.rotation.set(rx, ry, 0); const e = add(new TH.Mesh(new TH.TorusGeometry(R, .012, 6, 56), C.gold)); e.rotation.copy(m.rotation); });
+    [[.75, 0, 0], [.95, Math.PI / 2, .4], [1.15, .5, Math.PI / 2]].forEach(([R, rx, ry], i) => { const m = add(new TH.Mesh(new TH.TorusGeometry(R, .06, 8, 56), i === 1 ? C.silver : C.glass)); m.rotation.set(rx, ry, 0); const e = add(new TH.Mesh(new TH.TorusGeometry(R, .012, 6, 56), C.gold)); e.rotation.copy(m.rotation); const w = [.09, -.06, .045][i]; hcSpin(m, i === 2 ? 0 : 1, 0, 0, 0, w); hcSpin(e, i === 2 ? 0 : 1, 0, 0, 0, w); });
     for (const s of [1, -1]) crescent(1.45, .14, Math.PI * .55, C.glass, 0, 0, 0, Math.PI / 2, 0, s > 0 ? Math.PI * .22 : Math.PI * 1.22, 1);
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4, p = add(new TH.Mesh(new TH.ConeGeometry(.07, .7, 4), C.bone), Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0); p.rotation.z = a - Math.PI / 2; }
     eng(-.7, 0, 0, .08); }
@@ -30423,7 +30492,7 @@ function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("h
        ribs behind it, two great crescent claws reaching forward round the maw, a crescent frame over the spine, canisters dripping beneath */
     const sp = add(new TH.Mesh(new TH.CylinderGeometry(.16, .34, 2.2, 10), C.glass), -1.7, 0, 0); sp.rotation.z = -Math.PI / 2;
     const maw = add(new TH.Mesh(new TH.CylinderGeometry(1.05, .42, 1.1, 20, 1, true), C.glass), 2.0, 0, 0); maw.rotation.z = -Math.PI / 2; maw.material = C.glass.clone(); maw.material.side = TH.DoubleSide;
-    add(new TH.Mesh(new TH.TorusGeometry(1.05, .07, 8, 40), C.gold), 2.55, 0, 0).rotation.y = Math.PI / 2; add(new TH.Mesh(new TH.CircleGeometry(.95, 28), C.goldS), 2.3, 0, 0).rotation.y = Math.PI / 2;
+    add(new TH.Mesh(new TH.TorusGeometry(1.05, .07, 8, 40), C.gold), 2.55, 0, 0).rotation.y = Math.PI / 2; for (let j = 0; j < 9; j++) { const a = j / 9 * TAU, c = add(new TH.Mesh(new TH.ConeGeometry(.08, .55, 4), C.glass), 2.75, Math.cos(a) * 1.0, Math.sin(a) * 1.0); c.rotation.set(a, 0, -Math.PI / 2 + .5); hcSpin(c, 0, 0, 0, 0, .06); } add(new TH.Mesh(new TH.CircleGeometry(.95, 28), C.goldS), 2.3, 0, 0).rotation.y = Math.PI / 2;
     const tank = add(new TH.Mesh(new TH.CylinderGeometry(.34, .34, 2.0, 16), C.gold), .3, 0, 0); tank.rotation.z = -Math.PI / 2; const tg = add(new TH.Mesh(new TH.CylinderGeometry(.62, .62, 2.3, 14), C.goldS), .3, 0, 0); tg.rotation.z = -Math.PI / 2;
     for (let i = 0; i < 5; i++) add(new TH.Mesh(new TH.TorusGeometry(.48, .07, 8, 28), i % 2 ? C.silver : C.glass), -.7 + i * .5, 0, 0).rotation.y = Math.PI / 2;
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4, rib = add(new TH.Mesh(new TH.BoxGeometry(2.4, .06, .06), C.glass), .3, Math.cos(a) * .48, Math.sin(a) * .48); }
@@ -30433,20 +30502,21 @@ function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("h
     for (let i = 0; i < 5; i++) { const x = -1.3 + i * .55, h = .5 + r() * .9; add(new TH.Mesh(new TH.CylinderGeometry(.025, .025, h, 5), C.silver), x, -.55 - h / 2, (r() - .5) * .3); add(new TH.Mesh(new TH.SphereGeometry(.1, 8, 6), C.gold), x, -.6 - h, 0).scale.set(.7, 1.6, .7); }
     eng(-2.8, 0, 0, .14); }
   else if (k === "hcconv") { /* an extraction convoy on the map: three canisters of stolen light behind a Gravity Weaver */
-    const w = buildChoir("hcweave"); w.scale.setScalar(.7); w.position.set(1.4, .2, 0); g.add(w);
+    const w = buildChoir("hcweave"); w.scale.setScalar(.7); w.position.set(1.4, .2, 0); hcRepivot(w); g.add(w);
     for (let i = 0; i < 3; i++) { const z = (i - 1) * .9, x = -.4 - Math.abs(i - 1) * .6, gl = add(new TH.Mesh(new TH.CylinderGeometry(.2, .2, .8, 12), C.gold), x, 0, z); gl.rotation.z = Math.PI / 2;
       for (const e of [-.45, .45]) add(new TH.Mesh(new TH.TorusGeometry(.22, .06, 6, 20), C.glass), x + e, 0, z).rotation.y = Math.PI / 2; add(new TH.Mesh(new TH.SphereGeometry(.5, 10, 8), C.goldS), x, 0, z); eng(x - .55, 0, z, .05); } }
   else if (k === "hccantor") { /* the Pale Cantor: a pale crown of blades, a gold heart, long curved blade-legs sweeping down, two tilted halos */
     const body = add(new TH.Mesh(new TH.ConeGeometry(.38, 2.6, 6), C.bone), 0, .6, 0); body.rotation.y = .3; add(new TH.Mesh(new TH.ConeGeometry(.3, 1.4, 6), C.silver), 0, -1.1, 0).rotation.x = Math.PI;
     add(new TH.Mesh(new TH.SphereGeometry(.3, 16, 12), C.gold), 0, .3, 0); add(new TH.Mesh(new TH.SphereGeometry(.7, 12, 8), C.goldS), 0, .3, 0); add(new TH.Mesh(new TH.SphereGeometry(2.4, 14, 10), C.uv), 0, .3, 0);
     for (let i = 0; i < 7; i++) { const a = (i - 3) * .28, c = add(new TH.Mesh(new TH.ConeGeometry(.08, 1.1 - Math.abs(i - 3) * .18, 4), i % 2 ? C.bone : C.gold), Math.sin(a) * .5, 2.1 - Math.abs(i - 3) * .12, 0); c.rotation.z = -a; }
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2; crescent(2.6, .13, Math.PI * .62, i % 2 ? C.bone : C.glass, Math.cos(a) * .3, .2, Math.sin(a) * .3, 0, -a, Math.PI * 1.02, i % 2 ? 0 : 1); }
-    halo(1.6, 0, .9, 0, Math.PI / 2 - .25, .3); halo(2.2, 0, .7, 0, Math.PI / 2 + .2, -.4); }
+    const mk0 = g.children.length; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .2; crescent(2.6, .13, Math.PI * .62, i % 2 ? C.bone : C.glass, Math.cos(a) * .3, .2, Math.sin(a) * .3, 0, -a, Math.PI * 1.02, i % 2 ? 0 : 1); }
+    g.children.slice(mk0, mk0 + 16).forEach(c => hcSpin(c, 1, 0, 0, 0, .03)); halo(1.6, 0, .9, 0, Math.PI / 2 - .25, .3); halo(2.2, 0, .7, 0, Math.PI / 2 + .2, -.4); }
   else if (k === "hceater") { /* the Star Eater: a long barrel of black-glass rings round a captured star, gold-edged, orbit halos and hull plates */
     add(new TH.Mesh(new TH.SphereGeometry(.95, 22, 16), C.gold), .3, 0, 0); add(new TH.Mesh(new TH.SphereGeometry(1.5, 16, 12), C.goldS), .3, 0, 0); add(new TH.Mesh(new TH.SphereGeometry(2.6, 14, 10), C.goldS), .3, 0, 0);
     for (let i = 0; i < 6; i++) { const x = -2.6 + i * 1.05, R = 1.55 + Math.sin(i / 5 * Math.PI) * .45, m = add(new TH.Mesh(new TH.TorusGeometry(R, .22 + (i % 2) * .08, 10, 48), i === 5 ? C.silver : C.glass), x, 0, 0); m.rotation.y = Math.PI / 2;
       const e = add(new TH.Mesh(new TH.TorusGeometry(R * .9, .03, 6, 48), C.gold), x, 0, 0); e.rotation.y = Math.PI / 2; }
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = add(new TH.Mesh(new TH.BoxGeometry(5.6, .12, .32), C.glass), -.2, Math.cos(a) * 1.85, Math.sin(a) * 1.85); b.rotation.x = a; }
+    for (let i = 0; i < 6; i++) { const x = -2.6 + i * 1.05, R0 = 1.55 + Math.sin(i / 5 * Math.PI) * .45; for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + i, c = add(new TH.Mesh(new TH.ConeGeometry(.11, .5, 4), j % 2 ? C.gold : C.bone), x, Math.cos(a) * (R0 + .3), Math.sin(a) * (R0 + .3)); c.rotation.x = a; hcSpin(c, 0, 0, 0, 0, i % 2 ? .05 : -.04); } }
     halo(3.1, .3, 0, 0, .5, .2); halo(3.6, .3, 0, 0, -.7, .5); for (const s of [1, -1]) crescent(3.2, .3, Math.PI * .5, C.glass, -.8, 0, 0, 0, 0, s > 0 ? Math.PI * .25 : Math.PI * 1.25, 1);
     eng(-3.4, 0, .8, .14); eng(-3.4, 0, -.8, .14); }
   else if (k === "hcpat") { /* scouts on the map: a Reaver with two Seekers at its wingtips */
