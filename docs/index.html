@@ -7220,14 +7220,14 @@ function hcCine() { if (document.getElementById("hccine")) return; const L = HC_
     cap.style.opacity = 0; setTimeout(() => { cap.innerHTML = `${esc(L[i])}<small>Tap to continue</small>`; cap.style.opacity = 1; try { sbSay(L[i]); } catch (e) {} }, 500); t = setTimeout(next, 8000); };
   el.addEventListener("click", next); requestAnimationFrame(() => el.classList.add("on")); setTimeout(next, 1400); }
 function hcWin(x, rep, T) { const M = hcS(), L = hcLoot(x), w = Math.max(1, Math.min(4, hcWeek(T))), W = hcWk(M, w);
-  for (const k of ["nullf", "resid"]) if (L[k]) M.m[k] = (M.m[k] || 0) + L[k]; M.pts += L.pts; if (x.mon === "hcpat") { W.pat++; M.pat = (M.pat || 0) + 1; hcSay("pat"); } else { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); }
+  for (const k of ["nullf", "resid"]) if (L[k]) M.m[k] = (M.m[k] || 0) + L[k]; M.pts += L.pts; try { hcLQueue(L.pts); } catch (e) {} if (x.mon === "hcpat") { W.pat++; M.pat = (M.pat || 0) + 1; hcSay("pat"); } else { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); }
   rep.hc = { nullf: L.nullf, resid: L.resid, pts: L.pts }; dirty(); try { hcArch(); } catch (e) {}
   const got = [L.nullf ? `${L.nullf} Null Fragment${L.nullf > 1 ? "s" : ""}` : "", L.resid ? `${L.resid} Dimensional Residue` : ""].filter(Boolean).join(", ");
   note(x.mon === "hcpat" ? `${x.name} destroyed. Recovered ${got} · +${L.pts} invasion points.` : `${x.name} salvaged. Recovered ${got} · +${L.pts} invasion points.`, "win"); }
 /* a Silent Star is investigated, not fought: open it and run the scan once */
-function hcInvestigate(x) { const T = now(), M = hcS(), w = hcWeek(T); if (!hcLive(x, T) || M.inv[x.id]) return false; M.inv[x.id] = 1; const W = hcWk(M, w); W.anom++; M.m.nullf = (M.m.nullf || 0) + 2; M.pts += 12;
+function hcInvestigate(x) { const T = now(), M = hcS(), w = hcWeek(T); if (!hcLive(x, T) || M.inv[x.id]) return false; M.inv[x.id] = 1; const W = hcWk(M, w); W.anom++; M.m.nullf = (M.m.nullf || 0) + 2; M.pts += 12; try { hcLQueue(12); } catch (e) {}
   const i = M.sig.length; if (i < HC_SIG.length) M.sig.push(i); dirty(); hcSay("inv"); try { hcArch(); } catch (e) {} return i < HC_SIG.length ? i : -1; }
-function hcDecode(i) { const M = hcS(), w = Math.max(1, hcWeek(now())); if (!M.sig.includes(i) || M.dec[i]) return; M.dec[i] = 1; hcWk(M, w).sig++; M.pts += 8; M.m.resid = (M.m.resid || 0) + 1; dirty(); hcSay("dec"); try { hcArch(); } catch (e) {} }
+function hcDecode(i) { const M = hcS(), w = Math.max(1, hcWeek(now())); if (!M.sig.includes(i) || M.dec[i]) return; M.dec[i] = 1; hcWk(M, w).sig++; M.pts += 8; try { hcLQueue(8); } catch (e) {} M.m.resid = (M.m.resid || 0) + 1; dirty(); hcSay("dec"); try { hcArch(); } catch (e) {} }
 /* the week's investigation orders: [id, text, need, shards, {material: n}] */
 const HC_OBJ = [["anom", "Investigate 3 Silent Stars", 3, 6, { nullf: 4 }], ["frag", "Salvage 3 Null Fragment drifts", 3, 10, { nullf: 10 }], ["pat", "Destroy 2 Choir scout patrols", 2, 8, { resid: 4 }], ["sig", "Decode 2 intercepted transmissions", 2, 8, { resid: 3 }]];
 const hcObjN = (w, id) => hcWk(hcS(), w)[id] || 0;
@@ -7262,7 +7262,7 @@ function shHc() { const T = now(), M = hcS(), w = hcWeek(T), c = hcClock(T), own
   <div class="mimwks">${weeks}</div>
   ${on ? `<div class="mimst hcst"><div><b>${n("hcanom")}</b><small>Silent Stars<br>to investigate</small></div><div><b>${n("hcfrag")}</b><small>Null Drifts</small></div><div><b>${n("hcpat")}</b><small>Scout patrols</small></div><div><b>${fmt(M.pts)}</b><small>Invasion<br>points</small></div></div>
   <div class="crcfind"><button class="btn pri" data-act="hcFind" data-m="hcanom"${n("hcanom") ? "" : " disabled"}>Nearest Silent Star</button><button class="btn" data-act="hcFind" data-m="hcfrag"${n("hcfrag") ? "" : " disabled"}>Nearest Null Drift</button><button class="btn" data-act="hcFind" data-m="hcpat"${n("hcpat") ? "" : " disabled"}>Nearest scouts</button></div>` : ""}
-  ${obj}${sig}
+  ${obj}${on ? hcLightHTML() : ""}${sig}
   <h3>Season materials</h3><div class="mimmats">${mats}</div><p class="note" style="margin-top:6px">Null Fragments come from every drift and silent star; Choir scouts carry Dimensional Residue, and so does every transmission you decode. Keep them: what they're for comes later in the invasion.</p>
   <h3>The Hollow Choir</h3><div class="mimcls">${["hcseek", "hcreav", "hcfrag"].map(k => `<div class="mimcl hccl">${HC_ART[k] ? `<img src="art/hc/${HC_ART[k]}.webp" alt="" loading="lazy">` : `<canvas data-ship="${k}" width="224" height="144"></canvas>`}<div><b>${AL[k].n}</b><small>${HC_CD[k]}</small><em>${HC_CS[k]}</em></div></div>`).join("")}</div>
   ${own ? `<div class="mimown"><small>Owner preview: see the invasion as it will look in a given week (this device only). Switched off for players until version.json carries "hc": 1.</small><div>${[0, 1, 2, 3, 4].map(k => `<button class="btn${((S.hcPrev || {}).w || 0) === k ? " pri" : ""}" data-act="hcPrev" data-w="${k}">${k ? "Week " + k : "Off"}</button>`).join("")}</div></div>` : ""}`; }
@@ -7292,7 +7292,7 @@ setTimeout(() => { try { const st = document.createElement("style"); st.textCont
 .hclore{flex:none;margin:2px 0 8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,212,154,.25);background:rgba(8,8,10,.6)}.hclore summary{cursor:pointer;font-weight:700;color:#f0dca0}.hclore p{margin:6px 0 0;font-size:13px;line-height:1.45;color:#e6e2d8}
 .hcwk{border-color:rgba(232,212,154,.2)}.hcwk.on{border-color:#e8d49a;background:rgba(232,212,154,.08);box-shadow:inset 0 0 12px rgba(232,212,154,.12)}.hcwk b{color:#f0dca0}
 .hcst{grid-template-columns:repeat(4,1fr)}.hcst div{background:rgba(10,10,14,.6);border-color:rgba(232,212,154,.18)}.hcst b{color:#fff2cc}
-.hcobj{border-color:rgba(232,212,154,.25);background:rgba(8,8,12,.6)}.hcobj .bar i{background:linear-gradient(90deg,#e8d49a,#b89aff)}
+.hcobj{border-color:rgba(232,212,154,.25);background:rgba(8,8,12,.6)}.hcobj .bar i{background:linear-gradient(90deg,#e8d49a,#b89aff)}.hcbar i{background:linear-gradient(90deg,#b89aff,#e8d49a,#fff6dc)}.hcm{border-color:rgba(232,212,154,.2);background:rgba(10,8,14,.5)}.hcm b{color:#fff2cc}.hcm.ok{border-color:#e8d49a}
 .hcsig{flex:none;margin:0 0 6px;padding:8px 10px;border-radius:10px;border:1px solid rgba(184,154,255,.25);background:rgba(10,8,18,.6)}.hcsig b{color:#f0dca0;font-size:13px}.hcsig p{margin:4px 0 6px;font-size:13px;line-height:1.45;color:#e6e2d8}
 .hcsig.dec{border-color:rgba(232,212,154,.35)}.hcnoise{font-family:monospace;letter-spacing:2px;color:#7a6aa0!important;overflow:hidden;white-space:nowrap}
 .hccl{border-color:rgba(232,212,154,.14);background:rgba(8,8,12,.6)}.hccl canvas{width:112px;height:72px;flex:none;border-radius:7px;background:radial-gradient(ellipse,rgba(232,212,154,.12),#050506 70%)}.hccl em{color:#e8d49a}
@@ -8626,7 +8626,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 879;
+const GAME_V = 880;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -8779,7 +8779,7 @@ const FAC_COST = 100; /* v637: changing faction (was ◆10) */
 const pxOwned = k => PXS[k] && PXS[k].prem ? !!(premT() >= PXS[k].prem || (S && S.pxOwn || {})[k] || pxPremKeep(k)) : !!(FREE_SKINS || (S && S.pxOwn || {})[k] || pxKeep(k) || pxPremKeep(k)); /* v838 no free planets, the owner included */
 /* v637: a skin a world already wore while skins were free stays the player's own */
 function pxKeep(k) { try { if (!S || !G.me || typeof myPlanets !== "function" || !myPlanets().some(p => p && p.px === k)) return false; (S.pxOwn = S.pxOwn || {})[k] = 1; dirty(); return true; } catch (e) { return false; } } /* v626 premium skins come only with the tier */
-const pxMul = (p, r) => { const s = pxOf(p); return s && (s.r === r || s.r === "all") ? 1 + s.b : 1; };
+const pxMul = (p, r) => { const s = pxOf(p); return (s && (s.r === r || s.r === "all") ? 1 + s.b : 1) * (typeof hcDimMul === "function" ? hcDimMul(p) : 1); }; /* v880 a world by a dark star */
 const pxPerk = s => `+${Math.round(s.b * 100)}% ${{ m: "metal", c: "crystal", g: "gas", all: "metal, crystal and gas" }[s.r]} output on the world wearing it`;
 /* ---------- v626 Premium: ten tiers for players who support the game with real money (owner: "special premium planet skins only for 10
    premium player tiers with extra buffs too", "Build it"). A tier never drops. Each tier unlocks one planet skin nobody can buy or earn,
@@ -11002,7 +11002,7 @@ function labAllHTML(T) { const row = (ic, n, sub, btns) => `<div class="strow"><
   const wbk = [...ROTS, ...ROTS_X].map(k => row(WB[k].ic, WB[k].n, ROTS_X.includes(k) ? "Season finale world boss" : "Monday world boss", b("labPrev", k, "▶ Show", ' data-f="1"') + b("labDie", k, "✝ Death"))).join("");
   const cube = row("⬢", "Battle for the Cube", "Weekly, Friday to Sunday · the battle demo", b("cubeDemo", "", "▶ 20 vs 20") + b("cubeDemo", "", "▶ 60 vs 60", ' data-n="60"')) + row("◼", "Cube Devastation", "The Omega Cube assembles, fights and breaks apart (preview: 5 min)", b("labPrev", "dv", "▶ Preview")) + row("✪", "The Elemental Convergence", "The five Elementals fuse into the Pentarch", b("labPrev", "conv", "▶ Preview"));
   const judge = row("👁", "The Judge", "His eyes open one by one, the Seal Ledger lights on his hand (gold held, red cracked, white live), then the blaze · 1 min", b("labJudge", "", "▶ Preview")) + row("✶", "Every scar at once", "What each cracked seal leaves on the map · 3 min", b("labScars", "", "▶ Show"));
-  return sec("The Resurrection War", cntLabHTML(row, b)) + sec("The Hollow Choir", hcLabHTML(row, b)) + sec("Tide of the Carcinid", crcLabHTML(row, b)) + sec("The Mimic Protocol", mimLabHTML(row, b)) + sec("The Omens (Seasons 1 and 2)", om) + sec("The Ten Seals (Seasons 3 to 12)", ch + eclRow) + sec("Super bosses", sbk) + sec("World bosses", wbk) + sec("The Cube", cube) + sec("The Judge and the scars", judge); }
+  return sec("The Resurrection War", cntLabHTML(row, b)) + sec("Season map arcs", arcLabHTML(row, b)) + sec("The Hollow Choir", hcLabHTML(row, b)) + sec("Tide of the Carcinid", crcLabHTML(row, b)) + sec("The Mimic Protocol", mimLabHTML(row, b)) + sec("The Omens (Seasons 1 and 2)", om) + sec("The Ten Seals (Seasons 3 to 12)", ch + eclRow) + sec("Super bosses", sbk) + sec("World bosses", wbk) + sec("The Cube", cube) + sec("The Judge and the scars", judge); }
 function shStress() { const st = G.stress, out = st ? st.out : [], fails = out.filter(r => !r.ok).length, tot = vsum(Object.values(STRESS_FLEET));
   const head = `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter">Owner</div><h2>Stress-test battles</h2><p class="note">One fleet of ${fmt(tot)} ships (${fmt(STRESS_FLEET.worldbreaker)} Cube Destroyers among them) against every super boss in every form, the Mimic Alphas, Nexus and Omega, and every Mimic, Carcinid and Continuum wave. Only you see this; nothing is saved or shared.</p></div><div class="fhdb"><button class="x" data-act="close" aria-label="Close">✕</button></div></div>`;
   const run = `<button class="btn wide" data-act="stressRun"${st && st.busy ? " disabled" : ""}>${st && st.busy ? `Running ${out.length} of ${st.n}…` : st ? "⚔ Run them again" : "⚔ Run all " + stressCases().length + " battles"}</button>`;
@@ -11492,6 +11492,78 @@ function finSwirlTex(rgb) { const k = "finSw" + rgb; return G[k] || (G[k] = finC
 function finPhotonTex() { return G.finPh || (G.finPh = finCanvas(256, 256, (x, w) => { const g = x.createRadialGradient(128, 128, 60, 128, 128, 128); g.addColorStop(0, "rgba(255,200,120,0)"); g.addColorStop(.62, "rgba(255,220,170,1)"); g.addColorStop(.72, "rgba(255,130,50,.6)"); g.addColorStop(1, "rgba(160,60,200,0)"); x.fillStyle = g; x.fillRect(0, 0, w, w); })); }
 /* the hand-off: in its last 40 seconds the giant shrinks into the boss, at the boss's own place and size, and the real boss takes over */
 function finHand(X, b, e, set, big, small, at) { if (!b) return; const h = fsm((e - (set - 40e3)) / 40e3); b.grp.visible = e < set && big > .01; const P = X.P1; b.grp.position.set(at.x + (P.x - at.x) * h, at.y + (P.y - at.y) * h, at.z + (P.z - at.z) * h); b.grp.scale.setScalar(Math.max(.01, big + (small - big) * h)); return h; }
+/* ---------- v880 SEASON MAP ARCS: the galaxy changes week by week toward each season's finale (owner: "Every season should have some
+   sort of progressive map changing throughout the season to complement the live event build up and to boost the lore of the game,
+   taking elements from Fortnite", then "Build it ALL"). One shared engine: each season cycle registers an arc with a build and a
+   per-frame tick that is told the stage (0 = the teaser in the last 30 hours of the season before, 1-4 = the weeks) and how far through
+   it we are; the Advisor points out each week's change once. The owner previews any arc and week (S.arcPrev, Battle Lab). Nothing here
+   changes a fight; the Hollow Choir's light (below) is the one arc with a capped economic effect, and it says so. ---------- */
+const MARC = {}, ARC_TEASE = 30 * 3600e3;
+function arcState(T) { const p = S && S.arcPrev; if (p && p.cyc != null && (ownerFree() || G.owner)) return { cyc: p.cyc, w: p.w, u: Math.min(1, (T - p.at) / 600e3 + .35), prev: 1, si: -1 };
+  const si = vpSeason(T), e = T - (VP_BASE + si * VP_LEN); if (e > VP_LEN - ARC_TEASE) { const nx = seaCyc(si + 1); if (MARC[nx] && MARC[nx].tease !== false) return { cyc: nx, w: 0, u: (e - (VP_LEN - ARC_TEASE)) / ARC_TEASE, si: si + 1 }; }
+  const w = Math.min(4, 1 + Math.floor(e / (7 * 864e5))); return { cyc: seaCyc(si), w, u: (e - (w - 1) * 7 * 864e5) / (7 * 864e5), si }; }
+function arcFree(W) { const A = W.arc; if (!A) return; try { W.scene.remove(A.grp); A.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); if (A.exp0 != null && !W.fin) W.renderer.toneMappingExposure = A.exp0; } catch (e) {} W.arc = null; }
+function arcTick(W, t, T) { if (!W || !W.scene) return; const st = view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim && !W.fin ? arcState(T) : null, D = st && MARC[st.cyc];
+  if (!D || (D.on && !D.on(st, T))) { if (W.arc) arcFree(W); return; }
+  if (!W.arc || W.arc.cyc !== st.cyc) { arcFree(W); const A = W.arc = { cyc: st.cyc, grp: new TH.Group(), exp0: W.renderer.toneMappingExposure }; W.scene.add(A.grp); try { D.build(W, A); } catch (e) { mapErr(e); } }
+  try { D.tick(W, W.arc, st, t, T); } catch (e) { mapErr(e); }
+  try { const L = D.say && D.say[st.w]; if (L && G.ready && !battle && !sheet && st.si >= 0) { S.arcSaid = S.arcSaid || {}; const id = st.si + ":" + st.w; if (!S.arcSaid[id]) { S.arcSaid[id] = 1; const ks = Object.keys(S.arcSaid); if (ks.length > 40) delete S.arcSaid[ks[0]]; dirty(); setTimeout(() => { try { sbSay(L); } catch (e) {} }, 2500); } } } catch (e) {} }
+/* the owner's preview */
+function arcLabHTML(row0, b) { const N = { 14: "The Hollow Choir · the stars go out" };
+  return Object.keys(MARC).map(c => row0("◐", N[c] || ("Season cycle " + c), `The map as it will look · ${S.arcPrev && S.arcPrev.cyc == c ? `previewing ${S.arcPrev.w ? "week " + S.arcPrev.w : "the teaser"}` : "off"}`, [0, 1, 2, 3, 4].map(w => b("arcPrev", c + ":" + w, w ? "W" + w : "Teaser")).join("") + b("arcPrev", "", "Off"))).join(""); }
+setTimeout(() => Object.assign(ACT, { arcPrev: d => { if (!ownerFree() && !duelOwner()) return; const [c, w] = String(d.k || "").split(":"); S.arcPrev = c ? { cyc: +c, w: +w, at: now() } : null; dirty(); toast(c ? `Previewing the season's map, ${+w ? "week " + w : "teaser"} (this device only). Open the map.` : "Map preview off."); try { renderSheet(); } catch (e) {} } }), 0);
+
+/* ---------- the Hollow Choir's arc: the stars go out. Every Silent Star is a black hole in the starfield with a thin gold ring round it;
+   the whole galaxy dims week by week; the server's Light of the Galaxy meter relights them (stars come back in order as it fills) ---------- */
+const HC_LDAY = 300, HC_LM = [[25, 8, { nullf: 6 }], [50, 12, { resid: 5 }], [75, 16, { nullf: 12 }], [100, 25, { resid: 10 }]];
+const hcLDoc = () => "event/hc" + (hcPrevOn() ? "_prev" : "");
+function hcLRaw() { return G.mode === "online" ? (G.hcDoc || {})[hcLDoc()] || null : ((S && S.ldb) || {})[hcLDoc()] || null; }
+function hcLNorm(src) { const k = hcKey(), o = src && src.k === k ? src : { k }; o.lt = +o.lt || 0; o.con = o.con || {}; o.cday = o.cday || {}; return o; }
+let HLC = {};
+function hcLSt(T) { const src = hcLRaw(), d = hcLDoc(); if (HLC.src === src && HLC.d === d && Math.abs(T - HLC.t) < 2000) return HLC.st; HLC = { src, d, t: T, st: hcLNorm(src ? jcopy(src) : null) }; return HLC.st; }
+function hcLight(st) { st = st || hcLSt(now()); const n = Object.keys(st.con).length; return Math.min(1, st.lt / (400 + 120 * n)); }
+function hcLCon(st, pts, T) { const day = Math.floor(T / 864e5), c = st.cday[G.me] && st.cday[G.me][0] === day ? st.cday[G.me] : [day, 0], add = Math.max(0, Math.min(pts, HC_LDAY - c[1])); c[1] += add; st.cday[G.me] = c; st.con[G.me] = (st.con[G.me] || 0) + add; st.lt += add; return add; }
+function hcLQueue(pts) { const M = hcS(); M.lpend = (M.lpend || 0) + pts; dirty(); hcLFlush(); }
+let HC_LFL = 0;
+async function hcLFlush(force) { const M = hcS(), T = now(); if (!M.lpend || G.hcFlushing || (!force && T - HC_LFL < 120e3) || !G.ready) return; HC_LFL = T; G.hcFlushing = 1;
+  try { const ref = adb().doc(hcLDoc()); for (let i = 0; i < 6; i++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 10000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(1200); }
+    const snap = await casGet(ref), cur = hcLNorm(snap.exists ? snap.data() : null); hcLCon(cur, M.lpend, T);
+    if (await casSet(ref, snap, cur)) { M.lpend = 0; if (G.mode === "online") { G.hcDoc = G.hcDoc || {}; G.hcDoc[hcLDoc()] = cur; } HLC = {}; dirty(); } } catch (e) {} finally { G.hcFlushing = 0; } }
+setInterval(() => { try { if (S && S.hc && S.hc.lpend) hcLFlush(); } catch (e) {} }, 60e3);
+/* how dark it is: the week's darkness, less what the server has relit */
+const hcDarkOf = (w, L) => [.12, .25, .5, .75, 1][Math.max(0, Math.min(4, w))] * (1 - L);
+/* which silent stars the light has given back: in order, as the meter fills */
+const hcRelit = (j, L) => j < Math.floor(L * HC_NA + 1e-6);
+/* a world near a star that is still dark produces less: 5% in weeks 1-2, 10% in weeks 3-4, never more; shown on the hub */
+function hcDimMul(p) { try { if (!p || typeof hcOn !== "function" || !hcOn(now())) return 1; const T = now(), w = hcWeek(T), L = hcLight(), q = P3(p, T, {});
+    for (const x of HC_ANOMS) { if (!hcLive(x, T) || hcRelit(x.hj, L)) continue; const a = P3(x, T, {}); if (Math.hypot(a.x - q.x, a.z - q.z) < 16) return w >= 3 ? .9 : .95; } } catch (e) {} return 1; }
+MARC[14] = { on: (st, T) => st.prev || (hcFlag() && (st.w === 0 || hcOn(T))),
+  build(W, A) { const n = HC_NA; A.hole = []; A.ring = []; A.lit = []; A.q = {};
+    for (let j = 0; j < n; j++) { const h = finSpr(W, A, "0,0,0", 0x000000, true); h.material.blending = TH.NormalBlending; h.renderOrder = 3; A.hole.push(h);
+      const r = finRing(A, 0xe8c27a, 96); r.renderOrder = 4; A.ring.push(r); const l = finSpr(W, A, "255,236,190", 0xfff0c8); A.lit.push(l); const c = finSpr(W, A, "255,200,110", 0xffc870); c.renderOrder = 2; (A.cor = A.cor || []).push(c); }
+    A.uv = finPts(W, A, MOBILE ? 160 : 320, 5, "184,154,255"); },
+  tick(W, A, st, t, T) { const L = st.prev ? Math.min(.35, st.w * .05) : hcLight(), dark = st.w === 0 ? .06 * st.u : hcDarkOf(st.w, L) * (.85 + .15 * Math.min(1, st.u * 2));
+    if (A.exp0 != null) W.renderer.toneMappingExposure = A.exp0 * (1 - .2 * dark);
+    const n = st.w === 0 ? 1 : HC_NA, e = st.prev ? (st.w - 1) * 7 * 864e5 + st.u * 7 * 864e5 : hcClock(T).e; let k = 0;
+    for (let j = 0; j < HC_NA; j++) { const x = HC_ANOMS[j], on = j < n && (st.w === 0 || st.prev || hcEm(x) <= e), relit = st.w > 0 && hcRelit(j, L), q = P3(x, T, A.q), h = A.hole[j], r = A.ring[j], l = A.lit[j];
+      const fade = st.w === 0 ? Math.min(1, st.u * 3) : 1, pulse = .85 + .15 * Math.sin(t * .0011 + j);
+      h.visible = r.visible = A.cor[j].visible = on && !relit; l.visible = on && relit; if (!on) continue;
+      if (!relit) { const cz = A.cor[j]; cz.position.set(q.x, q.y + .4, q.z); cz.scale.setScalar(34 * fade * (.95 + .05 * Math.sin(t * .0009 + j))); cz.material.opacity = .85 * fade * pulse; h.position.set(q.x, q.y + .6, q.z); h.scale.setScalar(15 * fade); h.material.opacity = .96 * fade; r.position.set(q.x, q.y + .4, q.z); r.scale.setScalar(12 * fade); r.material.opacity = .8 * fade * pulse; r.rotation.z = t * .00004 + j; }
+      else { l.position.set(q.x, q.y + .5, q.z); l.scale.setScalar(14 + 2 * Math.sin(t * .002 + j)); l.material.opacity = .55; }
+      if (!relit && k < A.uv.P.length / 3 - 20) for (let i = 0; i < 20; i++, k++) { const a = (i / 20) * TAU + t * .00006 * (j % 2 ? 1 : -1), rr = 6 + 5 * ((i * 37 % 11) / 11); A.uv.P[k * 3] = q.x + Math.cos(a) * rr; A.uv.P[k * 3 + 1] = q.y + Math.sin(t * .0007 + i) * .8; A.uv.P[k * 3 + 2] = q.z + Math.sin(a) * rr; const b = .45 * fade * (.6 + .4 * Math.sin(t * .003 + i * 1.7)); A.uv.C[k * 3] = b * .72; A.uv.C[k * 3 + 1] = b * .6; A.uv.C[k * 3 + 2] = b; } }
+    for (; k < A.uv.P.length / 3; k++) { A.uv.C[k * 3] = A.uv.C[k * 3 + 1] = A.uv.C[k * 3 + 2] = 0; } A.uv.up(); },
+  say: { 0: "Commander... a star at the edge of our charts just went out. No collapse. No flash. It's simply gone.",
+    1: "Another star went dark overnight, Commander. The map is a little dimmer than it was yesterday.",
+    2: "More stars gone. Our long-range charts are starting to look like a city at night with the power failing.",
+    3: "Half the outer stars are dark now. Some of our colonies are farming by lamplight.",
+    4: "If this keeps up, the only light left in the galaxy will be theirs." } };
+/* the Light of the Galaxy on the hub: the shared meter, its four milestones, and what the dark costs */
+function hcLightHTML() { const T = now(), M = hcS(), st = hcLSt(T), L = hcLight(st), my = (st.con[G.me] || 0) + (M.lpend || 0), n = Object.keys(st.con).length, w = hcWeek(T), dim = w >= 3 ? 10 : 5, lit = Math.floor(L * HC_NA + 1e-6);
+  return `<h3>The Light of the Galaxy</h3><div class="mimsup"><div class="mimbar big hcbar"><i style="width:${Math.round(L * 100)}%"></i></div><b>${Math.round(L * 100)}%</b></div>
+  <p class="note" style="margin-top:4px">Every Choir ship destroyed, every silent star investigated and every transmission decoded pushes the dark back, for everyone. ${lit} of ${HC_NA} dead stars relit · ${n} commander${n === 1 ? "" : "s"} · your share ${fmt(my)}${M.lpend ? " (sending)" : ""}. Worlds near a star that is still dark produce ${dim}% less until it is relit; that is the most it can ever cost.</p>
+  <div class="crcms">${HC_LM.map(([pc, sh, mt]) => { const got = M.got["l" + pc], ok = L * 100 >= pc && my > 0; return `<div class="crcm hcm${got ? " got" : ok ? " ok" : ""}"><b>${pc}%</b><small>◆${sh} · ${Object.entries(mt).map(([m, v]) => v + " " + HC_MAT[m][0].split(" ")[0]).join("")}</small>${got ? `<span class="pill">Claimed</span>` : `<button class="btn${ok ? " pri" : ""}" data-act="hcLClaim" data-p="${pc}"${ok ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}</div>`; }
+setTimeout(() => Object.assign(ACT, { hcLClaim: d => { const pc = +d.p, Rw = HC_LM.find(x => x[0] === pc), M = hcS(), st = hcLSt(now()); if (!Rw || M.got["l" + pc] || hcLight(st) * 100 < pc || !((st.con[G.me] || 0) + (M.lpend || 0) > 0)) return;
+  M.got["l" + pc] = 1; S.shards = (S.shards || 0) + Rw[1]; for (const [m, v] of Object.entries(Rw[2])) M.m[m] = (M.m[m] || 0) + v; dirty(); toast(`The Light of the Galaxy ${pc}%: +◆${Rw[1]}`, "win"); try { logReward(`The Light of the Galaxy ${pc}%`, null, { shards: Rw[1], kind: "event" }); } catch (e) {} renderSheet(); } }), 0);
 function finTick(W, t, T) { const F = finNow(T); try { finScars(W, t, T); } catch (e) { mapErr(e); } if (!F || F.e > FIN_EV[F.k].set + 60e3) { if (W.fin) finFree(W); return; } try { finSay(F); } catch (e) {}
   const fn = FIN_SET[F.k]; if (fn) fn(W, t, F); const X = W.fin; if (!X) return;
   if (G.finFollow && performance.now() < G.finFollow && X.foc && G3 && G3.cam && !G3.cam.follow && !G3.cam.cineObj && !G3.cam.cine) { const c = G3.cam; if (c.goal && c.goal.dist == null) c.goal = null; if (!c.goal && c.tx != null) { c.tx += (X.foc.x - c.tx) * .04; c.ty += (X.foc.y - c.ty) * .04; c.tz += (X.foc.z - c.tz) * .04; } } // v573 ride with it (eased; the fly-to goal goes first)
@@ -12691,6 +12763,7 @@ function wbWakeTrail(W, t, T) { const X = W.wbTr || (W.wbTr = { slots: [], at: 0
 function wbScarFx(W, t, T) {
   try { dvTick(W, t, T); } catch (e) { mapErr(e); } // v430 Cube Devastation
   try { finTick(W, t, T); } catch (e) { mapErr(e); } // v571 The Ten Seals
+  try { arcTick(W, t, T); } catch (e) { mapErr(e); } /* v880 season map arcs */
   try { cntMapTick(W, t, T); } catch (e) { mapErr(e); } /* v740 */
   try { aetMapTick(W, t, T); } catch (e) { mapErr(e); } /* v800 */
   try { cntFinTick(W, t, T); } catch (e) { mapErr(e); } /* v744 */
@@ -14844,6 +14917,7 @@ async function connectCloud() {
     db.doc("event/nexus").onSnapshot(s => { G.nexus = s.exists ? cleanNexus(s.data()) : null; softRender(); }, () => {});
     db.doc("event/wboss").onSnapshot(s => { G.wb = s.exists ? s.data() : null; wbSeen(G.wb); wbClaim(); softRender(); }, () => {});
     for (const d of ["event/cnt", "event/cnt_prev"]) db.doc(d).onSnapshot(s => { (G.cntDoc = G.cntDoc || {})[d] = s.exists ? s.data() : null; CNTC = {}; try { cntClaim(); } catch (e) {} softRender(); }, () => {}); /* v740 */
+    for (const d of ["event/hc", "event/hc_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HLC = {}; softRender(); }, () => {}); /* v880 */
     for (const d of ["event/carcinid", "event/carcinid_prev"]) db.doc(d).onSnapshot(s => { (G.crcDoc = G.crcDoc || {})[d] = s.exists ? s.data() : null; CSC = {}; try { crcClaim(); } catch (e) {} softRender(); }, () => {}); /* v703 */
     for (const d of ["event/mimic", "event/mimic_prev"]) db.doc(d).onSnapshot(s => { (G.mimDoc = G.mimDoc || {})[d] = s.exists ? s.data() : null; mimClaim(); softRender(); }, () => {}); /* v665 */
     db.doc("event/omega").onSnapshot(s => { G.om = s.exists ? s.data() : null; OMN = null; omClaim(); softRender(); }, () => {});
