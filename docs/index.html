@@ -4947,7 +4947,7 @@ const SHIP_CLASSES = [
   { id: "battlecruiser", n: "Dreadnought", ic: "⬢", ships: ["bastion", "bomber"], role: "Offensive multi-role ships that break planetary defense grids.", perk: "+25% damage against turrets, domes and orbital fortresses." },
   { id: "battleship", n: "Battleship", ic: "◆", ships: ["battleship", "destroyer", "dreadnought"], role: "Heavy damage dealers that wipe out enemy fleets.", perk: "+15% damage against ships." },
   { id: "carrier", n: "Carrier", ic: "⊕", ships: ["escortCarrier", "supercarrier"], role: "Deploys fighter screens that disrupt enemy targeting.", perk: "Fighter screen: enemy accuracy against your whole fleet −8% (−15% with a Supercarrier), and your fighters hit 10% harder." },
-  { id: "titan", n: "Titan", ic: "✦", ships: ["worldbreaker", "eclipse", "armageddon", "sovereign", "harbinger"], role: "End-game flagships for system dominance.", perk: "Command aura: every ship on your side deals +10% damage." }
+  { id: "titan", n: "Titan", ic: "✦", ships: ["worldbreaker", "eclipse", "armageddon", "sovereign", "harbinger", "nullbreaker"], role: "End-game flagships for system dominance.", perk: "Command aura: every ship on your side deals +10% damage." }
 ];
 const CLASS_OF = {}; for (const c of SHIP_CLASSES) for (const k of c.ships) CLASS_OF[k] = c.id;
 const CLS_BY = Object.fromEntries(SHIP_CLASSES.map(c => [c.id, c]));
@@ -7219,7 +7219,7 @@ function hcCine() { if (document.getElementById("hccine")) return; const L = HC_
   const cap = el.querySelector(".cap"); let i = -1, t = 0; const next = () => { clearTimeout(t); i++; if (i >= L.length) { el.classList.remove("on"); setTimeout(() => { el.remove(); try { ACT.hcOpen(); } catch (e) {} }, 1400); return; }
     cap.style.opacity = 0; setTimeout(() => { cap.innerHTML = `${esc(L[i])}<small>Tap to continue</small>`; cap.style.opacity = 1; try { sbSay(L[i]); } catch (e) {} }, 500); t = setTimeout(next, 8000); };
   el.addEventListener("click", next); requestAnimationFrame(() => el.classList.add("on")); setTimeout(next, 1400); }
-function hcWin(x, rep, T) { const M = hcS(), L = hcLoot(x), w = Math.max(1, Math.min(4, hcWeek(T))), W = hcWk(M, w);
+function hcWin(x, rep, T) { if (GW_RM[x.mon]) return gwRaidWin(x, rep, T); /* v889 */ const M = hcS(), L = hcLoot(x), w = Math.max(1, Math.min(4, hcWeek(T))), W = hcWk(M, w);
   for (const k of Object.keys(HC_MAT)) if (L[k]) M.m[k] = (M.m[k] || 0) + L[k]; M.pts += L.pts; try { hcLQueue(L.pts); } catch (e) {} if (x.mon === "hcpat") { W.pat++; M.pat = (M.pat || 0) + 1; hcSay("pat"); } else if (x.mon === "hcfrag") { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); } else if (AW_M[x.mon]) awWin(x, T, W); /* v887 */ else if (HV_M[x.mon]) hvWin(x, T, W); /* v884 */ else hcSpWin(x, T, W); /* v881 */
   rep.hc = { nullf: L.nullf, resid: L.resid, pts: L.pts }; dirty(); try { hcArch(); } catch (e) {}
   const got = HV_M[x.mon] ? Object.keys(HC_MAT).filter(k => L[k]).map(k => `${L[k]} ${HC_MAT[k][0]}`).join(", ") : [L.nullf ? `${L.nullf} Null Fragment${L.nullf > 1 ? "s" : ""}` : "", L.resid ? `${L.resid} Dimensional Residue` : "", L.reson ? `${L.reson} Resonance Crystal${L.reson > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
@@ -7235,7 +7235,7 @@ function hcNearest(T, mon) { const h = originPlanet() || myPlanets()[0]; if (!h)
   for (const x of mon === "hcpat" ? HC_PATS : mon === "hcanom" ? HC_ANOMS : mon === "hcspire" ? HC_SPIRES : mon === "hcanc" ? HC_ANCS : mon === "hcharv" ? HV_HARV : mon === "hcconv" ? HV_CONV : mon === "hcark" ? AW_ARKS : HC_FRAGS) { if (!hcLive(x, T) || pirDown(x) > T || (mon === "hcanom" && M.inv[x.id])) continue; const q = pos(x, T), d = Math.hypot(q.x - hp.x, q.y - hp.y) * (fogSeen(q.x, q.y) ? 1 : 3); if (d < bd) { bd = d; best = x; } } return best; }
 function hcBand(T) { try { if (!hcOn(T)) return ""; const w = hcWeek(T); if (w >= 2 && G.ready && view === "galaxy") { hcSay("spire"); if (hcLearned(T).length) hcSay("learn"); } { const M = hcS(); if (!M.intro && G.ready && w === 1 && view === "galaxy" && !battle && !sheet) { M.intro = 1; dirty(); setTimeout(() => { try { hcCine(); } catch (e) {} }, 600); } }
   return `<button class="omb fin hcb" data-act="hcOpen"><b>◇ THE HOLLOW CHOIR</b><span>Week ${w} · ${HC_WEEKS[w - 1][0]}</span></button>`; } catch (e) { return ""; } }
-function hcInfo(x, T) { if (AW_M[x.mon]) return awInfo(x, T); /* v887 */ if (HV_M[x.mon]) return hvInfo(x, T); /* v884 */ if (x.mon === "hcspire" || x.mon === "hcanc") return hcSpInfo(x, T); if (x.mon === "hcanom") return `A star that went out</dd><dt>Investigation</dt><dd>${hcS().inv[x.id] ? "Done" : "Open it to scan what is left"}`; const L = hcLoot(x);
+function hcInfo(x, T) { if (GW_RM[x.mon]) return gwRaidInfo(x, T); /* v889 */ if (AW_M[x.mon]) return awInfo(x, T); /* v887 */ if (HV_M[x.mon]) return hvInfo(x, T); /* v884 */ if (x.mon === "hcspire" || x.mon === "hcanc") return hcSpInfo(x, T); if (x.mon === "hcanom") return `A star that went out</dd><dt>Investigation</dt><dd>${hcS().inv[x.id] ? "Done" : "Open it to scan what is left"}`; const L = hcLoot(x);
   return (x.mon === "hcpat" ? `Scout patrol</dd><dt>The patrol</dt><dd>${hcForceTxt(x)}` : `A drift of Null Fragments</dd><dt>Its guard</dt><dd>${hcForceTxt(x)}`) + `</dd><dt>Recovered</dt><dd>${[L.nullf ? `${L.nullf} Null Fragments` : "", L.resid ? `${L.resid} Dimensional Residue` : ""].filter(Boolean).join(" · ")} · +${L.pts} invasion points`; }
 /* a Silent Star's own page: no fleet to send, a scan to run */
 function shHcAnom(x) { const T = now(), M = hcS(), done = !!M.inv[x.id], live = hcLive(x, T);
@@ -7333,6 +7333,9 @@ setTimeout(() => { try { const st = document.createElement("style"); st.textCont
 #hccine.awfin img{transition:opacity .7s}
 #hccine.awfin.see{background:radial-gradient(ellipse at 50% 40%,rgba(255,240,200,.06),rgba(0,0,0,.25) 70%)}#hccine.awfin.see img{opacity:0!important}#hccine.awfin.see .hcchap{display:none}
 .gsft img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 10px color-mix(in srgb,var(--hc) 55%,transparent);margin-right:8px}
+.gsws{display:grid;gap:6px;margin:0 0 8px}.gsw{padding:9px 12px;border-radius:11px;border:1px solid rgba(255,214,140,.28);background:rgba(8,10,20,.82)}.gsw b{display:block;font-family:var(--f-display);color:#ffe6a8;font-size:13.5px}.gsw .gswt{display:block;font-size:12.5px;opacity:.92;margin:3px 0 7px;line-height:1.42;text-transform:none;letter-spacing:normal;font-family:inherit}
+.gsw.fall{border-color:#ffb347;background:radial-gradient(ellipse at 0 0,rgba(255,170,70,.2),rgba(8,10,20,.88) 70%)}.gsw.pil{border-color:#cdbdff}.gsw.surv .gswt{font-style:italic;color:#e8dcc0}.gsw.al{border-color:#fff2c8;box-shadow:0 0 14px rgba(255,240,200,.25)}
+.gsw.raid{border-color:rgba(255,120,90,.4)}.gsw.raid.on{border-color:#ff7a5a;box-shadow:0 0 14px rgba(255,120,90,.3)}.gsw.forge{border-color:rgba(255,210,122,.45)}.gsw.rite{border-color:#fff2c8;background:radial-gradient(ellipse at 50% 0,rgba(255,236,190,.2),rgba(8,10,20,.9) 70%)}
 .hcmi.s{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 .hcbar i{background:linear-gradient(90deg,#b89aff,#e8d49a,#fff6dc)}.hcm{border-color:rgba(232,212,154,.2);background:rgba(10,8,14,.5)}.hcm b{color:#fff2cc}.hcm.ok{border-color:#e8d49a}
 .hcsig{flex:none;margin:0 0 6px;padding:8px 10px;border-radius:10px;border:1px solid rgba(184,154,255,.25);background:rgba(10,8,18,.6)}.hcsig b{color:#f0dca0;font-size:13px}.hcsig p{margin:4px 0 6px;font-size:13px;line-height:1.45;color:#e6e2d8}
@@ -7386,12 +7389,12 @@ function hcUseMerge(cur, M) { if (!M.upend) return; cur.use = cur.use || {}; for
 function hcSeals(T) { T = T || now(); let cr = 0, held = 0; try { for (const k of finKeys()) { const s0 = finLast(k, T); if (s0 == null || T - s0 > FIN_YEAR * 1.2) continue; const o = finOutcome(k, s0, T); if (o === "cracked") cr++; else if (o === "held") held++; } } catch (e) {}
   return { cr, held, k: Math.max(.85, Math.min(1.3, 1 + .03 * cr - .02 * held)) }; }
 function hcZoneOf(x, T) { const st = hcSpSt(T), q = P3(x, T, {}); for (const S0 of HC_SPIRES) { if (!hcLive(S0, T)) continue; const s = hcSpOf(st, S0.hj); if (s.dead) continue; const p = P3(S0, T, {}); if (Math.hypot(p.x - q.x, p.z - q.z) < HC_ZONE) return S0; } return null; }
-const HC_TAC = { ark: ["The Arks made landfall", "Every Ark that reached the Core makes the Choir stronger."], dark: ["The Sovereign drinks the dark", "Its shields are stronger the less light the galaxy has relit."], learn: ["The Choir has learned", "Our most-used ships deal 20% less damage to it this week."], song: ["The Harbinger sings back", "Choir shields are 20% weaker while it flies with us."], zone: ["Suppression zone", "Inside a living Spire's zone the Choir's hulls are 15% tougher."], seal: ["The Seal Ledger", "Last year's cracked seals made us louder: the Choir is stronger."], held: ["The Seal Ledger", "The seals that held keep part of us hidden: the Choir is weaker."] };
+const HC_TAC = { null: ["The Nullbreaker", "Our Nullbreakers hit the Choir 60% harder."], ark: ["The Arks made landfall", "Every Ark that reached the Core makes the Choir stronger."], dark: ["The Sovereign drinks the dark", "Its shields are stronger the less light the galaxy has relit."], learn: ["The Choir has learned", "Our most-used ships deal 20% less damage to it this week."], song: ["The Harbinger sings back", "Choir shields are 20% weaker while it flies with us."], zone: ["Suppression zone", "Inside a living Spire's zone the Choir's hulls are 15% tougher."], seal: ["The Seal Ledger", "Last year's cracked seals made us louder: the Choir is stronger."], held: ["The Seal Ledger", "The seals that held keep part of us hidden: the Choir is weaker."] };
 /* every Choir fight: the usual hunt, with the Choir's own rules applied and noted */
-function hcFight(x, f) { if (!HC_M[x.mon] || x.mon === "hcanom") return null; const force = xForce(x); if (!Object.keys(force).length) return null; const T = f.arrive, tac = [];
+function hcFight(x, f) { if (!HC_M[x.mon] || x.mon === "hcanom" || GW_RM[x.mon]) return null; const force = xForce(x); if (!Object.keys(force).length) return null; const T = f.arrive, tac = [];
   const A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), L = hcLearned(T);
   let hitL = false; for (const s of A) if (L.includes(s.k)) { s.atk *= .8; hitL = true; } if (hitL) tac.push("learn");
-  const harb = A.some(s => s.k === "harbinger" && s.own === G.me), zone = x.mon !== "hcspire" && hcZoneOf(x, T), seal = hcSeals(T);
+  const nbk = A.some(s => s.k === "nullbreaker"); for (const s of A) if (s.k === "nullbreaker") s.atk *= 1.6; if (nbk) tac.push("null"); /* v889 the Nullbreaker */ const harb = A.some(s => s.k === "harbinger" && s.own === G.me), zone = x.mon !== "hcspire" && hcZoneOf(x, T), seal = hcSeals(T);
   const D = stacksOf(force, xTech(x), "monster"), awk = awStrength(T), svk = x.mon === "hcsov" ? awSovK() : 1; if (awk > 1.001) tac.push("ark"); if (svk > 1.001) tac.push("dark"); for (const s of D) { s.atk *= awk; s.hull *= awk; s.sh *= svk; s.atk *= seal.k; s.hull *= seal.k * (zone || x.mon === "hcspire" ? 1.15 : 1); if (harb) s.sh *= .8; }
   if (harb) tac.push("song"); if (zone || x.mon === "hcspire") tac.push("zone"); if (seal.k > 1.001) tac.push("seal"); else if (seal.k < .999) tac.push("held");
   const M = hcS(), w = Math.max(1, Math.min(4, hcWeek(T))); M.upend = M.upend || {}; M.use = M.use || {}; const P = M.upend[w] = M.upend[w] || {}, U = M.use[w] = M.use[w] || {}; for (const k in f.n) if (SH[k] && f.n[k] > 0) { P[k] = (P[k] || 0) + f.n[k]; U[k] = (U[k] || 0) + f.n[k]; } dirty();
@@ -7510,7 +7513,7 @@ function gsDefStacks(s, i, T) { const D = GS_DEF[i]; if (!s.al) return stacksOf(
   let st = stacksOf(gsForce(i, GS_BAST), { mon: D.lvl }, "monster"); for (const u in s.gar) st = st.concat(stacksOf(s.gar[u], techOf(u), u)); return st; }
 /* the bonus: every star your alliance holds and that still burns (doubled in a storm), added to the flagship's bonus totals */
 let GSB = {};
-function gsB(k) { if (!S || !S.ally || !gsOn()) return 0; const T = now(); if (!GSB.v || T - GSB.t > 2000 || GSB.a !== S.ally) { const st = gsSt(T), v = {}; for (let i = 0; i < 12; i++) { const s = st.s[i]; if (!s || s.al !== S.ally || gsDark(i, T)) continue; const m = gsStorm(i, T) ? 2 : 1; for (const b in GS_DEF[i].b) v[b] = (v[b] || 0) + GS_DEF[i].b[b] * m; } GSB = { v, t: T, a: S.ally }; } return GSB.v[k] || 0; }
+function gsB(k) { if (!S || !S.ally || !gsOn()) return 0; const T = now(); if (!GSB.v || T - GSB.t > 2000 || GSB.a !== S.ally) { const st = gsSt(T), v = {}; for (let i = 0; i < 12; i++) { const s = st.s[i]; if (!s || s.al !== S.ally || gsDark(i, T)) continue; const m = (gsStorm(i, T) ? 2 : 1) * gwBonus(i, s, T), pl = gwPlus(s); if (!m) continue; for (const b in GS_DEF[i].b) v[b] = (v[b] || 0) + (GS_DEF[i].b[b] + pl) * m; /* v889 */ } GSB = { v, t: T, a: S.ally }; } return GSB.v[k] || 0; }
 const gsHeld = (aid, T) => { const st = gsSt(T || now()); return GS_DEF.filter((D, i) => st.s[i] && st.s[i].al === aid && aid).map(D => D.i); };
 /* the Advisor (drafts) */
 const GS_SAY = { first: "Commander, the great stars. Twelve of them, and the Architects built their wall around every one. Whoever holds one, holds a piece of the galaxy's light.",
@@ -7526,7 +7529,7 @@ async function gsResolve(f) {
   G.resolving.add(f.id); const i = f.gs, D = GS_DEF[i], O = GSO[i], T0 = now();
   const home = msg => { if (msg) note(msg, "warn"); f.phase = "back"; f.back = Math.max(T0, f.arrive) + (f.tt || 60000); if (!Object.values(f.n || {}).some(v => v > 0)) S.fleets = S.fleets.filter(x => x !== f); };
   try {
-    if (!D) return home(); if (!gsOn()) return home(`${D.n} can't be claimed yet. Fleet returning, nothing lost.`);
+    if (!D) return home(); if (f.pil && gsOn()) return gwPilResolve(f, home); /* v889 a scout or salvage, no battle */ if (!gsOn()) return home(`${D.n} can't be claimed yet. Fleet returning, nothing lost.`);
     const A0 = myAlly(); if (!S.ally || !A0) return home(`Only an alliance can hold a Great Star. Join one first. Fleet returning, nothing lost.`);
     const at = f.arrive, ref = adb().doc(gsDoc());
     for (let k = 0; k < 8; k++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 15000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(1500); }
@@ -7749,7 +7752,7 @@ function shGStar() { const i = +sheet.id, D = GS_DEF[i], O = GSO[i]; if (!D) ret
     const o = sheet.odds || 0; body = `<h2 class="sec" id="strike">${mine ? "Station ships" : s.al ? `Take it from [${esc(s.tag)}]` : "Claim the star"}</h2>${originBar()}${picker(avail)}${speedBar(O, sel)}${mine ? "" : oddsBlock(o)}
       <button class="btn wide${mine ? "" : " amber"}" data-act="gsGo" data-i="${i}" ${Object.keys(sel).length && !sentOut && !(truce && !mine) ? "" : "disabled"}>${sentOut ? "Fleet already en route" : mine ? "Station these ships" : truce ? "Settling: wait for it" : s.al ? `⚔ Attack [${esc(s.tag)}]` : "⚔ Claim the star"}</button>`; }
   const hist = `<h2 class="sec">Its history</h2><dl class="kv">${s.first ? `<dt>First Light</dt><dd>[${esc(s.first.tag)}] ${esc(s.first.an || "")} · ${new Date(s.first.at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</dd>` : `<dt>First Light</dt><dd>Nobody has claimed it yet. The first alliance to do so is remembered here forever.</dd>`}${(s.hist || []).length > 1 ? `<dt>Holders</dt><dd>${s.hist.map(x => `[${esc(x.tag)}]`).join(" ← ")}</dd>` : ""}${h ? `<dt>Flight from ${esc(h.name)}</dt><dd>${ftime(travelMs(h, O, { fighter: 1 }))}</dd>` : ""}<dt>Solar storms</dt><dd>40 minutes every 9 hours: the bonus doubles, every ship here loses a quarter of its shields</dd></dl>`;
-  return head + `<p class="note gsd">${D.d}</p>` + hvStarHTML(i, T) + hold + bon + harv + `<div class="gsrow"><button class="btn ghost sm" data-act="cineObj" data-id="${O.id}">🎥 Cinematic view</button><button class="btn ghost sm" data-act="gsList">All Great Stars</button><button class="btn ghost sm" data-act="archEntry" data-id="x_gs${i}">Archive card</button></div>` + gar + scan + body + hist; }
+  return head + `<p class="note gsd">${D.d}</p>` + hvStarHTML(i, T) + gwStarHTML(i, T) + hold + bon + harv + `<div class="gsrow"><button class="btn ghost sm" data-act="cineObj" data-id="${O.id}">🎥 Cinematic view</button><button class="btn ghost sm" data-act="gsList">All Great Stars</button><button class="btn ghost sm" data-act="archEntry" data-id="x_gs${i}">Archive card</button></div>` + gar + scan + body + hist; }
 function shGStars() { const T = now(), st = gsSt(T), by = {}; for (let i = 0; i < 12; i++) { const s = st.s[i]; if (s && s.al) (by[s.al] = by[s.al] || { tag: s.tag, an: s.an, n: [] }).n.push(i); }
   const rank = Object.entries(by).sort((a, b) => b[1].n.length - a[1].n.length);
   const rows = GS_DEF.map((D, i) => { const s = st.s[i] || {}, storm = gsStorm(i, T), hc = s.al ? gsCol(s.al) : "#e8d49a";
@@ -7906,9 +7909,9 @@ function hvForce(x) { const n = 1 + Math.floor(x.lvl / 4);
   return x.mon === "hcharv" ? { hcharv: 1, hcweave: 1 + Math.floor(n / 4), hcseek: 2 + (n >> 1) } : x.mon === "hcconv" ? { hcweave: 1, hcseek: 2 + Math.floor(n / 3), hcreav: Math.floor(n / 6) }
     : x.mon === "hccantor" ? { hccantor: 1, hcreav: 4, hclanc: 4, hcweave: 3 } : { hceater: 1, hclanc: 6, hcweave: 4, hcreav: 4 }; }
 function hvLoot(x) { return x.mon === "hcharv" ? { deadcore: 2, alloy: 2, pts: 40 + (x.lvl >> 1) } : x.mon === "hcconv" ? { deadcore: 3, resid: 1, pts: 25 + (x.lvl >> 1) } : x.mon === "hccantor" ? { alloy: 3, reson: 1, pts: 80 + x.lvl } : { deadcore: 4, alloy: 3, pts: 100 + x.lvl }; }
-function hcLive(x, T) { if (AW_M[x.mon]) return awLive(x, T); if (x.mon !== "hcanom" && awLit(T)) return false; /* v887 after the Last Light the Choir is gone */ return HV_M[x.mon] ? hvLive(x, T) : hcLive1(x, T); }
-function hcForce(x) { return AW_M[x.mon] ? awForce(x) : HV_M[x.mon] ? hvForce(x) : hcForce1(x); }
-function hcLoot(x) { return AW_M[x.mon] ? awLoot(x) : HV_M[x.mon] ? hvLoot(x) : hcLoot1(x); }
+function hcLive(x, T) { if (GW_RM[x.mon]) return gwRaidLive(x, T); /* v889 */ if (AW_M[x.mon]) return awLive(x, T); if (x.mon !== "hcanom" && awLit(T)) return false; /* v887 after the Last Light the Choir is gone */ return HV_M[x.mon] ? hvLive(x, T) : hcLive1(x, T); }
+function hcForce(x) { return GW_RM[x.mon] ? gwRaidForce(x) : AW_M[x.mon] ? awForce(x) : HV_M[x.mon] ? hvForce(x) : hcForce1(x); }
+function hcLoot(x) { return GW_RM[x.mon] ? { pts: 0 } : AW_M[x.mon] ? awLoot(x) : HV_M[x.mon] ? hvLoot(x) : hcLoot1(x); }
 const hcObjs = w => w >= 4 ? HC_OBJ4 : w >= 3 ? HC_OBJ3 : w >= 2 ? HC_OBJ2 : HC_OBJ;
 const HC_OBJ3 = [["conv", "Intercept 3 extraction convoys", 3, 10, { deadcore: 4 }], ["harv", "Strike a Star Harvester twice", 2, 12, { alloy: 4 }], ["boss", "Strike the Pale Cantor or the Star Eater", 1, 15, { reson: 4 }], ["anc", "Break 2 resonance anchors", 2, 8, { resid: 4 }]];
 const hvMine = (i, T) => { const s = gsSt(T).s[i]; return !!(s && s.al && S.ally && s.al === S.ally); };
@@ -7963,7 +7966,7 @@ setTimeout(() => Object.assign(ACT, {
     chatPost("a", null, { u: G.me, x: `${x.mon === "hccantor" ? "✧" : "◎"} RALLY on ${x.name} at ${hh}: every fleet we have. Each win breaks a section.`, t: now() }).then(ok => toast(ok ? `Rally posted to alliance chat for ${hh}.` : "Couldn't post the rally.", ok ? "win" : "warn")); } }), 0);
 /* ---------- the map: a river of light from each draining star into its Harvester, the star dimming as it drains, an eclipse where
    a star has gone dark, and the Star Eater's maw drinking its star ---------- */
-function hvTick(W, t, T) { HC_TU.value = t * .001; awTick(T); try { if (HC_DM && W && W.size) HC_DM.px.value = W.size[1] * (W.renderer ? W.renderer.getPixelRatio() : 1) * .5; } catch (e) {} if (!W || !W.scene) return; const on = view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim && hcOn(T) && hcWeek(T) >= 3 && W.gs;
+function hvTick(W, t, T) { HC_TU.value = t * .001; awTick(T); try { gwTick(W, t, T); } catch (e) { mapErr(e); } try { if (HC_DM && W && W.size) HC_DM.px.value = W.size[1] * (W.renderer ? W.renderer.getPixelRatio() : 1) * .5; } catch (e) {} if (!W || !W.scene) return; const on = view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim && hcOn(T) && hcWeek(T) >= 3 && W.gs;
   if (!on) { if (W.hv) hvFree(W); return; }
   if (!W.hv) { const Z = W.hv = { grp: new TH.Group(), R: [], K: [] }; W.scene.add(Z.grp);
     const pm = (rgb, n, sz) => { const g = new TH.BufferGeometry(), P = new Float32Array(n * 3), A = new Float32Array(n); for (let j = 0; j < n; j++) A[j] = j / n + Math.random() * .02; g.setAttribute("position", new TH.BufferAttribute(P, 3)); g.setAttribute("aU", new TH.BufferAttribute(A, 1));
@@ -8106,7 +8109,7 @@ function awHTML(T) { const s = awState(T), M = hcS(), E = s.E;
   <div class="crcbosses">${bosses}</div>${arks ? `<div class="crcbosses awarks">${arks}</div>` : ""}`; }
 setTimeout(() => Object.assign(ACT, {
   awClaim: d => { const k = d.k, M = hcS(), b = awBo(awSt(now()), k); if (!b.dead || !(b.hit && b.hit[G.me]) || M.got["aw" + k]) return; M.got["aw" + k] = 1; S.medals = S.medals || {};
-    if (k === "sov") { M.m.heart = (M.m.heart || 0) + 1; S.medals.sov = 1; awOpenCache(); }
+    if (k === "sov") { M.m.heart = (M.m.heart || 0) + 1; S.medals.sov = 1; awOpenCache(); nbHeart(); }
     else if (k === "fs") { M.m.reactor = (M.m.reactor || 0) + 4; S.shards = (S.shards || 0) + 30; S.medals.fs = 1; toast("+◆30 and 4 Eclipse Reactor Cells", "win"); }
     else { M.m.reactor = (M.m.reactor || 0) + 3; S.shards = (S.shards || 0) + 25; S.medals.gate = 1; toast("Gatebreaker: +◆25 and 3 Eclipse Reactor Cells", "win"); }
     dirty(); try { logReward(k === "sov" ? "The Choir Sovereign" : k === "fs" ? "The First Silence" : "Gatebreaker", null, { shards: k === "fs" ? 30 : k === "gate" ? 25 : 0, kind: "event" }); } catch (e) {} renderSheet(); },
@@ -8128,7 +8131,118 @@ function awTick(T) { try { if (!G.ready || sheet || battle) return; const s = aw
 setTimeout(() => Object.assign(HC_SC, { hcark: { s: .8, eng: [[-4.0, 0, 0, .3]] }, hcfs: { s: 1, eng: [[-3.3, .1, .9, .3], [-3.3, .1, -.9, .3]] }, hcsov: { s: 1, eng: [] }, hcgate: { s: 1, eng: [] } }), 0);
 function awGateHole(g) { const d = new TH.Mesh(new TH.CircleGeometry(8.1, 64), new TH.MeshBasicMaterial({ color: 0x000000, side: TH.DoubleSide })); d.rotation.y = Math.PI / 2; g.add(d);
   const sw = new TH.Mesh(new TH.RingGeometry(1.5, 8.0, 64, 1), hcMats().uv.clone()); sw.material.opacity = .22; sw.material.side = TH.DoubleSide; sw.rotation.y = Math.PI / 2; g.add(sw); hcSpin(sw, 0, 0, 0, 0, .05); }
-const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL).filter(x => !monGone(x));
+/* ---------- v889 THE GREAT STARS' WONDERS (owner: "Build it all") ----------
+   1. Starfall: in a star's solar storm, and for 20 minutes after, pieces of the Architects' wall fall out of its eruptions; send any ships
+      to salvage them (once a storm): shards, resources and a Wall-piece. Wall-pieces unlock the Archive's "The Architects' Wall".
+   2. Lightkeeper pilgrimage: every day the Advisor names two stars in different layers; send a scout to each (no battle). Both visited
+      pays shards, and each first visit to a star recovers its Architect survey (on its page and in the Archive).
+   3. Star alignments: every 14 days two stars in different layers line up for 48 hours, a beam of light between them on the map. An
+      alliance that holds both gets both stars' bonuses doubled; holding one, half again.
+   4. The invasions come for the wonders: while an invasion runs, it raids its own star every 12 hours (the Mimic brood at the Twins of
+      Oru, the Carcinid at Thessaly's Veil, the Continuum at the Loom, the Choir at the Crown of Ash). Anyone can beat a raid; if a raid
+      goes unbeaten, the star's holders lose its bonus for the next 12 hours.
+   5. Starforge: an alliance that has held a star for 7 days can build a Starforge at it; whoever holds the star from then on gets +1 on
+      each of its bonuses, and the forge burns on the map in their colour.
+   6. Relighting rite: after the Last Light, the holders of a star the Choir put out can perform its rite, once a season: a permanent +1
+      on each of its bonuses, written into its history.
+   Lines and lore are drafts awaiting the owner's approval. */
+const GW_H = 3600e3, GW_FALL = 20 * 60e3, GW_AL = 14 * 864e5, GW_ALD = 48 * GW_H, GW_RW = 12 * GW_H;
+const gwS = () => { S.gw = S.gw || {}; const M = S.gw; M.wall = M.wall || 0; M.fall = M.fall || {}; M.pil = M.pil || {}; M.surv = M.surv || {}; M.said = M.said || {}; return M; };
+/* 1. starfall: open through the storm and 20 minutes after it; one salvage per storm per commander */
+const gwPh = (i, T) => (T + gsStormOff(i)) % GS_STORM_P;
+const gwFall = (i, T) => { const ph = gwPh(i, T); return ph < GS_STORM_L + GW_FALL ? GS_STORM_L + GW_FALL - ph : 0; };
+const gwFallId = (i, T) => i + ":" + Math.floor((T + gsStormOff(i)) / GS_STORM_P);
+/* 2. the day's pilgrimage: two stars in different layers, the same for a commander all day */
+function gwPilStars(T) { const day = Math.floor(T / 864e5), h = hash((G.me || "x") + ":pil:" + day), a = h % 12; let b = (a + 2 + (h >>> 5) % 9) % 12; if (GS_DEF[b].lay === GS_DEF[a].lay) b = (b + 2) % 12; return [a, b]; }
+/* 3. alignments */
+function gwAlign(T) { const k = Math.floor(T / GW_AL), ph = T - k * GW_AL; if (ph >= GW_ALD) return { on: false, next: (k + 1) * GW_AL - T }; const h = hash("align" + k), a = h % 12; let b = (a + 3 + (h >>> 6) % 7) % 12; if (GS_DEF[b].lay === GS_DEF[a].lay) b = (b + 2) % 12; return { on: true, a, b, left: GW_ALD - ph }; }
+/* 4. the invasions' raids: [key, name, is it running, star, force by layer, unit drawn on the map] */
+const GW_INV = [["mim", "The Mimic brood", T => { const w = mimWeek(T); return w >= 1 && w <= 4; }, 2, L => ({ mstalk: 6 + 4 * L, mhunt: 3 + 2 * L, mguard: 1 + L }), "mhunt"],
+  ["crc", "The Carcinid tide", T => { const w = crcWeek(T); return w >= 1 && w <= 4; }, 4, L => ({ cscut: 6 + 4 * L, cwar: 3 + 2 * L, cguard: 1 + L }), "cwar"],
+  ["cnt", "The Continuum", T => cntOn(T), 9, L => ({ cnint: 4 + 3 * L, cnexe: 2 + L, cnasm: 1 + (L >> 1) }), "cnexe"],
+  ["hc", "The Hollow Choir", T => hcOn(T), 11, L => ({ hcseek: 4 + 2 * L, hcreav: 2 + L, hclanc: 1 + (L >> 1) }), "hcreav"]];
+const GW_RM = {}; GW_INV.forEach(R => { GW_RM["gw" + R[0]] = R[5]; });
+const GW_RAIDS = GW_INV.map(([k, nm, on, i, F, u]) => ({ id: "gwr" + k, kind: "pirate", mon: "gw" + k, hj: i, lvl: GS_DEF[i].lvl, r: 1, a0: 0, hvx: 1, gwi: k, name: `${nm} at ${GS_DEF[i].n}`,
+  mv: (T, o) => { o = o || {}; const D = GS_DEF[i], q = GSO[i].mv(0, {}), a = Math.atan2(q.z, q.x) + 2.1, d = D.R * 2.2 + 9; o.x = q.x + Math.cos(a) * d; o.z = q.z + Math.sin(a) * d; o.y = GS_Y + 1.5; return o; } }));
+GW_INV.forEach(([k, nm, on, i]) => { MON["gw" + k] = { n: nm + " raid", sp: "Wonder raid", ic: "⚔", col: "#ffcf6a", rgb: "255,207,106", per: 99, d: `${nm} has come for ${GS_DEF[i].n}. Beat the raid and the star's light stays with whoever holds it.`, names: ["Raid"] }; HC_M["gw" + k] = "gw" + k; });
+const gwRaidW = T => Math.floor(T / GW_RW);
+function gwRaidLive(x, T) { if (!gsOn()) return false; const R = GW_INV.find(r => "gw" + r[0] === x.mon); if (!R || !R[2](T)) return false; const s = gsSt(T).s[R[3]] || {}; return !(s.raid && s.raid[R[0]] === gwRaidW(T)); }
+/* a raid unbeaten through its 12 hours: the star's holders lose its light for the next 12 */
+function gwRaidSup(i, T) { const R = GW_INV.find(r => r[3] === i); if (!R) return false; const pw = gwRaidW(T) - 1; if (!R[2](pw * GW_RW + 60e3)) return false; const s = gsSt(T).s[i] || {}; if (!s.al || (s.since || 0) > pw * GW_RW) return false; return !(s.raid && s.raid[R[0]] >= pw); }
+const gwRaidForce = x => { const R = GW_INV.find(r => "gw" + r[0] === x.mon); return R ? R[4](GS_DEF[R[3]].lay) : {}; };
+function gwRaidWin(x, rep, T) { const R = GW_INV.find(r => "gw" + r[0] === x.mon); if (!R) return; const i = R[3], D = GS_DEF[i], w = gwRaidW(T), sh = 4 + D.lay * 2;
+  S.shards = (S.shards || 0) + sh; S.res.m += 40000 * D.lay; S.res.c += 25000 * D.lay; dirty(); gwSay("raid");
+  gsWrite(cur => { const s = gsOf(cur, i); s.raid = s.raid || {}; if (s.raid[R[0]] === w) return 0; s.raid[R[0]] = w; s.raidBy = G.me; return 1; })
+    .then(ok => note(`${R[1]} is driven back from ${D.n}: +◆${sh} and resources.${ok ? " Its holders keep the star's light." : ""}`, "win")); try { logReward(`Raid at ${D.n}`, null, { shards: sh, kind: "event" }); } catch (e) {} }
+/* the bonus, with everything the wonders add: alignments, raids, forges and rites */
+function gwBonus(i, s, T) { if (gwRaidSup(i, T)) return 0; const A = gwAlign(T); let m = 1; if (A.on && (i === A.a || i === A.b)) { const st = gsSt(T), o = i === A.a ? A.b : A.a, both = st.s[o] && st.s[o].al === s.al; m = both ? 2 : 1.5; } return m; }
+const gwPlus = s => (s.forge ? 1 : 0) + (s.rite || 0);
+/* 5. Starforge */
+const GW_FC = { m: 1500000, c: 1000000, g: 500000 };
+const gwForgeOk = (s, T) => s.al && s.al === S.ally && !s.forge && T - (s.since || T) >= 7 * 864e5;
+/* 6. the rite: the holders of a star the Choir put out, once the Last Light has come */
+const gwWasDark = (i, T) => { try { if (!awLit(T)) return false; const e = hvEat(T); return hvDrain(i, T).dark || !!(e.ate && e.i === i); } catch (e) { return false; } };
+const gwRiteOk = (i, s, T) => s.al && s.al === S.ally && gwWasDark(i, T) && s.riteK !== hcKey();
+/* the Architects' surveys of each star, found on pilgrimage (drafts) */
+const GW_SURV = ["Anchor one. Warm, steady, generous. Build the first gate here; they will come for the warmth.", "Anchor two is old and will not last. Mark it, and do not grieve it when it goes.",
+  "Anchors three and four, a pair. They pass light between them like a conversation. Do not interrupt.", "Anchor five spins too fast to approach. It keeps time for the others.", "Anchor six is still being born. Leave the cloud alone; it is a nursery.",
+  "Anchor seven is the calmest light we found. We built nothing here. Some places should be left as they are.", "We caged anchor eight ourselves. It was trying to leave.", "Anchor nine bends the light around it into loops. Its field is a lock. We have not found the key.",
+  "Anchor ten is dying, slowly, and singing as it does. The whales come to listen.", "We began a shell around anchor eleven and stopped. We were not sure what we would be keeping in.",
+  "Anchor twelve is being eaten by something we cannot see. We have watched it for a thousand years. It has not finished.", "Anchor thirteen. The last and largest. If the wall falls, this is where it will fall from."];
+const GW_SAY = { fall: "Commander, the storm is throwing off more than fire. Those are pieces of something built. The Architects' wall, I think.", pil: "Two stars for your pilgrimage today, Commander. Send a scout and see them with your own eyes.",
+  align: "Two of the Great Stars have lined up, Commander. Look at the light running between them.", raid: "The raid's broken. The star keeps its light.", forge: "The Starforge is lit. That star is ours in a way it wasn't before.",
+  rite: "We relit it, Commander. Not just the light. Something older than the light." };
+function gwSay(k) { try { const M = gwS(); const id = k + (k === "pil" ? Math.floor(now() / 864e5) : k === "align" ? Math.floor(now() / GW_AL) : ""); if (M.said[id]) return; M.said[id] = 1; dirty(); sbSay(GW_SAY[k]); } catch (e) {} }
+/* the scouts' arrival: a salvage or a pilgrimage, no battle */
+function gwPilResolve(f, home) { const i = f.gs, D = GS_DEF[i], T = f.arrive, M = gwS();
+  if (f.pil === "fall") { const id = f.fid; if (!gwFall(i, T) || gwFallId(i, T) !== id) return home(`The starfall at ${D.n} had cooled and drifted off by the time our ships arrived. Fleet returning.`);
+    if (M.fall[id]) return home(`We already salvaged this storm's starfall at ${D.n}. Fleet returning.`); M.fall[id] = 1; for (const k in M.fall) if (+k.split(":")[1] < Math.floor((T + gsStormOff(+k.split(":")[0])) / GS_STORM_P) - 3) delete M.fall[k];
+    const sh = 2 + D.lay; S.shards = (S.shards || 0) + sh; S.res.m += 30000 * D.lay; S.res.c += 20000 * D.lay; S.res.g += 8000 * D.lay; M.wall++; dirty(); try { gwArch(); } catch (e) {}
+    note(`Starfall salvaged at ${D.n}: +◆${sh}, resources and a piece of the Architects' wall (${M.wall} recovered).`, "win"); try { logReward(`Starfall at ${D.n}`, null, { shards: sh, kind: "event" }); } catch (e) {} return home(); }
+  const day = Math.floor(T / 864e5), P = gwPilStars(T), V = M.pil[day] = M.pil[day] || {}; for (const k in M.pil) if (+k < day - 2) delete M.pil[k];
+  const first = !M.surv[i]; M.surv[i] = 1; let msg = first ? `Our scouts surveyed ${D.n} and recovered the Architects' notes on it.` : `Our scouts paid their respects at ${D.n}.`;
+  if (P.includes(i) && !V[i]) { V[i] = 1; if (P.every(j => V[j]) && !V.paid) { V.paid = 1; S.shards = (S.shards || 0) + 8; msg += " The day's pilgrimage is complete: +◆8."; try { logReward("Lightkeeper pilgrimage", null, { shards: 8, kind: "event" }); } catch (e) {} } else msg += " One more star on today's pilgrimage."; }
+  dirty(); try { gwArch(); } catch (e) {} note(msg, "win"); return home(); }
+/* ---------- on the star's page ---------- */
+function gwStarHTML(i, T) { if (!gsOn()) return ""; const st = gsSt(T), s = st.s[i] || {}, M = gwS(), D = GS_DEF[i], out = [], A = gwAlign(T), P = gwPilStars(T), day = Math.floor(T / 864e5), V = M.pil[day] || {};
+  const fall = gwFall(i, T); if (fall) { const done = M.fall[gwFallId(i, T)]; out.push(`<div class="gsw fall"><b>☄ Starfall</b><p class="gswt">${done ? "You salvaged this storm's starfall." : `Pieces of the Architects' wall are falling out of the storm. Send any ships to salvage them: ◆${2 + D.lay}, resources and a Wall-piece. They drift off in ${ftime(fall)}.`}</p>${done ? "" : `<button class="btn pri sm" data-act="gwSend" data-i="${i}" data-k="fall">Salvage the starfall</button>`}</div>`); }
+  if (P.includes(i)) out.push(`<div class="gsw pil"><b>✧ Today's pilgrimage</b><p class="gswt">${V[i] ? "Visited today." : `One of your two stars today (${P.map(j => GS_DEF[j].n).join(" and ")}). Send a scout: no battle, ◆8 when both are visited.`}</p>${V[i] ? "" : `<button class="btn sm" data-act="gwSend" data-i="${i}" data-k="pil">Send a scout</button>`}</div>`);
+  else if (!M.surv[i]) out.push(`<div class="gsw"><b>✧ Architect survey</b><p class="gswt">Nobody has surveyed this star yet. Send a scout to recover the Architects' notes on it.</p><button class="btn sm" data-act="gwSend" data-i="${i}" data-k="pil">Send a scout</button></div>`);
+  if (M.surv[i]) out.push(`<div class="gsw surv"><b>✧ The Architects' survey</b><p class="gswt">“${esc(GW_SURV[i])}”</p></div>`);
+  if (A.on && (A.a === i || A.b === i)) { const o = A.a === i ? A.b : A.a, both = s.al && st.s[o] && st.s[o].al === s.al; out.push(`<div class="gsw al"><b>✦ Aligned with ${esc(GS_DEF[o].n)}</b><p class="gswt">For ${ftime(A.left)} more. ${both ? "One alliance holds both: both bonuses doubled." : "Its holders get half again; hold both and they double."}</p></div>`); }
+  const R = GW_INV.find(r => r[3] === i); if (R && R[2](T)) { const live = gwRaidLive(GW_RAIDS.find(x => x.mon === "gw" + R[0]), T), sup = gwRaidSup(i, T); out.push(`<div class="gsw raid${live ? " on" : ""}"><b>⚔ ${esc(R[1])} raids this star</b><p class="gswt">${sup ? "Last raid went unbeaten: its holders have lost its light until the next raid is beaten. " : ""}${live ? `A raid is here now. Beat it in the next ${ftime(GW_RW - T % GW_RW)} or the holders lose the star's light for 12 hours.` : "This window's raid has been driven off."}</p>${live ? `<button class="btn pri sm" data-act="hcGo" data-id="gwr${R[0]}">Break the raid</button>` : ""}</div>`); }
+  if (s.forge) out.push(`<div class="gsw forge"><b>⚒ The Starforge</b><p class="gswt">Built ${new Date(s.forge.at).toLocaleDateString([], { month: "short", day: "numeric" })} by [${esc(s.forge.tag || "")}]: whoever holds the star gets +1 on each of its bonuses.</p></div>`);
+  else if (s.al && s.al === S.ally) { const ok = gwForgeOk(s, T), held = T - (s.since || T); out.push(`<div class="gsw forge"><b>⚒ Starforge</b><p class="gswt">${ok ? `Your alliance has held ${esc(D.n)} for a week. Build a Starforge: ${fmt(GW_FC.m)} metal, ${fmt(GW_FC.c)} crystal, ${fmt(GW_FC.g)} gas. Whoever holds the star from then on gets +1 on each of its bonuses.` : `Hold it for 7 days to build a Starforge (${ftime(Math.max(0, 7 * 864e5 - held))} to go).`}</p>${ok ? `<button class="btn sm${can(GW_FC) ? " pri" : ""}" data-act="gwForge" data-i="${i}"${can(GW_FC) ? "" : " disabled"}>Build the Starforge</button>` : ""}</div>`); }
+  if (gwRiteOk(i, s, T)) out.push(`<div class="gsw rite"><b>☀ The Relighting Rite</b><p class="gswt">The Choir put this star out, and the Last Light brought it back. Perform its rite: a permanent +1 on each of its bonuses, written into its history.</p><button class="btn pri sm" data-act="gwRite" data-i="${i}">Perform the rite</button></div>`);
+  else if (s.rite) out.push(`<div class="gsw rite"><b>☀ Relit ${s.rite > 1 ? s.rite + " times" : ""}</b><p class="gswt">Its rite has been performed: +${s.rite} on each of its bonuses, for good.</p></div>`);
+  return out.length ? `<div class="gsws">${out.join("")}</div>` : ""; }
+setTimeout(() => Object.assign(ACT, {
+  gwSend: d => act(() => { const i = +d.i, O = GSO[i], D = GS_DEF[i], T = now(); if (!O || !canPlay() || !gsOn()) return; if (slotsFull()) return; if (d.k === "fall" && !gwFall(i, T)) return toast("The starfall has drifted off.", "warn");
+    const av = originAvail(), k = Object.keys(av).filter(k => av[k] > 0 && SH[k] && k !== "spyProbe").sort((a, b) => (SH[b].bs || 0) - (SH[a].bs || 0))[0]; if (!k) return toast("No ships here to send.", "warn"); const n = { [k]: 1 }; /* one fast ship: a scout, not the fleet */
+    const f = sendFleet(O, n, "attack", { gs: i, pil: d.k, fid: d.k === "fall" ? gwFallId(i, T) : null }); if (!f) return; closeSheet(); toast(`${d.k === "fall" ? "Salvage ships" : "A scout"} launched to ${D.n}. Arrival in ${ftime(f.tt)}.`); }),
+  gwForge: d => { const i = +d.i, T = now(), s = gsSt(T).s[i] || {}; if (!gwForgeOk(s, T)) return; if (!pay(GW_FC)) return toast("Not enough resources yet.", "warn"); const A0 = myAlly();
+    gsWrite(cur => { const c = gsOf(cur, i); if (c.forge || c.al !== S.ally) return 0; c.forge = { at: now(), by: G.me, tag: A0 ? A0.tag : "" }; return 1; }).then(ok => { if (!ok) { S.res.m += GW_FC.m; S.res.c += GW_FC.c; S.res.g += GW_FC.g; dirty(); return toast("Couldn't build it. Resources returned.", "warn"); } gwSay("forge"); toast(`The Starforge at ${GS_DEF[i].n} is lit.`, "win"); renderSheet(); }); },
+  gwRite: d => { const i = +d.i, T = now(), s = gsSt(T).s[i] || {}; if (!gwRiteOk(i, s, T)) return; const A0 = myAlly();
+    gsWrite(cur => { const c = gsOf(cur, i); if (c.riteK === hcKey() || c.al !== S.ally) return 0; c.riteK = hcKey(); c.rite = (c.rite || 0) + 1; c.hist.push({ tag: A0 ? A0.tag : "", at: now(), rite: 1 }); return 1; }).then(ok => { if (!ok) return; gwSay("rite"); toast(`${GS_DEF[i].n} is relit for good: +1 on each of its bonuses.`, "win"); renderSheet(); }); } }), 0);
+/* ---------- on the map: the alignment beam, starfall embers round a storm, a forge by its star ---------- */
+function gwTick(W, t, T) { if (!W || !W.scene) return; const on = gsOn() && view === "galaxy" && W.gs && !G.finSim && !G.sbSim && !G.dvSim; if (!on) { if (W.gw) { W.scene.remove(W.gw.grp); W.gw = null; } return; }
+  if (!W.gw) { const Z = W.gw = { grp: new TH.Group(), F: [] }; W.scene.add(Z.grp);
+    const bm = new TH.Mesh(new TH.CylinderGeometry(1.1, 1.1, 1, 8, 1, true), new TH.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: .35, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); bm.renderOrder = 3; Z.beam = bm; Z.grp.add(bm);
+    const bg = new TH.Mesh(new TH.CylinderGeometry(4, 4, 1, 10, 1, true), bm.material.clone()); bg.material.opacity = .1; bg.renderOrder = 3; Z.beamG = bg; Z.grp.add(bg);
+    /* motes of light running along the beam, a few pixels wide at any zoom, so the line reads across the whole galaxy */
+    const n = 90, P = new Float32Array(n * 3), A = new Float32Array(n); for (let j = 0; j < n; j++) A[j] = j / n; const pg = new TH.BufferGeometry(); pg.setAttribute("position", new TH.BufferAttribute(P, 3)); pg.setAttribute("aU", new TH.BufferAttribute(A, 1));
+    Z.mo = new TH.Points(pg, new TH.ShaderMaterial({ uniforms: { uT: HC_TU, uA: { value: new TH.Vector3() }, uB: { value: new TH.Vector3() } }, transparent: true, depthWrite: false, blending: TH.AdditiveBlending,
+      vertexShader: "uniform float uT; uniform vec3 uA, uB; attribute float aU; varying float vA; void main() { float u = fract(aU + uT * .015); vec3 p = mix(uA, uB, u); vec4 mv = modelViewMatrix * vec4(p, 1.); vA = sin(u * 3.14159); gl_PointSize = clamp(2400. / -mv.z, 3., 16.); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "varying float vA; void main() { float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(1., .9, .65) * smoothstep(.5, 0., d) * 1.4, vA); }" })); Z.mo.frustumCulled = false; Z.mo.renderOrder = 4; Z.grp.add(Z.mo);
+    for (let i = 0; i < 12; i++) { const g = new TH.Group(); const f = new TH.Mesh(new TH.OctahedronGeometry(1, 0), new TH.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false })); g.add(f); const r = new TH.Mesh(new TH.TorusGeometry(2, .08, 6, 40), f.material); r.rotation.x = Math.PI / 2; g.add(r); g.visible = false; Z.grp.add(g); Z.F.push(g); } }
+  const Z = W.gw, A = gwAlign(T), st = gsSt(T);
+  Z.beam.visible = Z.beamG.visible = Z.mo.visible = A.on; if (A.on) { const p = GSO[A.a].mv(0, {}), q = GSO[A.b].mv(0, {}), dx = q.x - p.x, dz = q.z - p.z, L = Math.hypot(dx, dz); const dir = new TH.Vector3(dx / L, 0, dz / L); for (const m of [Z.beam, Z.beamG]) { m.position.set((p.x + q.x) / 2, GS_Y, (p.z + q.z) / 2); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), dir); } Z.beam.material.opacity = .28 + .12 * Math.sin(t * .0012); Z.mo.material.uniforms.uA.value.set(p.x, GS_Y, p.z); Z.mo.material.uniforms.uB.value.set(q.x, GS_Y, q.z); }
+  for (let i = 0; i < 12; i++) { const s = st.s[i] || {}, g = Z.F[i]; g.visible = !!s.forge && !gsDark(i, T); if (!g.visible) continue; const D = GS_DEF[i], q = GSO[i].mv(0, {}), a = Math.atan2(q.z, q.x) - 1.2, d = D.R * 2.4 + 6; g.position.set(q.x + Math.cos(a) * d, GS_Y + 3, q.z + Math.sin(a) * d); g.rotation.y = t * .0002; g.children[0].material.color.set(s.al ? gsCol(s.al) : "#ffd27a"); }
+  try { if (G.ready && !sheet && !battle) { gwSay("pil"); if (A.on) gwSay("align"); if (GS_DEF.some((D, i) => gsStorm(i, T) > GS_STORM_L - 5 * 60e3)) gwSay("fall"); } } catch (e) {} }
+/* the Archive: the Architects' wall, pieced together from the starfall, with the surveys found on pilgrimage */
+function gwArch() { const M = gwS(); if (!archLv("x_wall") && (M.wall >= 1 || Object.keys(M.surv).length)) archUnlock("x_wall", 1); if (archLv("x_wall") === 1 && M.wall >= 5) archUnlock("x_wall", 2); }
+function gwRaidInfo(x, T) { const R = GW_INV.find(r => "gw" + r[0] === x.mon), D = GS_DEF[R[3]]; return `${esc(R[1])} raiding ${esc(D.n)}</dd><dt>If it goes unbeaten</dt><dd>The star's holders lose its light for the next 12 hours</dd><dt>Beat it</dt><dd>◆${4 + D.lay * 2} and resources · the raid is over for everyone until the next one, in ${ftime(GW_RW - T % GW_RW)}</dd><dt>The raiders</dt><dd>${hcForceTxt(x)}`; }
+const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL, GW_RAIDS).filter(x => !monGone(x));
 const findHit = x => (G.find === "x" && !x.boss && !x.mon) || (G.find === "q" && !!x.boss) || (G.find === "w" && !!x.mon);const PB = Object.fromEntries(PIRATES.map(p => [p.id, p]));
 /* ---------- abandoned pyramids: 1,500 ancient vaults scattered evenly over the map ----------
    Send any fleet to explore one. From Lv.3 up, Hive guardians still haunt the halls and must be beaten first. The vault pays
@@ -9454,7 +9568,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 888;
+const GAME_V = 889;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -14486,6 +14600,13 @@ ARCH_ORD.push("h_gate", "h_sovereign");
 function hcArch4() { const M = hcS(), T = now(), s = awState(T);
   if (!archLv("h_gate") && Object.keys(M.arkHit || {}).length) archUnlock("h_gate", 1); if (archLv("h_gate") === 1 && s.gate.dead) archUnlock("h_gate", 2);
   const sv = awBo(s.st, "sov"); if (!archLv("h_sovereign") && sv.hit && sv.hit[G.me]) archUnlock("h_sovereign", 1); if (archLv("h_sovereign") === 1 && s.lit) archUnlock("h_sovereign", 2); }
+/* v889 the Architects' wall (draft) */
+Object.assign(ARCH, { x_wall: { cat: "gstars", t: "The Architects' Wall", era: "Before the Concord", civ: "The Architects", loc: "Round the twelve lights", img: "art/gs/s11.webp", th: "Extreme",
+  frag: "Pieces of it still fall out of the stars when they storm. It was never finished.",
+  interp: "The Architects built their wall round the Great Stars, anchor by anchor, and wrote a survey of every one. The pieces that fall out of the stars in their storms are the wall's own stones; the surveys our scouts recover tell us what the Architects thought each star was for. Read together, they say the wall was not a defence. It was a promise to keep the lights burning.",
+  adv: "Every piece we pull out of a storm is the same black stone, Commander, cut to fit something enormous. They were building for a very long time.",
+  enc: ["A piece of the wall, warm from the storm."], def: ["Enough pieces to see the shape of it.", "It was a promise, not a wall."] } });
+ARCH_ORD.push("x_wall");
 function hcArch() { const M = hcS(); if (!archLv("h_silent") && Object.keys(M.inv).length) archUnlock("h_silent", 1); if (archLv("h_silent") === 1 && Object.keys(M.dec).length >= 3) archUnlock("h_silent", 2);
   if (!archLv("h_choir") && (M.pat || 0) >= 1) archUnlock("h_choir", 1); if (archLv("h_choir") === 1 && (M.pat || 0) >= 5) archUnlock("h_choir", 2); }
 /* her lines one after another: each stays up until its voice clip ends, or long enough to read when it has none */
@@ -20202,6 +20323,7 @@ function t3Frame(now) { const V = G.t3, slot = document.getElementById("t3slot")
   const cp = V.cam.position; cp.set(Math.cos(V.ph) * Math.cos(V.th) * V.dist, Math.sin(V.ph) * V.dist, Math.cos(V.ph) * Math.sin(V.th) * V.dist); if (shake) cp.add(new TH.Vector3((Math.random() - .5) * shake * V.dist, (Math.random() - .5) * shake * V.dist, 0)); V.look = V.look || new TH.Vector3(); V.look.lerp(V.lookT || (V.lookT = new TH.Vector3()), .06); cp.add(V.look); V.cam.lookAt(V.look);
   V.rd.render(V.sc, V.cam); }
 function buildShip(k, M) {
+  if (k === "nullbreaker") return nbShip(); /* v889 */
   const g = new TH.Group(), r = rnd(hash(k) + 3); g.userData.eng = [];
   if (k === "flagship") return flagshipModel(g, M, r);
   if (TITAN_INFO[k]) { titanModel(k, g); try { titanSkin(k, g); } catch (e) {} return g; } /* v556, v586 the Meshy model over it */
@@ -20755,6 +20877,7 @@ function monGlowMat(k) { const C = monGlowMat.C || (monGlowMat.C = {}); if (C[k]
 function monSculpted(k) { const D = MON_SC[k], g = new TH.Group(), m = new TH.Mesh(MON_GEO[k], monSculptMat(k)); m.userData.sculpt = 1; m.scale.setScalar(D.s || 1); if (D.r) m.rotation.set(D.r[0], D.r[1], D.r[2]); g.add(m);
   if (MON_DET[k]) { const gm = new TH.Mesh(MON_GEO[k], monGlowMat(k)); gm.userData.sculpt = 1; gm.scale.copy(m.scale); gm.rotation.copy(m.rotation); gm.renderOrder = 4; g.add(gm); } /* v788 the glow halo */ sculptGhost(g, MON_GEO[k + "_g"], D.s); if (D.r && g.children[1]) g.children[1].rotation.copy(m.rotation); g.userData.eng = []; g.userData.keepGeo = 1; return g; }
 function buildMonster(k, part) {
+  if (GW_RM[k]) return buildAlien(GW_RM[k]); /* v889 the invaders raiding a Great Star */
   if (k === "mimic") return buildMimic("mnest"); /* v663 */
   if (CRC_M[k]) return buildCarc(CRC_M[k]); /* v703 */
   if (HC_M[k]) return hcDress(buildChoir(HC_M[k]), k); /* v878, v885 */
@@ -35123,6 +35246,24 @@ function boot(data) {
 try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ S, view })); } catch (e) {}
 try { if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); } catch (e) {}
 /* start anyway if the viewer never calls back */
+/* ---------- v889 the Nullbreaker (owner: "Build it all"): the Concord's answer to the Hollow Choir, a Titan forged round a Sovereign
+   Heart Fragment. Its blueprint is the Heart itself, from bringing down the Choir Sovereign; it can't be bought. In battle it hits the
+   Choir 60% harder. Its hull is sculpted (tools/sculpt/hc_nb.py -> art/hc/m/nullbreaker.bin). ---------- */
+SH.nullbreaker = { n: "Nullbreaker", cls: "Titan", c: { m: 600000, c: 650000, g: 400000 }, atk: 21000, sh: 16000, hull: 150000, cargo: 20000, bs: 2100, fu: 900, dt: "hyper", sz: 1.5, tc: 0, req: { shipyard: 12, hyper: 9, ionT: 9, computer: 10 },
+  d: "A Titan the Concord forged round a Sovereign Heart Fragment: Concord steel and black Choir glass grown together, the captured heart burning in an open cage amidships, a null lance down its spine. It hits the Hollow Choir 60% harder. Its blueprint is the Heart itself; it can't be bought." };
+RF.nullbreaker = Object.assign({}, RF.harbinger || {});
+{ const tg = SHIP_CLASSES.find(g => g.id === "titan"); if (tg && !tg.ships.includes("nullbreaker")) tg.ships.push("nullbreaker"); }
+Object.assign(CPROF, { nullbreaker: ["titan", "beam", .28, .08, 2.4, 6] }); Object.assign(DRAWK, { nullbreaker: 2 }); Object.assign(TITAN_LEN, { nullbreaker: 3.0 }); Object.assign(SIDE_LEN, { nullbreaker: 2.1 });
+Object.assign(MINI_CLS, { nullbreaker: "x" }); Object.assign(SHOT_COL, { nullbreaker: "#fff2c8" }); Object.assign(CAP2, { nullbreaker: ["beam", 4, "#fff2c8", .24, { hv: 1 }] });
+ART.nullbreaker = "art/nullbreaker.webp";
+BP.nullbreaker = { c: "heart", need: 1 }; BPC.heart = { n: "Sovereign Heart Fragment", ic: "♦", col: "#fff2c8", src: "Bring down the Choir Sovereign", ch: 0 };
+Object.assign(HC_SC, { nullbreaker: { s: .62, eng: [[-2.62, 0, .34, .14], [-2.62, .22, .19, .1], [-2.62, -.22, .19, .1], [-2.62, 0, -.34, .14], [-2.62, .22, -.19, .1], [-2.62, -.22, -.19, .1]] } });
+function nbShip() { hcSculptLoad("nullbreaker"); if (HC_GEO.nullbreaker) { const g = hcSculpted("nullbreaker"); g.userData.engCol = [0xc8e6ff, 0x3a8cff]; return g; }
+  const C = hcMats(), g = new TH.Group(), b = new TH.Mesh(new TH.ConeGeometry(.6, 6, 6), C.silver); b.rotation.z = -Math.PI / 2; g.add(b); const l = new TH.Mesh(new TH.CylinderGeometry(.08, .08, 5, 8), C.gold); l.rotation.z = Math.PI / 2; l.position.y = .5; g.add(l);
+  g.userData.eng = [[-3, 0, 0, .2]]; g.userData.engCol = [0xc8e6ff, 0x3a8cff]; return g; }
+/* the blueprint, recovered from the Sovereign's wreck */
+function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
+  setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();
 </script>
