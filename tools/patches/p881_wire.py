@@ -1,0 +1,41 @@
+"""v881: the Hollow Choir, phase II (The Spires Descend): Null Spires and their resonance anchors (all three must fall within 15 minutes),
+suppression zones, alliance Rally, the Choir learning the server's favourite ships, the Seal Ledger, the Harbinger's song, week 2 orders."""
+import sys, os
+p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
+s = open(p, encoding="utf-8").read()
+D = os.path.dirname(os.path.abspath(__file__)); R = lambda f: open(os.path.join(D, f), encoding="utf-8").read()
+def rep(a, b, n=1):
+    global s
+    c = s.count(a); assert c == n, (c, a[:140]); s = s.replace(a, b)
+rep("const GAME_V = 880;", "const GAME_V = 881;")
+rep("function hcLive(x, T) {", "function hcLive0(x, T) {")
+rep("function hcForce(x) {", "function hcForce0(x) {")
+rep("function hcLoot(x) {", "function hcLoot0(x) {")
+rep("HC_WAVES = 1;", "HC_WAVES = 2;")
+rep("const PIRATES = PIRATES_ALL.filter", R("p881_hc_a.js").rstrip("\n") + "\nconst PIRATES = PIRATES_ALL.filter")
+rep("AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS)", "AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS)")
+rep('filter(([k]) => k !== "hcfrag")', 'filter(([k]) => !["hcfrag", "hcspire", "hcanc"].includes(k))')
+rep('for (const k of ["nullf", "resid"])', 'for (const k of ["nullf", "resid", "reson"])')
+rep('} else { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); }', '} else if (x.mon === "hcfrag") { W.frag++; M.frag = (M.frag || 0) + 1; hcSay("frag"); } else hcSpWin(x, T, W); /* v881 */')
+rep('L.resid ? `${L.resid} Dimensional Residue` : ""].filter(Boolean).join(", ");', 'L.resid ? `${L.resid} Dimensional Residue` : "", L.reson ? `${L.reson} Resonance Crystal${L.reson > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");')
+rep("HC_OBJ.map(", "hcObjs(w).map(")
+rep("HC_OBJ.find(x => x[0] === d.id)", "hcObjs(w).find(x => x[0] === d.id)")
+rep('if (x.mon === "hcanom") return `A star that went out', 'if (x.mon === "hcspire" || x.mon === "hcanc") return hcSpInfo(x, T); if (x.mon === "hcanom") return `A star that went out')
+rep('mon === "hcpat" ? HC_PATS : mon === "hcanom" ? HC_ANOMS : HC_FRAGS', 'mon === "hcpat" ? HC_PATS : mon === "hcanom" ? HC_ANOMS : mon === "hcspire" ? HC_SPIRES : mon === "hcanc" ? HC_ANCS : HC_FRAGS')
+rep("const w = hcWeek(T); { const M = hcS(); if (!M.intro", "const w = hcWeek(T); if (w >= 2 && G.ready && view === \"galaxy\") { hcSay(\"spire\"); if (hcLearned(T).length) hcSay(\"learn\"); } { const M = hcS(); if (!M.intro")
+rep('data-act="hcFind" data-m="hcpat"', 'data-act="hcFind" data-m="hcspire"${HC_SPIRES.some(x => hcLive(x, T)) ? "" : " disabled"}>Nearest Spire</button><button class="btn" data-act="hcFind" data-m="hcanc"${HC_ANCS.some(x => hcLive(x, T)) ? "" : " disabled"}>Nearest anchor</button><button class="btn" data-act="hcFind" data-m="hcpat"')
+rep("${obj}${on ? hcLightHTML() : \"\"}", "${obj}${on ? hcLightHTML() : \"\"}${on && w >= 2 ? hcSpHTML(T) : \"\"}")
+rep('if (HC_M[x.mon] && (x.mon === "hcanom" || !hcLive(x, f.arrive)))', 'if (x.mon === "hcspire" && hcLive(x, f.arrive) && !hcSpOpen(hcSpOf(hcSpSt(f.arrive), x.hj), f.arrive)) { note(`${x.name}\'s shield is up. Break all three of its anchors within 15 minutes of each other first. Fleet returning, nothing lost.`, "warn"); return; } /* v881 */\n  if (HC_M[x.mon] && (x.mon === "hcanom" || !hcLive(x, f.arrive)))')
+rep("res = cntFight(x, f) || simulate(", "res = cntFight(x, f) || hcFight(x, f) || simulate(")
+rep("if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, \"info\");", "if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, \"info\"); if (res.hcTac) for (const t of res.hcTac) note(`${HC_TAC[t][0]}: ${HC_TAC[t][1]}`, \"info\"); /* v881 */")
+rep("hcLCon(cur, M.lpend, T);", "hcLCon(cur, M.lpend || 0, T); hcUseMerge(cur, M);")
+rep("if (!M.lpend || G.hcFlushing", "if (!(M.lpend || M.upend) || G.hcFlushing")
+rep("M.lpend = 0; if (G.mode", "M.lpend = 0; M.upend = null; if (G.mode")
+rep('for (const d of ["event/hc", "event/hc_prev"])', 'for (const d of ["event/hc_sp", "event/hc_sp_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HSC = {}; softRender(); }, () => {}); /* v881 */\n    for (const d of ["event/hc", "event/hc_prev"])')
+i = s.index("ARCH_ORD.push(\"h_silent\", \"h_choir\");"); j = s.index("\n", i)
+s = s[:j] + "\n" + R("p881_hc_b.js").rstrip("\n") + s[j:]
+rep("function mimAtkAdd(b, v) {", R("p881_hc_c.js").rstrip("\n") + "\nfunction mimAtkAdd(b, v) {")
+rep('else if (k === "hcpat") { /* scouts on the map', 'else if (k === "hclanc") { /* the Void Lancer: a long black-glass spinal cannon with stabilising blades hung free of it */\n    const sp = add(new TH.Mesh(new TH.CylinderGeometry(.09, .2, 3.6, 10), C.glass), .4, 0, 0); sp.rotation.z = -Math.PI / 2; for (let i = 0; i < 5; i++) add(new TH.Mesh(new TH.TorusGeometry(.24 - i * .02, .025, 6, 20), C.gold), -.9 + i * .55, 0, 0).rotation.y = Math.PI / 2;\n    add(new TH.Mesh(new TH.SphereGeometry(.09, 10, 8), C.gold), 2.25, 0, 0); for (const s of [1, -1]) { crescent(1.2, .16, Math.PI * .7, C.glass, -.3, 0, s * .75, Math.PI / 2, 0, s > 0 ? Math.PI * .62 : -Math.PI * 1.32, 1); crescent(.9, .08, Math.PI * .6, C.bone, -.6, s * .35, 0, 0, 0, s > 0 ? Math.PI * .2 : -Math.PI * 1.2); }\n    eng(-1.5, 0, 0, .1); }\n  else if (k === "hcspire") { /* a Null Spire: a black-glass spike cluster crowned with stacked gold halos, the silence pooled at its foot */\n    const main = add(new TH.Mesh(new TH.ConeGeometry(.55, 6.5, 6), C.glass), 0, 3.25, 0); main.rotation.y = .3; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, h = 2.4 + (i % 3) * .9, c = add(new TH.Mesh(new TH.ConeGeometry(.22, h, 5), i % 2 ? C.bone : C.glass), Math.cos(a) * .75, h / 2, Math.sin(a) * .75); c.rotation.set(Math.sin(a) * .12, 0, -Math.cos(a) * .12); }\n    for (let i = 0; i < 3; i++) halo(1.1 + i * .55, 0, 3.6 + i * 1.1, 0, Math.PI / 2, 0); add(new TH.Mesh(new TH.SphereGeometry(.2, 12, 8), C.gold), 0, 4.6, 0); add(new TH.Mesh(new TH.SphereGeometry(.5, 10, 8), C.goldS), 0, 4.6, 0);\n    const pool = add(new TH.Mesh(new TH.CircleGeometry(2.2, 40), C.uv), 0, .02, 0); pool.rotation.x = -Math.PI / 2; for (let i = 0; i < 8; i++) { const a = r() * TAU, d = 1.6 + r() * 1.2; shard(.25 + r() * .3, C.glass, Math.cos(a) * d, .4 + r() * 2, Math.sin(a) * d); } }\n  else if (k === "hcanc") { /* a resonance anchor: a black obelisk with a gold node, a beam rising out of it */\n    add(new TH.Mesh(new TH.CylinderGeometry(.18, .4, 2.6, 4), C.glass), 0, 1.3, 0).rotation.y = Math.PI / 4; add(new TH.Mesh(new TH.OctahedronGeometry(.28, 0), C.gold), 0, 2.85, 0); add(new TH.Mesh(new TH.SphereGeometry(.55, 10, 8), C.goldS), 0, 2.85, 0);\n    const beam = add(new TH.Mesh(new TH.CylinderGeometry(.03, .03, 4, 6), C.goldS), 0, 4.9, 0); halo(.8, 0, 2.85, 0, Math.PI / 2, 0); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; crescent(.7, .07, Math.PI * .5, C.bone, Math.cos(a) * .5, .6, Math.sin(a) * .5, 0, a, Math.PI * .3); } }\n  else if (k === "hcpat") { /* scouts on the map')
+rep("function finTick(W, t, T) {", R("p881_hc_d.js").rstrip("\n") + "\nfunction finTick(W, t, T) {")
+rep(".hcbar i{", ".hcsp.open{border-color:#fff2c8;box-shadow:0 0 14px rgba(232,212,154,.35)}.hcsp.dead{opacity:.6}.hcsp .bar i{background:linear-gradient(90deg,#cdbdff,#e8d49a)}.hcrules{display:grid;gap:5px;margin:6px 0 10px}.hcrules div{padding:7px 10px;border-radius:9px;border:1px solid rgba(205,189,255,.2);background:rgba(10,8,18,.55)}.hcrules b{display:block;color:#f0dca0;font-size:12px}.hcrules span{font-size:12px;color:#d8d2e6}\n.hcbar i{")
+open(p, "w", encoding="utf-8").write(s); print("ok")
