@@ -1,4 +1,4 @@
-"""v886: the Hollow Choir's ships sculpted after the owner's paintings (Seeker, Reaver, Lancer, Harvester, Pale Cantor, Star Eater),
+"""v886: the Hollow Choir's ships sculpted after the owner's paintings (Seeker, Reaver, Lancer, Harvester, Pale Cantor, Star Eater, Null Spire, Gravity Weaver),
 loaded from docs/art/hc/m/, with the live gold fractures and sheen drawn over them."""
 import sys, os
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
