@@ -9322,7 +9322,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 885;
+const GAME_V = 886;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -30375,7 +30375,7 @@ const HC_FB = `{ vec3 q = vHP * 2.1; float n = hcN(q) * .62 + hcN(q * 2.7 + 7.3)
   float pl = .3 + .7 * pow(.5 + .5 * sin(uHT * .42 - vHP.x * .8 + vHP.y * .5 + vHP.z * .3), 4.);
   vec3 vd = normalize(vViewPosition); float fr = pow(1. - abs(dot(normalize(normal), vd)), 3.);
   vec3 shn = mix(vec3(.42, .26, .95), vec3(1., .76, .38), .5 + .5 * sin(fr * 6. + vHP.y * 1.7 + vHP.x * .5));
-  totalEmissiveRadiance += vec3(1., .74, .36) * v * pl * uVein.x + shn * fr * uVein.y; }`;
+  float dk = 1. - smoothstep(.03, .25, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); totalEmissiveRadiance += vec3(1., .74, .36) * v * pl * uVein.x * dk + shn * fr * uVein.y; }`;
 function hcObc(U) { return sh => { sh.uniforms.uHT = HC_TU; sh.uniforms.uSp = U.sp; sh.uniforms.uSpA = U.spa; sh.uniforms.uVein = U.vein;
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + HC_VH).replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nif (uSp.w != 0.) objectNormal = hcRot(objectNormal, uHT * uSp.w);")
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHP = position; if (uSp.w != 0.) transformed = hcRot(transformed - uSp.xyz, uHT * uSp.w) + uSp.xyz;");
@@ -30414,6 +30414,26 @@ function hcDress(g, k) { try { const M = hcDressMats(), bb = new TH.Box3().setFr
     if (k === "hcpat" || k === "hcconv") { const m = 70, A = new Float32Array(m * 4), P = new Float32Array(m * 3), r = rnd(hash("wk" + k)); for (let i = 0; i < m; i++) { A[i * 4] = r(); A[i * 4 + 1] = r() * 2 - 1; A[i * 4 + 2] = r() * 2 - 1; A[i * 4 + 3] = R; }
       const wg = new TH.BufferGeometry(); wg.setAttribute("position", new TH.BufferAttribute(P, 3)); wg.setAttribute("aW", new TH.BufferAttribute(A, 4)); const w = new TH.Points(wg, M.wakeM); w.frustumCulled = false; w.renderOrder = 4; g.add(w); } /* a wake of black, with the odd ember of stolen light dying in it */
   } catch (e) {} return g; }
+/* ---------- v886 the Choir sculpted after the owner's paintings (tools/sculpt/hc_*.py -> docs/art/hc/m/<class>.bin, with a gold glow
+   layer <class>_g.bin): the Null Seeker, Eclipse Reaver, Void Lancer, Star Harvester, Pale Cantor and Star Eater. Each class loads its
+   own file the first time it is built; until then (or if it fails) the code-built hull stands in. The pulsing gold fractures and the
+   violet-gold sheen are drawn over the sculpts live, as over the code-built hulls. ---------- */
+const HC_SC = { hcseek: { s: .55, eng: [[-.88, 0, 0, .09]] }, hcreav: { s: 1, eng: [[-1.1, 0, .3, .12], [-1.1, 0, -.3, .12]] }, hclanc: { s: .55, eng: [[-1.6, 0, 0, .14]] },
+  hcharv: { s: .85, eng: [[-2.65, 0, 0, .13]] }, hccantor: { s: 1, eng: [] }, hceater: { s: .9, eng: [[-3.5, 0, .45, .16], [-3.5, 0, -.45, .16]] } }, HC_GEO = {};
+function hcSculptLoad(k) { if (!HC_SC[k] || !TH || typeof fetch !== "function") return; const L = hcSculptLoad.L || (hcSculptLoad.L = {}); if (L[k]) return; L[k] = 1;
+  sculptFetch("art/hc/m/", k, 1, (a, bg) => { HC_GEO[k + "_g"] = bg; HC_GEO[k] = a; hcSculptSwap(k); }); }
+function hcSculptSwap(k) { try { if (STU && STU.cache) for (const key in STU.cache) if (key.startsWith(k + "|")) delete STU.cache[key]; delete MMERGE[k];
+  const ms = Object.keys(HC_M).filter(m => HC_M[m] === k || (m === "hcpat" && (k === "hcreav" || k === "hcseek"))); if (G3) { if (G3.monMaster) for (const m of ms) delete G3.monMaster[m];
+    if (G3.pirates) for (const [id, o] of [...G3.pirates]) { const x = PB[id]; if (x && ms.includes(x.mon)) { G3.scene.remove(o.grp); G3.pirates.delete(id); } } } } catch (e) { console.warn("sculpt swap", e); } }
+function hcSculptMat() { if (hcSculptMat.M) return hcSculptMat.M; const b = cntMeshMat(), f0 = b.userData.obc || b.onBeforeCompile, m = b.clone(), U = { sp: { value: new TH.Vector4(0, 0, 0, 0) }, spa: { value: 0 }, vein: { value: new TH.Vector3(1.1, .3, 0) } };
+  m.userData.hcU = U; m.onBeforeCompile = m.userData.obc = sh => { f0(sh); hcObc(U)(sh); }; m.customProgramCacheKey = () => "hcsculpt"; m.envMapIntensity = .5; return hcSculptMat.M = m; }
+function hcSculpted(k) { const D = HC_SC[k], C = hcMats(), g = new TH.Group(), m = new TH.Mesh(HC_GEO[k], hcSculptMat()); m.userData.sculpt = 1; m.scale.setScalar(D.s); g.add(m); sculptGhost(g, HC_GEO[k + "_g"], D.s);
+  /* halos that turn, slowly, as on the code-built hulls */
+  const halo = (R, x, y, z, rx, ry, w) => { for (const [mat, th] of [[C.gold, .012], [C.goldS, .028]]) { const h = new TH.Mesh(new TH.TorusGeometry(R, R * th, 6, 72), mat); h.position.set(x, y, z); h.rotation.set(rx, ry, 0); g.add(h); hcSpin(h, 1, x, 0, z, w); } };
+  if (k === "hcreav") halo(1.0, .2, .1, 0, Math.PI / 2, 0, .05);
+  if (k === "hccantor") { halo(1.6, 0, .9, 0, Math.PI / 2 - .25, .3, .04); halo(2.4, 0, .5, 0, Math.PI / 2 + .2, -.4, -.03); }
+  if (k === "hceater") { halo(3.4, .3, 0, 0, .5, .2, .035); halo(3.9, .3, 0, 0, -.7, .5, -.025); }
+  g.userData.eng = D.eng.map(e => e.slice()); g.userData.engCol = [0xfff6dc, 0xe8d49a]; g.userData.keepGeo = 1; return g; }
 let HC_MC = null;
 function hcMats() { if (HC_MC) return HC_MC; const C = HC_MC = {}, tex = (w, h, draw) => { const t = texCanvas(w, h, draw); t.wrapS = t.wrapT = TH.RepeatWrapping; return t; };
   /* gold hairline seams across the black glass, like the concept art's fractures */
@@ -30430,7 +30450,7 @@ function hcMats() { if (HC_MC) return HC_MC; const C = HC_MC = {}, tex = (w, h, 
     for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(255,${200 + r() * 40 | 0},${120 + r() * 60 | 0},${.5 + r() * .5})`; x.lineWidth = .6 + r() * 2.2; x.beginPath(); let px = r() * W, py = H * (.2 + r() * .6); x.moveTo(px, py); for (let j = 0; j < 9; j++) { px += (r() - .5) * 70; py += (r() - .5) * 26; x.lineTo(px, py); } x.stroke(); } });
   C.dead = new TH.MeshStandardMaterial({ color: 0x000000, emissiveMap: fE, emissive: 0xe8bc6a, emissiveIntensity: 1.2, roughness: 1, metalness: 0, envMapIntensity: .05 }); C.dead.userData.pulse = "(.75 + .25 * sin(uMT * .6))";
   hcFx(C); /* v885 */ return C; }
-function buildChoir(k) { const C = hcMats(), g = new TH.Group(), r = rnd(hash("hc" + k)); g.userData.eng = []; g.userData.engCol = [0xfff6dc, 0xe8d49a];
+function buildChoir(k) { if (HC_SC[k]) { hcSculptLoad(k); if (HC_GEO[k]) return hcSculpted(k); } /* v886 */ const C = hcMats(), g = new TH.Group(), r = rnd(hash("hc" + k)); g.userData.eng = []; g.userData.engCol = [0xfff6dc, 0xe8d49a];
   const V = (x, y, z) => new TH.Vector3(x, y, z), add = (m, x, y, z) => { if (x != null) m.position.set(x, y || 0, z || 0); g.add(m); return m; };
   /* a crescent: a flattened, tapered arc of black glass with a bone-white inner edge (head toward +x, the battle frame) */
   /* a crescent blade: a sharp, bevelled sickle of black glass, serrated along its inner curve, a gold inlay along its outer edge (v885;
