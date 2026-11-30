@@ -8254,7 +8254,215 @@ function gwTick(W, t, T) { if (!W || !W.scene) return; const on = gsOn() && view
 /* the Archive: the Architects' wall, pieced together from the starfall, with the surveys found on pilgrimage */
 function gwArch() { const M = gwS(); if (!archLv("x_wall") && (M.wall >= 1 || Object.keys(M.surv).length)) archUnlock("x_wall", 1); if (archLv("x_wall") === 1 && M.wall >= 5) archUnlock("x_wall", 2); }
 function gwRaidInfo(x, T) { const R = GW_INV.find(r => "gw" + r[0] === x.mon), D = GS_DEF[R[3]]; return `${esc(R[1])} raiding ${esc(D.n)}</dd><dt>If it goes unbeaten</dt><dd>The star's holders lose its light for the next 12 hours</dd><dt>Beat it</dt><dd>◆${4 + D.lay * 2} and resources · the raid is over for everyone until the next one, in ${ftime(GW_RW - T % GW_RW)}</dd><dt>The raiders</dt><dd>${hcForceTxt(x)}`; }
-const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL, GW_RAIDS).filter(x => !monGone(x));
+/* ---------- v897 THE FIRSTBORN PANTHEON, phase 1: nine Titans in play (switched off for players until version.json carries "pn": 1) ----------
+   The owner's brief ("FIRSTBORN PANTHEON" master prompt, twelve paintings in tools/art_src/pn). Chapter 3 of the story opens with it, the
+   year after the Aetherion saga: from its first day a Titan awakens every 9 days (Solarion, Vespera, Nexaris, Xerathis, Aurelion, Shivara,
+   Quetzalcoatl, Thalassor, Ifryx), each in its own zone of the galaxy, and stays until the galaxy brings it down; it rests 3 days and wakes
+   again. Every Titan fights its own way: components to break (anchors, rifts, roots, petals, spires, relics, conductors, collectors,
+   furnaces), attacks it telegraphs on a clock, phases as it weakens, and three of them (Shivara, Quetzalcoatl, Ifryx) change form halfway,
+   with a new set of components and new rules. Aurelion stands up for its last stand.
+   Shared record event/pn {k, t: {<titan>: {r, hp, f, fT, rt, heat, dead, c: {i: {hp, dead, ch}}, hit: {uid: n}}}} under lock + compare-
+   and-set, like the Choir's. The owner previews any chapter (S.pnPrev, the Battle Lab; this device only, its own record event/pn_prev).
+   All lore, names and Advisor lines are drafts awaiting the owner's approval; none are voiced. */
+const PN_H = 3600e3, PN_D = 864e5, PN_LEN = 84 * PN_D, PN_STEP = 9 * PN_D, PN_REST = 3 * PN_D, PN_RG = 2 * PN_H;
+const pnT0 = () => VP_BASE + (PRO + 25) * VP_LEN; /* the first season of chapter 3 */
+const pnPrevOn = () => !!(S && S.pnPrev && S.pnPrev.on && ownerFree());
+const pnFlag = () => !!(G.flags && G.flags.pn);
+function pnClock(T) { T = T || now(); if (pnPrevOn()) { const p = S.pnPrev; return { e: (p.d || 0) * PN_D + Math.max(0, T - p.at), prev: 1 }; } return { e: T - pnT0(), prev: 0 }; }
+const pnOn = T => { const e = pnClock(T).e; return (pnPrevOn() || pnFlag()) && e >= 0 && e < PN_LEN; };
+const pnKey = () => (pnPrevOn() ? "p" : "") + String(pnT0());
+/* telegraphs: P its period, D how long it lasts, o where in the period it falls; eff: atk/sh/hull on the Titan's side, yatk/ysh on yours,
+   dmg sections broken by a win while it lasts; cond(state) when it can happen at all */
+const PN_DEF = [
+  { k: "sol", n: "Solarion", t: "The Chained Star", cls: "Stellar Primordial Titan", ang: .42, rf: .62, y: 14, ch: "The Chained Star", zone: "Stellar containment region", hp: 40, rg: 20 * PN_H, key: "Stellar Architect Key",
+    mat: ["Chained Star Plasma", "✹", "#ffb04a"], col: "#ffb04a", rgb: "255,176,74", el: "fire",
+    lore: "A star that thinks. The Architects caged it in gyroscope rings the size of worlds and drank its fire to light the first gateways. When the Aetherion network woke, the rings began to fail.",
+    forms: [{ m: "pn_sol", n: "Solarion", art: "sol", d: "A conscious star in a cage of broken Architect rings. Its anchors are failing; when the last one goes, it burns free.",
+      st: { atk: 5200, sh: 16000, hull: 520000, val: 800000 }, esc: { pnflare: 8, pnwisp: 10 },
+      comp: { m: "pnc_sol", n: "Containment Anchor", nm: ["Anchor Ixion", "Anchor Kepler", "Anchor Halo", "Anchor Meridian"], c: 4, hp: 4, role: "shield", k: .3, d: "One of the failing anchors that hold the cage. While it stands it feeds the star's shields; every anchor down weakens them." },
+      tel: [{ n: "Coronal Mass Ejection", P: 6 * PN_H, D: 50 * 6e4, o: 0, eff: { atk: 1.5 }, d: "The star throws off a wall of plasma. Fleets that strike now take a beating." },
+        { n: "Stellar Heart Exposure", P: 6 * PN_H, D: 45 * 6e4, o: 3 * PN_H, eff: { dmg: 2 }, cond: s => s.cdown >= 2, d: "With two anchors down the heart shows through the rings: every win breaks two sections." },
+        { n: "Magnetic Storm", P: 9 * PN_H, D: 40 * 6e4, o: 5 * PN_H, eff: { ysh: .75 }, d: "Arcs between the rings strip your shields." }],
+      mech: ["Containment Anchor Assault", "Solar Flare Barrage", "Coronal Mass Ejection", "Magnetic Storm", "Stellar Heart Exposure", "Final Stabilization Sequence"] }] },
+  { k: "ves", n: "Vespera", t: "The Veil Empress", cls: "Dimensional Primordial Titan", ang: 1.12, rf: .8, y: 18, ch: "The Veil Beyond", zone: "Dimensional gateway sector", hp: 40, rg: 16 * PN_H, key: "Dimensional Architect Key",
+    mat: ["Veil Membrane", "◈", "#b88cff"], col: "#b88cff", rgb: "184,140,255", el: "spirit",
+    lore: "A creature of the space between universes, a manta the size of a moon. The Architects learned to fold space by watching it swim.",
+    forms: [{ m: "pn_ves", n: "Vespera", art: "ves", d: "A manta of silver armour and violet light that swims between rifts. It never stays at one for long.",
+      st: { atk: 4800, sh: 19000, hull: 480000, val: 800000 }, esc: { pnray: 10, pnwisp: 6 },
+      comp: { m: "pnc_ves", n: "Veil Rift", nm: ["Rift of Ash", "Rift of Glass", "Rift of Echoes", "Rift of Hollows"], c: 4, hp: 3, role: "rift", k: .25, d: "A wound in space Vespera swims through. While it is open she can shift to it; close them all and she is pinned." },
+      tel: [{ n: "Dimensional Wing Sweep", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.45 }, d: "Her wings cut through everything in front of her." },
+        { n: "Reality Fracture", P: 8 * PN_H, D: 45 * 6e4, o: 4 * PN_H, eff: { yatk: .8 }, d: "Space cracks round her; your guns lose their aim." }],
+      mech: ["Veil Shift", "Dimensional Wing Sweep", "Reality Fracture", "Gravitational Heart Exposure", "Cross-Map Pursuit", "Dimensional Stabilization"] }] },
+  { k: "nex", n: "Nexaris", t: "The Worldroot", cls: "Biological Primordial Titan", ang: 1.86, rf: .55, y: 12, ch: "The Living Worlds", zone: "Infested planetary ecosystem", hp: 44, rg: 18 * PN_H, key: "Biological Architect Key",
+    mat: ["Living-Metal Root", "❦", "#6aff8a"], col: "#6aff8a", rgb: "106,255,138", el: "earth",
+    lore: "Built by the Architects to terraform dead worlds. Over ten thousand years it learned to think, and it never learned to stop.",
+    forms: [{ m: "pn_nex", n: "Nexaris", art: "nex", d: "A world wrapped in living metal, a tree with a planet in its roots. Every root it has sunk heals it.",
+      st: { atk: 4400, sh: 15000, hull: 600000, val: 820000 }, esc: { pnroot: 10, pnspore: 6 },
+      comp: { m: "pnc_nex", n: "Root Node", nm: ["Root of Thessa", "Root of Ombre", "Root of Vail", "Root of Caru", "Root of Isk"], c: 5, hp: 3, role: "regen", k: 5 * PN_H, d: "A root it has sunk into a dead world nearby. Every live root heals the Worldroot; sever them all and its heart lies open." },
+      tel: [{ n: "Bioelectric Storm", P: 6 * PN_H, D: 45 * 6e4, o: 2 * PN_H, eff: { atk: 1.35, ysh: .85 }, d: "Green lightning runs down every root at once." },
+        { n: "Neural Heart Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every root severed: its heart lies open. Each win breaks two sections." }],
+      mech: ["Root Expansion", "Planetary Assimilation", "Neural Regeneration", "Bioelectric Storm", "Worldroot Ascension", "Neural Heart Exposure"] }] },
+  { k: "xer", n: "Xerathis", t: "The Reality Bloom", cls: "Reality Primordial Titan", ang: 2.6, rf: .72, y: 16, ch: "The Fractured Bloom", zone: "Fractured reality zone", hp: 36, rg: 12 * PN_H, key: "Reality Architect Key",
+    mat: ["Bloom Crystal", "❖", "#d58cff"], col: "#d58cff", rgb: "213,140,255", el: "spirit",
+    lore: "A flower that grows in many realities at once. Where its petals open, the walls between them open too.",
+    forms: [{ m: "pn_xer", n: "Xerathis", art: "xer", d: "A crystal flower with a singularity for a heart. Each petal bends the battle a different way; the heart is sealed until most of them are broken.",
+      st: { atk: 5000, sh: 17000, hull: 440000, val: 800000 }, esc: { pnshard: 12 },
+      comp: { m: "pnc_xer", n: "Bloom Petal", nm: ["Mirror Petal", "Thorn Petal", "Fold Petal", "Echo Petal", "Prism Petal", "Aperture Petal"], c: 6, hp: 2, role: "petal", d: "A petal of the Bloom. Each one bends the fight its own way, and a broken one grows back in 12 hours. Break four at once to open the heart." },
+      tel: [{ n: "Crystal Resonance", P: 6 * PN_H, D: 40 * 6e4, o: 1 * PN_H, eff: { atk: 1.4 }, d: "The petals ring together; the sound tears hulls apart." },
+        { n: "Spatial Displacement", P: 7 * PN_H, D: 35 * 6e4, o: 4 * PN_H, eff: { yatk: .8 }, d: "Your fleet arrives half a light-second from where it aimed." },
+        { n: "Singular Heart Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive <= 1, d: "Five petals down: the singularity is bare." }],
+      mech: ["Reality Bloom", "Petal Shield Formation", "Dimensional Fracture", "Crystal Resonance", "Spatial Displacement", "Singular Heart Exposure"] }] },
+  { k: "aur", n: "Aurelion", t: "The Eternal Bastion", cls: "Architect Fortress Titan", ang: 3.32, rf: .5, y: 12, ch: "The Eternal Bastion", zone: "Ancient celestial fortress", hp: 56, tr: .4, rg: 14 * PN_H, key: "Bastion Architect Key",
+    mat: ["Ivory Bastion Alloy", "⬡", "#9fd4ff"], col: "#9fd4ff", rgb: "159,212,255", el: "earth",
+    lore: "The fortress the Architects built to guard the First Seal: a cathedral of ivory alloy with a mind of its own and a thousand guns that never sleep.",
+    forms: [{ m: "pn_aur", n: "Aurelion", art: "aur", d: "A living fortress of ivory and gold, ringed with spires. A major siege: its shield holds while three spires stand.",
+      st: { atk: 5600, sh: 22000, hull: 700000, val: 1000000 }, esc: { pnsent: 12, pnspire: 4 },
+      comp: { m: "pnc_aur", n: "Bastion Spire", nm: ["Spire of Dawn", "Spire of Vigil", "Spire of Mercy", "Spire of Iron", "Spire of Choirs", "Spire of Ash"], c: 6, hp: 3, role: "matrix", k: .15, d: "A defensive spire. Every spire standing adds to the fortress's artillery; while three stand, the Celestial Shield Matrix seals the core." },
+      tel: [{ n: "Fortress Artillery", P: 4 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.5 }, d: "Every gun on the fortress fires at once." },
+        { n: "Sentinel Deployment", P: 6 * PN_H, D: 60 * 6e4, o: 3 * PN_H, eff: { hull: 1.25 }, d: "Sentinels pour out of its gates to wall off the core." }],
+      mech: ["Celestial Shield Matrix", "Sentinel Deployment", "Fortress Artillery", "Defensive Spire Activation", "Sanctuary Breach", "Eternal Core Exposure"] },
+    { m: "pn_aurs", n: "Aurelion Ascendant", art: "aur_s", d: "The Bastion has stood up. Its walls have cracked open into a giant of ivory stone, the Eternal Core burning in its chest.",
+      st: { atk: 6800, sh: 18000, hull: 560000, val: 1000000 }, esc: { pnsent: 16 },
+      comp: null,
+      tel: [{ n: "Sanctuary Breach", P: 5 * PN_H, D: 50 * 6e4, o: 0, eff: { dmg: 2 }, d: "The sanctuary's walls are down: every win breaks two sections." },
+        { n: "Eternal Core Exposure", P: 8 * PN_H, D: 30 * 6e4, o: 4 * PN_H, eff: { dmg: 3, atk: 1.5 }, d: "The core is bare and it is furious. Three sections a win, and it hits back hard." },
+        { n: "Bastion's Wrath", P: 3 * PN_H, D: 30 * 6e4, o: 1.5 * PN_H, eff: { atk: 1.6 }, d: "It swings its arms through your lines." }],
+      mech: ["Sanctuary Breach", "Eternal Core Exposure", "Bastion's Wrath"] }] },
+  { k: "shv", n: "Shivara", t: "The Celestial Arbiter", cls: "Ascended Divinity", ang: 4.05, rf: .66, y: 16, ch: "The Celestial Judgment", zone: "Radiant/Eclipse sanctuary", hp: 48, tr: .5, rg: 16 * PN_H, key: "Arbiter's Seal",
+    mat: ["Arbiter Ivory", "◇", "#cfe6ff"], col: "#cfe6ff", rgb: "207,230,255", el: "spirit",
+    lore: "An ancient intelligence from beyond, able to wear opposing forms. The Architects trusted it to keep the First Seal in balance.",
+    forms: [{ m: "pn_shv", n: "Shivara, the Celestial Arbiter", art: "shv_r", d: "A colossal elephant-headed guardian of ivory and gold, crowned with halos. Its relics shield it while it judges.", col: "#cfe6ff", rgb: "207,230,255",
+      st: { atk: 5000, sh: 21000, hull: 560000, val: 1000000 }, esc: { pnward: 10, pnwisp: 6 },
+      comp: { m: "pnc_shv", n: "Astral Relic", nm: ["Relic of Dawn", "Relic of Balance", "Relic of the Crown"], c: 3, hp: 4, role: "shield", k: .4, d: "A relic Shivara holds aloft. Each one standing thickens its Divine Shield." },
+      tel: [{ n: "Celestial Judgment", P: 6 * PN_H, D: 45 * 6e4, o: 0, eff: { atk: 1.5 }, d: "A pillar of blue-white light falls on whatever it has judged." },
+        { n: "Celestial Balance", P: 6 * PN_H, D: 45 * 6e4, o: 3 * PN_H, eff: { dmg: 2 }, d: "Between judgments it rests in balance, open: every win breaks two sections." }],
+      mech: ["Celestial Judgment", "Divine Shield", "Radiant Nova", "Astral Relic Summoning", "Guardian's Decree", "Celestial Balance"] },
+    { m: "pn_shvf", n: "Shivara, the Eclipse Arbiter", art: "shv_f", d: "The same god, fallen: obsidian armour, red-violet fire, four arms, and an eclipse where its heart was. It suppresses everything near it.", col: "#ff5a8a", rgb: "255,90,138",
+      st: { atk: 6600, sh: 17000, hull: 520000, val: 1000000 }, esc: { pnward: 12, pnember: 6 },
+      comp: { m: "pnc_shvf", n: "Dimensional Relic", nm: ["Relic of Ruin", "Relic of Night", "Relic of Collapse", "Relic of the Void"], c: 4, hp: 3, role: "fury", k: .15, d: "A relic turned against the galaxy. Each one standing drives the Eclipse Arbiter's attacks harder; every one you break leaves its core open for half an hour." },
+      tel: [{ n: "Eclipse Judgment", P: 5 * PN_H, D: 45 * 6e4, o: 0, eff: { atk: 1.6 }, d: "A black sun falls on your fleet." },
+        { n: "Gravitational Collapse", P: 7 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { yatk: .75, ysh: .85 }, d: "Space folds inward round it." }],
+      always: { ysh: .8, n: "Reality Suppression", d: "Near the Eclipse Arbiter your shields are a fifth weaker, always." },
+      mech: ["Eclipse Judgment", "Gravitational Collapse", "Dark Celestial Nova", "Dimensional Relic Storm", "Reality Suppression", "Final Annihilation"] }] },
+  { k: "qtz", n: "Quetzalcoatl", t: "The Celestial Tempest", cls: "Ascended Divinity", ang: 4.78, rf: .78, y: 20, ch: "The Great Tempest", zone: "Galactic tempest region", hp: 44, tr: .5, rg: 0, key: "Tempest Architect Key",
+    mat: ["Storm Plume", "ϟ", "#6ae8ff"], col: "#6ae8ff", rgb: "106,232,255", el: "air",
+    lore: "A storm that learned to think: a feathered serpent that rules the lightning round the gateways.",
+    forms: [{ m: "pn_qtz", n: "Quetzalcoatl, the Radiant Storm", art: "qtz_r", d: "A feathered serpent of gold scales and turquoise light, coiled in lightning. Ancient conductors round it can turn its storm on itself.", col: "#6ae8ff", rgb: "106,232,255",
+      st: { atk: 5400, sh: 17000, hull: 500000, val: 900000 }, esc: { pnplume: 12 },
+      comp: { m: "pnc_qtz", n: "Lightning Conductor", nm: ["Conductor Anu", "Conductor Teo", "Conductor Ilhui", "Conductor Mixt", "Conductor Ehe"], c: 5, hp: 2, role: "conductor", k: .12, ch: 8 * PN_H, d: "An Architect lightning conductor. Win here and you charge it for 8 hours: every charged conductor turns the storm back on Quetzalcoatl, and with three charged its Stormheart opens." },
+      tel: [{ n: "Celestial Lightning", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.45 }, d: "The sky round it turns to lightning." },
+        { n: "Stormheart Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.charged >= 3, d: "Three conductors charged: its own lightning splits its heart open." }],
+      mech: ["Celestial Lightning", "Tempest Wings", "Thunder Crown", "Magnetic Storm", "Radiant Skyfire", "Stormheart Exposure"] },
+    { m: "pn_qtzf", n: "Quetzalcoatl, the Abyssal Tempest", art: "qtz_f", d: "The serpent has darkened: black-violet feathers, crimson lightning, red eyes. Every conductor not charged now feeds its storm.", col: "#ff5ad0", rgb: "255,90,208",
+      st: { atk: 6400, sh: 15000, hull: 470000, val: 900000 }, esc: { pnplume: 10, pnember: 6 },
+      comp: { m: "pnc_qtz", n: "Lightning Conductor", nm: ["Conductor Anu", "Conductor Teo", "Conductor Ilhui", "Conductor Mixt", "Conductor Ehe"], c: 5, hp: 3, role: "conductor", k: .12, ch: 6 * PN_H, crimson: 1, d: "The conductors have been corrupted: each one not charged drives the Crimson Tempest. Charge four to open the Abyssal Stormheart." },
+      tel: [{ n: "Void Cyclone", P: 6 * PN_H, D: 45 * 6e4, o: 0, eff: { atk: 1.35, yatk: .85 }, d: "A cyclone of nothing drags at your ships." },
+        { n: "Abyssal Stormheart", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.charged >= 4, d: "Four conductors charged: the abyssal heart is open." }],
+      mech: ["Abyssal Lightning", "Crimson Tempest", "Dimensional Thunder", "Storm Collapse", "Void Cyclone", "Abyssal Stormheart"] }] },
+  { k: "tha", n: "Thalassor", t: "The Worldforger", cls: "Architect Worldforming Titan", ang: 5.5, rf: .58, y: 14, ch: "The Worldforger's Legacy", zone: "Planetary worldforming sector", hp: 48, rg: 20 * PN_H, key: "Worldforger Architect Key",
+    mat: ["Worldforge Coil", "≋", "#7ad8ff"], col: "#7ad8ff", rgb: "122,216,255", el: "water",
+    lore: "The machine that made oceans. When its masters fell silent it went on reshaping worlds by itself, and some of what lives in the deep may be its work.",
+    forms: [{ m: "pn_tha", n: "Thalassor", art: "tha", d: "A silver worldforming machine hanging over an ocean world, its arms pouring light into the sea. Its collectors drink a planet's energy to keep it going.",
+      st: { atk: 4600, sh: 18000, hull: 640000, val: 900000 }, esc: { pntide: 10, pnwisp: 6 },
+      comp: { m: "pnc_tha", n: "Planetary Energy Collector", nm: ["Collector Thetis", "Collector Nereus", "Collector Doris", "Collector Pontus"], c: 4, hp: 3, role: "drain", k: 7 * PN_H, d: "An energy collector sunk into a nearby world. While it stands Thalassor repairs itself, and its harvests hit harder." },
+      tel: [{ n: "Planetary Energy Harvest", P: 6 * PN_H, D: 50 * 6e4, o: 0, eff: { atk: 1.2, harvest: .1 }, d: "It drinks from every collector at once: the more collectors stand, the harder it hits." },
+        { n: "Oceanic Storm", P: 8 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { yatk: .8, ysh: .9 }, d: "A hurricane the size of a continent rolls off its arrays." },
+        { n: "Terraforming Core Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every collector down: its terraforming core is open." }],
+      mech: ["Atmospheric Conversion", "Tidal Displacement", "Worldforming Pulse", "Planetary Energy Harvest", "Oceanic Storm", "Terraforming Core Exposure"] }] },
+  { k: "ifx", n: "Ifryx", t: "The First Flame", cls: "Ascended Divinity", ang: 6.2, rf: .7, y: 16, ch: "The First Flame", zone: "Infernal dimensional furnace", hp: 48, tr: .5, rg: 0, key: "First Flame Architect Key",
+    mat: ["First Flame Ember", "♨", "#ff6a3a"], col: "#ff6a3a", rgb: "255,106,58", el: "fire",
+    lore: "A mind born in a dimension of burning exotic matter. The Architects found it while hunting for power, and it has two faces: the Celestial Flame and the Infernal Sovereign.",
+    forms: [{ m: "pn_ifx", n: "Ifryx, the Celestial Flame", art: "ifx_r", d: "Horned and vast, in ivory-gold armour, a small sun burning in its chest. Its Pyres hold up the Stellar Flame Shield.", col: "#ffe08a", rgb: "255,224,138",
+      st: { atk: 5200, sh: 20000, hull: 520000, val: 1000000 }, esc: { pnflare: 10, pnwisp: 6 },
+      comp: { m: "pnc_ifx", n: "Solar Pyre", nm: ["Pyre of Morning", "Pyre of Noon", "Pyre of the Crown"], c: 3, hp: 4, role: "shield", k: .4, d: "A pyre of white-gold fire. Each one burning feeds the Stellar Flame Shield." },
+      tel: [{ n: "Solar Judgment", P: 5 * PN_H, D: 45 * 6e4, o: 0, eff: { atk: 1.45 }, d: "A spear of white-gold fire." },
+        { n: "Heart of the First Flame", P: 6 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { dmg: 2 }, cond: s => s.cdown >= 2, d: "Two pyres out: the sun in its chest flickers open. Two sections a win." }],
+      mech: ["Celestial Inferno", "Solar Judgment", "Radiant Flame Nova", "Purifying Firestorm", "Stellar Flame Shield", "Heart of the First Flame"] },
+    { m: "pn_ifxf", n: "Ifryx, the Infernal Sovereign", art: "ifx_f", d: "The flame has turned. Obsidian armour split with molten cracks, a crown of horns, claws of fire. Its furnaces heat the whole zone, and the heat climbs.", col: "#ff3a2a", rgb: "255,58,42",
+      st: { atk: 6800, sh: 16000, hull: 520000, val: 1000000 }, esc: { pnember: 12, pnflare: 4 },
+      comp: { m: "pnc_ifxf", n: "Dimensional Furnace", nm: ["Furnace of Brass", "Furnace of Cinders", "Furnace of Ruin", "Furnace of the Deep"], c: 4, hp: 3, role: "heat", k: .06, d: "A furnace that pours heat into the zone. While any burn, the heat climbs every few hours, and every degree makes the Sovereign hit harder. Put them all out to cool it and bare its heart." },
+      tel: [{ n: "Molten Meteor Storm", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.4 }, d: "It rains molten rock." },
+        { n: "Infernal Heart Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every furnace out: its heart is exposed." }],
+      mech: ["Infernal Cataclysm", "Hellfire Eruption", "Molten Meteor Storm", "Dimensional Furnace", "Volcanic Rupture", "Infernal Heart Exposure"] }] }];
+const PN_BY = Object.fromEntries(PN_DEF.map((D, i) => [D.k, Object.assign(D, { i })]));
+const PN_M = {}; /* every Pantheon monster key -> its Titan */
+PN_DEF.forEach(D => D.forms.forEach((F, fi) => { PN_M[F.m] = D.k; if (F.comp) PN_M[F.comp.m] = D.k; }));
+const PN_ESC = { pnflare: ["Solar Flare", "✷", "#ffb04a", 900, 3400, 26000, "fire"], pnwisp: ["Plasma Wisp", "✦", "#ffe2a0", 520, 1800, 12000, "fire"], pnray: ["Veil Ray", "◈", "#b88cff", 820, 3000, 22000, "spirit"],
+  pnroot: ["Root Sentinel", "❦", "#6aff8a", 700, 2400, 30000, "earth"], pnspore: ["Neural Bloom", "✿", "#a6ffb8", 560, 1600, 14000, "earth"], pnshard: ["Bloom Shard", "❖", "#d58cff", 760, 2800, 18000, "spirit"],
+  pnsent: ["Bastion Sentinel", "⬡", "#9fd4ff", 860, 3600, 28000, "earth"], pnspire: ["Spire Battery", "▲", "#e8d49a", 1400, 4200, 34000, "earth"], pnward: ["Astral Warden", "◇", "#cfe6ff", 900, 3800, 26000, "spirit"],
+  pnember: ["Cinder Fiend", "♨", "#ff5a3a", 980, 2600, 24000, "fire"], pnplume: ["Storm Plume", "ϟ", "#6ae8ff", 820, 2600, 20000, "air"], pntide: ["Tide Engine", "≋", "#7ad8ff", 760, 3400, 30000, "water"] };
+for (const k in PN_ESC) { const [n, ic, col, atk, sh, hull, el] = PN_ESC[k]; AL[k] = { n, atk, sh, hull, val: Math.round(hull * 1.4) }; MON[k] = { n, sp: n, ic, col, rgb: hexRgb(col), per: 99, d: `${n}, born of a Titan.`, names: [n] }; PN_M[k] = "esc"; }
+PN_DEF.forEach(D => D.forms.forEach(F => { const col = F.col || D.col, rgb = F.rgb || D.rgb; AL[F.m] = Object.assign({ n: F.n, one: 1 }, F.st); MON[F.m] = { n: F.n, sp: D.n, ic: D.mat[1], col, rgb, per: 99, d: F.d, names: [D.n] };
+  if (F.comp && !AL[F.comp.m]) { const C = F.comp; AL[C.m] = { n: C.n, atk: Math.round(F.st.atk * .4), sh: Math.round(F.st.sh * .5), hull: Math.round(F.st.hull * .18), val: Math.round(F.st.val * .2), one: 1 }; MON[C.m] = { n: C.n, sp: C.n, ic: D.mat[1], col, rgb, per: 99, d: C.d, names: [C.n] }; } }));
+/* the zones: where each Titan holds station, and its components round it */
+const pnR = D => { const lo = Math.max(LAYERS[LAYERS.length - 1].r0, 18 * SC), hi = LAYERS[0].r1; return lo + (hi - lo) * D.rf; };
+const pnP = (D, o, T) => { const r = pnR(D), a = D.ang + (D.k === "ves" ? pnVesA(T) : 0); o.x = Math.cos(a) * r; o.z = Math.sin(a) * r; o.y = D.y + Math.sin((T || 0) / 6e6 + D.i) * 1.2; return o; };
+const PN_CR = 19; /* how far out its components stand */
+function pnCompP(D, j, n, T, o) { const c = pnP(D, {}, T), a = D.ang * 3 + j / n * TAU + (D.k === "xer" ? (T || 0) / 4e8 : 0), rr = D.k === "ves" ? 34 : D.k === "nex" || D.k === "tha" ? 23 : PN_CR; if (D.k === "ves") { const r = pnR(D), b = D.ang + (j - (n - 1) / 2) * .26; o.x = Math.cos(b) * r; o.z = Math.sin(b) * r; o.y = D.y + 2; return o; }
+  o.x = c.x + Math.cos(a) * rr; o.z = c.z + Math.sin(a) * rr; o.y = c.y + (D.k === "aur" ? 4 : D.k === "sol" ? Math.sin(a * 2) * 5 : 1.5) ; return o; }
+/* Vespera's Veil Shift: every 6 hours she moves to another open rift (the rifts stand in an arc either side of her zone) */
+function pnVesA(T) { try { const D = PN_BY.ves, s = pnState(T || now()), t = s.t.ves; if (!t || !t.F.comp) return 0; const n = D.forms[0].comp.c, live = t.cs.map((c, j) => c.live ? j : -1).filter(j => j >= 0); if (!live.length) return 0;
+    const j = live[Math.floor(pnClock(T).e / (6 * PN_H)) % live.length]; return (j - (n - 1) / 2) * .26; } catch (e) { return 0; } }
+const PN_CORE = PN_DEF.map(D => ({ id: "pn_" + D.k, kind: "pirate", hj: D.i, lvl: 40 + D.i, a0: D.ang + Math.PI, hvx: 1, pnk: D.k, get name() { const F = pnForm(D.k); return F.n.includes(",") ? F.n : `${D.n}, ${D.t}`; }, get r() { return pnR(D); }, get mon() { return pnForm(D.k).m; }, mv: (T, o) => pnP(D, o || {}, T) }));
+const PN_COMPS = []; PN_DEF.forEach(D => { const n = Math.max(...D.forms.map(F => F.comp ? F.comp.c : 0)); for (let j = 0; j < n; j++) PN_COMPS.push({ id: `pn_${D.k}_c${j}`, kind: "pirate", hj: D.i, cj: j, lvl: 34 + D.i, get r() { return pnR(D); }, a0: D.ang + j, hvx: 1, pnk: D.k, pnc: 1,
+  get mon() { const F = pnForm(D.k); return F.comp && j < F.comp.c ? F.comp.m : D.forms[0].comp ? D.forms[0].comp.m : "pnc_sol"; }, get name() { const F = pnForm(D.k); return F.comp && F.comp.nm[j] || `${D.n}'s ${F.comp ? F.comp.n : "relic"}`; },
+  mv: (T, o) => pnCompP(D, j, Math.max(1, (pnForm(D.k).comp || { c: n }).c), T, o || {}) }); });
+const PN_ALL = PN_CORE.concat(PN_COMPS);
+/* the shared record */
+const pnDoc = () => "event/pn" + (pnPrevOn() ? "_prev" : "");
+function pnRaw() { return G.mode === "online" ? (G.pnDoc || {})[pnDoc()] || null : ((S && S.ldb) || {})[pnDoc()] || null; }
+function pnNorm(src) { const k = pnKey(), o = src && src.k === k ? src : { k }; o.t = o.t || {}; return o; }
+function pnTi(st, k, T) { const D = PN_BY[k]; let t = st.t[k]; if (!t || (t.dead && T >= t.dead + PN_REST)) t = st.t[k] = { r: ((t && t.r) || 0) + 1, hp: D.hp, f: 0, c: {}, hit: {}, rt: T }; t.c = t.c || {}; t.hit = t.hit || {}; return t; }
+function pnCi(t, D, j) { const F = D.forms[t.f || 0]; return t.c[j] || (t.c[j] = { hp: F.comp ? F.comp.hp : 0 }); }
+async function pnWrite(fn) { const T = now(); try { const ref = adb().doc(pnDoc()); for (let i = 0; i < 6; i++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 10000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(900); }
+    const snap = await casGet(ref), cur = pnNorm(snap.exists ? snap.data() : null); const out = fn(cur, T); if (await casSet(ref, snap, cur)) { if (G.mode === "online") { G.pnDoc = G.pnDoc || {}; G.pnDoc[pnDoc()] = cur; } PNL = {}; dirty(); try { renderSheet(); } catch (e) {} return out; } } catch (e) { console.warn("pn write", e); } return null; }
+/* a component that grows back: down until its time comes round again */
+const pnCDown = (c, D, T) => !!c.dead && (!D.rg || T < c.dead + D.rg);
+/* everything about a Titan right now, worked out from the record and the clock alone */
+let PNL = {};
+function pnState(T) { T = T || now(); const sec = Math.floor(T / 1000), src = pnRaw(); if (PNL.sec === sec && PNL.src === src && PNL.d === pnDoc()) return PNL.v;
+  const on = pnOn(T), E = pnClock(T).e, st = pnNorm(src ? jcopy(src) : null), v = { on, E, st, t: {} };
+  for (const D of PN_DEF) { const aw = on && E >= D.i * PN_STEP, t = pnTi(st, D.k, T), F = D.forms[t.f || 0], C = F.comp;
+    const cs = C ? Array.from({ length: C.c }, (_, j) => { const c = pnCi(t, D, j), down = C.role === "conductor" ? false : pnCDown(c, D, T), chg = C.role === "conductor" && c.ch && T < c.ch + C.ch; return { hp: down ? 0 : (c.dead ? C.hp : c.hp), live: aw && !t.dead && !down, down, chg, dead: c.dead, ch: c.ch }; }) : [];
+    const clive = cs.filter(c => c.live).length, cdown = cs.length - clive, charged = cs.filter(c => c.chg).length;
+    let hp = t.hp; if (aw && !t.dead && C && (C.role === "regen" || C.role === "drain") && clive) hp = Math.min(D.hp, hp + Math.floor((T - (t.rt || T)) * clive / C.k)); /* Neural Regeneration, the collectors' repairs */
+    let heat = 0; if (C && C.role === "heat") heat = clive ? Math.min(10, (t.heat || 0) + Math.floor((T - (t.ht || t.fT || T)) * clive / (8 * PN_H))) : 0; /* the furnaces' heat climbs */
+    const s = { D, F, fi: t.f || 0, r: t.r, aw, live: aw && !t.dead, dead: t.dead, hp, max: D.hp, cs, clive, cdown, charged, heat, hit: t.hit, fT: t.fT, rest: t.dead ? t.dead + PN_REST : 0 };
+    s.ph = hp / D.hp > .66 ? 1 : hp / D.hp > .33 ? 2 : 3;
+    s.sealed = !s.live ? "" : C && C.role === "matrix" && clive >= 3 ? `The Celestial Shield Matrix holds while three spires stand (${clive} standing). Break the spires first.` : C && C.role === "petal" && clive > 2 ? `The heart is sealed inside the Bloom. Break four petals so they are down at the same time (${cdown} down now).` : "";
+    s.tel = (F.tel || []).map(L => { const ok = !L.cond || L.cond(s), on1 = ok && L.P > 1 && ((E + L.o) % L.P) < L.D || ok && L.P === 1, next = L.P > 1 ? (L.P - ((E + L.o) % L.P)) % L.P : 0, end = on1 && L.P > 1 ? L.D - ((E + L.o) % L.P) : 0; return { L, ok, on: aw && on1, next, end }; });
+    v.t[D.k] = s; }
+  PNL = { sec, src, d: pnDoc(), v }; return v; }
+const pnForm = k => { try { return pnState(now()).t[k].F; } catch (e) { return PN_BY[k].forms[0]; } };
+function pnLive(x, T) { const s = pnState(T), t = s.t[x.pnk]; if (!t || !t.live) return false; if (!x.pnc) return true; return !!(t.cs[x.cj] && (t.cs[x.cj].live || t.F.comp.role === "conductor" && t.aw && !t.dead)); }
+const pnHid = (x, T) => !pnLive(x, T);
+/* how strong it stands, and what it does to your fleet */
+function pnMods(x, s) { const C = s.F.comp, m = { atk: 1, sh: 1, hull: 1, yatk: 1, ysh: 1, dmg: 1, tac: [] }, mul = (e, why) => { for (const k of ["atk", "sh", "hull", "yatk", "ysh"]) if (e[k]) m[k] *= e[k]; if (e.dmg) m.dmg = Math.max(m.dmg, e.dmg); if (why) m.tac.push(why); };
+  if (x.pnc) { if (s.ph >= 2) mul({ atk: 1.1 }); return m; } /* its components fight on their own */
+  if (C) { if (C.role === "shield" && s.clive) mul({ sh: 1 + C.k * s.clive, hull: 1 + C.k * .5 * s.clive }, `${s.F.n.split(",")[0]}'s ${C.n}s: ${s.clive} standing, its shields ${Math.round(C.k * s.clive * 100)}% stronger.`);
+    if (C.role === "rift" && s.clive) mul({ sh: 1 + C.k * s.clive }, `Veil Shift: ${s.clive} rift${s.clive > 1 ? "s" : ""} open, she phases half out of reach.`);
+    if (C.role === "rift" && !s.clive) mul({ dmg: 2 }, "Gravitational Heart Exposure: every rift is closed and Vespera is pinned. Each win breaks two sections.");
+    if (C.role === "matrix" && s.clive) mul({ atk: 1 + C.k * s.clive }, `Defensive Spire Activation: ${s.clive} spire${s.clive > 1 ? "s" : ""} adding to its artillery.`);
+    if (C.role === "fury" && s.clive) mul({ atk: 1 + C.k * s.clive }, `Dimensional Relic Storm: ${s.clive} relic${s.clive > 1 ? "s" : ""} drive its attacks.`);
+    if (C.role === "fury" && s.cs.some(c => c.dead && now() - c.dead < 30 * 6e4)) mul({ dmg: 2 }, "A relic just broke: the Eclipse core is open. Two sections a win.");
+    if (C.role === "conductor") { if (s.charged) mul({ yatk: 1 + C.k * s.charged }, `${s.charged} conductor${s.charged > 1 ? "s" : ""} charged: its own lightning turns on it.`); if (C.crimson && s.clive - s.charged > 0) mul({ atk: 1 + .12 * (s.clive - s.charged) }, `Crimson Tempest: ${s.clive - s.charged} corrupted conductor${s.clive - s.charged > 1 ? "s" : ""} feeding its storm.`); }
+    if (C.role === "petal") { const P = s.cs, eff = [{ sh: 1.35 }, { atk: 1.3 }, { yatk: .85 }, { hull: 1.3 }, { ysh: .8 }, {}]; P.forEach((c, j) => { if (c.live && j < 5) mul(eff[j]); }); if (s.clive) m.tac.push(`The Bloom: ${s.clive} petal${s.clive > 1 ? "s" : ""} bending the fight (${P.map((c, j) => c.live ? C.nm[j].split(" ")[0] : null).filter(Boolean).join(", ")}).`); }
+    if (C.role === "heat" && s.heat) mul({ atk: 1 + C.k * s.heat }, `Thermal hazard: the heat is at ${s.heat}/10, and every degree makes it hit harder.`);
+    if ((C.role === "regen" || C.role === "drain") && s.clive) m.tac.push(`${s.clive} ${C.n.toLowerCase()}${s.clive > 1 ? "s" : ""} keep repairing it.`); }
+  if (s.F.always) mul(s.F.always, `${s.F.always.n}: ${s.F.always.d}`);
+  for (const L of s.tel) if (L.on) { const e = Object.assign({}, L.L.eff); if (e.harvest) { e.atk = (e.atk || 1) * (1 + e.harvest * s.clive); delete e.harvest; } mul(e, `${L.L.n}: ${L.L.d}`); }
+  if (s.ph === 2) mul({ atk: 1.12 }, "Phase II: it is wounded, and angry."); if (s.ph === 3) mul({ hull: .85 }, "Phase III: its armour is failing. The core is close.");
+  return m; }
+function pnForce(x) { const s = pnState(now()), t = s.t[x.pnk], F = t.F; if (x.pnc) { const n = 2 + Math.floor(x.lvl / 12); return { [x.mon]: 1, [Object.keys(F.esc)[0]]: n }; }
+  const f = { [F.m]: 1 }; for (const k in F.esc) f[k] = F.esc[k] + (t.ph - 1) * 2; if (F.comp && F.comp.role === "matrix") f.pnsent = (f.pnsent || 0) + t.clive * 2; return f; }
+function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
+  const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
+  for (const a of A) { a.atk *= m.yatk; a.sh *= m.ysh; } for (const d of D) { d.atk *= m.atk; d.sh *= m.sh; d.hull *= m.hull; }
+  const res = simulate(A, D); res.pnTac = m.tac; res.pnDmg = m.dmg; return res; }
+const pnRegroup = x => pnPrevOn() ? 6e4 : PN_RG;
+function pnLoot(x) { const D = PN_BY[x.pnk], s = pnState(now()).t[x.pnk]; return x.pnc ? { [D.k]: 1, ess: 0, pts: 30 + x.lvl } : { [D.k]: 2 + s.ph, ess: 1, pts: 80 + x.lvl * 2 }; }
+function pnS() { const k = pnKey(); if (!S.pn || S.pn.k !== k) S.pn = { k, inv: {}, got: {}, said: {}, dmg: {} }; return S.pn; }
+const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL, GW_RAIDS, PN_ALL).filter(x => !monGone(x));
 const findHit = x => (G.find === "x" && !x.boss && !x.mon) || (G.find === "q" && !!x.boss) || (G.find === "w" && !!x.mon);const PB = Object.fromEntries(PIRATES.map(p => [p.id, p]));
 /* ---------- abandoned pyramids: 1,500 ancient vaults scattered evenly over the map ----------
    Send any fleet to explore one. From Lv.3 up, Hive guardians still haunt the halls and must be beaten first. The vault pays
@@ -8315,13 +8523,13 @@ const pirRegroup = (lvl, boss) => (boss ? 40 + 6 * lvl : 8 + lvl) * 60000; // cr
 const monForce = (k, lvl) => k === "swasp" ? { swasp: lvl, snest: 1 } : ({ [k]: 1 + Math.floor((lvl - 1) / MON[k].per) }); /* v515 a Starhive: one wasp per level, and its nest */
 const monLoot = lvl => ({ m: Math.round(5000 * lvl ** 1.45), c: Math.round(3200 * lvl ** 1.45), g: Math.round(1500 * lvl ** 1.45) });
 const monAccel = lvl => ({ tier: lvl >= 20 ? "gold" : lvl >= 10 ? "silver" : "bronze", n: 1 + (lvl >= 15 ? 1 : 0) + (lvl >= 25 ? 1 : 0) });
-const xForce0 = x => trainingPir(x) ? { fighter: 1 } : MIM_BOSS[x.id] ? alphaForce(x) : x.mon === "mimic" ? mimForce(x) : x.aetR || x.aetSg != null ? aetForce(x) : CNT_M[x.mon] ? cntForce(x) : CRC_M[x.mon] ? crcForce(x) : HC_M[x.mon] ? hcForce(x) : x.mon ? monForce(x.mon, x.lvl) : pirateForce(x.lvl, x.boss);
+const xForce0 = x => trainingPir(x) ? { fighter: 1 } : PN_M[x.mon] ? pnForce(x) /* v897 */ : MIM_BOSS[x.id] ? alphaForce(x) : x.mon === "mimic" ? mimForce(x) : x.aetR || x.aetSg != null ? aetForce(x) : CNT_M[x.mon] ? cntForce(x) : CRC_M[x.mon] ? crcForce(x) : HC_M[x.mon] ? hcForce(x) : x.mon ? monForce(x.mon, x.lvl) : pirateForce(x.lvl, x.boss);
 const xForce = x => { const o = xForce0(x); try { if (isElite(x)) for (const k in o) o[k] = Math.max(1, Math.round(o[k] * 1.6)); } catch (e) {} return o; }; /* v338 elites: ELITE_K.force */
 const xShards = x => x.boss ? 1 + Math.floor(x.lvl / 5) : x.mon ? Math.floor(x.lvl / 6) : x.lvl >= 10 ? 1 : 0; /* v338 */
 const pyrShards = L => Math.max(1, Math.floor(L / 3));
 const xLoot0 = x => x.mon ? monLoot(x.lvl) : pirLoot(x.lvl, x.boss);
 const xLoot = x => { const o = xLoot0(x); try { return isElite(x) ? mul(o, 1.5) : o; } catch (e) { return o; } }; /* v338 elites: ELITE_K.res */
-const xRegroup = x => x.aetSg != null ? 3 * 3600e3 : CNT_M[x.mon] ? CNT_REGROW : x.mon === "mimic" ? MIM_REGROW : x.mon === "carcinid" ? CRC_REGROW : HC_M[x.mon] ? (HV_RG[x.mon] || AW_RG[x.mon] || HC_REGROW) : x.mon ? (25 + 3 * x.lvl) * 60000 : pirRegroup(x.lvl, x.boss);
+const xRegroup = x => PN_M[x.mon] ? pnRegroup(x) /* v897 */ : x.aetSg != null ? 3 * 3600e3 : CNT_M[x.mon] ? CNT_REGROW : x.mon === "mimic" ? MIM_REGROW : x.mon === "carcinid" ? CRC_REGROW : HC_M[x.mon] ? (HV_RG[x.mon] || AW_RG[x.mon] || HC_REGROW) : x.mon ? (25 + 3 * x.lvl) * 60000 : pirRegroup(x.lvl, x.boss);
 const xKind = x => x.mon ? MON[x.mon].n : x.boss ? "Assimilation Cube" : "Pirate hideout";
 
 /* ---------- missiles: silo-launched strikes and interceptors (homeworld silo) ---------- */
@@ -9580,7 +9788,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 896;
+const GAME_V = 897;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -11271,9 +11479,11 @@ function pirateArrive(f) {
   if (x.mon === "hcspire" && hcLive(x, f.arrive) && !hcSpOpen(hcSpOf(hcSpSt(f.arrive), x.hj), f.arrive)) { note(`${x.name}'s shield is up. Break all three of its anchors within 15 minutes of each other first. Fleet returning, nothing lost.`, "warn"); return; } /* v881 */
   if (HC_M[x.mon] && (x.mon === "hcanom" || !hcLive(x, f.arrive))) { note(x.mon === "hcanom" ? `There is nothing to fight at ${x.name}: open it on the map to investigate. Fleet returning.` : `${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v878 */
   if (CNT_M[x.mon] && !cntLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v740 */
+  if (PN_M[x.mon] && !pnLive(x, f.arrive)) { note(`${x.name} is not there to fight. Fleet returning, nothing lost.`, "warn"); return; } /* v897 */
+  if (PN_M[x.mon] && !x.pnc && pnState(f.arrive).t[x.pnk].sealed) { note(`${pnState(f.arrive).t[x.pnk].sealed} Fleet returning, nothing lost.`, "warn"); return; }
   if (x.aetSg != null && !aetSgLive(x, f.arrive)) { note(`${x.name} is gone. Fleet returning, nothing lost.`, "warn"); return; } /* v803 */
   const mimSt = x.mon === "mimic" ? mimStage(x, f.arrive) : 0, crcOn = !!CRC_M[x.mon];
-  const mine0 = Object.assign({}, f.n), res = cntFight(x, f) || hcFight(x, f) || simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, f.arrive)), xStacks(x)) /* v868 the Abyssal Legion */; /* v740 the machine tactics */ if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, "info"); if (res.hcTac) for (const t of res.hcTac) note(`${HC_TAC[t][0]}: ${HC_TAC[t][1]}`, "info"); /* v881 */
+  const mine0 = Object.assign({}, f.n), res = pnFight(x, f) /* v897 */ || cntFight(x, f) || hcFight(x, f) || simulate(stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, f.arrive)), xStacks(x)) /* v868 the Abyssal Legion */; /* v740 the machine tactics */ if (res.cntTac) for (const t of res.cntTac) note(`${CNT_TAC[t][0]}: ${CNT_TAC[t][1]}`, "info"); if (res.hcTac) for (const t of res.hcTac) note(`${HC_TAC[t][0]}: ${HC_TAC[t][1]}`, "info"); /* v881 */ if (res.pnTac) for (const t of res.pnTac) note(t, "info"); /* v897 */
   const rep = mkRep({ at: f.arrive, kind: "attack", title: x.mon ? `Hunt: ${isElite(x) ? "Elite " : ""}${x.name} (${MON[x.mon].n} Lv.${x.lvl})` : x.boss ? `Assault on ${x.name} (Cube Lv.${x.lvl})` : `Raid on ${isElite(x) ? "Elite " : ""}${x.name} (Pirates Lv.${x.lvl})`, aUids: [G.me].concat(f.allies || []), aName: S.homeName + " Fleet", dName: x.boss || x.mon ? x.name : `${x.name} Pirates`, boss: !!x.boss, mon: x.mon || null, elAff: x.mon ? elAffRep(MON_EL[x.mon]) : undefined, lvl: x.lvl, ptype: "desert", fortL: 0, alien: !!x.mon, pirate: true,
     start: res.start, rounds: res.rounds, winner: res.winner, sim: res.sim, lossA: lossesOf(res.start.a, res.aLeft), lossD: lossesOf(res.start.d, res.dLeft) });
   f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep); repairDocks(rep, lossesOf(mine0, f.n));
@@ -11284,6 +11494,7 @@ function pirateArrive(f) {
     if (mimSt) try { mimWin(x, rep, f.arrive); } catch (e) {} /* v663 */
     if (crcOn) try { crcWin(x, rep, f.arrive); } catch (e) {} /* v703 */
     if (HC_M[x.mon]) try { hcWin(x, rep, f.arrive); } catch (e) {} /* v878 */
+    if (PN_M[x.mon]) try { rep.pnDmg = res.pnDmg; pnWin(x, rep, f.arrive); } catch (e) { console.warn(e); } /* v897 */
     if (CNT_M[x.mon]) try { cntWin(x, rep, f.arrive); } catch (e) {} /* v740 */
     if (x.aetSg != null) try { aetSgWin(x, rep, f.arrive); } catch (e) {} /* v803 */
     const L = capLoot(f, xLoot(x)), cap = fCargo(f), ratio = Math.min(1, cap / total(L));
@@ -11957,7 +12168,7 @@ function labAllHTML(T) { const row = (ic, n, sub, btns) => `<div class="strow"><
   const wbk = [...ROTS, ...ROTS_X].map(k => row(WB[k].ic, WB[k].n, ROTS_X.includes(k) ? "Season finale world boss" : "Monday world boss", b("labPrev", k, "▶ Show", ' data-f="1"') + b("labDie", k, "✝ Death"))).join("");
   const cube = row("⬢", "Battle for the Cube", "Weekly, Friday to Sunday · the battle demo", b("cubeDemo", "", "▶ 20 vs 20") + b("cubeDemo", "", "▶ 60 vs 60", ' data-n="60"')) + row("◼", "Cube Devastation", "The Omega Cube assembles, fights and breaks apart (preview: 5 min)", b("labPrev", "dv", "▶ Preview")) + row("✪", "The Elemental Convergence", "The five Elementals fuse into the Pentarch", b("labPrev", "conv", "▶ Preview"));
   const judge = row("👁", "The Judge", "His eyes open one by one, the Seal Ledger lights on his hand (gold held, red cracked, white live), then the blaze · 1 min", b("labJudge", "", "▶ Preview")) + row("✶", "Every scar at once", "What each cracked seal leaves on the map · 3 min", b("labScars", "", "▶ Show"));
-  return sec("The Resurrection War", cntLabHTML(row, b)) + sec("Season map arcs", arcLabHTML(row, b)) + sec("The Great Stars", gsLabHTML(row, b)) + sec("The Hollow Choir", hcLabHTML(row, b)) + sec("Tide of the Carcinid", crcLabHTML(row, b)) + sec("The Mimic Protocol", mimLabHTML(row, b)) + sec("The Omens (Seasons 1 and 2)", om) + sec("The Ten Seals (Seasons 3 to 12)", ch + eclRow) + sec("Super bosses", sbk) + sec("World bosses", wbk) + sec("The Cube", cube) + sec("The Judge and the scars", judge); }
+  return sec("The Resurrection War", cntLabHTML(row, b)) + sec("Season map arcs", arcLabHTML(row, b)) + sec("The Great Stars", gsLabHTML(row, b)) + sec("The Firstborn Pantheon", pnLabHTML(row, b)) + sec("The Hollow Choir", hcLabHTML(row, b)) + sec("Tide of the Carcinid", crcLabHTML(row, b)) + sec("The Mimic Protocol", mimLabHTML(row, b)) + sec("The Omens (Seasons 1 and 2)", om) + sec("The Ten Seals (Seasons 3 to 12)", ch + eclRow) + sec("Super bosses", sbk) + sec("World bosses", wbk) + sec("The Cube", cube) + sec("The Judge and the scars", judge); }
 function shStress() { const st = G.stress, out = st ? st.out : [], fails = out.filter(r => !r.ok).length, tot = vsum(Object.values(STRESS_FLEET));
   const head = `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter">Owner</div><h2>Stress-test battles</h2><p class="note">One fleet of ${fmt(tot)} ships (${fmt(STRESS_FLEET.worldbreaker)} Cube Destroyers among them) against every super boss in every form, the Mimic Alphas, Nexus and Omega, and every Mimic, Carcinid and Continuum wave. Only you see this; nothing is saved or shared.</p></div><div class="fhdb"><button class="x" data-act="close" aria-label="Close">✕</button></div></div>`;
   const run = `<button class="btn wide" data-act="stressRun"${st && st.busy ? " disabled" : ""}>${st && st.busy ? `Running ${out.length} of ${st.n}…` : st ? "⚔ Run them again" : "⚔ Run all " + stressCases().length + " battles"}</button>`;
@@ -13726,7 +13937,7 @@ function wbScarFx(W, t, T) {
   try { dvTick(W, t, T); } catch (e) { mapErr(e); } // v430 Cube Devastation
   try { finTick(W, t, T); } catch (e) { mapErr(e); } // v571 The Ten Seals
   try { arcTick(W, t, T); } catch (e) { mapErr(e); } /* v880 season map arcs */
-  try { gsTick(W, t, T); } catch (e) { mapErr(e); } try { hvTick(W, t, T); } catch (e) { mapErr(e); } /* v884 */ /* v882 the Great Stars */
+  try { gsTick(W, t, T); } catch (e) { mapErr(e); } try { hvTick(W, t, T); } catch (e) { mapErr(e); } /* v884 */ try { pnMapTick(W, t, T); } catch (e) { mapErr(e); } /* v897 */ /* v882 the Great Stars */
   try { cntMapTick(W, t, T); } catch (e) { mapErr(e); } /* v740 */
   try { aetMapTick(W, t, T); } catch (e) { mapErr(e); } /* v800 */
   try { cntFinTick(W, t, T); } catch (e) { mapErr(e); } /* v744 */
@@ -15943,6 +16154,7 @@ async function connectCloud() {
     db.doc("event/wboss").onSnapshot(s => { G.wb = s.exists ? s.data() : null; wbSeen(G.wb); wbClaim(); softRender(); }, () => {});
     for (const d of ["event/cnt", "event/cnt_prev"]) db.doc(d).onSnapshot(s => { (G.cntDoc = G.cntDoc || {})[d] = s.exists ? s.data() : null; CNTC = {}; try { cntClaim(); } catch (e) {} softRender(); }, () => {}); /* v740 */
     for (const d of ["event/gs", "event/gs_prev"]) db.doc(d).onSnapshot(s => { (G.gsDoc = G.gsDoc || {})[d] = s.exists ? s.data() : null; GSC = {}; GSB = {}; softRender(); }, () => {}); /* v882 */
+    for (const d of ["event/pn", "event/pn_prev"]) db.doc(d).onSnapshot(s => { (G.pnDoc = G.pnDoc || {})[d] = s.exists ? s.data() : null; PNL = {}; softRender(); }, () => {}); /* v897 */
     for (const d of ["event/hc_aw", "event/hc_aw_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; AWC = {}; AWL = {}; HVD = {}; GSB = {}; softRender(); }, () => {}); /* v887 */
     for (const d of ["event/hc_hv", "event/hc_hv_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HVC = {}; HVD = {}; GSB = {}; softRender(); }, () => {}); /* v884 */
     for (const d of ["event/hc_sp", "event/hc_sp_prev"]) db.doc(d).onSnapshot(s => { (G.hcDoc = G.hcDoc || {})[d] = s.exists ? s.data() : null; HSC = {}; softRender(); }, () => {}); /* v881 */
@@ -17198,7 +17410,7 @@ function mkSweep(W, T, CH) {
   if (s === 0) M.cand = [];
   for (let i = s; i < e; i++) { const it = M.all[i], kind = i < M.NN ? 0 : i < M.NX ? 1 : 2, j = i * 4, a = it.a0 + T * TAU / period(it.r), q0 = it.hvx ? it.mv(T, PQH) : null, x = q0 ? q0.x : Math.cos(a) * it.r, z = q0 ? q0.z : Math.sin(a) * it.r, nf = fogSeen(x, z) || !!CNT_BOSS[it.id] || it.aetSg != null || !!it.hvx;
     const col = kind === 0 ? colObj(NODE_T[it.res].col) : kind === 1 ? (pirDown(it) > T ? grey : it.mon ? colObj(MON[it.mon].col) : it.boss ? cube : red) : pyrDown(it) > T ? dull : gold; A.aCol[j] = col.r; A.aCol[j + 1] = col.g; A.aCol[j + 2] = col.b;
-    const hid = (it.mon === "gwhale" && !nightNow()) || (((it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T))); A.aCol[j + 3] = hid || !nf || M.near.has(it.id) || !!it.hvx || (it.boss && dvLive(T)) ? 0 : kind === 0 ? .34 : kind === 1 ? .45 : .5;
+    const hid = (it.mon === "gwhale" && !nightNow()) || (((it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || PN_M[it.mon] && pnHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T))); A.aCol[j + 3] = hid || !nf || M.near.has(it.id) || !!it.hvx || (it.boss && dvLive(T)) ? 0 : kind === 0 ? .34 : kind === 1 ? .45 : .5;
     if (nf && !hid) { const dc = Math.hypot(x - cp.x, P3(it, T, PQS).y - cp.y, z - cp.z), hl = kind === 0 ? !!G.find && it.res === G.find : kind === 1 ? findHit(it) : G.find === "y"; if (dc < (kind === 0 ? 240 : 280) && (!G.find || G.find === "o" || G.find === "z" || hl || (kind === 1 && clashAt(it)))) M.cand.push([dc, it.id, kind]); } }
   orbRange(M.L, ["aCol"], s, e - s);
   if (e >= M.N) { M.cur = 0; M.cand.sort((x, y) => x[0] - y[0]); const pick = k => M.cand.filter(c => c[2] === k).slice(0, k === 2 ? 14 : k === 1 ? 30 : MOBILE ? 28 : 40); M.near = new Set(pick(0).concat(pick(1), pick(2)).map(c => c[1]));
@@ -19254,7 +19466,7 @@ function draw3D(t) {
       if (W.wbM) { const V = W._obV || (W._obV = new TH.Vector3()); for (const k in W.wbM) { const M3 = W.wbM[k]; if (k === "lev" || !M3 || !M3.b || !M3.b.grp || !M3.b.grp.visible) continue; M3.b.grp.getWorldPosition(V); obAdd(Gd, V.x, V.y, V.z, (WB_CLR[k] || 30) * .6); } } }
     for (const id of M.near) { const isN = id[0] === "r", isY = id[0] === "y", it = isN ? NB[id] : isY ? YB[id] : PB[id]; if (!it) continue; const M2 = isN ? W.nodes : isY ? W.pyramids : W.pirates; let o = M2.get(id);
       if (!o) { o = isN ? nodeObj(W, it) : isY ? pyramidObj(W, it) : pirateObj(W, it); M2.set(id, o); }
-      const q = P3(it, T, PQ), dc = Math.hypot(q.x - cp.x, q.y - cp.y, q.z - cp.z), nf = fogSeen(q.x, q.z) || !!CNT_BOSS[it.id] || it.aetSg != null || !!it.hvx; o.dc = dc; o.fog = !nf; o.grp.visible = nf && !(G.vmode === "planet" && dc < 9 && !W.cam.cine) && !(it.boss && dvLive(T)) && !(((it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T))); /* v430 */ /* v68: in planet view, a big boss, monster or station drifting past the lens is hidden so it never blocks your world; v144: never while filming (that hid the station or monster being filmed) */ o.grp.position.set(q.x, q.y, q.z);
+      const q = P3(it, T, PQ), dc = Math.hypot(q.x - cp.x, q.y - cp.y, q.z - cp.z), nf = fogSeen(q.x, q.z) || !!CNT_BOSS[it.id] || it.aetSg != null || !!it.hvx; o.dc = dc; o.fog = !nf; o.grp.visible = nf && !(G.vmode === "planet" && dc < 9 && !W.cam.cine) && !(it.boss && dvLive(T)) && !(((it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || PN_M[it.mon] && pnHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T))); /* v430 */ /* v68: in planet view, a big boss, monster or station drifting past the lens is hidden so it never blocks your world; v144: never while filming (that hid the station or monster being filmed) */ o.grp.position.set(q.x, q.y, q.z);
       if (isY) { const down = pyrDown(it) > T, hl = G.find === "y" && !down; o.ring.rotation.y = t * .0003 * MOT.map; o.grp.rotation.y = t * 4e-5 + it.a0; o.grp.position.y = q.y + Math.sin(t * .0004 + it.a0 * 5) * .35; o.setLit(!down); o.beacon.material.opacity = down ? .12 : .5; o.cap.material.color.set(down ? 0x7a6640 : 0xffd36b); o.grp.scale.setScalar(MK_K * (hl ? 1.2 : 1)); } /* v109: a steady glow, a slow turn and a gentle hover instead of swelling */
       else if (isN) { const hl = !!G.find && it.res === G.find; if (o.anim) o.anim(t, q); else o.grp.rotation.y = t * .0003 * MOT.map + it.a0; o.grp.scale.setScalar(MK_K * (hl ? 1.3 : 1)); }
       else if (o.mon) { // v144: monsters swim a lazy figure-eight about two slots wide, weaving between the planets near their spot, facing where they swim and banking into the turns
@@ -19268,7 +19480,7 @@ function draw3D(t) {
         if (it.mon === "swasp") { o.body.position.set(0, Math.sin(t * .0005 + it.a0) * .3, 0); o.body.rotation.set(0, t * .00008 + it.a0, 0); }
         const evStay = !!(MIM_BOSS[it.id] || CNT_M[it.mon] || CRC_M[it.mon] || (HC_M[it.mon] && it.mon !== "hcpat") || it.mon === "mimic" || MON_STILL.has(it.mon)); /* v818 the egg clutch, the Sentinel and the Rock Eaters float where they are */ /* v750 an event unit holds its spot */
         if (evStay && !MIM_BOSS[it.id] && it.mon !== "mimic" && it.mon !== "carcinid") { o.body.position.set(0, Math.sin(t * .0004 + it.a0) * .2, 0); o.body.rotation.set(0, it.a0 + Math.sin(t * .00006 + it.a0 * 3) * .5, 0); } // v515 a Starhive hangs where it is; its swarm does the moving
-        if (it.hvx) o.body.rotation.set(0, it.a0 + Math.sin(t * .00005 + it.hj) * .06, 0); if (HC_M[it.mon] && HC_MSC[it.mon]) o.body.scale.setScalar((.6 + it.lvl * .0082) * HC_MSC[it.mon]); /* v884, v885 */
+        if (it.hvx) o.body.rotation.set(0, it.a0 + Math.sin(t * .00005 + it.hj) * .06, 0); if (HC_M[it.mon] && HC_MSC[it.mon]) o.body.scale.setScalar((.6 + it.lvl * .0082) * HC_MSC[it.mon]); /* v884, v885 */ if (PN_M[it.mon]) pnMapPose(it, o, t, T); /* v897 */
         if (it.mon === "ssquid") { const p = 1 + .07 * Math.sin(t * .006 + it.a0); o.body.scale.set(o.body.scale.y * p, o.body.scale.y, o.body.scale.y / Math.sqrt(p)); }
         /* v264 a monster in a battle stays on screen until the fight is over (it was marked slain, and hidden, the moment the result was known),
            and stops swimming to face the fleet where it stands */
@@ -20894,6 +21106,7 @@ function buildMonster(k, part) {
   if (GW_RM[k]) return buildAlien(GW_RM[k]); /* v889 the invaders raiding a Great Star */
   if (k === "mimic") return buildMimic("mnest"); /* v663 */
   if (CRC_M[k]) return buildCarc(CRC_M[k]); /* v703 */
+  if (PN_M[k]) return pnBuild(k); /* v897 */
   if (HC_M[k]) return hcDress(buildChoir(HC_M[k]), k); /* v878, v885 */
   if (CNT_M[k]) return buildCnt(CNT_M[k]); /* v740 */
   if (AET_M[k]) return buildAet(AET_M[k]); /* v801 */
@@ -25496,14 +25709,14 @@ function shPyramid() {
     <h2 class="sec">Guardians</h2>${Object.keys(g).length ? unitGrid(g) : '<p class="note">None. The halls are silent.</p>'}${body}`;
 }
 function shPirate() {
-  const x = PB[sheet.id]; if (!x) return ""; { const q = pos(x, now()); if (!fogSeen(q.x, q.y) && !CNT_BOSS[x.id] && x.aetSg == null && !HC_M[x.mon]) return shUnexplored(x); } if (x.mon === "hcanom") return shHcAnom(x); /* v878 */ if (CRC_M[x.mon]) try { crcSurvey(x); } catch (e) {} /* v703 */ if (CNT_M[x.mon]) try { cntSurvey(x); } catch (e) {} /* v740 */
+  const x = PB[sheet.id]; if (!x) return ""; { const q = pos(x, now()); if (!fogSeen(q.x, q.y) && !CNT_BOSS[x.id] && x.aetSg == null && !HC_M[x.mon] && !PN_M[x.mon]) return shUnexplored(x); } if (x.mon === "hcanom") return shHcAnom(x); /* v878 */ if (CRC_M[x.mon]) try { crcSurvey(x); } catch (e) {} /* v703 */ if (CNT_M[x.mon]) try { cntSurvey(x); } catch (e) {} /* v740 */
   const T = now(), h = originPlanet(), avail = originAvail(), sel = selected(), down = pirDown(x), force = xForce(x), L = xLoot(x), sentOut = S.fleets.some(f => f.xid === x.id && f.phase === "out");
-  const head = x.mon ? `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:${MON[x.mon].col}">Space monster · ${MON[x.mon].n} · Lv.${x.lvl}</div><h2>${MON[x.mon].ic} ${esc(x.name)}</h2><p class="note">${MON[x.mon].d}${MIM_BOSS[x.id] ? "" : ` Slay it for a hoard of resources, Void Shards and ${monAccel(x.lvl).n} ${monAccel(x.lvl).tier} time accelerator${monAccel(x.lvl).n > 1 ? "s" : ""}.`}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${HC_M[x.mon] ? (HC_ART[x.mon] ? `<div class="monart hcart"><img src="art/hc/${HC_ART[x.mon]}.webp" alt="" loading="lazy"></div>` : `<div class="monart hcart"><canvas data-ship="${HC_M[x.mon]}" width="600" height="300"></canvas></div>`) : CNT_M[x.mon] ? cntHeadArt(x) : CRC_M[x.mon] ? (CRC_ART[x.mon] ? `<div class="monart crcart"><img src="art/carcinid/${CRC_ART[x.mon]}.webp?v=1" alt="" loading="lazy"></div>` : `<div class="monart crcart"><canvas data-ship="${CRC_M[x.mon]}" width="600" height="300"></canvas></div>`) : monArt(MON_ARTF[x.mon] || x.mon)}`
+  const head = x.mon ? `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:${MON[x.mon].col}">${PN_M[x.mon] ? "Firstborn Pantheon" : "Space monster"} · ${MON[x.mon].n} · Lv.${x.lvl}</div><h2>${MON[x.mon].ic} ${esc(x.name)}</h2><p class="note">${MON[x.mon].d}${MIM_BOSS[x.id] || PN_M[x.mon] ? "" : ` Slay it for a hoard of resources, Void Shards and ${monAccel(x.lvl).n} ${monAccel(x.lvl).tier} time accelerator${monAccel(x.lvl).n > 1 ? "s" : ""}.`}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${PN_M[x.mon] ? pnHeadArt(x) : HC_M[x.mon] ? (HC_ART[x.mon] ? `<div class="monart hcart"><img src="art/hc/${HC_ART[x.mon]}.webp" alt="" loading="lazy"></div>` : `<div class="monart hcart"><canvas data-ship="${HC_M[x.mon]}" width="600" height="300"></canvas></div>`) : CNT_M[x.mon] ? cntHeadArt(x) : CRC_M[x.mon] ? (CRC_ART[x.mon] ? `<div class="monart crcart"><img src="art/carcinid/${CRC_ART[x.mon]}.webp?v=1" alt="" loading="lazy"></div>` : `<div class="monart crcart"><canvas data-ship="${CRC_M[x.mon]}" width="600" height="300"></canvas></div>`) : monArt(MON_ARTF[x.mon] || x.mon)}`
     : x.boss ? `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#5dff6a">Boss · Assimilation Cube · Lv.${x.lvl}</div><h2>■ ${esc(x.name)}</h2><p class="note">A city-sized cube of the Collective, laced with green fire. It adapts, it repairs, it does not negotiate. Destroy it for a vault of resources, Void Shards and a guaranteed item.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`
     : `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#ff6b5a">Pirate hideout · Lv.${x.lvl}</div><h2>☠ ${esc(x.name)}</h2><p class="note">Outlaw crews hiding in the dust lanes. Beat them and your holds fill with their stolen cargo.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
   const el = isElite(x), lk = xLootK(x), fk = !(S.fk || {})[lk + ":" + x.lvl] && !trainingPir(x);
   const lprev = lootPreview(lk === "cube" ? LOOT.cube(x.lvl) : lk === "mon" ? LOOT.monster(x.lvl, el, x.mon) : LOOT.pirate(x.lvl, el), fk ? `<p class="lfk">First ${lk === "cube" ? "Cube" : lk === "mon" ? "monster" : "pirate"} kill at Lv.${x.lvl}: ◆2 and ${matsText(LOOT.first(lk, x.lvl))}</p>` : "");
-  const info = MIM_BOSS[x.id] ? mimBossInfo(x, T) + cineBtn(x.id) : `${el ? `<div class="elite">★ ELITE · 60% stronger this week · double materials, triple rare chance</div>` : ""}${lprev}<dl class="kv"><dt>Loot on a win</dt><dd>${costHTML(L)}${xShards(x) ? ` + ◆${xShards(x)}` : ""}${x.boss ? " + an item" : x.mon ? ` + ${monAccel(x.lvl).n}× ${monAccel(x.lvl).tier} accelerator` : ""}</dd>${x.mon ? `<dt>Monster strength</dt><dd>×${(.25 + .15 * x.lvl).toFixed(2)} · ${x.mon === "mimic" ? `Stage ${mimStage(x, T)} · ${MIM_STAGE[mimStage(x, T)]}</dd><dt>The brood</dt><dd>${mimForceTxt(x)}` : CNT_M[x.mon] ? cntInfo(x, T) : CRC_M[x.mon] ? crcInfo(x, T) : HC_M[x.mon] ? hcInfo(x, T) : `${xForce(x)[x.mon]} in the ${x.mon === "ssquid" ? "pack" : "pod"}`}</dd>` : x.boss ? `<dt>Teamwork</dt><dd>Too strong alone? Start a joint strike: every commander who joins adds +10% attack and shields, up to +30%.</dd><dt>Cube strength</dt><dd>×${((.5 + .25 * x.lvl) * CUBE_BOSS_K).toFixed(2)} on every unit</dd>` : `<dt>Pirate tech</dt><dd>Weapons, shields and armour ${pirTech(x.lvl).weapons}</dd>`}<dt>Orbit</dt><dd>${Math.round(x.r)} · ${zoneOf(x.r)}</dd>
+  const info = MIM_BOSS[x.id] ? mimBossInfo(x, T) + cineBtn(x.id) : `${el ? `<div class="elite">★ ELITE · 60% stronger this week · double materials, triple rare chance</div>` : ""}${lprev}<dl class="kv"><dt>Loot on a win</dt><dd>${costHTML(L)}${xShards(x) ? ` + ◆${xShards(x)}` : ""}${x.boss ? " + an item" : x.mon ? ` + ${monAccel(x.lvl).n}× ${monAccel(x.lvl).tier} accelerator` : ""}</dd>${x.mon ? `<dt>Monster strength</dt><dd>×${(.25 + .15 * x.lvl).toFixed(2)} · ${x.mon === "mimic" ? `Stage ${mimStage(x, T)} · ${MIM_STAGE[mimStage(x, T)]}</dd><dt>The brood</dt><dd>${mimForceTxt(x)}` : PN_M[x.mon] ? pnInfo(x, T) : CNT_M[x.mon] ? cntInfo(x, T) : CRC_M[x.mon] ? crcInfo(x, T) : HC_M[x.mon] ? hcInfo(x, T) : `${xForce(x)[x.mon]} in the ${x.mon === "ssquid" ? "pack" : "pod"}`}</dd>` : x.boss ? `<dt>Teamwork</dt><dd>Too strong alone? Start a joint strike: every commander who joins adds +10% attack and shields, up to +30%.</dd><dt>Cube strength</dt><dd>×${((.5 + .25 * x.lvl) * CUBE_BOSS_K).toFixed(2)} on every unit</dd>` : `<dt>Pirate tech</dt><dd>Weapons, shields and armour ${pirTech(x.lvl).weapons}</dd>`}<dt>Orbit</dt><dd>${Math.round(x.r)} · ${zoneOf(x.r)}</dd>
     ${h ? `<dt>Flight from ${esc(h.name)}</dt><dd>${ftime(travelMs(h, x, { fighter: 1 }))}</dd>` : ""}<dt>${x.mon ? "Another surfaces after" : x.boss ? "Rebuilds after defeat" : "Regroups after a raid"}</dt><dd>${ftime(xRegroup(x))}</dd></dl>${cineBtn(x.id)}`;
   const scan = `<h2 class="sec">${x.mon ? "The beast" : x.boss ? "Collective forces" : "Crews"}</h2>${down > T ? `<p class="note">${x.mon ? "Slain. Another of its kind drifts in within" : x.boss ? "The Cube is wrecked. It rebuilds in" : "You cleaned this hideout out. The pirates regroup in"} <b data-end="${down}">${ftime(down - T)}</b>.</p>` : unitGrid(force)}`;
   let body;
@@ -30852,6 +31065,15 @@ Object.assign(MON_EL, { hcharv: "spirit", hccantor: "spirit", hceater: "spirit" 
 /* v887 the awakening in battle */
 Object.assign(CPROF, { hcark: ["station", "laser", .3, 0, 0, 2], hcfs: ["station", "ion", .3, 0, 0, 2], hcgate: ["station", "ion", .3, 0, 0, 2], hcsov: ["station", "ion", .3, 0, 0, 2] }); Object.assign(BOSSK, { hcark: 2.3, hcfs: 3, hcgate: 3, hcsov: 3.3 }); Object.assign(MIM_HULL, { hcark: 1.8, hcfs: 2.5, hcgate: 2.5, hcsov: 2.8 }); MIM_STA.hcark = .52; MIM_STA.hcfs = .56; MIM_STA.hcgate = .56; MIM_STA.hcsov = .6;
 Object.assign(MON_ATK, { hcark: [["laser", 4, "#e8d49a", .22, { hv: 1 }], ["ion", 3, "#cdbdff", .18, {}]], hcfs: [["ion", 7, "#fff6dc", .24, { flank: 1 }], ["laser", 5, "#e8d49a", .26, { hv: 1 }]], hcgate: [["ion", 6, "#b89aff", .24, { flank: 1 }]], hcsov: [["laser", 8, "#fff2c8", .26, { flank: 1 }], ["ion", 6, "#e8d49a", .3, { hv: 1 }]] }); Object.assign(MON_EL, { hcark: "spirit", hcfs: "spirit", hcgate: "spirit", hcsov: "spirit" });
+/* v897 the Firstborn Pantheon in battle: every Titan a vast station on the far side of the field, its own fire and its own colours; the
+   components and the spawn smaller, in the Titan's colours */
+(() => { const W = (c1, c2, a, b, big) => [[a, big ? 8 : 5, c1, big ? .28 : .2, { flank: 1 }], [b, big ? 6 : 3, c2, big ? .3 : .18, { hv: 1 }]];
+  const T = { pn_sol: ["#ffb04a", "#fff2c0", "plasma", "laser"], pn_ves: ["#b88cff", "#e8d8ff", "ion", "beam"], pn_nex: ["#6aff8a", "#d8ffb0", "acid", "ion"], pn_xer: ["#d58cff", "#ffd8ff", "beam", "ion"],
+    pn_aur: ["#9fd4ff", "#e8d49a", "laser", "missile"], pn_aurs: ["#9fd4ff", "#fff2c8", "beam", "plasma"], pn_shv: ["#cfe6ff", "#ffe8a0", "beam", "ion"], pn_shvf: ["#ff5a8a", "#b46aff", "plasma", "ion"],
+    pn_qtz: ["#6ae8ff", "#ffffff", "ion", "laser"], pn_qtzf: ["#ff5ad0", "#ff3a3a", "ion", "plasma"], pn_tha: ["#7ad8ff", "#e0f8ff", "beam", "ion"], pn_ifx: ["#ffe08a", "#ffffff", "plasma", "beam"], pn_ifxf: ["#ff3a2a", "#ffb04a", "plasma", "missile"] };
+  for (const k in T) { const [c1, c2, a, b] = T[k]; CPROF[k] = ["station", a, .34, 0, 0, 3]; BOSSK[k] = 3.4; MIM_HULL[k] = 3; MIM_STA[k] = .6; MON_ATK[k] = W(c1, c2, a, b, 1); MON_EL[k] = PN_BY[PN_M[k]].el; }
+  PN_DEF.forEach(D => D.forms.forEach(F => { const C = F.comp; if (!C || CPROF[C.m]) return; const c1 = F.col || D.col; CPROF[C.m] = ["station", "ion", .28, 0, 0, 2]; BOSSK[C.m] = 2.2; MIM_HULL[C.m] = 1.8; MIM_STA[C.m] = .5; MON_ATK[C.m] = W(c1, "#ffffff", "ion", "laser"); MON_EL[C.m] = D.el; }));
+  for (const k in PN_ESC) { const c = PN_ESC[k][2]; CPROF[k] = ["cruiser", "plasma", .16, .1, 4.5, 1]; BOSSK[k] = 1.5; MIM_HULL[k] = 1.05; MON_ATK[k] = [["plasma", 3, c, .16, {}], ["laser", 2, "#ffffff", .12, {}]]; MON_EL[k] = PN_ESC[k][6]; } })();
 function mimAtkAdd(b, v) { const q = b.Q[v.s]; if (!q) return; let a = MIM_ATK[q.k]; if (!a || v.e == null || v.e < 0) return; const L = b.mAtk || (b.mAtk = []), last = b.mAtkT || (b.mAtkT = {});
   if (a === "omega") { const n = b.mSig || 0; if (n < 2 && (n === 0 || v.t > (b.end || 40) * .5)) { a = "omegaX"; b.mSig = n + 1; } }
   if (last[v.s] != null && v.t - last[v.s] < MIM_DUR[a] * 1.1) return; last[v.s] = v.t;
@@ -35758,6 +35980,170 @@ MARC[9] = { build(W, A) { const D = GS_DEF[1], tx = texCanvas(512, 256, (x, w, h
 /* points are sized in world units: from far out they shrink to a few pixels, so they grow with the camera's distance (1x close, up to 3x) */
 function arPtsScale(W, A) { const k = clamp(((W.cam && W.cam.dist) || 300) / 280, 1, 3.2); A.grp.traverse(o => { if (o.isPoints && o.material) { const m = o.material; if (m.userData.s0 == null) m.userData.s0 = m.size; m.size = m.userData.s0 * k; } }); }
 for (const c of [100, 101, 102, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) { const t0 = MARC[c].tick; MARC[c].tick = (W, A, st, t, T) => { try { arPtsScale(W, A); } catch (e) {} t0(W, A, st, t, T); }; }
+/* ---------- v897 the Firstborn Pantheon: winning against a Titan, its sheet, its look on the map and in battle, the owner's preview ---------- */
+const PN_SAY = { /* drafts, not voiced */
+  aw_sol: "Commander, a star just woke up inside a cage. Solarion. Its containment anchors are failing; if they all go before we stabilise it, it burns free.",
+  aw_ves: "Something huge is swimming between the rifts, Commander. Vespera. Close the rifts and she'll have nowhere left to go.",
+  aw_nex: "Nexaris has woken. It's sunk roots into the dead worlds round it, and every root heals it. Cut the roots first.",
+  aw_xer: "A flower is opening in the dark, Commander, and reality is opening with it. Xerathis. Its heart stays sealed until most of its petals are broken at once.",
+  aw_aur: "The Eternal Bastion has risen to guard the First Seal. Its shield holds while three spires stand. This is a siege, Commander. Bring everyone.",
+  aw_shv: "Shivara, the Celestial Arbiter, has come to judge us. Its relics shield it. Strike between its judgments.",
+  aw_qtz: "Quetzalcoatl is here, Commander. The storm round it is alive. There are old Architect conductors in the zone: charge them and turn its lightning back on it.",
+  aw_tha: "The Worldforger is awake and reshaping worlds again. Its collectors keep it running. Take them out.",
+  aw_ifx: "Ifryx, the First Flame. It looks almost holy, Commander. I don't trust it.",
+  tr_aur: "The Bastion is standing up. Commander, the whole fortress just stood up.", tr_shv: "Its ivory is cracking. The light is going into its core and coming out red. The Arbiter has fallen into eclipse.",
+  tr_qtz: "The storm's turned crimson. Quetzalcoatl is coiling round something dark, and the conductors have gone wrong. Every one we haven't charged now feeds it.", tr_ifx: "The white flame just turned red-black. The Celestial Flame is gone. The Infernal Sovereign is what's left, and its furnaces are heating the whole zone.",
+  fa: "It's down, Commander. Everyone who struck it can claim their share." };
+function pnSay(k, once) { try { const M = pnS(); if (M.said[once || k]) return; M.said[once || k] = 1; dirty(); setTimeout(() => { try { sbSay(PN_SAY[k]); } catch (e) {} }, 500); } catch (e) {} }
+function pnWin(x, rep, T) { const D = PN_BY[x.pnk], M = pnS(), L = pnLoot(x), dmg = Math.max(1, rep && rep.pnDmg || 1);
+  for (const k in L) if (k !== "pts") M.inv[k] = (M.inv[k] || 0) + L[k]; dirty(); rep.pnLoot = L;
+  pnWrite((cur, T2) => { const t = pnTi(cur, D.k, T2), F = D.forms[t.f || 0], C = F.comp; if (t.dead) return "gone";
+    const s = pnState(T2).t[D.k]; t.hp = s.hp; t.rt = T2; if (C && C.role === "heat") { t.heat = s.heat; t.ht = T2; }
+    if (x.pnc) { if (!C || x.cj >= C.c) return "gone"; let c = pnCi(t, D, x.cj); if (c.dead && !pnCDown(c, D, T2)) c = t.c[x.cj] = { hp: C.hp };
+      if (C.role === "conductor") { c.hp = Math.max(0, (c.hp == null ? C.hp : c.hp) - 1); if (c.hp <= 0) { c.ch = T2; c.hp = C.hp; return "charged"; } return "chit"; }
+      if (c.dead) return "gone"; c.hp = Math.max(0, c.hp - 1); t.hit[G.me] = (t.hit[G.me] || 0) + 1; if (c.hp <= 0) { c.dead = T2; return "cfell"; } return "chit"; }
+    if (s.sealed) return "sealed";
+    t.hp = Math.max(0, t.hp - dmg); t.hit[G.me] = (t.hit[G.me] || 0) + dmg;
+    if (t.hp <= 0) { t.dead = T2; return "fell"; }
+    if (D.forms.length > 1 && !t.f && t.hp <= D.hp * (D.tr || .5)) { t.f = 1; t.fT = T2; t.ht = T2; t.heat = 0; t.c = {}; return "turn"; } return "hit"; })
+    .then(r => { if (r == null) return; const s = pnState(now()).t[D.k], nm = x.name;
+      if (r === "hit") note(`${nm}: ${dmg > 1 ? dmg + " sections" : "a section"} broken. ${s.hp}/${s.max} left.`, "win");
+      else if (r === "chit") note(`${nm}: ${x.pnc && s.F.comp && s.F.comp.role === "conductor" ? "charging" : "a section broken"}. ${(s.cs[x.cj] || {}).hp || 0} to go.`, "win");
+      else if (r === "charged") note(`${nm} is charged for ${Math.round(s.F.comp.ch / PN_H)} hours. ${s.charged} conductor${s.charged > 1 ? "s" : ""} charged now.`, "win");
+      else if (r === "cfell") note(`${nm} is down. ${s.clive} ${s.F.comp.n.toLowerCase()}${s.clive === 1 ? "" : "s"} left standing.`, "win");
+      else if (r === "turn") { note(`${D.n} is changing. ${s.F.n} has come.`, "win"); pnSay("tr_" + D.k, "tr" + D.k + s.r); pnTurnFx(D.k); }
+      else if (r === "fell") { note(`${D.n} has fallen. Everyone who struck it can claim their share on its sheet.`, "win"); pnSay("fa", "fa" + D.k + s.r); }
+      else if (r === "sealed") note(s.sealed, "warn"); else note(`${nm} was already gone.`, "warn"); dirty(); try { renderSheet(); } catch (e) {} }); }
+function pnClaim(k) { const s = pnState(now()).t[k], D = PN_BY[k], M = pnS(), id = k + s.r; if (!s.dead || !s.hit[G.me] || M.got[id]) return; M.got[id] = now();
+  const n = s.hit[G.me], L = { [k]: 10 + n * 2, ess: 8 + n, ["key_" + k]: 1 }; for (const q in L) M.inv[q] = (M.inv[q] || 0) + L[q]; S.shards = (S.shards || 0) + 3; dirty();
+  toast(`${D.n}'s share: ${L[k]} ${D.mat[0]}, ${L.ess} Firstborn Essence${M.inv["key_" + k] === 1 ? `, the ${D.key}` : ""} and ◆3.`); renderSheet(); }
+const PN_ESS = ["Firstborn Essence", "✧", "#fff2c8"];
+const pnMatName = k => k === "ess" ? PN_ESS : /^key_/.test(k) ? [PN_BY[k.slice(4)].key, "⚿", "#ffe08a"] : PN_BY[k] ? PN_BY[k].mat : [k, "•", "#ccc"];
+/* ---------- the sheet ---------- */
+function pnHeadArt(x) { const s = pnState(now()).t[x.pnk], F = s.F; return `<div class="monart pnart" style="--pc:${F.col || s.D.col}"><img src="art/pn/${F.art}_w.webp" alt="" loading="lazy">${x.pnc ? `<span class="pncomp">${esc(F.comp ? F.comp.n : "")} · ${esc(s.D.n)}</span>` : `<span class="pnform">${s.D.forms.length > 1 ? (s.fi ? "Second form" : "First form") + " · " : ""}${esc(s.D.cls)}</span>`}</div>`; }
+function pnBar(s) { return `<div class="pnbar"><i style="width:${s.hp / s.max * 100}%"></i><b style="left:33%"></b><b style="left:66%"></b>${s.D.forms.length > 1 && !s.fi ? `<em style="left:${(s.D.tr || .5) * 100}%"></em>` : ""}</div>`; }
+function pnInfo(x, T) { const st = pnState(T), s = st.t[x.pnk], D = s.D, F = s.F, C = F.comp, M = pnS();
+  if (!s.aw) return `Not yet awake</dd><dt>Awakens</dt><dd>Chapter ${D.i + 1} of the Pantheon`;
+  const telH = s.tel.filter(L => L.ok || L.L.P > 1).map(L => `<div class="pntel${L.on ? (L.L.eff.dmg ? " good" : " bad") : ""}"><b>${esc(L.L.n)}</b><span>${L.on ? (L.L.P > 1 ? "Now · " + ftime(L.end) + " left" : "Now") : L.ok ? "In " + ftime(L.next) : "Not yet"}</span><small>${esc(L.L.d)}</small></div>`).join("");
+  if (x.pnc) { const c = s.cs[x.cj] || {}, role = C && C.role; return `${esc(C ? C.n : "")} of ${esc(D.n)}</dd><dt>${role === "conductor" ? "Charge" : "Sections"}</dt><dd>${role === "conductor" ? (c.chg ? `Charged · ${ftime(c.ch + C.ch - T)} left` : `${C.hp - (c.hp == null ? C.hp : c.hp)}/${C.hp} wins to charge`) : `${c.hp}/${C.hp}`}</dd><dt>What it does</dt><dd>${esc(C ? C.d : "")}${D.rg && role !== "conductor" ? `</dd><dt>Grows back</dt><dd>${ftime(D.rg)} after it breaks` : ""}</dd><dt>Its guard</dt><dd>${pnForceTxt(x)}`; }
+  const comps = C ? `<div class="pncs">${s.cs.map((c, j) => `<button class="pnc${c.live ? (c.chg ? " chg" : "") : " down"}" data-act="hcGo" data-id="pn_${D.k}_c${j}"><b>${esc(C.nm[j])}</b><small>${C.role === "conductor" ? (c.chg ? "Charged" : "Uncharged") : c.live ? `${c.hp}/${C.hp}` : D.rg ? "Down · regrows" : "Down"}</small></button>`).join("")}</div>` : "";
+  const mine = s.hit[G.me] || 0, who = Object.keys(s.hit).length;
+  const claim = s.dead && mine ? (M.got[D.k + s.r] ? `<span class="pill">Claimed</span>` : `<button class="btn pri" data-act="pnClaim" data-k="${D.k}">Claim your share</button>`) : "";
+  const m = pnMods(x, s);
+  return `${esc(D.t)} · Phase ${["", "I", "II", "III"][s.ph]}</dd></dl>
+    <div class="pnpanel" style="--pc:${F.col || D.col}">${pnBar(s)}<div class="pnhp"><span>${s.hp}/${s.max} sections</span><span>${s.D.forms.length > 1 && !s.fi ? `Changes form at ${Math.round(s.max * (D.tr || .5))}` : s.fi ? esc(F.n) : ""}</span></div>
+    ${s.sealed ? `<p class="pnseal">⛨ ${esc(s.sealed)}</p>` : ""}${m.dmg > 1 ? `<p class="pnexp">✦ Exposed: every win breaks ${m.dmg} sections.</p>` : ""}
+    ${C ? `<h3>${esc(C.n)}s</h3><p class="note">${esc(C.d)}</p>${comps}` : ""}${s.heat ? `<p class="pnseal">♨ Heat ${s.heat}/10</p>` : ""}
+    <h3>What it does</h3>${telH}${F.always ? `<div class="pntel bad"><b>${esc(F.always.n)}</b><span>Always</span><small>${esc(F.always.d)}</small></div>` : ""}
+    <h3>The fight</h3><p class="note">${s.dead ? `Fallen. It wakes again in ${ftime(s.rest - T)}.` : `You have broken ${mine} section${mine === 1 ? "" : "s"}; ${who} commander${who === 1 ? "" : "s"} have struck it.`} ${claim}</p>
+    <p class="note pnlore">${esc(D.lore)}</p></div><dl class="kv"><dt>Its guard</dt><dd>${pnForceTxt(x)}`; }
+const pnForceTxt = x => Object.entries(pnForce(x)).filter(([k]) => PN_M[k] === "esc").map(([k, v]) => `${v} ${AL[k].n}`).join(" · ") || "none";
+/* ---------- the models: sculpted after the paintings (tools/sculpt/pn_*.py -> docs/art/pn/m), the components and the spawn built in code ---------- */
+const PN_SC = { pn_sol: ["sol", 1], pn_ves: ["ves", 1], pn_nex: ["nex", 1], pn_xer: ["xer", 1], pn_aur: ["aur", 1], pn_aurs: ["aurs", 1], pn_shv: ["shv_r", 1], pn_shvf: ["shv_f", 1], pn_qtz: ["qtz_r", 1], pn_qtzf: ["qtz_f", 1], pn_tha: ["tha", 1], pn_ifx: ["ifx_r", 1], pn_ifxf: ["ifx_f", 1] }, PN_GEO = {};
+const PN_MSC = { pn_sol: 2.6, pn_ves: 2.8, pn_nex: 2.7, pn_xer: 2.6, pn_aur: 3, pn_aurs: 3, pn_shv: 2.8, pn_shvf: 2.8, pn_qtz: 2.8, pn_qtzf: 2.8, pn_tha: 2.8, pn_ifx: 2.8, pn_ifxf: 2.8 };
+function pnSculptLoad(k) { const D = PN_SC[k]; if (!D || !TH || typeof fetch !== "function") return; const L = pnSculptLoad.L || (pnSculptLoad.L = {}); if (L[D[0]]) return; L[D[0]] = 1;
+  sculptFetch("art/pn/m/", D[0], 1, (a, bg) => { PN_GEO[D[0] + "_g"] = bg; PN_GEO[D[0]] = a; pnSwap(k); }); }
+function pnSwap(k) { try { if (STU && STU.cache) for (const key in STU.cache) if (key.startsWith(k + "|")) delete STU.cache[key]; delete MMERGE[k]; if (G3) { if (G3.monMaster) delete G3.monMaster[k];
+    if (G3.pirates) for (const [id, o] of [...G3.pirates]) { const x = PB[id]; if (x && x.pnk && x.mon === k) { G3.scene.remove(o.grp); G3.pirates.delete(id); } } } } catch (e) { console.warn("pn swap", e); } }
+function pnSculptMat() { if (pnSculptMat.M) return pnSculptMat.M; const b = cntMeshMat(), m = b.clone(); m.onBeforeCompile = b.userData.obc; m.userData.obc = b.userData.obc; m.customProgramCacheKey = () => "pnsculpt"; m.envMapIntensity = .6; return pnSculptMat.M = m; }
+const pnColN = c => parseInt(c.slice(1), 16);
+function pnGlowSp(col, s, o) { const sp = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex(hexRgb(col), .9), color: 0xffffff, transparent: true, opacity: o == null ? .5 : o, blending: TH.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(s); return sp; }
+function pnBuild(k) { const t = PN_M[k], D = PN_BY[t]; if (t === "esc") return pnEscort(k); const F = D && D.forms.find(F => F.m === k);
+  if (F) { pnSculptLoad(k); const S0 = PN_SC[k], g = new TH.Group(), col = F.col || D.col; g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(col)]; g.userData.keepGeo = 1;
+    if (PN_GEO[S0[0]]) { const m = new TH.Mesh(PN_GEO[S0[0]], pnSculptMat()); m.userData.sculpt = 1; g.add(m); sculptGhost(g, PN_GEO[S0[0] + "_g"], 1); }
+    else { const m = new TH.Mesh(new TH.IcosahedronGeometry(1.6, 2), new TH.MeshStandardMaterial({ color: 0x222228, emissive: pnColN(col), emissiveIntensity: .35, roughness: .5, metalness: .6 })); g.add(m); }
+    const h = pnGlowSp(col, 9, .28); h.userData.sculpt = 1; g.add(h); return g; }
+  return pnCompModel(k, D); }
+/* the components, in code: each Titan's its own shape */
+function pnCompModel(k, D) { const g = new TH.Group(), F = D.forms.find(F => F.comp && F.comp.m === k) || D.forms[0], col = pnColN(F.col || D.col), role = F.comp ? F.comp.role : "";
+  const metal = new TH.MeshStandardMaterial({ color: D.k === "aur" || D.k === "shv" && k === "pnc_shv" || D.k === "ifx" && k === "pnc_ifx" ? 0xd8d0bc : D.k === "tha" ? 0xb8c4d0 : 0x3a3430, roughness: .38, metalness: .8 });
+  const glow = new TH.MeshBasicMaterial({ color: col, toneMapped: false }), add = (geo, mat, x, y, z) => { const m = new TH.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
+  if (role === "shield" && D.k === "sol") { add(new TH.TorusGeometry(1.1, .16, 8, 40), metal).rotation.x = Math.PI / 2; add(new TH.CylinderGeometry(.22, .4, 2.4, 8), metal, 0, -.4); add(new TH.SphereGeometry(.32, 16, 12), glow, 0, .9); }
+  else if (role === "rift") { const m = add(new TH.TorusGeometry(1.3, .06, 6, 64), glow); m.scale.y = 1.9; add(new TH.PlaneGeometry(2.2, 4.6), new TH.MeshBasicMaterial({ color: 0x08020f, transparent: true, opacity: .85, side: TH.DoubleSide })).scale.set(1, 1, 1); }
+  else if (role === "regen") { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add(new TH.CylinderGeometry(.06, .2, 2.6, 6), metal, Math.cos(a) * .5, -.6, Math.sin(a) * .5).rotation.set(Math.sin(a) * .5, 0, Math.cos(a) * .5); } add(new TH.SphereGeometry(.55, 16, 12), new TH.MeshStandardMaterial({ color: 0x1a2a1a, emissive: col, emissiveIntensity: .8, roughness: .5 }), 0, .6); }
+  else if (role === "petal") { const m = add(new TH.OctahedronGeometry(1, 0), new TH.MeshPhysicalMaterial({ color: 0x6a3a9a, emissive: col, emissiveIntensity: .35, roughness: .08, metalness: .1, transmission: .3, transparent: true, opacity: .9 })); m.scale.set(.5, 2.6, .18); }
+  else if (role === "matrix") { add(new TH.ConeGeometry(.5, 3.4, 6), metal, 0, .8); add(new TH.CylinderGeometry(.75, .9, .5, 6), metal, 0, -.9); add(new TH.SphereGeometry(.18, 12, 8), glow, 0, 2.6); }
+  else if (role === "conductor") { add(new TH.CylinderGeometry(.12, .3, 3.4, 6), metal, 0, 0); for (let i = 0; i < 3; i++) add(new TH.TorusGeometry(.45 - i * .1, .05, 6, 24), glow, 0, .5 + i * .45).rotation.x = Math.PI / 2; }
+  else if (role === "drain") { add(new TH.CylinderGeometry(.9, .5, .5, 12), metal); add(new TH.CylinderGeometry(.1, .1, 3, 6), glow, 0, -1.6); add(new TH.TorusGeometry(1.1, .08, 6, 40), glow).rotation.x = Math.PI / 2; }
+  else if (role === "heat") { add(new TH.CylinderGeometry(.7, 1, 1.8, 8), metal); add(new TH.SphereGeometry(.5, 12, 10), glow, 0, 1); }
+  else { add(new TH.OctahedronGeometry(.8, 0), metal); add(new TH.TorusGeometry(1.1, .05, 6, 48), glow).rotation.x = Math.PI / 2; add(new TH.SphereGeometry(.3, 12, 8), glow); }
+  g.add(pnGlowSp(F.col || D.col, 5, .35)); g.userData.eng = []; return g; }
+function pnEscort(k) { const c = pnColN(PN_ESC[k][2]), g = new TH.Group(); const m = new TH.Mesh(new TH.ConeGeometry(.35, 1.4, 5), new TH.MeshStandardMaterial({ color: 0x2a2a30, emissive: c, emissiveIntensity: .4, roughness: .4, metalness: .7 })); m.rotation.z = -Math.PI / 2; g.add(m);
+  g.add(new TH.Mesh(new TH.SphereGeometry(.18, 10, 8), new TH.MeshBasicMaterial({ color: c, toneMapped: false }))); g.userData.eng = [[-.7, 0, 0, .12]]; g.userData.engCol = [0xffffff, c]; return g; }
+/* ---------- the zones on the map ---------- */
+function pnMapPose(it, o, t, T) { const D = PN_BY[it.pnk]; if (!D) return; o.pnM = o.pnM || it.mon;
+  if (it.pnc) { o.body.position.set(0, Math.sin(t * .0004 + it.cj) * .3, 0); o.body.rotation.set(0, t * .00004 + it.cj, 0); o.body.scale.setScalar(D.k === "aur" ? 2.2 : 2); return; }
+  if (!o.pnFx || o.pnFxM !== it.mon) { if (o.pnFx) o.grp.remove(o.pnFx.g); o.pnFx = pnFx(D, it.mon); o.pnFxM = it.mon; o.grp.add(o.pnFx.g); } o.pnFx.g.scale.setScalar(PN_MSC[it.mon] || 2.8); try { o.pnFx.tick(t); } catch (e) {}
+  o.body.position.set(0, Math.sin(t * .00025 + D.i) * .4, 0); o.body.rotation.set(0, it.a0 + Math.sin(t * .00003 + D.i) * .25 + (D.k === "sol" || D.k === "xer" ? t * .00002 : 0), 0); o.body.scale.setScalar(PN_MSC[it.mon] || 2.8); }
+
+/* ---------- each Titan's own elements, alive round it on the map (slow, as the owner likes motion) ---------- */
+function pnPts(n, col, size, op) { const P = new Float32Array(n * 3), g = new TH.BufferGeometry(); g.setAttribute("position", new TH.BufferAttribute(P, 3)); const m = new TH.Points(g, new TH.PointsMaterial({ color: col, size, transparent: true, opacity: op == null ? .85 : op, blending: TH.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); m.frustumCulled = false; return m; }
+function pnFx(D, mk) { const g = new TH.Group(), F = D.forms.find(F => F.m === mk) || D.forms[0], col = pnColN(F.col || D.col), r = rnd(hash("fx" + mk)), seeds = [];
+  const glow = pnGlowSp(F.col || D.col, 6, .5); g.add(glow); let tick = t => { glow.material.opacity = .35 + .15 * Math.sin(t * .0011); glow.scale.setScalar(6 + .5 * Math.sin(t * .0011)); };
+  const add = f => { const t0 = tick; tick = t => { t0(t); f(t); }; };
+  const swarm = (n, colr, size, place) => { const m = pnPts(n, colr, size); g.add(m); const S = Array.from({ length: n }, () => [r(), r(), r(), r()]); add(t => { const P = m.geometry.attributes.position.array; for (let i = 0; i < n; i++) place(P, i * 3, S[i], t); m.geometry.attributes.position.needsUpdate = true; }); return m; };
+  const k = D.k, form2 = mk !== D.forms[0].m;
+  if (k === "sol") { const cor = pnGlowSp("#ff7a2a", 11, .4); g.add(cor); add(t => { cor.material.opacity = .3 + .12 * Math.sin(t * .0007); });
+    swarm(90, 0xffb04a, .18, (P, j, s, t) => { const u = (s[0] + t * .00006 * (.5 + s[1])) % 1, a = s[2] * TAU, b = (s[3] - .5) * 2.6, R = 1.6 + u * 2.2; P[j] = Math.cos(a) * Math.cos(b) * R; P[j + 1] = Math.sin(b) * R; P[j + 2] = Math.sin(a) * Math.cos(b) * R; }); }
+  if (k === "ves") swarm(120, 0xc49aff, .14, (P, j, s, t) => { const u = (s[0] + t * .00004) % 1; P[j] = 1 - u * 9; P[j + 1] = (s[1] - .5) * 1.2 * (1 + u); P[j + 2] = (s[2] - .5) * 7 * (1 - u * .4); });
+  if (k === "nex") swarm(110, 0x7aff9a, .13, (P, j, s, t) => { const u = (s[0] + t * .00003) % 1, a = s[1] * TAU + t * .00005; P[j] = Math.cos(a) * (1 + s[2] * 3); P[j + 1] = -2.5 + u * 7; P[j + 2] = Math.sin(a) * (1 + s[2] * 3); });
+  if (k === "xer") { const sh = [], mat = new TH.MeshStandardMaterial({ color: 0x3a1a5a, emissive: 0xb060ff, emissiveIntensity: .7, roughness: .1, metalness: .3 });
+    for (let i = 0; i < 16; i++) { const m = new TH.Mesh(new TH.OctahedronGeometry(.25 + r() * .25, 0), mat); m.scale.set(.5, 1.6, .5); g.add(m); sh.push([m, r() * TAU, 3 + r() * 2, (r() - .5) * 4, .00004 + r() * .00004]); }
+    add(t => { for (const [m, a, R, y, w] of sh) { const b = a + t * w; m.position.set(Math.sin(b * .5) * 1.2 - .5, y + Math.sin(t * .0004 + a) * .3, 0); m.position.y += Math.sin(b) * R * .6; m.position.z = Math.cos(b) * R; m.rotation.set(t * .0002 + a, t * .0003, 0); } }); }
+  if (k === "aur") { const rings = [0, 1, 2].map(i => { const m = new TH.Mesh(new TH.TorusGeometry(1.2 + i * .55, .03, 6, 96), new TH.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: .55, blending: TH.AdditiveBlending, toneMapped: false })); m.rotation.x = Math.PI / 2; m.position.y = 3.6 + i * .25; g.add(m); return m; });
+    add(t => rings.forEach((m, i) => { m.rotation.z = t * (i % 2 ? -.00004 : .00005); })); swarm(60, 0x9fd4ff, .12, (P, j, s, t) => { const u = (s[0] + t * .00003) % 1; P[j] = (s[1] - .5) * 2; P[j + 1] = -3.8 + u * 1.5; P[j + 2] = (s[2] - .5) * 2; }); }
+  if (k === "shv") { const ec = new TH.Mesh(new TH.CircleGeometry(1.1, 48), new TH.MeshBasicMaterial({ color: form2 ? 0x000000 : 0xcfe6ff, transparent: true, opacity: form2 ? .9 : .25, side: TH.DoubleSide, depthWrite: false, blending: form2 ? TH.NormalBlending : TH.AdditiveBlending }));
+    ec.position.set(-1.2, 2.25, 0); ec.rotation.y = Math.PI / 2; g.add(ec); const co = pnGlowSp(form2 ? "#ff3a6a" : "#9fd4ff", 6, .55); co.position.copy(ec.position); g.add(co); add(t => { co.material.opacity = .4 + .2 * Math.sin(t * .0008); });
+    swarm(70, form2 ? 0xff5a3a : 0xcfe6ff, .12, (P, j, s, t) => { const a = s[0] * TAU + t * .00004 * (s[1] > .5 ? 1 : -1), R = 1.6 + s[2] * 1.2; P[j] = -1.2; P[j + 1] = 2.25 + Math.sin(a) * R; P[j + 2] = Math.cos(a) * R; }); }
+  if (k === "qtz") { const B = new Float32Array(16 * 6), bg = new TH.BufferGeometry(); bg.setAttribute("position", new TH.BufferAttribute(B, 3)); const bl = new TH.LineSegments(bg, new TH.LineBasicMaterial({ color: form2 ? 0xff3a7a : 0xbfe8ff, transparent: true, opacity: .9, blending: TH.AdditiveBlending })); bl.frustumCulled = false; g.add(bl); let last = 0;
+    add(t => { if (t - last < 140) return; last = t; let x = (Math.random() - .5) * 4, y = (Math.random() - .5) * 6, z = (Math.random() - .5) * 4; for (let i = 0; i < 16; i++) { B[i * 6] = x; B[i * 6 + 1] = y; B[i * 6 + 2] = z; x += (Math.random() - .5) * .9; y += (Math.random() - .5) * .9; z += (Math.random() - .5) * .9; B[i * 6 + 3] = x; B[i * 6 + 4] = y; B[i * 6 + 5] = z; } bg.attributes.position.needsUpdate = true; bl.visible = Math.random() < .55; });
+    swarm(80, form2 ? 0xff5ad0 : 0x9fc8ff, .13, (P, j, s, t) => { const a = s[0] * TAU + t * .00006, R = 2.6 + s[1]; P[j] = Math.cos(a) * R; P[j + 1] = -3 + s[2] * 6; P[j + 2] = Math.sin(a) * R; }); }
+  if (k === "tha") swarm(140, 0x9fe0ff, .12, (P, j, s, t) => { const i = Math.floor(s[0] * 6), a = i / 6 * TAU + .26, u = (s[1] + t * .00012) % 1, R = 3.0 + s[2] * .3; P[j] = Math.cos(a) * R; P[j + 1] = -3.4 - u * 3.5; P[j + 2] = Math.sin(a) * R; });
+  if (k === "ifx") { const hot = pnGlowSp(form2 ? "#ff3a1a" : "#ffe08a", 9, .3); hot.position.y = -1; g.add(hot);
+    swarm(130, form2 ? 0xff5a1a : 0xffe6a0, .14, (P, j, s, t) => { const u = (s[0] + t * .00005 * (.6 + s[1])) % 1, a = s[2] * TAU; P[j] = Math.cos(a) * (1.2 + s[3] * 2.4) + Math.sin(t * .0005 + s[3] * 9) * .2; P[j + 1] = -3.5 + u * 8; P[j + 2] = Math.sin(a) * (1.2 + s[3] * 2.4); }); }
+  return { g, tick }; }
+let PNZ = null;
+function pnMapTick(W, t, T) { if (!W || !W.scene) return; const st = pnState(T);
+  if (W.pirates) for (const [id, o] of [...W.pirates]) { const x = PB[id]; if (x && x.pnk && o.pnM && o.pnM !== x.mon) { W.scene.remove(o.grp); W.pirates.delete(id); } } /* a Titan that has changed form is built again */
+  if (!W.pnZ) { W.pnZ = PN_DEF.map(D => pnZone(W, D)); }
+  for (const z of W.pnZ) { const s = st.t[z.D.k], vis = !!s.live; z.g.visible = vis; if (!vis) continue; const p = pnP(z.D, {}, T); z.g.position.set(p.x, p.y, p.z);
+    const bad = s.tel.some(L => L.on && !L.L.eff.dmg), good = s.tel.some(L => L.on && L.L.eff.dmg) || s.sealed === "" && pnMods({ pnk: z.D.k }, s).dmg > 1, col = s.F.col || z.D.col;
+    if (z.col !== col) { z.col = col; z.ring.material.color.set(col); z.neb.material.color.set(col); z.pts.material.color.set(col); }
+    z.ring.material.opacity = .22 + (bad || good ? .25 * (.5 + .5 * Math.sin(t * .003)) : 0); if (bad) z.ring.material.color.set(0xff4a3a); else if (good) z.ring.material.color.set(0xffe08a); else z.ring.material.color.set(col);
+    z.ring.rotation.z = t * .00002; z.pts.rotation.y = t * (z.D.k === "qtz" ? .00008 : .00002); z.neb.material.opacity = .16 + .04 * Math.sin(t * .0005 + z.D.i);
+    if (z.bolt) { z.bolt.visible = Math.sin(t * .011 + z.D.i) > .93; if (z.bolt.visible) z.bolt.rotation.y = Math.random() * TAU; } }
+  if (!(pnMapTick.n = ((pnMapTick.n || 0) + 1) % 120)) for (const D of PN_DEF) { const s = st.t[D.k]; if (s.live) pnSay("aw_" + D.k, "aw" + D.k + s.r); } }
+function pnZone(W, D) { const g = new TH.Group(), col = pnColN(D.col);
+  const ring = new TH.Mesh(new TH.RingGeometry(26, 26.8, 128), new TH.MeshBasicMaterial({ color: col, transparent: true, opacity: .25, blending: TH.AdditiveBlending, depthWrite: false, side: TH.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = -D.y + 1; g.add(ring);
+  const neb = pnGlowSp(D.col, 80, .16); g.add(neb);
+  const n = 260, P = new Float32Array(n * 3), r = rnd(hash("pnz" + D.k)); for (let i = 0; i < n; i++) { const a = r() * TAU, rr = 12 + Math.sqrt(r()) * 20, h = D.k === "nex" || D.k === "tha" ? (r() - .5) * 6 : (r() - .5) * 18; P[i * 3] = Math.cos(a) * rr; P[i * 3 + 1] = h; P[i * 3 + 2] = Math.sin(a) * rr; }
+  const pg = new TH.BufferGeometry(); pg.setAttribute("position", new TH.BufferAttribute(P, 3)); const pts = new TH.Points(pg, new TH.PointsMaterial({ color: col, size: D.k === "xer" || D.k === "aur" ? 1.1 : .7, transparent: true, opacity: .7, blending: TH.AdditiveBlending, depthWrite: false })); g.add(pts);
+  let bolt = null; if (D.k === "qtz" || D.k === "sol" || D.k === "nex") { const B = []; let x = 0, y = 0, z = 0; for (let i = 0; i < 14; i++) { B.push(x, y, z); x += 2 + Math.random() * 2; y += (Math.random() - .5) * 3; z += (Math.random() - .5) * 3; B.push(x, y, z); } const bg = new TH.BufferGeometry(); bg.setAttribute("position", new TH.Float32BufferAttribute(B, 3)); bolt = new TH.LineSegments(bg, new TH.LineBasicMaterial({ color: D.k === "sol" ? 0xffd890 : D.k === "nex" ? 0xb0ffb8 : 0xe0ffff, transparent: true, opacity: .9, blending: TH.AdditiveBlending })); g.add(bolt); }
+  g.visible = false; W.scene.add(g); return { D, g, ring, neb, pts, bolt }; }
+function pnTurnFx(k) { try { const W = G3; if (!W || !W.scene) return; const D = PN_BY[k], p = pnP(D, {}, now()), s = pnGlowSp(pnForm(k).col || D.col, 10, 1); s.position.set(p.x, p.y, p.z); W.scene.add(s); const t0 = performance.now();
+    const f = () => { const u = (performance.now() - t0) / 4000; if (u >= 1) { W.scene.remove(s); return; } s.scale.setScalar(10 + u * 160); s.material.opacity = 1 - u; requestAnimationFrame(f); }; f(); } catch (e) {} }
+/* ---------- the owner's preview, in the Battle Lab ---------- */
+function pnLabHTML(row, b) { const p = S.pnPrev || {}, st = pnState(now()), list = PN_DEF.map(D => { const s = st.t[D.k]; return `${D.n}: ${s.live ? `${s.hp}/${s.max}${s.fi ? " (2nd form)" : ""}` : s.dead ? "fallen" : "asleep"}`; }).join(" · ");
+  return row("✹", "The Firstborn Pantheon", `Nine Titans, one every 9 days · ${p.on ? `previewing day ${Math.floor(pnClock(now()).e / PN_D)}` : "off"} · switched off for players until version.json carries "pn": 1${p.on ? "<br>" + list : ""}`,
+    PN_DEF.map(D => b("pnPrev", String(D.i * 9 + .5), D.n.slice(0, 4))).join("") + b("pnPrev", "80", "All") + b("pnPrev", "0", "Off") + (p.on ? b("pnReset", "1", "Reset") : "")); }
+setTimeout(() => Object.assign(ACT, {
+  pnPrev: d => { if (!ownerFree() && !duelOwner()) return; const v = +(d.v != null ? d.v : d.k); S.pnPrev = v ? { on: 1, d: v, at: now() } : null; PNL = {}; dirty(); toast(v ? `Previewing day ${Math.floor(v)} of the Firstborn Pantheon (this device only).` : "Pantheon preview off."); render(); },
+  pnReset: () => { if (!ownerFree()) return; pnWrite(cur => { cur.t = {}; }).then(() => { PNL = {}; toast("Preview record cleared: every Titan is fresh."); render(); }); },
+  pnClaim: d => pnClaim(d.k) }), 0);
+setTimeout(() => { try { const st = document.createElement("style"); st.textContent = `
+.pnart{position:relative;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--pc) 22%,transparent),rgba(4,4,8,.85) 70%)}.pnart img{object-position:center 40%}
+.pnart .pnform,.pnart .pncomp{position:absolute;left:10px;bottom:8px;font:600 11px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);border:1px solid color-mix(in srgb,var(--pc) 60%,transparent);padding:5px 8px;border-radius:999px}
+.pnpanel{margin:8px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--pc) 35%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 10%,transparent),transparent)}
+.pnpanel h3{margin:12px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pc)}
+.pnbar{position:relative;height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.pnbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 70%,#fff),var(--pc));box-shadow:0 0 12px var(--pc)}
+.pnbar b{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.6)}.pnbar em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+.pnhp{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;margin-top:4px}
+.pnseal{margin:8px 0;padding:6px 9px;border-radius:8px;background:rgba(255,80,60,.1);border:1px solid rgba(255,120,90,.35);font-size:12.5px}
+.pnexp{margin:8px 0;padding:6px 9px;border-radius:8px;background:rgba(255,224,138,.12);border:1px solid rgba(255,224,138,.45);font-size:12.5px}
+.pncs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.pnc{text-align:left;padding:7px 9px;border-radius:9px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);background:rgba(255,255,255,.04);color:inherit;font:inherit}
+.pnc b{display:block;font-size:12px}.pnc small{opacity:.75}.pnc.down{opacity:.45;border-style:dashed}.pnc.chg{box-shadow:0 0 10px color-mix(in srgb,var(--pc) 60%,transparent);background:color-mix(in srgb,var(--pc) 14%,transparent)}
+.pntel{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.pntel b{font-size:12.5px}.pntel span{font-size:12px;opacity:.8}.pntel small{grid-column:1/-1;opacity:.7}
+.pntel.bad b{color:#ff8a6a}.pntel.good b{color:#ffe08a}.pnlore{font-style:italic;opacity:.7;margin-top:10px}`; document.head.appendChild(st); } catch (e) {} }, 0);
 /* the blueprint, recovered from the Sovereign's wreck */
 function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
   setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
