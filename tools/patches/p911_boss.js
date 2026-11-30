@@ -7,7 +7,7 @@ let BOSS_HIDE = null;
 function bossSkin(o, k) { if (!o || !o.grp || o.grp.userData.glb || typeof glbGet !== "function" || !glbOn()) return false; const src = glbGet(BOSS_GLB[k]); if (!src) return false;
   const g = o.grp, solid = []; g.updateMatrixWorld(true); const inv = new TH.Matrix4().copy(g.matrixWorld).invert(), bb = new TH.Box3(), tb = new TH.Box3();
   const keep = o.wheel || null, under = m => { for (let p = m; p; p = p.parent) if (p === keep) return true; return false; };
-  g.traverse(m => { if (!m.isMesh || !m.geometry || (keep && under(m))) return; const mt = m.material; if (!mt || Array.isArray(mt) || mt.transparent || mt.blending === TH.AdditiveBlending || (mt.isMeshBasicMaterial && k !== "omega")) return;
+  g.traverse(m => { if (!m.isMesh || !m.geometry || (keep && under(m))) return; const mt = m.material; if (!mt || Array.isArray(mt) || mt.transparent || mt.blending === TH.AdditiveBlending || (mt.isMeshBasicMaterial && k !== "omega" && k !== "wyrm")) return;
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); tb.copy(m.geometry.boundingBox).applyMatrix4(new TH.Matrix4().multiplyMatrices(inv, m.matrixWorld)); bb.union(tb); solid.push(m); });
   if (!solid.length || bb.isEmpty()) return false; BOSS_HIDE = BOSS_HIDE || new TH.MeshBasicMaterial({ visible: false }); for (const m of solid) m.material = BOSS_HIDE;
   const sb = src.userData.bb || new TH.Box3().setFromObject(src), c = sb.getCenter(new TH.Vector3()), ss = sb.getSize(new TH.Vector3()), bs = bb.getSize(new TH.Vector3()), bc = bb.getCenter(new TH.Vector3());

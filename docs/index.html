@@ -10607,7 +10607,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 911;
+const GAME_V = 912;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -37460,7 +37460,7 @@ let BOSS_HIDE = null;
 function bossSkin(o, k) { if (!o || !o.grp || o.grp.userData.glb || typeof glbGet !== "function" || !glbOn()) return false; const src = glbGet(BOSS_GLB[k]); if (!src) return false;
   const g = o.grp, solid = []; g.updateMatrixWorld(true); const inv = new TH.Matrix4().copy(g.matrixWorld).invert(), bb = new TH.Box3(), tb = new TH.Box3();
   const keep = o.wheel || null, under = m => { for (let p = m; p; p = p.parent) if (p === keep) return true; return false; };
-  g.traverse(m => { if (!m.isMesh || !m.geometry || (keep && under(m))) return; const mt = m.material; if (!mt || Array.isArray(mt) || mt.transparent || mt.blending === TH.AdditiveBlending || mt.isMeshBasicMaterial) return;
+  g.traverse(m => { if (!m.isMesh || !m.geometry || (keep && under(m))) return; const mt = m.material; if (!mt || Array.isArray(mt) || mt.transparent || mt.blending === TH.AdditiveBlending || (mt.isMeshBasicMaterial && k !== "omega" && k !== "wyrm")) return;
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); tb.copy(m.geometry.boundingBox).applyMatrix4(new TH.Matrix4().multiplyMatrices(inv, m.matrixWorld)); bb.union(tb); solid.push(m); });
   if (!solid.length || bb.isEmpty()) return false; BOSS_HIDE = BOSS_HIDE || new TH.MeshBasicMaterial({ visible: false }); for (const m of solid) m.material = BOSS_HIDE;
   const sb = src.userData.bb || new TH.Box3().setFromObject(src), c = sb.getCenter(new TH.Vector3()), ss = sb.getSize(new TH.Vector3()), bs = bb.getSize(new TH.Vector3()), bc = bb.getCenter(new TH.Vector3());
@@ -37472,6 +37472,27 @@ for (const k of Object.keys(BOSS_GLB)) { const f = BOSS3D[k]; if (typeof f !== "
   BOSS3D[k] = (...a) => { const o = f(...a); try { if (!bossSkin(o, k) && o && o.grp && glbOn()) { /* not loaded yet: it goes on as soon as it lands */ const tk = o.tick;
       if (typeof tk === "function") o.tick = (...b) => { if (!o.grp.userData.glb) try { bossSkin(o, k); } catch (e) {} return tk.apply(o, b); };
       else { const iv = setInterval(() => { try { if (o.grp.userData.glb || bossSkin(o, k) || !o.grp.parent) clearInterval(iv); } catch (e) { clearInterval(iv); } }, 1500); } } } catch (e) {} return o; }; }
+/* ---------- v912 the world bosses, the Convergence, the rotation Titans and the Omega Cube wear Meshy models too (cleaned references of
+   the owner's paintings, Meshy 7.5). Same rule as v911: the code-built body keeps its skeleton, glows and effects; its solid hull hides
+   under the textured model, fitted to the same size, facing +Z. A boss whose model has not loaded (or with models off) looks as before ---------- */
+Object.assign(BOSS_GLB, { overlord: "w_overlord", devourer: "w_devourer", kraken: "w_kraken", warden: "w_warden", matriarch: "w_matriarch", tyrant: "w_tyrant", wyrm: "w_wyrm",
+  leviathan: "w_leviathan", colossus: "w_colossus", el_ice: "w_el_ice", el_fire: "w_el_fire", el_light: "w_el_light", el_storm: "w_el_storm", el_nature: "w_el_nature",
+  pentarch: "w_pentarch", omega: "w_omega" });
+function skinLater(o, k) { /* skin now if the model is in, else as soon as it lands */
+  try { if (bossSkin(o, k) || !o || !o.grp || !glbOn()) return o; const tk = o.tick;
+    if (typeof tk === "function") o.tick = (...b) => { if (!o.grp.userData.glb) try { bossSkin(o, k); } catch (e) {} return tk.apply(o, b); };
+    else { let n = 0; const iv = setInterval(() => { try { if (o.grp.userData.glb || bossSkin(o, k) || ++n > 120) clearInterval(iv); } catch (e) { clearInterval(iv); } }, 1500); } } catch (e) {} return o; }
+{ const KEY = { overlord: () => "overlord", warden: () => "warden", matriarch: () => "matriarch", tyrant: () => "tyrant", colossus: () => "colossus", pentarch: () => "pentarch",
+    devourer: a => a[0] === "krk" ? "kraken" : "devourer", wyrm: a => a[0] === "lev" ? "leviathan" : "wyrm",
+    elemental: a => ({ ice: "el_ice", fire: "el_fire", light: "el_light", storm: "el_storm", nature: "el_nature" })[a[0]] || null };
+  for (const f0 in KEY) { const f = BOSS3D[f0]; if (typeof f !== "function") continue; BOSS3D[f0] = (...a) => { const o = f(...a), k = KEY[f0](a); return k ? skinLater(o, k) : o; }; } }
+/* the Omega Cube: the Collective's great cube on the map and in battle (the 5-unit master cube, seed 4242) */
+{ const b = borgCube; borgCube = (S0, detail, seed, red) => { const g = b(S0, detail, seed, red); if (seed !== 4242 || red) return g; const w = new TH.Group(); w.add(g); skinLater({ grp: w }, "omega"); return w; }; }
+/* the rotation Titans: their sculpt hides under the model once both are in */
+const PN_GLB = { pn_sol: "t_sol", pn_ves: "t_ves", pn_nex: "t_nex", pn_xer: "t_xer", pn_tha: "t_tha" };
+Object.assign(BOSS_GLB, { pn_sol: "t_sol", pn_ves: "t_ves", pn_nex: "t_nex", pn_xer: "t_xer", pn_tha: "t_tha" });
+{ const b = pnBuild; pnBuild = k => { const g = b(k); if (PN_GLB[k] && g && PN_GEO[PN_SC[k][0]]) { try { if (!bossSkin({ grp: g }, k) && glbOn()) glbGet(PN_GLB[k]); } catch (e) {} } return g; }; }
+{ const b = glbReady; glbReady = k => { b(k); for (const pk in PN_GLB) if (PN_GLB[pk] === k) try { pnSwap(pk); } catch (e) {} }; }
 /* the blueprint, recovered from the Sovereign's wreck */
 function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
   setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
