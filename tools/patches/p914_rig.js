@@ -166,3 +166,9 @@ RIG.leviathan = { bones: [], root: t => ({ e: [0, Math.sin(t * .00021) * .05, 0]
   try { for (const m of Object.keys(AN_SG || {})) if (AL[m] && !has(m)) wave("✧", `Anima · ${(MON[m] && MON[m].sp) || m}`, { [m]: 1 }, m);
     for (const m of ["anexec", "anwyrm", "ansent", "anfrac", "ancdrea"]) if (AL[m] && !has(m)) wave("✧", `Anima · ${AL[m].n}`, { [m]: 1 }, m); } catch (e) {}
   const at = C.findIndex(c => c.t === "mim"); C.splice(at < 0 ? C.length : at, 0, ...A); return C; }; }
+
+/* Khezaroth: the sphinx's forelegs follow the code forelegs (tucked in the awakening, raised in Judgment, the right paw's claw sweep) */
+RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
+  bones: [
+    { f: { at: [-4.7, 7.6, 4.4] }, P: [-4, 13, 6], g: .8, w: (x, y, z) => rigS(2, -.5, x) * rigS(5, 9, z) * rigS(24, 20, y) },
+    { f: { at: [4.7, 7.6, 4.4] }, P: [12, 12, 4], g: .8, w: (x, y, z) => rigS(7, 9.5, x) * rigS(2, 5, z) * rigS(24, 20, y) }] };
