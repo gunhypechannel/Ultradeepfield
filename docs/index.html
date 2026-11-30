@@ -13185,11 +13185,12 @@ function dvFleet(s0) { if (G.dvF && G.dvF.s0 === s0) return G.dvF;
   for (const s of S) { if (alive(s, pulses[0]) && s.d <= cut) s.kill = pulses[0] + DV_PW * (s.d - 80) / 820; }
   for (const s of S) { if (alive(s, pulses[1])) s.kill = pulses[1] + DV_PW * (s.d - 80) / 820; }
   return (G.dvF = { s0, S, beams, pulses, C, fwd: [fx, 0, fz] }); }
-function dvFleetBuild(W, X) { const K = fleetKit(W, "terran"); if (!K) return null; const F = { types: [], booms: [], bi: 0, dead: new Set(), seen: new Set() }, gt = W.glow.dv;
-  DV_FT.forEach(([k, n]) => { const G0 = shipGeo(K, k), cap = MOBILE ? Math.ceil(n * .55) : n, T = { k, body: null, glow: null };
+function dvFleetBuild(W, X) { const KS = DV_FAC.map(f => fleetKit(W, f)); if (!KS[0]) return null; const F = { types: [], booms: [], bi: 0, dead: new Set(), seen: new Set() }, gt = W.glow.dv;
+  DV_FAC.forEach((f, fi) => { const K = KS[fi] || KS[0]; [...DV_FT, ["flagship", 4]].forEach(([k, n]) => { const G0 = shipGeo(K, k), cap = k === "flagship" ? 1 : Math.ceil((MOBILE ? Math.ceil(n * .55) : n) / 4) + 2, T = { k, body: null, glow: null };
     if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(K, 0), cap); T.body.setColorAt(0, new TH.Color(1, 1, 1)); }
     if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(K, 1), cap);
-    for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } F.types.push(T); });
+    if (k === "flagship") { const R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; }, D0 = shipGeo(K, "dreadnought"); T.sk = 1.7 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG); } /* a flagship a little larger than a dreadnought */
+    for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } F.types.push(T); }); });
   const lg = new TH.BufferGeometry(), NS = 260; lg.setAttribute("position", new TH.BufferAttribute(new Float32Array(NS * 6), 3)); lg.setAttribute("color", new TH.BufferAttribute(new Float32Array(NS * 6), 3));
   F.bolts = new TH.LineSegments(lg, new TH.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false })); F.bolts.frustumCulled = false; X.grp.add(F.bolts);
   const pg = new TH.BufferGeometry(); pg.setAttribute("position", new TH.BufferAttribute(new Float32Array(NS * 3), 3)); pg.setAttribute("color", new TH.BufferAttribute(new Float32Array(NS * 3), 3));
@@ -13201,16 +13202,16 @@ function dvFleetBuild(W, X) { const K = fleetKit(W, "terran"); if (!K) return nu
 function dvFleetTick(W, X, D, t) { const e = D.e; if (e < DV.stage - DV_M || e > DV.end) return; const P = dvFleet(D.s0), F = X.fl || (X.fl = dvFleetBuild(W, X)); if (!F) return;
   const rate = D.rate || 1, D3 = F.D3, cx = 0, cy = DV_Y, cz = 0, n = F.types.map(() => 0), bp = F.bolts.geometry.attributes.position.array, bc = F.bolts.geometry.attributes.color.array, hp = F.hits.geometry.attributes.position.array, hc = F.hits.geometry.attributes.color.array; let nb = 0, nh = 0;
   const fade = e > DV.ret ? clamp(1 - (e - DV.ret) / (30 * DV_M), 0, 1) : 1; /* the wrecks fade out as the cubes disperse */
-  for (const s of P.S) { const T = F.types[s.ti]; if (e < s.arr || fade <= 0) continue; const i = n[s.ti]++, dead = e >= s.kill, u = clamp((e - s.arr) / (3000 * rate), 0, 1), w = 1 - Math.pow(1 - u, 3);
+  for (const s of P.S) { const T = F.types[s.tk != null ? s.tk : s.ti]; if (!T || e < s.arr || fade <= 0) continue; const i = n[s.tk != null ? s.tk : s.ti]++, dead = e >= s.kill, u = clamp((e - s.arr) / (3000 * rate), 0, 1), w = 1 - Math.pow(1 - u, 3);
     let x = s.p[0] - P.fwd[0] * (1 - w) * 260, y = s.p[1], z = s.p[2] - P.fwd[2] * (1 - w) * 260; /* warps in from behind the line */
     if (dead) { const a = (e - s.kill) / 60e3; x += s.dr[0] * a * 6; y += s.dr[1] * a * 6; z += s.dr[2] * a * 6; }
     D3.position.set(x, y, z); D3.lookAt(cx, y, cz); if (dead) { const a = (e - s.kill) / 20e3; D3.rotateX(s.rs[0] * a); D3.rotateY(s.rs[1] * a); D3.rotateZ(s.rs[2] * a); }
-    D3.scale.setScalar(DV_SHIPK * (u > 0 ? 1 : 0)); D3.updateMatrix(); if (T.body) { T.body.setMatrixAt(i, D3.matrix); T.body.setColorAt(i, dead ? F.dark : F.white); }
+    D3.scale.setScalar(DV_SHIPK * (T.sk || 1) * (u > 0 ? 1 : 0)); D3.updateMatrix(); if (T.body) { T.body.setMatrixAt(i, D3.matrix); T.body.setColorAt(i, dead ? F.dark : F.white); }
     if (T.glow) { if (dead) { D3.scale.setScalar(0); D3.updateMatrix(); } T.glow.setMatrixAt(i, D3.matrix); }
     const key = P.S.indexOf(s); if (u > .02 && !F.seen.has(key)) { F.seen.add(key); if (e - s.arr < 8000 * rate) dvBoom(F, x, y, z, t, .6, 0x9fd8ff); }
     if (dead && !F.dead.has(key)) { F.dead.add(key); if (e - s.kill < 6000 * rate) dvBoom(F, x, y, z, t, 1, 0xffc890); }
     /* firing: each live ship sends volleys at the cube's face */
-    if (!dead && e > DV.war0 && u >= 1 && nb < 258) { const ph = (t / 1000 * s.fr + s.fs) % 1, hx = s.hit[0], hy = s.hit[1], hz = s.hit[2], dx = hx - x, dy = hy - y, dz = hz - z, L = Math.hypot(dx, dy, dz) || 1, px = x + dx * ph, py = y + dy * ph, pz = z + dz * ph, j = nb * 6, g = s.ti === 1 ? [.5, .8, 1] : [1, .62, .25];
+    if (!dead && e > DV.war0 && u >= 1 && nb < 258) { const ph = (t / 1000 * s.fr + s.fs) % 1, hx = s.hit[0], hy = s.hit[1], hz = s.hit[2], dx = hx - x, dy = hy - y, dz = hz - z, L = Math.hypot(dx, dy, dz) || 1, px = x + dx * ph, py = y + dy * ph, pz = z + dz * ph, j = nb * 6, g = s.col || (s.ti === 1 ? [.5, .8, 1] : [1, .62, .25]);
       bp[j] = px; bp[j + 1] = py; bp[j + 2] = pz; bp[j + 3] = px + dx / L * 16; bp[j + 4] = py + dy / L * 16; bp[j + 5] = pz + dz / L * 16; for (let q = 0; q < 6; q += 3) { bc[j + q] = g[0]; bc[j + q + 1] = g[1]; bc[j + q + 2] = g[2]; } nb++;
       if (ph > .9) { const k = nh * 3, a = (ph - .9) * 10; hp[k] = hx; hp[k + 1] = hy; hp[k + 2] = hz; hc[k] = 1 - a * .5; hc[k + 1] = .7 - a * .4; hc[k + 2] = .4 - a * .3; nh++; } } }
   F.types.forEach((T, i) => { for (const m of [T.body, T.glow]) if (m) { m.count = n[i]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } });
@@ -13973,12 +13974,13 @@ function sbBuild(W, key, noFleet) { const D = SBX[key], X = { key, grp: new TH.G
   X.rift = new TH.Mesh(new TH.RingGeometry(.6, 1, 96), new TH.MeshBasicMaterial({ color: new TH.Color(D.col), transparent: true, opacity: 0, side: TH.DoubleSide, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); X.rift.position.copy(X.B); X.rift.lookAt(X.B.clone().add(X.F)); X.grp.add(X.rift);
   X.flash = new TH.Sprite(W.additive(W.glow.wh || (W.glow.wh = glowTex("255,255,255", .85)), new TH.Color(D.col), 0)); X.flash.position.copy(X.B); X.grp.add(X.flash);
   // the fleet: our own ship models, instanced, in an arc in front of it, every hull facing it
-  const K = fleetKit(W, "terran"); X.ships = []; X.types = [];
-  if (K && !noFleet) SBX_FT.forEach(([k, n], ti) => { const G0 = shipGeo(K, k), cap = MOBILE ? Math.ceil(n * .6) : n, T = { body: null, glow: null, n: 0 };
-    if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(K, 0), cap); T.body.setColorAt(0, new TH.Color(1, 1, 1)); } if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(K, 1), cap);
+  const KS = DV_FAC.map(f => fleetKit(W, f)), K = KS[0]; X.ships = []; X.types = []; /* v914 the four factions, each led by its flagship and firing in its own colour */
+  if (K && !noFleet) DV_FAC.forEach((fac, fi) => { const KF = KS[fi] || K; [...SBX_FT, ["flagship", 4]].forEach(([k, n0], ti0) => { const fl = k === "flagship", ti = X.types.length, G0 = shipGeo(KF, k), n = fl ? 4 : Math.ceil(n0 / 4), cap = fl ? 1 : MOBILE ? Math.ceil(n * .6) : n, T = { body: null, glow: null, n: 0, col: dvFacCol(fac) };
+    if (fl) { const R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; }, D0 = shipGeo(KF, "dreadnought"); T.sk = 1.7 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG); }
+    if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(KF, 0), cap); T.body.setColorAt(0, new TH.Color(1, 1, 1)); } if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(KF, 1), cap);
     for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } X.types.push(T);
-    const r = cwRnd(hash(key + k)); for (let i = 0; i < cap; i++) { const a = (r() - .5) * 1.25, d = 190 + r() * 150 + (ti === 3 || ti === 4 ? 70 : 0), p = X.B.clone().addScaledVector(X.F, Math.cos(a) * d).addScaledVector(X.R, Math.sin(a) * d); p.y += (r() - .5) * 90 + 10;
-      X.ships.push({ ti, p, dead: -1, dr: new TH.Vector3(r() - .5, r() - .5, r() - .5).normalize(), rs: [r() - .5, r() - .5, r() - .5], arr: r() * 4 }); } });
+    const r = cwRnd(hash(key + k + fac)); for (let i = 0; i < cap; i++) { const a = fl ? ((fi + .5) / 4 - .5) * 1.25 : ((fi + r()) / 4 - .5) * 1.25, d = fl ? 175 : 190 + r() * 150 + (ti0 === 3 || ti0 === 4 ? 70 : 0), p = X.B.clone().addScaledVector(X.F, Math.cos(a) * d).addScaledVector(X.R, Math.sin(a) * d); p.y += fl ? 12 : (r() - .5) * 90 + 10;
+      X.ships.push({ ti, p, dead: -1, dr: new TH.Vector3(r() - .5, r() - .5, r() - .5).normalize(), rs: [r() - .5, r() - .5, r() - .5], arr: fl ? .5 : r() * 4 }); } }); });
   const NS = 120, lg = new TH.BufferGeometry(); lg.setAttribute("position", new TH.BufferAttribute(new Float32Array(NS * 6), 3)); lg.setAttribute("color", new TH.BufferAttribute(new Float32Array(NS * 6), 3));
   X.bolts = new TH.LineSegments(lg, new TH.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false })); X.bolts.frustumCulled = false; X.grp.add(X.bolts); X.NS = NS;
   X.booms = []; for (let i = 0; i < (MOBILE ? 16 : 30); i++) { const s = new TH.Sprite(W.additive(W.glow.fire || (W.glow.fire = glowTex("255,190,120", .8)), 0xffd0a0, 0)); s.visible = false; X.grp.add(s); X.booms.push({ s, t: -1e9, sz: 30 }); } X.bi = 0;
@@ -14004,8 +14006,8 @@ function sbTick(W, t) { const P = G.sbSim; if (!P) { sbLiveTick(W, t); return; }
   const n = X.types.map(() => 0), D3 = X.D3, look = X.V2.copy(X.B).add(new TH.Vector3(0, D.look * D.sc, 0)), bp = X.bolts.geometry.attributes.position.array, bc = X.bolts.geometry.attributes.color.array; let nb = 0;
   for (const sh of X.ships) { const T = X.types[sh.ti], i = n[sh.ti]++, u = clamp((s - 3 - sh.arr) / 2.5, 0, 1), w = 1 - Math.pow(1 - u, 3), dead = sh.dead >= 0 && t >= sh.dead;
     D3.position.copy(sh.p).addScaledVector(X.F, (1 - w) * 260); if (X.bR) { const dd = sh.p.distanceTo(X.B); if (dd < X.bR) D3.position.add(X.V2.copy(sh.p).sub(X.B).normalize().multiplyScalar(Math.min(90, (X.bR - dd) * .2))); } if (dead) { const a = (t - sh.dead) / 1000; D3.position.addScaledVector(sh.dr, a * 9); } D3.lookAt(look); if (dead) { const a = (t - sh.dead) / 1000; D3.rotateX(sh.rs[0] * a); D3.rotateY(sh.rs[1] * a); D3.rotateZ(sh.rs[2] * a); }
-    D3.scale.setScalar(DV_SHIPK * (u > 0 ? 1 : 0)); D3.updateMatrix(); if (T.body) { T.body.setMatrixAt(i, D3.matrix); T.body.setColorAt(i, dead ? X.dark : X.white); } if (T.glow) { if (dead) D3.scale.setScalar(0), D3.updateMatrix(); T.glow.setMatrixAt(i, D3.matrix); }
-    if (!dead && u >= 1 && !X.quiet && nb < X.NS && Math.random() < .035) { const o = nb * 6, tg = X.V.copy(look).add(new TH.Vector3((Math.random() - .5) * 14 * D.sc, (Math.random() - .5) * 10 * D.sc, (Math.random() - .5) * 8 * D.sc)); bp.set([sh.p.x, sh.p.y, sh.p.z, tg.x, tg.y, tg.z], o); bc.set([.5, .8, 1, 1, .7, .4], o); nb++; } }
+    D3.scale.setScalar(DV_SHIPK * (T.sk || 1) * (u > 0 ? 1 : 0)); D3.updateMatrix(); if (T.body) { T.body.setMatrixAt(i, D3.matrix); T.body.setColorAt(i, dead ? X.dark : X.white); } if (T.glow) { if (dead) D3.scale.setScalar(0), D3.updateMatrix(); T.glow.setMatrixAt(i, D3.matrix); }
+    if (!dead && u >= 1 && !X.quiet && nb < X.NS && Math.random() < .035) { const o = nb * 6, tg = X.V.copy(look).add(new TH.Vector3((Math.random() - .5) * 14 * D.sc, (Math.random() - .5) * 10 * D.sc, (Math.random() - .5) * 8 * D.sc)); bp.set([sh.p.x, sh.p.y, sh.p.z, tg.x, tg.y, tg.z], o); const fc = X.types[sh.ti].col || [.5, .8, 1]; bc.set([fc[0], fc[1], fc[2], 1, fc[1] * .5 + .5, fc[2] * .5 + .5], o); nb++; } }
   for (const T of X.types) for (const m of [T.body, T.glow]) if (m) { m.count = T === X.types[0] ? n[0] : n[X.types.indexOf(T)]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   X.bolts.geometry.setDrawRange(0, nb * 2); X.bolts.geometry.attributes.position.needsUpdate = true; X.bolts.geometry.attributes.color.needsUpdate = true; X.bolts.material.opacity = .6 + Math.random() * .4;
   for (const B of X.booms) { const a = (t - B.t) / 900; B.s.visible = a >= 0 && a < 1; if (B.s.visible) { B.s.material.opacity = (1 - a) * .95; B.s.scale.setScalar(B.sz * (.4 + a * 1.4)); } }
@@ -37710,7 +37712,7 @@ RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
     snake = (ph, side) => (t, mf) => { const L = Math.max(0, mf("lunge")), St = Math.max(0, mf("storm")), lu = Math.sin(Math.PI * Math.min(1, L * 1.2)), th = Math.sin(Math.PI * St);
       return { e: [Math.sin(t * .0006 + ph) * .05 + lu * .28 + th * Math.sin(t * .006 + ph) * .1, Math.sin(t * .00045 + ph * 1.7) * .04, side * (Math.sin(t * .0005 + ph * 2.3) * .05 + th * Math.sin(t * .005 + ph) * .08)] }; },
     piv = a => [38 * Math.sin(a), C[1] + 38 * Math.cos(a), -10];
-  RIG.medusara = { dur: { lunge: 2400, storm: 2600 },
+  RIG.medusara = { dur: { lunge: 2400, storm: 2600 }, fit: { s: .86 }, /* her serpents reach past the sphere the model was fitted to: a touch smaller, so the arrival close-up holds her whole face */
     bones: [
       { P: piv(-1.2), w: sec(-3.2, -.8), drv: snake(0, -1) },
       { P: piv(-.3), w: sec(-.8, .2), drv: snake(1.3, -1) },
@@ -37726,6 +37728,20 @@ RIG.overlord = { bones: [], post: (o, g) => { if (g.userData.ovH) return; g.user
    in their own colours; the Pentarch and every other boss keep their models. RIG.wyrm stays defined: the Leviathan borrows its parts */
 for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion"]) delete BOSS_GLB[k]; /* and Aexion: his code-built dreadnought and Warform, transformation and all, as before */
 { const b = skinLater; skinLater = (o, k) => BOSS_GLB[k] ? b(o, k) : o; }
+/* ---------- v914 the siege of the Cube by all four factions (owner's idea): the fleet that besieges the Omega Cube in Cube Devastation
+   comes in four battle groups side by side, the Terran Union, the Solar Dominion, the Nyx Syndicate and the Verdant Collective, each
+   in its own hulls and each led by its faction flagship, and each group's guns fire in its faction's colour (cyan, amber, blood red,
+   jade). The flagships hold to the last pulse ---------- */
+const DV_FAC = ["terran", "solar", "nyx", "verdant"], DV_NT = DV_FT.length + 1;
+const dvFacCol = f => { const c = new TH.Color((FACTIONS[f] || FACTIONS.terran).acc); return [c.r * .75 + .25, c.g * .75 + .25, c.b * .75 + .25]; };
+{ const b = dvFleet; dvFleet = s0 => { const had = G.dvF && G.dvF.s0 === s0, P = b(s0); if (had && P.facs) return P;
+    const sd = [-P.fwd[2], 0, P.fwd[0]], lat = s => (s.p[0] - P.C[0]) * sd[0] + (s.p[2] - P.C[2]) * sd[2], ord = P.S.slice().sort((a, c) => lat(a) - lat(c));
+    ord.forEach((s, j) => { s.fi = Math.min(3, Math.floor(j * 4 / ord.length)); });
+    const r = rnd(hash("flag:" + s0)), add = [];
+    for (let fi = 0; fi < 4; fi++) { const G4 = P.S.filter(s => s.fi === fi); if (!G4.length) continue; const m = G4.reduce((a, s) => lat(s) + a, 0) / G4.length;
+      const p = [P.C[0] + sd[0] * m - P.fwd[0] * 26, P.C[1] + 4, P.C[2] + sd[2] * m - P.fwd[2] * 26], dx = p[0], dy = p[1] - DV_Y, dz = p[2], d = Math.hypot(dx, dy, dz), k = 78 / d;
+      add.push({ ti: DV_FT.length, fi, p, arr: DV.stage + 2 * DV_M, kill: P.pulses[1] + DV_PW * (d - 80) / 820 + 4000, fr: .6, fs: r(), hit: [dx * k, DV_Y + dy * k, dz * k], dr: [r() - .5, (r() - .5) * .5, r() - .5], rs: [r() - .5, r() - .5, r() - .5], d, flag: 1 }); }
+    P.S.push(...add); for (const s of P.S) { s.tk = s.fi * DV_NT + s.ti; s.col = dvFacCol(DV_FAC[s.fi]); } P.facs = 1; return P; }; }
 /* v914 every Meshy boss framed whole in the battle replay, on any screen shape: the camera keeps each boss's own angle (WB_VIEW) but
    steps in or back until the model's box fits its picture (the battle draws that picture round the boss's place on the field). It is worked out again when the model lands and when the screen changes shape; a boss that turns is fitted at both turns.
    Aexion has two framings, the dreadnought's and the Warform's, and the camera travels from one to the other with his transformation */

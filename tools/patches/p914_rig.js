@@ -209,7 +209,7 @@ RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
     snake = (ph, side) => (t, mf) => { const L = Math.max(0, mf("lunge")), St = Math.max(0, mf("storm")), lu = Math.sin(Math.PI * Math.min(1, L * 1.2)), th = Math.sin(Math.PI * St);
       return { e: [Math.sin(t * .0006 + ph) * .05 + lu * .28 + th * Math.sin(t * .006 + ph) * .1, Math.sin(t * .00045 + ph * 1.7) * .04, side * (Math.sin(t * .0005 + ph * 2.3) * .05 + th * Math.sin(t * .005 + ph) * .08)] }; },
     piv = a => [38 * Math.sin(a), C[1] + 38 * Math.cos(a), -10];
-  RIG.medusara = { dur: { lunge: 2400, storm: 2600 },
+  RIG.medusara = { dur: { lunge: 2400, storm: 2600 }, fit: { s: .86 }, /* her serpents reach past the sphere the model was fitted to: a touch smaller, so the arrival close-up holds her whole face */
     bones: [
       { P: piv(-1.2), w: sec(-3.2, -.8), drv: snake(0, -1) },
       { P: piv(-.3), w: sec(-.8, .2), drv: snake(1.3, -1) },
