@@ -32,7 +32,7 @@ if os.path.exists(lst):
     inl = [p for p in paths if p in css]
     for p in inl: page = re.sub(r'url\((["\']?)' + re.escape(p) + r'(\?[^"\')]*)?\1\)', lambda m: f'url("data:{mt(p)};base64,{b64(p)}")', page)
     def grp(p):
-        if p.startswith(('avatars/full/', 'avatars/o_')): return 'cmd' # v916 the Commander Chamber's full-body art
+        if p.startswith(('avatars/full/', 'avatars/o_')) or p in ('skins/omegacube.webp', 'skins/chainworld.webp', 'skins/cntdebris.webp', 'skins/abyssreef.webp', 'skins/levworld.webp', 'skins/mimichive.webp', 'skins/aperture.webp', 'skins/aexcrown.webp'): return 'cmd' # v916 the Commander Chamber's full-body art
         if p.startswith('art/aet/'): return 'mons2' # v805 the Aetherion art (misc is full)
         if p.startswith('art/season/'): return 'season'
         if p.startswith(('art/arch/', 'art/lore/', 'art/chron/', 'art/ev/')): return 'arch'
