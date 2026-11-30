@@ -42,10 +42,13 @@ function rigOn(o, k) { const R = RIG[k], g = o.grp; let pv = g.userData.skin; if
   const act = o.act; if (typeof act === "function") o.act = n => { st.mv = n; st.t0 = null; return act(n); };
   const upd = t => { if (st.mv && st.t0 == null) st.t0 = t; const mf = n => st.mv === n && R.dur && R.dur[n] ? Math.min(1.0001, (t - st.t0) / R.dur[n]) : -1; g.updateMatrixWorld(true); Gi.copy(g.matrixWorld).invert();
     for (const b of B) { st.q.identity(); st.p.set(0, 0, 0);
-      if (b.d) { st.M.multiplyMatrices(Gi, b.d.matrixWorld).multiply(b.C0i); st.M.decompose(st.v, st.q, st.s); st.p.copy(b.Pc).applyMatrix4(st.M).sub(b.Pc); if (b.tr != null) st.p.multiplyScalar(b.tr); if (b.g != null && b.g !== 1) st.q.slerp(st.q1.identity(), 1 - b.g); }
+      if (b.d) { st.M.multiplyMatrices(Gi, b.d.matrixWorld).multiply(b.C0i); st.M.decompose(st.v, st.q, st.s); b.qr = (b.qr || new TH.Quaternion()).copy(st.q); st.p.copy(b.Pc).applyMatrix4(st.M).sub(b.Pc); if (b.tr != null) st.p.multiplyScalar(b.tr); if (b.g != null && b.g !== 1) st.q.slerp(st.q1.identity(), 1 - b.g); }
       if (b.drv) { const r = b.drv(t, mf, b.st); if (r) { if (r.e) { st.E.set(r.e[0], r.e[1], r.e[2]); st.q.multiply(st.q1.setFromEuler(st.E)); } if (r.p) st.p.add(st.v.set(r.p[0], r.p[1], r.p[2]).multiplyScalar(F ? F.s : 1)); } }
       b.X.makeTranslation(-b.P[0], -b.P[1], -b.P[2]).premultiply(st.T.makeRotationFromQuaternion(st.q)).premultiply(st.T.makeTranslation(b.P[0] + st.p.x, b.P[1] + st.p.y, b.P[2] + st.p.z));
-      if (!b.d && b !== B[0]) b.X.premultiply(B[b.par == null ? 0 : b.par + 1].X); /* a bone with no hidden limb to copy moves with its parent */ }
+      b.q = (b.q || new TH.Quaternion()).copy(st.q);
+      if (b.chain && b.par != null) { const pb = B[b.par + 1]; st.q1.copy(pb.qr || pb.q).invert().multiply(b.qr || st.q); /* the turn relative to its parent limb, about its own joint on the model: the limb keeps its length */
+        b.X.makeTranslation(-b.P[0], -b.P[1], -b.P[2]).premultiply(st.T.makeRotationFromQuaternion(st.q1)).premultiply(st.T.makeTranslation(b.P[0], b.P[1], b.P[2])).premultiply(pb.X); }
+      else if (!b.d && b !== B[0]) b.X.premultiply(B[b.par == null ? 0 : b.par + 1].X); /* a bone with no hidden limb to copy moves with its parent */ }
     for (const sm of meshes) sm.userData.bones.forEach((bn, j) => { bn.matrixWorld.copy(sm.userData.rLi).multiply(B[j].X).multiply(sm.userData.rL); });
     if (R.post) R.post(o, g, t);
     for (const p of pins) { st.v.copy(p.at).applyMatrix4(B[p.b + 1].X); g.localToWorld(st.v); p.o.parent.updateWorldMatrix(true, false); p.o.position.copy(p.o.parent.worldToLocal(st.v)); if (p.turn) p.turn(p.o, B[p.b + 1].X, g); } };
@@ -62,8 +65,8 @@ const rigQ = q => { const o = Array.isArray(q.material) ? q.material[0] : q.mate
 RIG.matriarch = { dur: { hatch: 3000, acid: 2800, slam: 1900 },
   bones: [
     { f: { at: [0, 6.6, .4] }, P: [0, 6, 1], g: .7, w: (x, y, z) => rigS(3.5, 8, y) },
-    { f: { at: [-1.9, 3.1, 1.8] }, P: [-5.2, 15, 2], g: .6, par: 0, w: (x, y, z) => rigS(3.6, 5.6, -x) * Math.min(1, rigS(10, 12, y) + rigS(9, 11, -x) * rigS(2, 4, y)) },
-    { f: { at: [1.9, 3.1, 1.8] }, P: [5.2, 15, 2], g: .6, par: 0, w: (x, y, z) => rigS(3.6, 5.6, x) * Math.min(1, rigS(10, 12, y) + rigS(9, 11, x) * rigS(2, 4, y)) },
+    { f: { at: [-1.9, 3.1, 1.8] }, P: [-5.2, 15, 2], g: .45, par: 0, w: (x, y, z) => rigS(3.6, 5.6, -x) * Math.min(1, rigS(10, 12, y) + rigS(9, 11, -x) * rigS(2, 4, y)) },
+    { f: { at: [1.9, 3.1, 1.8] }, P: [5.2, 15, 2], g: .45, par: 0, w: (x, y, z) => rigS(3.6, 5.6, x) * Math.min(1, rigS(10, 12, y) + rigS(9, 11, x) * rigS(2, 4, y)) },
     { f: { at: [0, 4.5, .8], par: [0, 6.6, .4] }, P: [0, 17, 2.5], g: .9, par: 0, w: (x, y, z) => rigS(15.5, 17.8, y) * (1 - rigS(3, 5, Math.abs(x))) }],
   hide: [{ at: [-.2, 0, 0], par: [-1.9, 3.1, 1.8] }, { at: [.2, 0, 0], par: [1.9, 3.1, 1.8] }, g => { const h = rigFind(g, { at: [0, 4.5, .8], par: [0, 6.6, .4] }); return h ? h.children.filter(c => !(Math.abs(c.position.z - 3.3) < .02 && Math.abs(c.position.y + .4) < .02)) : null; }],
   pins: [{ f: { at: [0, -.4, 3.3] }, b: 3, at: [0, 18.6, 7.4] }] };
@@ -76,15 +79,15 @@ RIG.matriarch = { dur: { hatch: 3000, acid: 2800, slam: 1900 },
   RIG.colossus = { dur: { rain: 2800, prism: 3000, shatter: 2800 },
     bones: [
       { f: T, P: [0, 7.5, 0], w: (x, y, z) => Math.max(rigS(6.5, 8.2, y), rigS(4.5, 5.3, Math.abs(x))) }, /* the chest, and the arms hanging from it */
-      { f: { at: [-3.7, 1.7, 0], par: TP }, P: [-4.2, 12.2, .2], par: 0, g: .75, w: (x, y, z) => Math.max(rigS(3.4, 4.4, -x) * rigS(8.5, 9.5, y), rigS(4.5, 5.3, -x) * rigS(.5, 1.5, y)) } /* the hands hang beside the thighs: below the elbow only what is clear of the legs */,
-      { f: { at: [-1.3, -4, .3] }, P: [-5.4, 9, .3], par: 1, w: (x, y, z) => rigS(9.6, 8.4, y) },
-      { f: { at: [3.7, 1.7, 0], par: TP }, P: [4.2, 12.2, .2], par: 0, g: .75, w: (x, y, z) => Math.max(rigS(3.4, 4.4, x) * rigS(8.5, 9.5, y), rigS(4.5, 5.3, x) * rigS(.5, 1.5, y)) },
-      { f: { at: [1.3, -4, .3] }, P: [5.4, 9, .3], par: 3, w: (x, y, z) => rigS(9.6, 8.4, y) },
+      { f: { at: [-3.7, 1.7, 0], par: TP }, P: [-4.2, 12.2, .2], par: 0, g: .55, tr: .35, w: (x, y, z) => Math.max(rigS(3.4, 4.4, -x) * rigS(8.5, 9.5, y), rigS(4.5, 5.3, -x) * rigS(.5, 1.5, y)) } /* the hands hang beside the thighs: below the elbow only what is clear of the legs */,
+      { f: { at: [-1.3, -4, .3] }, P: [-5.4, 9, .3], par: 1, chain: 1, w: (x, y, z) => rigS(9.6, 8.4, y) },
+      { f: { at: [3.7, 1.7, 0], par: TP }, P: [4.2, 12.2, .2], par: 0, g: .55, tr: .35, w: (x, y, z) => Math.max(rigS(3.4, 4.4, x) * rigS(8.5, 9.5, y), rigS(4.5, 5.3, x) * rigS(.5, 1.5, y)) },
+      { f: { at: [1.3, -4, .3] }, P: [5.4, 9, .3], par: 3, chain: 1, w: (x, y, z) => rigS(9.6, 8.4, y) },
       { f: { at: [0, 3.9, .5], par: TP }, P: [0, 13.4, .4], par: 0, w: (x, y, z) => rigS(13, 14.2, y) * (1 - rigS(2.2, 3.2, Math.abs(x))) },
       { f: { at: [-2, 6.7, 0] }, P: [-1.8, 6.6, 0], w: (x, y, z) => rigS(8, 6.5, y) * rigS(-.6, .6, -x) * (1 - rigS(3.8, 4.4, -x)) },
-      { f: { at: [-.5, -3.3, .2] }, P: [-2.4, 3.3, .2], par: 6, w: (x, y, z) => rigS(3.9, 2.9, y) },
+      { f: { at: [-.5, -3.3, .2] }, P: [-2.4, 3.3, .2], par: 6, chain: 1, w: (x, y, z) => rigS(3.9, 2.9, y) },
       { f: { at: [2, 6.7, 0] }, P: [1.8, 6.6, 0], w: (x, y, z) => rigS(8, 6.5, y) * rigS(-.6, .6, x) * (1 - rigS(3.8, 4.4, x)) },
-      { f: { at: [.5, -3.3, .2] }, P: [2.4, 3.3, .2], par: 8, w: (x, y, z) => rigS(3.9, 2.9, y) }],
+      { f: { at: [.5, -3.3, .2] }, P: [2.4, 3.3, .2], par: 8, chain: 1, w: (x, y, z) => rigS(3.9, 2.9, y) }],
     hide: [g => { const r = []; g.children[0].traverse(m => { const mt = m.material; if (m.isMesh && !m.isInstancedMesh && mt && !Array.isArray(mt) && mt.isMeshStandardMaterial && mt.transparent) r.push(m); }); return r; }] }; }
 
 /* the Event Horizon Wyrm: the model is a serpent coiled round its black hole, its neck raised. It is drawn large enough to fill the
@@ -114,7 +117,15 @@ RIG.tyrant = { dur: { broadside: 2800, claw: 2600, mines: 3800, missiles: 3200 }
 /* the Orbital Devourer and the Kraken: the light rings that circled the hidden body and its tentacle joints floated loose round the
    model (the chains of little rings): they go. The model itself is face-on to the fleet (p911) */
 { const rings = g => { const r = []; g.children[0].traverse(m => { if (m.isMesh && m.geometry && m.geometry.type === "TorusGeometry" && m.material && m.material.blending === TH.AdditiveBlending) r.push(m); }); return r; };
-  RIG.devourer = { bones: [], hide: [rings], pins: [{ f: g => g.children[0].children[0].children.find(c => c.isGroup && Math.abs(c.position.x - 3.5) < .02 && Math.abs(c.position.y) < .02 && c.children.length > 20) || null, b: -1, at: [7, -2.6, .7] }] }; /* the maw (its vortex, its white heart, where the beam leaves) on the model's glowing face */ RIG.kraken = { bones: [], hide: [rings] }; }
+  /* the Kraken's arms writhe, each sector to its own slow rhythm (in the plane the fleet sees), lash out in the lash, and curl in for the
+     grab; the body and mantle stay still */
+  const KC = [0, -2, -1], ksec = (a0, a1) => (x, y, z) => { const dy = y - KC[1], dz = z - KC[2], r = Math.hypot(dy, dz), a = Math.atan2(dz, -dy);
+      return rigS(4, 7, r) * rigS(a0 - .25, a0 + .25, a) * (1 - rigS(a1 - .25, a1 + .25, a)) * (y < 5 || Math.abs(dz) > 9 ? 1 : 0); },
+    kdrv = (ph, sd) => (t, mf) => { const L = Math.max(0, mf("lash")), Gr = Math.max(0, mf("grab")), la = Math.sin(Math.PI * L), gr = Math.sin(Math.PI * Math.min(1, Gr * 1.3));
+      return { e: [sd * (Math.sin(t * .0007 + ph) * .07 + la * .22 * Math.sin(ph * 3 + 1) - gr * .2), Math.sin(t * .0005 + ph * 1.9) * .04, Math.sin(t * .0006 + ph * 2.7) * .04] }; },
+    kpiv = a => [KC[0], KC[1] - 5 * Math.cos(a), KC[2] + 5 * Math.sin(a)];
+  RIG.kraken = { dur: { lash: 1900, grab: 3000 }, bones: [-2.6, -1.6, -.55, .55, 1.6, 2.6].map((a, i, A) => ({ P: kpiv(a), w: ksec(i ? (A[i - 1] + a) / 2 : -3.3, i < A.length - 1 ? (a + A[i + 1]) / 2 : 3.3), drv: kdrv(i * 1.1, i < 3 ? -1 : 1) })), hide: [rings] };
+  RIG.devourer = { bones: [], hide: [rings], pins: [{ f: g => g.children[0].children[0].children.find(c => c.isGroup && Math.abs(c.position.x - 3.5) < .02 && Math.abs(c.position.y) < .02 && c.children.length > 20) || null, b: -1, at: [7, -2.6, .7] }] }; /* the maw (its vortex, its white heart, where the beam leaves) on the model's glowing face */ }
 
 /* the Omega Cube in battle: the fight builds its own cube (BOSS3D.omega, 98 cells round a core), which never wore the model the map's
    cube wears. It does now, sized to the shell of cells (the code bounds held only one cell); the cells that break off and storm the
@@ -126,19 +137,23 @@ RIG.omega = { bones: [], fit: o => o.tick ? { s: 5.2 } : null, /* the map's cube
    it) and by its own texture lit at full strength; the spine goes, the glow comes down so the five element colours read. Its code body
    swaps a dead element's parts to a dark material mid-fight, which put them back in view: they now leave the camera's layer instead */
 RIG.pentarch = { bones: [], hide: [g => { const r = []; g.children[0].traverse(m => { if (m.isMesh && (m.userData.m0 || (m.material && m.material.isMeshBasicMaterial && !m.material.transparent))) r.push(m); }); return r; }],
-  init: (o, g) => g.userData.skin.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial) { m.emissiveIntensity = .22; m.needsUpdate = true; } }) };
+  init: (o, g) => { g.userData.skin.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial) { m.emissiveIntensity = .22; m.needsUpdate = true; } });
+    const sp = []; g.children[0].traverse(m => { if (m.isSprite && m.material) sp.push(m); }); g.userData.pxSp = sp; },
+  /* the code body's light sprites (its halos and the white bloom at its heart) were drawn for a dark sculpture; over the bright chrome
+     model they bleached everything, so they burn at 40% */
+  post: (o, g) => { for (const m of g.userData.pxSp || []) { const mt = m.material; if (mt.opacity !== mt.userData.pxO) { mt.opacity *= .4; mt.userData.pxO = mt.opacity; } } } }; /* only what the code tick set afresh is dimmed, so nothing fades away frame by frame */
 
 /* Aexion: the model is the Warform, the standing war machine. The dreadnought form (and the twenty-second transformation, the code
    rig folding and unfolding) stays the code-built ship it always was; the model appears as the transformation finishes and stays
    for as long as he is the Warform. It is sized to the code Warform, not to the ship it was first fitted over */
 RIG.aexion = { bones: [],
   pre: (o, g, pv) => { if (typeof o.drive !== "function") return; const sol = []; g.children[0].traverse(m => { if (m.isMesh && m.userData.m0 && m.material === BOSS_HIDE) sol.push(m); }); g.userData.aexSol = sol;
+    g.updateMatrixWorld(true); g.userData.aexShip = wbBox(g, sol.filter(m => { for (let p = m; p && p !== g; p = p.parent) if (!p.visible || p.scale.x < .05) return false; return true; })); /* the dreadnought's box (as built, before any transformation), for the battle camera (wbFrame) */
     o.drive("transform", 1); o.tick(1000); g.updateMatrixWorld(true); const trim = [], shown = m => { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; };
     g.children[0].traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && !m.userData.m0 && (mt.transparent || mt.blending === TH.AdditiveBlending) && shown(m) && (mt.opacity == null || mt.opacity > .04)) trim.push(m); }); const inv = new TH.Matrix4().copy(g.matrixWorld).invert(), M = new TH.Matrix4(), Bm = new TH.Box3(), Bs = new TH.Box3();
     for (const m of sol) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); Bm.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); }
     pv.traverse(m => { if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); Bs.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); } });
     o.drive("transform", -1); o.form = 0; o.ftL = 0; o.tick(1000);
-    g.userData.aexShip = wbBox(g, sol); /* the dreadnought's box, for the battle camera (wbFrame) */
     g.userData.aexTrim = trim; /* the code Warform's resting glow (armour trim, its own blade and bars): it would float loose round the model; attack effects, unseen at rest, stay */
     if (Bm.isEmpty() || Bs.isEmpty()) return; const zm = Bm.getSize(new TH.Vector3()), zs = Bs.getSize(new TH.Vector3()), f = zm.y / Math.max(zs.y, .01), cm = Bm.getCenter(new TH.Vector3()), cs = Bs.getCenter(new TH.Vector3());
     pv.scale.multiplyScalar(f); pv.position.sub(cs).multiplyScalar(f).add(cm); },
@@ -155,8 +170,8 @@ for (const k of ["kraken", "leviathan"]) { const f = BOSS3D[k]; if (typeof f ===
 
 /* the Leviathan: the same gold spring of rings as the Wyrm's ghost body circled outside the model; it goes, and its head, with the lens
    beam and the mouth the fleet's beams aim at, sits in the model's jaws (the beam leaves its open mouth) */
-RIG.leviathan = { bones: [], root: t => ({ e: [0, Math.sin(t * .00021) * .05, 0], p: [0, Math.sin(t * .001) * .15, 0] }), hide: RIG.wyrm.hide,
-  pins: [{ f: RIG.wyrm.pins[0].f, b: -1, at: [.8, 3.8, 1.2], turn: RIG.wyrm.pins[0].turn }] };
+RIG.leviathan = { bones: [], root: t => ({ e: [0, Math.sin(t * .00021) * .05, 0], p: [0, Math.sin(t * .001) * .15, 0] }), hide: RIG.wyrm.hide.concat(g => { const b = g.children[0].children[0]; return b.children.filter((c, i) => i > 0 && c.isGroup && c.children[0] && c.children[0].isMesh && c.children.length <= 6); }), /* its tail light (a long gold streak) trailed the old path */
+  pins: [{ f: RIG.wyrm.pins[0].f, b: -1, at: [.8, 3.8, 1.2], turn: (o, X, g) => { RIG.wyrm.pins[0].turn(o, X, g); o.quaternion.multiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0, 1, 0), -Math.PI / 2)); } }] }; /* its head is built facing along x */
 
 /* the stress tests (Boss Lab): every boss in the game can be fought and watched from the list. Added: the Kraken and the Leviathan
    (rotation world bosses that were missing), every form of every Pantheon Titan, and Anima's fight (his objectives, the Executioner,
@@ -200,3 +215,8 @@ RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
       { P: piv(-.3), w: sec(-.8, .2), drv: snake(1.3, -1) },
       { P: piv(.6), w: sec(.2, 1.1), drv: snake(2.6, 1) },
       { P: piv(1.6), w: sec(1.1, 3.2), drv: snake(3.9, 1) }] }; }
+
+/* the Pyramid Overlord: the code legs' light bars and joint rings (glowing meshes showing at rest) floated beside the model's legs;
+   they go. The strikes (the apex beam, the stomp ring, the summoning light), unseen at rest, stay */
+RIG.overlord = { bones: [], post: (o, g) => { if (g.userData.ovH) return; g.userData.ovH = 1; for (const m of (g => { const r = [], shown = m => { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; };
+  g.children[0].traverse(m => { const mt = m.material; if (m.isMesh && !m.isInstancedMesh && mt && !Array.isArray(mt) && !m.userData.m0 && (mt.transparent || mt.blending === TH.AdditiveBlending) && shown(m) && (mt.opacity == null || mt.opacity > .04) && Math.hypot(...[0, 2].map(i => new TH.Vector3().setFromMatrixPosition(m.matrixWorld).applyMatrix4(new TH.Matrix4().copy(g.matrixWorld).invert()).getComponent(i))) > 2.5) r.push(m); }); return r; })(g)) m.layers.set(31); } }; /* off the centre line only: the summoning column runs down the middle */ /* judged after the first tick, when every strike effect has been put out */
