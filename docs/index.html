@@ -8671,7 +8671,7 @@ function anFree() { return +(anSt().free || 0); }
 function anCharge(T) { if (anFree()) return 100; const w = anWeek(T); if (w < 7) return 0; if (w >= 8) return 100; const st = anSt(), rate = (anPrevOn() ? 2 : 1.1) * (anObjDown("dcore") ? .5 : 1);
   return clamp((anClock(T).e - 6 * AN_WK) / 3600e3 * rate - (+st.sup || 0) * 6 + (+st.chB || 0), 0, 100); }
 /* when each is out */
-function anSgLive(x, T, w) { const o = AN_SGB[x.sgk]; if (!o || w < o.w || w > 8 || o.k === "heart") return false; if (o.need > 0 && anObjDown(o.k)) return false; return true; }
+function anSgLive(x, T, w) { { const L = anLv(T); if (L.on || (L.done && w === 8) || AN_SGB[x.sgk] && AN_SGB[x.sgk].lv) return anLvLive(x, T, L); } /* v904 */ const o = AN_SGB[x.sgk]; if (!o || w < o.w || w > 8 || o.k === "heart") return false; if (o.need > 0 && anObjDown(o.k)) return false; return true; }
 /* the forces */
 function anSgForce(x) { const o = AN_SGB[x.sgk]; if (!o) return {}; if (o.k === "up") return { anup: 1, ansent: 2, aneye: 1 };
   if (o.k === "inf") { const fr = anFree(); return fr ? { aninf: 1, anccrui: 3, ancdrea: 1 } : anCharge(now()) >= 100 ? { aninfb: 1, anccrui: 2, ancdest: 2 } : { aninfc: 1, ancdest: 3 }; }
@@ -8698,20 +8698,21 @@ function anSgFight(x, f) { const o = AN_SGB[x.sgk], T = f.arrive, force = xForce
   if (o.k === "inf") { const fr = anFree(), brk = !fr && anCharge(T) >= 100, k = (1 - anHpLeft("up")) * .4 + (anObjDown("dcore") ? .2 : 0); da.sh *= 1 - Math.min(.6, k);
     if (brk) tac.push("Its ultimate is charged. The Infernal Manifestation screams, and its chains break."); else if (fr) tac.push("The Infernal Manifestation is free of its chains, and fights with everything it has."); else tac.push(`It fights in its chains, held back. Its ultimate is ${Math.round(anCharge(T))}% charged.`);
     if (k) tac.push(`Its shields are ${Math.round(Math.min(.6, k) * 100)}% down: ${[anHpLeft("up") < 1 ? "the judge above is hurt" : "", anObjDown("dcore") ? "the Dimensional Core is broken" : ""].filter(Boolean).join(" and ")}.`); }
+  try { anLvMods(o, T, ya, da, tac); } catch (e) {} /* v904 */
   for (const a of A) { a.atk *= ya.atk; a.sh *= ya.sh; } for (const d of D) { d.atk *= da.atk; d.sh *= da.sh; }
-  const res = simulate(A, D); res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; res.anForm = anWeek(T) >= 8 ? "a" : "s"; return res; }
+  const res = simulate(A, D); res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; res.anForm = anAwake(T) ? "a" : "s"; /* v904 */ return res; }
 /* after every fight against a half, won or not */
-function anAfter(x, res, rep) { const o = AN_SGB[x.sgk]; if (!o) return; const M = anS(); if (o.k === "up" || o.k === "inf") { M.fx = (M.fx || []).filter(t => now() - t < 2 * 3600e3); M.fx.push(now()); dirty(); }
+function anAfter(x, res, rep) { const o = AN_SGB[x.sgk]; if (!o) return; const M = anS(); { const L = anLv(now()); if (L.on) { M.lv = M.lv || {}; M.lv.fought = 1; if (anCat(now())) M.lv.cat = 1; const W = anWk(M, 8); W.lv = (W.lv || 0) + 1; if (o.ult != null && res.winner === "a") W.ult = (W.ult || 0) + 1; if (o.k === "heart" && res.winner === "a") W.hrt = (W.hrt || 0) + 1; dirty(); } } /* v904 */ if (o.k === "up" || o.k === "inf") { M.fx = (M.fx || []).filter(t => now() - t < 2 * 3600e3); M.fx.push(now()); dirty(); }
   if (res.anBrk) anWrite((cur, T2) => { if (cur.free) return null; cur.free = T2; cur.freeBy = G.me; anLog(cur, "was there when the beast screamed: its chains are broken"); return 1; }).then(v => v && note("The Infernal Manifestation's chains are broken. It is free.", "warn")); }
-function anSgWin(x, rep, T) { const o = AN_SGB[x.sgk]; if (!o) return; const A0 = anAtkNow(T), rv = A0 && A0.a[0] === "reverse" ? .5 + anDownN("cond") / 6 : 1;
+function anSgWin(x, rep, T) { const o = AN_SGB[x.sgk]; if (!o) return; if (o.lv) return anLvWin(x, o, T); /* v904 */ const A0 = anAtkNow(T), rv = A0 && A0.a[0] === "reverse" ? .5 + anDownN("cond") / 6 : 1;
   anWrite(cur => { cur.obj = cur.obj || {}; cur.hp = cur.hp || {};
     if (o.k === "up" || o.k === "inf") { const max = AN_HP[o.k]; cur.hp[o.k] = Math.min(max * (1 - AN_FLOOR), (+cur.hp[o.k] || 0) + 3 * rv); if (o.k === "inf" && !cur.free) cur.sup = (+cur.sup || 0) + 1; }
     else if (o.k === "chains") { cur.sup = (+cur.sup || 0) + 1; for (let i = 0; i < 7; i++) cur.anc[i] = Math.min(AN_STAB, (+cur.anc[i] || 0) + 2); }
     else cur.obj[o.k] = (+cur.obj[o.k] || 0) + 1; cur.hit[G.me] = (cur.hit[G.me] || 0) + 1; anLog(cur, o.k === "up" || o.k === "inf" ? `struck ${o.k === "up" ? "the judge" : "the beast"}` : o.k === "chains" ? "held the Containment Chains" : o.need && (+cur.obj[o.k] || 0) >= o.need ? `broke ${o.n}` : `struck ${o.n} (${cur.obj[o.k]}/${o.need})`); return o.k; })
     .then(k => { if (!k) return; const ob = AN_SGB[k]; if (ob.need > 0 && anObjDown(k)) note(`${ob.n} is broken. ${ob.eff}.`, "win"); else if (k === "up" || k === "inf") note(`${ob.n}: ${Math.round(anHpLeft(k) * 100)}% of its strength left${anHpLeft(k) <= AN_FLOOR + .001 ? ". It can't be hurt further until the Breaking" : ""}.`, "win"); }); }
-function anSgLoot(x) { const o = AN_SGB[x.sgk] || {}; return o.k === "up" ? { frag: 24, cgold: 4, judg: 1 } : o.k === "inf" ? { frag: 24, temporal: 4, judg: 1 } : o.k === "crown" ? { frag: 14, cgold: 3 } : o.k === "chains" ? { frag: 10, chain: 4 } : o.k === "dcore" ? { frag: 14, temporal: 3, astral: 2 } : /^cond/.test(o.k) ? { frag: 8, temporal: 3 } : /^ganc/.test(o.k) ? { frag: 8, gcore: 3 } : { frag: 10, cgold: 2, alloy: 2 }; }
-const anSgRegroup = x => anPrevOn() ? 6e4 : (x.sgk === "up" || x.sgk === "inf") ? 20 * 6e4 : 45 * 6e4;
-function anSgInfo(x, T) { const o = AN_SGB[x.sgk], A0 = anAtkNow(T);
+function anSgLoot(x) { const o = AN_SGB[x.sgk] || {}; if (o.lv) return o.k === "heart" ? { frag: 40, judg: 3, cgold: 4 } : { frag: 20, judg: 1, temporal: 3 }; /* v904 */ return o.k === "up" ? { frag: 24, cgold: 4, judg: 1 } : o.k === "inf" ? { frag: 24, temporal: 4, judg: 1 } : o.k === "crown" ? { frag: 14, cgold: 3 } : o.k === "chains" ? { frag: 10, chain: 4 } : o.k === "dcore" ? { frag: 14, temporal: 3, astral: 2 } : /^cond/.test(o.k) ? { frag: 8, temporal: 3 } : /^ganc/.test(o.k) ? { frag: 8, gcore: 3 } : { frag: 10, cgold: 2, alloy: 2 }; }
+const anSgRegroup = x => anLvNear(now()) ? 45e3 /* v904 */ : anPrevOn() ? 6e4 : (x.sgk === "up" || x.sgk === "inf") ? 20 * 6e4 : 45 * 6e4;
+function anSgInfo(x, T) { if ((AN_SGB[x.sgk] || {}).lv) return anLvInfo(x, T); /* v904 */ const o = AN_SGB[x.sgk], A0 = anAtkNow(T);
   const atk = A0 ? `</dd><dt>His attack now</dt><dd><b>${esc(A0.a[1])}</b> · ${esc(A0.a[2])}<br><small>Counter: ${esc(A0.a[3])} · changes in ${ftime(A0.end - T)}</small>` : "";
   if (o.k === "up" || o.k === "inf") { const h = anHpLeft(o.k), ch = anCharge(T), fr = anFree();
     return `${o.k === "up" ? "The gold judge above. A battle of its own." : "The beast below. A battle of its own."}</dd><dt>Strength</dt><dd><div class="anstab"><i style="width:${h * 100}%"></i></div>${Math.round(h * 100)}% · shared by the whole galaxy; the siege can take it down to ${AN_FLOOR * 100}%${o.k === "inf" ? `</dd><dt>Its chains</dt><dd>${fr ? "Broken. It is free." : `Holding. Its ultimate is <b>${Math.round(ch)}%</b> charged; at 100% the next fight against it is the one where it screams and breaks free. Wins against it, or at the Containment Chains, hold it back.`}` : ""}${atk}</dd><dt>Its force</dt><dd>${anForceTxt(x)}`; }
@@ -8771,8 +8772,8 @@ function anBImg(k) { const f = (AN_FORMS[k] || AN_FORMS.up)[0], o = AN_BIMG[f]; 
   im.src = "art/an/" + f + ".webp"; return null; }
 function anbInit(b) { if (b.anb !== undefined) return b.anb; const i = (b.Q || []).findIndex(q => q && AN_BQ[q.k]); if (i < 0) return b.anb = null; const kind = AN_BQ[b.Q[i].k], r = b.r || {}, end = b.end || 20;
   const ev = []; if (kind === "up") { const a = r.anAtk || "eye"; ev.push({ a, t0: 1.4 }, { a: a === "eye" ? "judge" : "eye", t0: end * .55 }); if (r.anAtk === "face") ev.push({ a: "claw", t0: end * .35 }); }
-  else if (kind === "infb") ev.push({ a: "claw", t0: 1.3 }, { a: "scream", t0: Math.max(2.6, end * .22) }, { a: "molten", t0: end * .6 });
-  else if (kind === "inf") ev.push({ a: "scream", t0: 1.3 }, { a: "molten", t0: end * .4 }, { a: "claw", t0: end * .65 });
+  else if (kind === "infb") { const u = Math.max(6.5, end * .24); ev.push({ a: "claw", t0: 1.3 }, { a: "surge", t0: u - 4.4 }, { a: "hyper", t0: u - 1.2 }, { a: "scream", t0: u }, { a: "molten", t0: end * .62 }); } /* v904 surge, hyper beam, break */
+  else if (kind === "inf") ev.push({ a: "scream", t0: 1.3 }, { a: "surge", t0: end * .36 }, { a: "hyper", t0: end * .36 + 3.2 }, { a: "claw", t0: end * .7 });
   else ev.push({ a: "claw", t0: 1.5 }, { a: "claw", t0: end * .55 });
   return b.anb = { i, kind, ev, ultT: (ev.find(e => e.a === "scream") || {}).t0, shards: null, ban: null }; }
 /* gold chain links along a line */
@@ -8807,15 +8808,22 @@ function anBack(ctx, b, W, H, t, T, d, lo) { const A = anbInit(b); if (!A) retur
       anLinks(ctx, x0, y0, x1, y1, Math.max(4 * d, m0 * .028), .95 * fade, 0); if (pul && !lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = pul * .5; ctx.drawImage(glowSprite("rgba(255,120,60,1)"), x1 - m0 * .1, y1 - m0 * .1, m0 * .2, m0 * .2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; } } }
   if (kind === "infb" && broke) { if (!A.shards) { A.shards = []; for (const [x0, y0, x1, y1] of CH) for (let j = 0; j < 12; j++) { const u = j / 11, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, dx = x - ex, dy = y - ey, Ln = Math.hypot(dx, dy) || 1; A.shards.push({ x, y, vx: dx / Ln * m0 * (.3 + Math.random() * .3), vy: dy / Ln * m0 * (.3 + Math.random() * .3), r: Math.random() * TAU, vr: (Math.random() - .5) * 2 }); } }
     const e = T - A.ultT; if (e < 5) { const k = e / 5; ctx.strokeStyle = "#ffcf6a"; ctx.lineWidth = Math.max(1.5, m0 * .007); for (const s of A.shards) { const x = s.x + s.vx * k, y = s.y + s.vy * k + k * k * m0 * .15; ctx.save(); ctx.globalAlpha = (1 - k) * fade; ctx.translate(x, y); ctx.rotate(s.r + s.vr * e); ctx.beginPath(); ctx.ellipse(0, 0, m0 * .024, m0 * .009, 0, 0, TAU); ctx.stroke(); ctx.restore(); } } }
+  /* v904 the glyph prison: a ring of runes round the face of every sealed form, turning slowly; it shatters with the chains */
+  if (fA === "sup" || fA === "sinf") { const rr = m0 * (fA === "sup" ? .34 : .4), gx = fA === "sup" ? P.ex : ex, gy = fA === "sup" ? P.ey + m0 * .06 : ey, e = kind === "infb" && broke ? T - A.ultT : -1, k = e < 0 ? 0 : Math.min(1, e / 3), n = 24;
+    if (k < 1) { ctx.save(); ctx.font = `${Math.round(m0 * .045)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = "#ffcf6a"; ctx.shadowBlur = 12 * d;
+      for (let j = 0; j < n; j++) { const a = j / n * TAU + t * .00012, out = k * k * m0 * (.5 + (j % 5) * .12), x = gx + Math.cos(a) * (rr + out), y = gy + Math.sin(a) * (rr + out) * .82 + k * k * m0 * .2;
+        ctx.globalAlpha = fade * (1 - k) * (.6 + .3 * Math.sin(t * .002 + j) + (kind === "infb" && !broke ? .25 * Math.sin(t * .01) : 0)); ctx.fillStyle = j % 4 ? "#ffe2a0" : "#bfe6ff"; ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2 + k * (j % 2 ? 2 : -2)); ctx.fillText("ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"[j % 24], 0, 0); ctx.restore(); }
+      ctx.globalAlpha = fade * (1 - k) * .5; ctx.strokeStyle = "#ffcf6a"; ctx.lineWidth = Math.max(1, m0 * .003); for (const f of [.9, 1.1]) { ctx.beginPath(); ctx.ellipse(gx, gy + k * k * m0 * .2, (rr + k * m0 * .3) * f, (rr + k * m0 * .3) * f * .82, 0, 0, TAU); ctx.stroke(); } ctx.restore(); } }
+  { const hq = (b.Q || []).findIndex(q => q && q.k === "anhrt"); if (hq >= 0 && b.n[hq] > 0 && !lo) { const hx2 = P.ex + P.bw * .02, hy2 = P.ey + P.bh * .3, pu = .5 + .5 * Math.sin(t * .004); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fade * (.5 + .4 * pu); ctx.drawImage(glowSprite("rgba(190,230,255,1)"), hx2 - m0 * (.12 + .04 * pu), hy2 - m0 * (.12 + .04 * pu), m0 * (.24 + .08 * pu), m0 * (.24 + .08 * pu)); ctx.globalCompositeOperation = "source-over"; } }
   ctx.restore(); A.box = { cx: L.cx, cy: L.cy, w: L.bw * .5, h: L.bh * .8 }; A.eye = { x: L.ex, y: L.ey + L.bh * (up ? .01 : .06) }; /* his eyes; the beast's maw */ }
 /* its squad: nothing to draw (the painting is the half); hits land across its body */
 function anbSq(ctx, b, q, i, cx0, cy0, L, WH) { const A = anbInit(b); if (!A) return false; (b.geo || (b.geo = []))[i] = Object.assign((b.geo || [])[i] || {}, { L: WH[0] * .3 }); return true; }
 function anAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = anbInit(b); if (!A || !A.box) return; const B = A.box, foes = []; (b.Q || []).forEach((q, j) => { if (q && q.side !== b.Q[A.i].side && b.n[j] > 0 && scr[j]) foes.push(scr[j]); });
   const fc = foes.length ? { x: foes.reduce((s, p) => s + p.x, 0) / foes.length, y: foes.reduce((s, p) => s + p.y, 0) / foes.length } : { x: W / 2, y: H * .8 }, gl = (c, x, y, r, a) => { ctx.globalAlpha = a; ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); };
   ctx.save(); ctx.globalCompositeOperation = "lighter";
-  for (const m of A.ev) { const D = m.a === "scream" ? 3.4 : m.a === "eye" || m.a === "molten" ? 2.6 : 2.2, u = (T - m.t0) / D; if (u < 0 || u > 1) continue; const fade = Math.min(1, u / .1, (1 - u) / .2);
+  for (const m of A.ev) { const D = m.a === "scream" ? 3.4 : m.a === "surge" ? 3.4 : m.a === "hyper" ? 2.2 : m.a === "eye" || m.a === "molten" ? 2.6 : 2.2, u = (T - m.t0) / D; if (u < 0 || u > 1) continue; const fade = Math.min(1, u / .1, (1 - u) / .2);
     if (!m.s) { m.s = 1; const pan = clamp(B.cx / W * 2 - 1, -1, 1); try { hcSfx(m.a === "chains" || m.a === "collapse" || m.a === "weight" ? "pull" : m.a === "judge" || m.a === "extinct" || m.a === "reverse" ? "hymn" : m.a === "claw" ? "scythe" : "silence", pan); } catch (e) {}
-      const nm = m.a === "scream" ? "The Dimensional Scream" : m.a === "claw" ? "Infernal Claws" : m.a === "molten" ? "Molten Beam" : (AN_ATKB[m.a] || [0, ""])[1];
+      const nm = m.a === "scream" ? "The Dimensional Scream" : m.a === "surge" ? "Infernal Surge" : m.a === "hyper" ? "Hyper Beam of Eternity" : m.a === "claw" ? "Infernal Claws" : m.a === "molten" ? "Molten Beam" : (AN_ATKB[m.a] || [0, ""])[1];
       if (nm) A.ban = { txt: nm, sub: m.a === "scream" && A.kind === "infb" ? "Its chains break" : "", t, big: m.a === "scream" }; b.slowUntil = Math.max(b.slowUntil || 0, t + (m.a === "scream" ? 2400 : 900)); if (m.a === "scream") { b.shake = Math.max(b.shake || 0, 22 * d); b.flash = Math.max(b.flash || 0, .45); try { SFX.blast && SFX.blast(2, 0); } catch (e) {} } }
     const hx = A.eye ? A.eye.x : B.cx, hy = A.eye ? A.eye.y : B.cy;
     if (m.a === "eye" || m.a === "molten") { const c = m.a === "eye" ? "rgba(200,230,255,1)" : "rgba(255,110,40,1)"; if (u < .4) gl(c, hx, hy, B.w * .08 * (1 + u * 4), .8 * fade); else { const k = (u - .4) / .6, ww = (10 + 16 * Math.sin(Math.PI * k)) * d; ctx.globalAlpha = .85 * fade; ctx.strokeStyle = c; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fc.x + Math.sin(k * 3) * W * .08, fc.y); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = ww * .35; ctx.stroke(); gl(c, fc.x, fc.y, W * .12, .6 * fade); } }
@@ -8826,6 +8834,12 @@ function anAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = anbInit(b); if (!
       if (m.a === "extinct" && u < .35) gl("rgba(255,240,200,1)", x0, y0, W * .06 * (1 - u / .35 * .7), .9); else { const k = m.a === "extinct" ? (u - .35) / .65 : u; for (let j = 0; j < 3; j++) { const r = W * (.1 + 1.1 * k) * (1 - j * .12); ctx.globalAlpha = (1 - k) * .7 * fade; ctx.strokeStyle = c; ctx.lineWidth = (6 - j * 2) * d; ctx.beginPath(); ctx.ellipse(x0, y0, r, r * .6, 0, 0, TAU); ctx.stroke(); } } }
     else if (m.a === "claw" || m.a === "face") { const k = clamp(u / .5, 0, 1); for (const [n, p] of foes.slice(0, 2).entries()) for (let j = 0; j < 3; j++) { const ox = (j - 1) * 14 * d, x0 = p.x - 40 * d + ox, y0 = p.y - 40 * d, x1 = p.x + 40 * d + ox, y1 = p.y + 40 * d;
         ctx.globalAlpha = .9 * fade; ctx.strokeStyle = "rgba(255,120,60,1)"; ctx.lineWidth = 4 * d; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); ctx.stroke(); } }
+    else if (m.a === "surge") { /* energy from the whole field spiralling into its maw; its glow builds */ for (let j = 0; j < 46; j++) { const s = (j * 97) % 46 / 46, k = (u * 1.7 + s) % 1, rr = W * .9 * (1 - k), a = j * 2.4 + u * 7; gl(j % 3 ? "rgba(255,170,90,1)" : "rgba(255,240,210,1)", hx + Math.cos(a) * rr, hy + Math.sin(a) * rr * .6, (2 + 3 * k) * d, .85 * fade * k); }
+      gl("rgba(255,120,50,1)", hx, hy, W * (.06 + .22 * u), .5 + .4 * u); gl("rgba(255,250,235,1)", hx, hy, W * .05 * (1 + 2 * u), .7 * u); b.shake = Math.max(b.shake || 0, 3 * d * u); }
+    else if (m.a === "hyper") { /* the hyper beam: through the fleet and off the edge of the field */ const k = Math.min(1, u / .12), dx = fc.x - hx, dy = fc.y - hy, Lb = Math.hypot(dx, dy) || 1, ex = hx + dx / Lb * Math.max(W, H) * 1.6, ey = hy + dy / Lb * Math.max(W, H) * 1.6, wd = (W * .09) * (u < .7 ? 1 : 1 - (u - .7) / .3) * k;
+      if (!m.fl) { m.fl = 1; b.flash = Math.max(b.flash || 0, .6); b.shake = Math.max(b.shake || 0, 26 * d); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.2, 0); } catch (e) {} }
+      ctx.lineCap = "round"; for (const [c, wm, al] of [["rgba(255,80,20,1)", 1.8, .35], ["rgba(255,150,60,1)", 1, .7], ["rgba(255,250,235,1)", .38, 1]]) { ctx.globalAlpha = al * fade; ctx.strokeStyle = c; ctx.lineWidth = wd * wm; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke(); }
+      gl("rgba(255,250,235,1)", hx, hy, wd * 2.2, fade); for (const p of foes.slice(0, 6)) gl("rgba(255,150,60,1)", p.x, p.y, wd * 1.4, .7 * fade); }
     else if (m.a === "reverse") { for (let j = 0; j < 14; j++) { const a = j / 14 * TAU - u * 4, r = B.w * (.6 - .4 * u); gl("rgba(255,214,140,1)", hx + Math.cos(a) * r, hy + Math.sin(a) * r * .6, 5 * d, .8 * fade); } }
     else if (m.a === "agony") { gl("rgba(255,40,40,1)", fc.x, fc.y, W * .3, .25 * fade); } }
   ctx.restore();
@@ -8870,7 +8884,7 @@ function anGuard(k) { const M = anS(), st = anSt(), wd = M.ward || 0;
     case "face": return [anHpLeft("inf") < .75, `The beast at ${Math.round(anHpLeft("inf") * 100)}%`]; case "invert": return [null, "Hurts him too"]; case "weight": return [anDownN("ganc") >= 3, `Anchors ${anDownN("ganc")}/3 down`]; }
   return [null, ""]; }
 /* your next move: one recommendation, from what is happening now */
-function anNext(T) { const w = anWeek(T), M = anS(), A0 = anAtkNow(T), ak = A0 && A0.a[0], fr = anFree(), ch = anCharge(T);
+function anNext(T) { { const n = anWeek(T) === 8 ? anLvNext(T) : null; if (n) return n; } /* v904 */ const w = anWeek(T), M = anS(), A0 = anAtkNow(T), ak = A0 && A0.a[0], fr = anFree(), ch = anCharge(T);
   const ready = (AN_OBJ[w] || []).find(([id, , need]) => anObjN(w, id) >= need && !(M.got || {})[`w${w}${id}`]); if (ready) return { t: "Your orders are complete", s: `${ready[1]}: claim ◆${ready[3]} and its materials.`, act: "anClaim", d: `data-w="${w}" data-id="${ready[0]}"`, b: "Claim" };
   const open = k => { const o = AN_SGB[k]; return o && w >= o.w && o.k !== "heart" && !(o.need && anObjDown(k)); }, best = ks => ks.filter(open).sort((a, b) => (anObjN2(b) / (AN_SGB[b].need || 99)) - (anObjN2(a) / (AN_SGB[a].need || 99)))[0];
   if (w >= 5 && w <= 7) {
@@ -8920,16 +8934,16 @@ function shAn2() { const T = now(), w = anWeek(T), c = anClock(T), M = anS(), ow
     ${on ? `<nav class="antabs">${[["siege", w >= 5 ? "Siege" : "Season"], ["orders", "Orders"], ["codex", "Codex"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-act="anTab" data-t="${k}">${l}</button>`).join("")}</nav>` : ""}`;
   let body = "";
   if (tab === "siege") { const nx = on ? anNext(T) : null, stage = Math.min(8, Math.max(1, w));
-    body = (siege ? anHero(T) : `<div class="anhero2 s${stage}"><img src="art/an/${w >= 8 ? "anima_awakened" : "anima_sealed"}.webp" alt="Anima"><div><b>${w >= 8 ? "Anima, the Neverending Punishment" : "Anima, the Eternal Prisoner"}</b><small>${w < 1 ? "A signal older than the stars." : w < 5 ? "Unseen. Only his chains are visible." : w >= 8 ? "Unbound." : ""}</small></div></div>`)
+    body = (siege ? anHero(T) : `<div class="anhero2 s${anAwake(T) ? 8 : Math.min(7, stage)}"><img src="art/an/${anAwake(T) ? "anima_awakened" : "anima_sealed"}.webp" alt="Anima"><div><b>${anAwake(T) ? "Anima, the Neverending Punishment" : "Anima, the Eternal Prisoner"}</b><small>${w < 1 ? "A signal older than the stars." : w < 5 ? "Unseen. Only his chains are visible." : anAwake(T) ? "Unbound." : "His last chain is straining."}</small></div></div>`)
       + (siege ? `<p class="anhint">Tap a light on his body to strike it.</p>` : "") + (on ? `<p class="anlead">${esc(AN_WEEKS[w - 1][1])}</p>` : `<p class="anlead">${w === 0 ? "Long-range arrays report nothing unusual." : "The seven chains hold. For now."}</p>`)
       + (nx ? `<div class="annext${nx.hot ? " hot" : ""}"><small>Your next move</small><b>${esc(nx.t)}</b><p>${esc(nx.s)}</p><button class="btn pri" data-act="${nx.act}" ${nx.d}>${esc(nx.b)}</button></div>` : "")
-      + (siege ? anStrip(T) : "")
+      + (siege ? anStrip(T) : "") + (w === 8 || anOut() ? anLvHTML(T) : "") /* v904 */
       + (on ? `<div class="anrow2"><div class="anmeter"><div><b>Celestial corruption</b><span>${anCorr(T)}%</span></div><i><em style="width:${anCorr(T)}%"></em></i></div>${w < 8 ? `<div class="ancount"><small>The Breaking of Eternity</small><b data-end="${T + toFin}">${ftime(toFin)}</b></div>` : ""}</div>` : "")
       + (on && w >= 3 ? `<h3>Your part</h3>${anMine()}` : "")
       + (on ? `<h3>The galaxy, just now</h3>${anPulse(T)}` : ""); }
   else if (tab === "orders") body = anPlayHTML(T) + (w >= 6 ? `<h3>Celestial Defense Stations</h3><div class="anstat"><div class="anstab"><i style="width:${(+anSt().def || 0) * 10}%" data-anv="def:${((+anSt().def || 0) / 10).toFixed(2)}"></i></div><span>${+anSt().def || 0}/10 built by the galaxy</span></div><button class="btn" data-act="anDef"${(+anSt().def || 0) >= 10 ? " disabled" : ""}>Build one: ${costHTML(AN_DEFC)}</button>` : "") + `<h3>Season rewards</h3>` + anTrackHTML();
   else body = anCodexHTML(T);
-  return `<div class="an2">${head}${body}${own ? `<div class="mimown"><small>Owner preview (this device only). Switched off for players until version.json carries "an": 1.</small><div>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button class="btn${(S.anPrev ? S.anPrev.w : 0) === k ? " pri" : ""}" data-act="anPrev" data-w="${k}">${k === 0 ? "Off" : k === 9 ? "After" : "W" + k}</button>`).join("")}</div>${siege ? `<div><button class="btn" data-act="anCharge">Charge the beast</button><button class="btn" data-act="anUnchain">Chain it again</button></div>` : ""}</div>` : ""}</div>`; }
+  return `<div class="an2">${head}${body}${own ? `<div class="mimown"><small>Owner preview (this device only). Switched off for players until version.json carries "an": 1.</small><div>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button class="btn${(S.anPrev ? S.anPrev.w : 0) === k ? " pri" : ""}" data-act="anPrev" data-w="${k}">${k === 0 ? "Off" : k === 9 ? "After" : "W" + k}</button>`).join("")}</div>${siege ? `<div><button class="btn" data-act="anCharge">Charge the beast</button><button class="btn" data-act="anUnchain">Chain it again</button></div>` : ""}${w === 8 ? `<div><button class="btn" data-act="anLvGo" data-k="1">Breaking: full 35 min</button><button class="btn" data-act="anLvGo" data-k="6">Breaking: 6× faster</button><button class="btn" data-act="anLvOff">Breaking: off</button></div>` : ""}</div>` : ""}</div>`; }
 /* bars fill from where they were, numbers count up from where they were (slowly) */
 const ANV = {};
 function anAnim() { try { document.querySelectorAll("[data-anv]").forEach(el => { const [k, v] = el.dataset.anv.split(":"), to = +v, from = ANV[k]; ANV[k] = to; if (from == null || Math.abs(from - to) < .001) return; const vert = el.closest(".anhbar"), p = vert ? "height" : "width", fin = el.style[p];
@@ -8998,7 +9012,186 @@ setTimeout(() => { try { if (!document.querySelector('link[href*="Cinzel"]')) { 
 .anhalfart svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.anhalfart svg path{fill:none;stroke:rgba(255,207,106,.9);stroke-width:1.2;stroke-dasharray:2 1.4;filter:drop-shadow(0 0 calc(2px + var(--ch)*8px) rgba(255,110,50,calc(.3 + var(--ch)*.7)));animation:anglint 10s linear infinite}
 .anhaltxt{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;background:linear-gradient(transparent,rgba(5,4,10,.9))}.anhaltxt small{font:700 10px/1 system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--g,#e8c26a)}.anhalfart.inf .anhaltxt small{color:#ff9a6a}.anhaltxt span{font-size:12px;opacity:.85}
 @media (prefers-reduced-motion:reduce){.anhimg img,.anhero2 img,.anhalfart img,.anhch path,.anhalfart svg path,.anhot i,.anpulse li{animation:none}}`; document.head.appendChild(st); } catch (e) {} }, 0);
-const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL, GW_RAIDS, PN_ALL, AN_ALL, AN_SGX).filter(x => !monGone(x));
+/* ---------- v904 THE NEVERENDING PUNISHMENT, phase 4: the Breaking of Eternity, and Anima brought to life ----------
+   THE LIVE EVENT (Saturday of week 8, 19:00 UTC, 35 minutes, the same moment for everyone; the owner previews it at full speed or six
+   times faster): 1 The Last Chain Breaks (0-3 min), 2 The Awakening (3-7), 3 The Celestial Siege (7-13: his armour, conduits, anchors
+   and chains, each half), 4 The True Form (13-17: the glyph prison shatters, the sealed form gives way to the awakened one), 5 Neverending
+   Punishment (17-25: seven Conduits of Punishment at the seven anchors; break all seven before the countdown ends or a catastrophe
+   follows), 6 The Final Judgment (25-35: the Astral Heart opens; strike it). During the event every fleet sent at him arrives within two
+   minutes (the prison's pull). The outcome comes from the galaxy's preparation (anchors, stations, the siege) and the event itself (the
+   conduits, the Heart): complete victory, partial victory or defeat, each leaving its mark on the map for good. He cannot die.
+   ANIMA ALIVE: a prison of glowing glyph rings orbiting him, light running along his chains, blue-white flame off the judge, embers off the
+   beast, and the beast's ultimate: a surge of energy spiralling into its maw, then a hyper beam across the galaxy that leaves a burning
+   scar; in battle the same surge and beam across the field, and when it breaks free the glyphs shatter with the chains.
+   His lines are the owner's brief's; the Advisor's in-between lines are drafts. Nothing here is voiced yet. */
+const AN_LV_PH = [[0, "The Last Chain Breaks", "The chains vibrate, the inscriptions ignite, the stars around him dim. Then the last chain breaks."], [3, "The Awakening", "A portal opens behind him and his prison rises out of it. The galaxy's fleets gather."],
+  [7, "The Celestial Siege", "Strike his armour, his conduits and anchors, his chains and both his halves. Every alliance has a target."], [13, "The True Form", "The glyph prison shatters. The sarcophagus opens. The awakened Anima, and the beast below, unchained."],
+  [17, "Neverending Punishment", "He charges his ultimate. Break all seven Conduits of Punishment, at the seven anchors, before the countdown ends."], [25, "The Final Judgment", "His Astral Heart is exposed. Every fleet in the galaxy, strike it."], [35, "", ""]];
+const AN_LV_LEN = 35 * 6e4, AN_ULT_NEED = 3;
+const anLvT0 = () => anT0() + 7 * AN_WK + 5 * 864e5 + 19 * 3600e3; /* the Saturday of week 8, 19:00 UTC */
+function anLv(T) { const P = S && S.anPrev; let t0 = anLvT0(), k = 1; if (P && P.lv && anPrevOn()) { t0 = P.lv; k = P.lk || 1; }
+  const e = (T - t0) * k; if (e < 0) return { on: false, pre: true, until: (t0 - T), t0, k }; if (e >= AN_LV_LEN) return { on: false, done: true, e, t0, k };
+  let ph = 0; while (ph < 5 && e >= AN_LV_PH[ph + 1][0] * 6e4) ph++; const a = AN_LV_PH[ph][0] * 6e4, b = AN_LV_PH[ph + 1][0] * 6e4; return { on: true, e, ph, phE: e - a, phLen: b - a, k, t0 }; }
+const anLvKey = () => "lv" + (anPrevOn() ? "p" : "") + anT0(); /* one Breaking a season; the owner's preview has its own, wiped each time it starts */
+const anEv = () => { const e = anSt().ev; return e && e.k === anLvKey() ? e : { ult: {}, heart: 0, who: {} }; };
+const anLvNear = T => { const L = anLv(T); return L.on || (L.pre && L.until < 30 * 6e4); };
+const anAwake = T => { const L = anLv(T); return L.on ? L.ph >= 3 : !!L.done || anWeek(T) >= 9; };
+function anIntr() { const ev = anEv(); return !!ev.intAt; } /* the seven conduits all broke in time */
+function anCat(T) { const L = anLv(T); return L.on && L.ph === 5 && !anIntr() && L.phE < 2 * 6e4; } /* the catastrophe: two minutes, then the Heart opens anyway */
+/* the seven Conduits of Punishment, at the seven anchors */
+const AN_LVX = Array.from({ length: 7 }, (_, i) => ({ id: "anu" + i, kind: "pirate", mon: "anultc", hj: i, sgk: "ult" + i, lvl: 50, a0: 0, hvx: 1, ank: "ult", name: `Conduit of Punishment ${["I", "II", "III", "IV", "V", "VI", "VII"][i]}`, get r() { return anRim() * .6; }, mv: (T, o) => anSet(o || {}, AN_ANC()[i], 24) }));
+AN_SG.anultc = { sc: 2.6, col: "#ff5a2a" }; AN_M.anultc = 1; AL.anultc = { n: "Conduit of Punishment", atk: 0, sh: 0, hull: 1, val: 1 }; MON.anultc = { n: "Conduit of Punishment", sp: "Conduit of Punishment", ic: "✦", col: "#ff5a2a", rgb: hexRgb("#ff5a2a"), per: 99, d: "Drawing the energy of a whole region into his ultimate.", names: ["Conduit of Punishment"] };
+AN_LVX.forEach((x, i) => { AN_SGB[x.sgk] = { k: x.sgk, n: x.name, mon: "anultc", w: 8, need: 0, lv: 1, ult: i, f: { anctd: 2, anccrui: 2, ansent: 1 }, eff: "Break all seven before the countdown ends" }; });
+Object.assign(AN_SGB.heart, { lv: 1, f: { anup: 1, anhrt: 1, ansent: 2 }, eff: "Strike it while it is exposed" });
+AN_SGU.anhrt = ["The Astral Heart", "#9fd4ff", 9000, 60000, 1800000, "spirit"]; AL.anhrt = { n: "The Astral Heart", atk: 9000, sh: 60000, hull: 1800000, val: 500000, one: 1 };
+/* who is out during the event */
+function anLvLive(x, T, L) { const o = AN_SGB[x.sgk]; if (!o || !L.on) return false; const ph = L.ph;
+  if (o.ult != null) return ph === 4 && (+anEv().ult[o.ult] || 0) < AN_ULT_NEED;
+  if (o.k === "heart") return ph === 5 && !anCat(T);
+  if (o.k === "up") return ph >= 2; if (o.k === "inf") return ph >= 2;
+  return ph >= 2 && ph <= 4 && !(o.need && anObjDown(o.k)); }
+/* the event's own rules in a fight */
+function anLvMods(o, T, ya, da, tac) { const L = anLv(T); if (!L.on) return; if (anCat(T)) { da.atk *= 1.3; tac.push("The catastrophe: the burst of his ultimate still rages. His guns 30% stronger."); }
+  if (o.k === "heart") { const k = anIntr() ? 1 : .75; da.sh *= anIntr() ? .7 : 1; tac.push(anIntr() ? "The conduits are broken and the Heart lies open: its shields 30% weaker." : "The Heart opened after the catastrophe, half shielded."); }
+  if (o.ult != null) tac.push(`Conduit of Punishment: ${(+anEv().ult[o.ult] || 0)}/${AN_ULT_NEED} wins against it so far.`);
+  if (L.ph >= 3 && (o.k === "up" || o.k === "inf")) { da.atk *= 1.2; tac.push("His true form: 20% stronger than in the siege."); } }
+function anLvWin(x, o, T) { anWrite((cur, T2) => { const ev = cur.ev && cur.ev.k === anLvKey() ? cur.ev : (cur.ev = { k: anLvKey(), ult: {}, heart: 0, who: {} }); ev.who[G.me] = 1;
+    if (o.ult != null) { ev.ult[o.ult] = (+ev.ult[o.ult] || 0) + 1; const all = [0, 1, 2, 3, 4, 5, 6].every(i => (+ev.ult[i] || 0) >= AN_ULT_NEED); if (all && !ev.intAt) { ev.intAt = T2; anLog(cur, "broke the last Conduit of Punishment: his ultimate is interrupted"); } else anLog(cur, `struck ${o.n}`); }
+    if (o.k === "heart") { ev.heart = (+ev.heart || 0) + (anIntr() ? 1.5 : .75); anLog(cur, "struck the Astral Heart"); }
+    cur.hit[G.me] = (cur.hit[G.me] || 0) + 1; return 1; });
+  const M = anS(); M.lv = M.lv || {}; if (o.ult != null) M.lv.ult = (M.lv.ult || 0) + 1; if (o.k === "heart") M.lv.heart = (M.lv.heart || 0) + 1; dirty(); }
+function anLvInfo(x, T) { const o = AN_SGB[x.sgk], L = anLv(T), ev = anEv();
+  if (o.ult != null) return `One of the seven conduits feeding his ultimate</dd><dt>Broken</dt><dd><div class="anstab"><i style="width:${Math.min(1, (+ev.ult[o.ult] || 0) / AN_ULT_NEED) * 100}%"></i></div>${+ev.ult[o.ult] || 0}/${AN_ULT_NEED} wins, shared by the galaxy</dd><dt>Countdown</dt><dd>${L.on && L.ph === 4 ? ftime((L.phLen - L.phE) / L.k) + " left" : "Not charging"}</dd><dt>Its guard</dt><dd>${anForceTxt(x)}`;
+  return `His Astral Heart, exposed</dd><dt>Strikes on it</dt><dd>${(+ev.heart || 0).toFixed(1)} of ${anHeartNeed()} the galaxy needs</dd><dt>Its guard</dt><dd>${anForceTxt(x)}`; }
+const anHeartNeed = () => Math.min(60, 6 + 2 * Object.keys(anEv().who || {}).length);
+/* the outcome: preparation (up to 40) and the event (up to 60) */
+function anScore() { const st = anSt(), ev = anEv(), stab = [0, 1, 2, 3, 4, 5, 6].reduce((s, i) => s + anStab(i), 0) / 7, half = ((1 - anHpLeft("up")) + (1 - anHpLeft("inf"))) / (2 * (1 - AN_FLOOR)), dn = AN_SGO.filter(o => o.need && anObjDown(o.k)).length;
+  const prep = 15 * stab / 100 + 10 * Math.min(1, (+st.def || 0) / 10) + 10 * Math.min(1, half) + 5 * dn / 10, live = (ev.intAt ? 20 : 0) + 40 * Math.min(1, (+ev.heart || 0) / anHeartNeed());
+  return { prep: Math.round(prep), live: Math.round(live), tot: Math.round(prep + live) }; }
+const anOutOf = sc => sc >= 70 ? "v" : sc >= 40 ? "p" : "d";
+const AN_END = { v: ["Complete victory", "Seven new chains, gold, tear out of the dark and close round him. His body is pulled back beyond the veil. A golden monument stands where his prison was, and echoes of him will return to be fought."],
+  p: ["Partial victory", "He is contained, but the prison will never be whole again. The region round it stays corrupted: new anomalies, new enemies, new materials."],
+  d: ["Defeat", "He tears free and retreats beyond the dimensional veil. The galaxy survives, barely. His corruption stays in the regions he touched. He was never contained."] };
+function anOut() { const o = anSt().out; return o && anSt().outK === anLvKey() ? o : null; }
+function anLvSettle() { const L = anLv(now()); if (!L.done || anOut() || anLvSettle.busy) return; anLvSettle.busy = 1;
+  const sc = anScore(); anWrite(cur => { if (cur.out && cur.outK === anLvKey()) return null; cur.out = anOutOf(sc.tot); cur.outK = anLvKey(); cur.score = sc; anLog(cur, `saw the end: ${AN_END[cur.out][0].toLowerCase()}`); return 1; }).finally(() => { anLvSettle.busy = 0; }); }
+/* titles: earned, never bought */
+function anAward() { const M = anS(), o = anOut(); if (!o || M.awd) return; const L = M.lv || {}, add = t => { S.vpTitles = S.vpTitles || []; if (!S.vpTitles.includes(t)) S.vpTitles.push(t); }; let n = 0;
+  if (L.fought) { add("Witness of Eternity"); n++; } if (L.ult) { add("Guardian of the Seven Seals"); n++; } if (L.heart) { add("Defier of Eternity"); n++; } if (L.fought && (L.cat || o === "d")) { add("Survivor of Judgment"); n++; }
+  if (o === "v" && (L.heart || 0) >= 3) { add("Celestial Godslayer"); n++; } if (o === "v" && [1, 2, 3, 4, 5, 6, 7].every(w => (AN_OBJ[w] || []).every(([id]) => (M.got || {})[`w${w}${id}`]))) { add("The Uncondemned"); n++; }
+  M.awd = 1; dirty(); if (n) toast(`${n} title${n > 1 ? "s" : ""} of Eternity earned. Find them in your titles.`); }
+AN_OBJ[8] = [["lv", "Fight in the Breaking of Eternity", 1, 10, { frag: 20 }], ["ult", "Strike a Conduit of Punishment", 1, 10, { judg: 1 }], ["hrt", "Strike the Astral Heart", 1, 15, { judg: 2, cgold: 3 }]];
+/* the band */
+function anLvBand(T, L) { const P = AN_LV_PH[L.ph], left = (L.phLen - L.phE) / L.k;
+  return `<button class="omb fin anb anlvb" data-act="anOpen"><b>● LIVE · THE BREAKING OF ETERNITY</b><span>${esc(P[1])} · ${L.ph === 4 ? `extinction in <b data-end="${now() + left}">${ftime(left)}</b>` : `${ftime(left)}`}</span></button>`; }
+/* the season page during week 8 */
+function anLvHTML(T) { const L = anLv(T), ev = anEv(), o = anOut(); if (anWeek(T) !== 8 && !o) return "";
+  if (L.pre) return `<div class="anlvpre"><small>The Breaking of Eternity</small><b data-end="${T + L.until}">${ftime(L.until)}</b><p>Saturday of week 8, 19:00 UTC: 35 minutes, everyone at once. Every fleet sent at him during it arrives within two minutes.</p><div class="anfc"><span>If it began now</span><b>${AN_END[anOutOf(anScore().tot)][0]}</b><small>Preparation ${anScore().prep}/40: steady the anchors, build stations, wear both halves down.</small></div></div>`;
+  if (L.on) { const left = (L.phLen - L.phE) / L.k, sc = anScore();
+    const steps = AN_LV_PH.slice(0, 6).map(([m, n], i) => `<div class="${i < L.ph ? "past" : i === L.ph ? "on" : ""}"><b>${i + 1}</b><span>${esc(n)}</span></div>`).join("");
+    const ult = L.ph === 4 ? `<div class="anult7">${[0, 1, 2, 3, 4, 5, 6].map(i => { const n = Math.min(AN_ULT_NEED, +ev.ult[i] || 0); return `<button class="${n >= AN_ULT_NEED ? "dn" : ""}" data-act="anOpenX" data-id="anu${i}"><i style="--p:${n / AN_ULT_NEED}"></i><span>${["I", "II", "III", "IV", "V", "VI", "VII"][i]}</span></button>`; }).join("")}</div><div class="anext"><small>Extinction</small><b data-end="${T + left}">${ftime(left)}</b></div>` : "";
+    const hrt = L.ph === 5 ? `<div class="anmeter"><div><b>${anCat(T) ? "The catastrophe" : "The Astral Heart"}</b><span>${(+ev.heart || 0).toFixed(1)} / ${anHeartNeed()}</span></div><i><em style="width:${Math.min(100, (+ev.heart || 0) / anHeartNeed() * 100)}%"></em></i></div>` : "";
+    return `<div class="anlv"><div class="anlvh"><span>● LIVE</span><b>${esc(AN_LV_PH[L.ph][1])}</b><em>${ftime(left)}</em></div><div class="anlvs">${steps}</div><p>${esc(AN_LV_PH[L.ph][2])}</p>${ult}${hrt}<div class="anfc"><span>If it ended now</span><b>${AN_END[anOutOf(sc.tot)][0]}</b><small>Preparation ${sc.prep}/40 · the event ${sc.live}/60</small></div></div>`; }
+  if (o) { const sc = anSt().score || anScore(); return `<div class="anend ${o}"><small>The Breaking of Eternity</small><b>${AN_END[o][0]}</b><p>${esc(AN_END[o][1])}</p><span>Preparation ${sc.prep}/40 · the event ${sc.live}/60</span></div>`; }
+  return `<div class="anend"><small>The Breaking of Eternity</small><b>The galaxy holds its breath</b><p>The outcome is being decided.</p></div>`; }
+function anLvNext(T) { const L = anLv(T), ev = anEv(); if (!L.on) return null;
+  if (L.ph <= 1) return { t: AN_LV_PH[L.ph][1], s: "Send your fleets toward him now: during the event they arrive within two minutes. The siege opens at minute 7.", act: "anOpenX", d: `data-id="ans_larm"`, b: "Ready a fleet" };
+  if (L.ph === 2 || L.ph === 3) { const k = ["larm", "rarm", "crown", "cond0", "cond1", "cond2", "ganc0", "ganc1", "ganc2", "dcore"].find(k => AN_SGB[k] && !anObjDown(k)); return { t: "Strike his defences", s: k ? `${AN_SGB[k].n}: ${anObjN2(k)}/${AN_SGB[k].need}. Or face either half.` : "His defences are broken. Face either half.", act: "anOpenX", d: `data-id="ans_${k || "up"}"`, b: k ? `Strike ${AN_SGB[k].n}` : "Fight the judge", hot: L.ph === 3 }; }
+  if (L.ph === 4) { const i = [0, 1, 2, 3, 4, 5, 6].sort((a, b) => (+ev.ult[b] || 0) - (+ev.ult[a] || 0)).find(i => (+ev.ult[i] || 0) < AN_ULT_NEED); return i == null ? { t: "His ultimate is interrupted", s: "All seven conduits are broken. The Heart opens at minute 25.", act: "anTab", d: `data-t="siege"`, b: "Wait for the Heart" } : { t: "Break the conduits", s: `${7 - [0, 1, 2, 3, 4, 5, 6].filter(j => (+ev.ult[j] || 0) >= AN_ULT_NEED).length} of seven still charging.`, act: "anOpenX", d: `data-id="anu${i}"`, b: `Strike Conduit ${["I", "II", "III", "IV", "V", "VI", "VII"][i]}`, hot: 1 }; }
+  return anCat(T) ? { t: "Hold on", s: "The catastrophe passes in moments; then the Heart opens.", act: "anTab", d: `data-t="siege"`, b: "Stand by", hot: 1 } : { t: "Strike the Astral Heart", s: `The galaxy needs ${anHeartNeed()}; it has ${(+ev.heart || 0).toFixed(1)}.`, act: "anOpenX", d: `data-id="ans_heart"`, b: "Strike the Heart", hot: 1 }; }
+/* captions: his lines and the Advisor's, at each phase */
+const AN_LV_SAY = { 0: [["adv", "Commander… those aren't structures. They're restraints. Whatever is on the other side of them was never supposed to escape."]], 1: [["an", "I have witnessed the birth of your stars. I have endured their deaths. I have suffered through eternities beyond your comprehension. And now… you shall understand."]],
+  2: [["adv", "Every alliance, take an objective. His armour, the conduits, the anchors. Don't let him finish waking."]], 3: [["adv", "That wasn't his true form… That was his prison."], ["an", "For eternity, I have endured your punishment. Now eternity shall endure mine."]],
+  4: [["an", "Death is your mercy. Eternity is your punishment."], ["adv", "Seven conduits, Commander. Break them all before the countdown ends."]], 5: [["adv", "His Heart is open. Everything we have, now."]],
+  v: [["adv", "Seven new chains. Gold. He's going back… Commander, we held him."]], p: [["adv", "He's contained. Barely. That region will never be the same."]], d: [["adv", "He's gone beyond the veil. Not dead. He can't die. We'll see him again."]] };
+function anCap(k) { const M = anS(), key = anLvKey() + ":" + k; M.capd = M.capd || {}; if (M.capd[key]) return; M.capd[key] = 1; dirty(); const L = AN_LV_SAY[k] || []; let d = 0;
+  L.forEach(([who, line]) => { setTimeout(() => { try { if (who === "adv") { sbSay(line); return; } const el = document.createElement("div"); el.className = "ancap"; el.innerHTML = `<small>Anima</small><p>${esc(line)}</p>`; document.body.appendChild(el); setTimeout(() => el.classList.add("out"), 9000); setTimeout(() => el.remove(), 10500); } catch (e) {} }, d); d += 9500; }); }
+/* ---- the map: the glyph prison, light on the chains, elemental life, the beast's surge and hyper beam, the event and its endings ---- */
+const AN_RUNES = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+function anRuneTex(col) { const k = "rt" + col; if (anRuneTex[k]) return anRuneTex[k]; const c = document.createElement("canvas"); c.width = 2048; c.height = 96; const x = c.getContext("2d"); x.fillStyle = "rgba(0,0,0,0)"; x.fillRect(0, 0, 2048, 96);
+  x.font = "64px serif"; x.textBaseline = "middle"; x.shadowColor = col; x.shadowBlur = 16; x.fillStyle = col; for (let i = 0; i < 36; i++) x.fillText(AN_RUNES[(i * 7) % AN_RUNES.length], 20 + i * 56.5, 50);
+  x.shadowBlur = 0; x.fillRect(0, 6, 2048, 3); x.fillRect(0, 87, 2048, 3); const t = new TH.CanvasTexture(c); t.wrapS = TH.RepeatWrapping; t.encoding = TH.sRGBEncoding; return anRuneTex[k] = t; }
+function anAliveBuild(R) { const A = R.alive = { g: new TH.Group() }; R.p.add(A.g);
+  /* the glyph prison: three tilted bands of runes, each in eight arcs so it can shatter */
+  A.cage = [0, 1, 2].map(i => { const g = new TH.Group(), arcs = []; for (let j = 0; j < 8; j++) { const geo = new TH.CylinderGeometry(58 + i * 9, 58 + i * 9, 7, 24, 1, true, j * TAU / 8, TAU / 8 * .96), m = new TH.MeshBasicMaterial({ map: anRuneTex(i === 1 ? "#9fd4ff" : "#ffd47a"), transparent: true, opacity: .85, side: TH.DoubleSide, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false });
+      m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(1 / 8, 1); m.map.offset.set(j / 8, 0); const a = new TH.Mesh(geo, m); a.userData.a = j * TAU / 8 + TAU / 16; g.add(a); arcs.push(a); }
+    g.rotation.set((i - 1) * .55, 0, (i - 1) * .3); A.g.add(g); return { g, arcs }; });
+  /* light running along each chain, anchor to prison */
+  A.glint = AN_ANC().map((a, i) => { const s = pnGlowSp(i % 2 ? "#fff2c8" : "#ffd47a", 22, 0); R.g.add(s); return s; });
+  /* elemental life: blue-white flame off the judge, embers off the beast */
+  const pts = (n, col, sz) => { const p = new Float32Array(n * 3), g = new TH.BufferGeometry(); g.setAttribute("position", new TH.BufferAttribute(p, 3)); const o = new TH.Points(g, new TH.PointsMaterial({ color: col, size: sz, transparent: true, opacity: .85, blending: TH.AdditiveBlending, depthWrite: false })); A.g.add(o); o.userData.s = Array.from({ length: n }, () => [Math.random(), Math.random() * TAU, Math.random()]); return o; };
+  A.flame = pts(70, 0x9fd4ff, 2.6); A.ember = pts(90, 0xff7a3a, 2.2);
+  /* the beast's surge and beam */
+  A.surge = pts(120, 0xffb070, 2.8); A.surge.visible = false;
+  A.beam = new TH.Group(); const bm = (r, c, o) => new TH.Mesh(new TH.CylinderGeometry(r, r * .6, 1, 16, 1, true), new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false, side: TH.DoubleSide }));
+  A.beam.add(bm(7, 0xff6a2a, .55), bm(3, 0xfff0d0, .9)); A.beam.children.forEach(c => c.position.y = .5); A.beam.visible = false; R.g.add(A.beam);
+  A.scar = new TH.Mesh(new TH.PlaneGeometry(1, 1), new TH.MeshBasicMaterial({ color: 0xff5a1a, transparent: true, opacity: 0, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); A.scar.rotation.x = -Math.PI / 2; R.g.add(A.scar);
+  A.sw = new TH.Mesh(new TH.RingGeometry(.96, 1, 128), new TH.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: TH.AdditiveBlending, side: TH.DoubleSide, depthWrite: false, toneMapped: false })); A.sw.rotation.x = -Math.PI / 2; R.g.add(A.sw);
+  A.heart = pnGlowSp("#bfe6ff", 30, 0); A.g.add(A.heart);
+  /* the portal behind him: a soft violet glow with a dark heart, always facing you */ A.porR = pnGlowSp("#7a3aff", 1, 0); A.por = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex(hexRgb("#ffffff"), .9), color: 0x000000, transparent: true, opacity: 0, depthWrite: false })); A.g.add(A.porR, A.por);
+  A.ult = AN_ANC().map(a => { const l = new TH.Mesh(new TH.CylinderGeometry(1.2, 1.2, 1, 8, 1, true), new TH.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); R.g.add(l); return l; });
+  A.newch = AN_ANC().map(a => { const g = anChainLinks(null, a, AN_POS(), 30, 0xffe08a); g.visible = false; R.g.add(g); return g; });
+  A.mon = new TH.Group(); { const gold = new TH.MeshStandardMaterial({ color: 0x8a6a24, emissive: 0xffc860, emissiveIntensity: .5, metalness: 1, roughness: .25 }); const ob = new TH.Mesh(new TH.ConeGeometry(6, 46, 4), gold); ob.position.y = 23; A.mon.add(ob);
+    for (let i = 0; i < 3; i++) { const r = new TH.Mesh(new TH.TorusGeometry(18 + i * 7, .5, 8, 96), gold); r.rotation.x = Math.PI / 2 + (i - 1) * .2; r.position.y = 10 + i * 6; A.mon.add(r); } A.mon.add(pnGlowSp("#ffd47a", 120, .35)); A.mon.visible = false; R.g.add(A.mon); }
+  A.corr = new TH.Group(); for (let i = 0; i < 18; i++) { const s = pnGlowSp(i % 3 ? "#7a2aff" : "#ff3a2a", 70 + Math.random() * 90, .0); s.userData.p = [Math.random(), Math.random()]; A.corr.add(s); } A.corr.visible = false; R.g.add(A.corr);
+  return A; }
+/* the beast's surge and hyper beam on the map: a few seconds of energy spiralling into its maw, then the beam across the galaxy */
+function anHyper(A, R, t, dir) { A.hy = { t0: t, dir: dir != null ? dir : Math.random() * TAU }; }
+function anHyperTick(A, R, t) { const H = A.hy; A.surge.visible = false; A.beam.visible = false; if (!H) { A.scar.material.opacity *= .995; return; } const e = (t - H.t0) / 1000, P = AN_POS(), m = R.body ? new TH.Vector3(.95 * 13, -2.4 * 13, 0).applyEuler(R.body.rotation).add(new TH.Vector3(P.x, P.y, P.z)) : new TH.Vector3(P.x, P.y - 30, P.z);
+  if (e < 4.5) { /* the surge */ A.surge.visible = true; const p = A.surge.geometry.attributes.position.array, k = e / 4.5; A.surge.userData.s.forEach(([u, a, v], i) => { const r = (1 - ((k * 1.6 + u) % 1)) * 70, aa = a + e * 2.2; p[i * 3] = m.x - P.x + Math.cos(aa) * r; p[i * 3 + 1] = m.y - P.y + (v - .5) * r * .5; p[i * 3 + 2] = m.z - P.z + Math.sin(aa) * r; }); A.surge.geometry.attributes.position.needsUpdate = true; A.surge.material.opacity = .4 + .6 * k; A.surge.position.set(0, 0, 0); if (A.surge.parent !== R.p) R.p.add(A.surge); }
+  else if (e < 7.5) { /* the beam */ const L = anRim() * 1.3, d = new TH.Vector3(Math.cos(H.dir), -.08, Math.sin(H.dir)).normalize(), k = Math.min(1, (e - 4.5) / .35), f = e > 6.7 ? 1 - (e - 6.7) / .8 : 1;
+    A.beam.visible = true; A.beam.position.copy(m); A.beam.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), d); A.beam.scale.set(1 + .15 * Math.sin(t * .05), L * k, 1 + .15 * Math.sin(t * .05)); A.beam.children[0].material.opacity = .55 * f; A.beam.children[1].material.opacity = .9 * f;
+    A.scar.position.set(m.x + d.x * L * .5, 1, m.z + d.z * L * .5); A.scar.rotation.z = -H.dir; A.scar.scale.set(L, 9, 1); A.scar.material.opacity = Math.max(A.scar.material.opacity, .5 * k); }
+  else { A.hy = null; } }
+function anLvTick(W, R, t, T, showP) { const A = R.alive || anAliveBuild(R), L = anLv(T), w = anWeek(T), o = anOut(), P = AN_POS(), aw = anAwake(T), wk = Math.min(8, w);
+  const prisonOn = showP && !aw; A.g.visible = showP;
+  /* the glyph prison turns slowly; the runes flare as the beast charges; in the True Form it shatters */
+  const ch = anCharge(T) / 100, brk = L.on && L.ph === 3 ? Math.min(1, L.phE / (40e3)) : aw ? 1 : 0;
+  A.cage.forEach((c, i) => { c.g.visible = showP && brk < 1; c.g.rotation.y = t * .00002 * (i % 2 ? -1 : 1) + i; c.arcs.forEach((a, j) => { const d = brk * brk * 40; a.position.set(Math.cos(a.userData.a) * d, -brk * 30 * (j % 3 + 1) / 3, Math.sin(a.userData.a) * d); a.rotation.x = brk * (j % 2 ? 1 : -1) * .6; a.material.opacity = (1 - brk) * (.55 + .3 * Math.sin(t * .0012 + i) + ch * .3); a.material.map.offset.x = j / 8 + t * .000004 * (i - 1); }); });
+  /* light running along the chains */
+  const AN = AN_ANC(); A.glint.forEach((s, i) => { const a = AN[i], u = ((t * .00005 + i * .37) % 1); s.position.set(a.x + (P.x - a.x) * u, a.y + (P.y - a.y) * u - Math.sin(u * Math.PI) * 18, a.z + (P.z - a.z) * u); s.material.opacity = wk >= 3 && !(aw && i < 7) && !(o && o !== "v") ? .9 * Math.sin(u * Math.PI) : 0; });
+  /* flame off the judge, embers off the beast: slow */
+  const fl = A.flame.geometry.attributes.position.array, em = A.ember.geometry.attributes.position.array, S0 = 13, r0 = R.body ? R.body.rotation.y : 0, rot = (x, z) => [x * Math.cos(r0) + z * Math.sin(r0), -x * Math.sin(r0) + z * Math.cos(r0)];
+  A.flame.userData.s.forEach(([u, a, v], i) => { const k = (t * .00012 + u) % 1, [x, z] = rot(.4 * S0 + Math.cos(a) * 4 * (1 - k), Math.sin(a) * 4 * (1 - k)); fl[i * 3] = x; fl[i * 3 + 1] = (aw ? 3.2 : 2.6) * S0 + k * 26; fl[i * 3 + 2] = z; });
+  A.ember.userData.s.forEach(([u, a, v], i) => { const k = (t * .00008 + u) % 1, [x, z] = rot(1 * S0 + Math.cos(a) * 14, Math.sin(a) * 14); em[i * 3] = x + Math.sin(t * .0004 + i) * 3; em[i * 3 + 1] = -2.6 * S0 + k * 40; em[i * 3 + 2] = z; });
+  A.flame.geometry.attributes.position.needsUpdate = true; A.ember.geometry.attributes.position.needsUpdate = true; A.flame.visible = showP && wk >= 5; A.ember.visible = showP && wk >= 6; A.ember.material.opacity = .5 + .4 * Math.max(ch, aw ? 1 : 0);
+  /* the beast's surge and hyper beam: now and then in the siege weeks (6-7), in the event's True Form and its ultimate */
+  if (showP && wk >= 6 && !A.hy) { const due = L.on ? ((L.ph === 3 && L.phE > 45e3 && !A.hyT3) || (L.ph === 4 && t - (A.hyL || 0) > 70e3)) : t - (A.hyL || 0) > 240e3 && Math.random() < .002; if (due) { if (L.on && L.ph === 3) A.hyT3 = 1; A.hyL = t; anHyper(A, R, t); try { SFX.blast && SFX.blast(1.2, 0); } catch (e) {} } }
+  anHyperTick(A, R, t);
+  /* the event */
+  A.sw.material.opacity = 0; A.heart.material.opacity = 0; A.ult.forEach(l => l.material.opacity = 0);
+  if (L.on) { if (G.ready) { anCap(L.ph); if (!A.cam || A.cam !== L.ph) { A.cam = L.ph; if (view === "galaxy" && !sheet && !battle && G3) { G3.cam.follow = null; G3.cam.followFleet = null; G3.cam.goal = { tx: P.x, ty: P.y * .55, tz: P.z, dist: L.ph === 4 ? 950 : 640 }; } } }
+    if (L.ph === 0) { const k = L.phE / L.phLen; R.chains.forEach((g, i) => g.children.forEach((c, j) => { c.position.y += Math.sin(t * .03 + j) * .02 * k; })); if (k > .85) { const u = (k - .85) / .15; A.sw.material.opacity = (1 - u) * .8; A.sw.scale.setScalar(20 + u * anRim() * 1.4); A.sw.position.set(P.x, 2, P.z); } }
+    if (L.ph >= 1) { const k = L.ph === 1 ? Math.min(1, L.phE / L.phLen) : 1; A.por.material.opacity = .75 * k; A.porR.material.opacity = (.45 + .1 * Math.sin(t * .001)) * k; A.por.scale.setScalar(40 + 150 * k); A.porR.scale.setScalar(80 + 260 * k); A.por.position.set(0, 10, 0); A.porR.position.set(0, 10, 0); }
+    if (L.ph === 4) { const ev = anEv(); A.ult.forEach((l, i) => { const a = AN[i], dn = (+ev.ult[i] || 0) >= AN_ULT_NEED, v = new TH.Vector3(P.x - a.x, P.y - a.y, P.z - a.z), len = v.length(); l.position.set((a.x + P.x) / 2, (a.y + P.y) / 2, (a.z + P.z) / 2); l.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), v.normalize()); l.scale.set(1 + .3 * Math.sin(t * .006 + i), len, 1); l.material.opacity = dn ? 0 : .55 + .25 * Math.sin(t * .004 + i); }); }
+    if (L.ph === 5) { A.heart.material.opacity = anCat(T) ? .2 : .6 + .3 * Math.sin(t * .004); A.heart.position.set(0, 1.3 * 13, 0); A.heart.scale.setScalar(26 + 8 * Math.sin(t * .004)); }
+    R.p.scale.setScalar(L.ph >= 1 ? 1 + .18 * Math.min(1, L.ph === 1 ? L.phE / L.phLen : 1) : 1); }
+  else if (L.done) { anLvSettle(); }
+  /* the awakened form replaces the sealed one */
+  if (aw && showP) { anSculpt("awakened"); if (!R.body2 && AN_GEO.awakened) { const G0 = AN_GEO.awakened, g = new TH.Group(); g.add(new TH.Mesh(G0.a, pnSculptMat())); sculptGhost(g, G0.bg, 1); g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; R.p.add(g); R.body2 = g; }
+    const k = L.on && L.ph === 3 ? Math.min(1, L.phE / 60e3) : 1; if (R.body) R.body.visible = k < 1; if (R.body2) { R.body2.visible = true; R.body2.scale.setScalar(13 * (.6 + .4 * k)); R.body2.rotation.y = (R.body ? R.body.rotation.y : 0); } }
+  else if (R.body2) R.body2.visible = false;
+  /* the endings, for good */
+  const out = o || (w >= 9 ? (anSt().out || null) : null); A.mon.visible = out === "v"; A.corr.visible = out === "p" || out === "d"; A.newch.forEach(g => g.visible = out === "v" && wk >= 8);
+  if (out === "v") { A.mon.position.set(P.x, 0, P.z); A.mon.rotation.y = t * .00001; }
+  if (out === "p" || out === "d") A.corr.children.forEach((s, i) => { const [u, v] = s.userData.p, c = out === "p" ? P : AN[i % 3 * 2], r = out === "p" ? 90 : 60; s.position.set(c.x + (u - .5) * r * 2, 4 + v * 10, c.z + (v - .5) * r * 2); s.material.opacity = .18 + .08 * Math.sin(t * .0005 + i); });
+  if (o && G.ready && L.done && wk === 8) { anCap(o); anAward(); } }
+setTimeout(() => Object.assign(ACT, { anLvGo: d => { S.anPrev = { w: 8, at: now() - 864e5, lv: now() + 2000, lk: +d.k || 1 }; const M = anS(); M.lv = null; M.awd = 0; M.capd = {}; dirty(); anWrite(cur => { cur.ev = null; cur.out = null; cur.outK = null; cur.score = null; return 1; }); renderSheet(); toast(`The Breaking of Eternity begins${+d.k > 1 ? ", six times faster" : ""}.`); },
+  anLvOff: () => { if (S.anPrev) delete S.anPrev.lv; dirty(); renderSheet(); } }), 0);
+setTimeout(() => { try { const st = document.createElement("style"); st.textContent = `
+.anlv,.anlvpre,.anend{flex:none;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:linear-gradient(160deg,rgba(60,14,6,.85),rgba(12,6,14,.92));box-shadow:0 0 0 1px rgba(255,122,58,.6),0 0 40px rgba(255,90,40,.2)}
+.anlvh{display:flex;align-items:center;gap:10px}.anlvh span{font:700 11px/1 system-ui;letter-spacing:.16em;color:#ff5a3a;animation:anpulse 2s infinite}.anlvh b{flex:1;font:700 17px/1.2 Cinzel,Georgia,serif;color:#ffe0c0}.anlvh em{font-style:normal;font:700 15px/1 system-ui;color:#fff}
+.anlvs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.anlvs>div{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.4;text-align:center}.anlvs b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;box-shadow:0 0 0 1px rgba(255,200,150,.5)}.anlvs span{font-size:9.5px;line-height:1.15}
+.anlvs .past{opacity:.7}.anlvs .on{opacity:1}.anlvs .on b{background:#ff7a3a;color:#000;box-shadow:0 0 14px #ff7a3a}
+.anlv p,.anend p,.anlvpre p{margin:0;opacity:.85;font-size:13px}
+.anult7{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.anult7 button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:inherit;cursor:pointer;padding:0}.anult7 i{width:30px;height:30px;border-radius:50%;background:conic-gradient(#ff7a3a calc(var(--p)*360deg),rgba(255,255,255,.1) 0);box-shadow:0 0 12px rgba(255,90,40,.6)}.anult7 .dn i{background:#2a2a2a;box-shadow:none}.anult7 span{font-size:10px}
+.anext{text-align:center}.anext small{display:block;font:700 10px/1 system-ui;letter-spacing:.2em;color:#ff9a7a}.anext b{font:700 30px/1.1 Cinzel,Georgia,serif;color:#fff;text-shadow:0 0 18px #ff3a2a}
+.anfc{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.3)}.anfc span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}.anfc b{color:#ffd47a}.anfc small{opacity:.6;font-size:11px}
+.anlvpre small,.anend small{font:700 10px/1 system-ui;letter-spacing:.2em;text-transform:uppercase;color:#ff9a7a}.anlvpre>b{font:700 28px/1.1 Cinzel,Georgia,serif;color:#fff}.anend>b{font:700 22px/1.2 Cinzel,Georgia,serif;color:#ffe0a0}.anend.v{box-shadow:0 0 0 1px #ffd47a,0 0 40px rgba(255,212,122,.3)}.anend.d{box-shadow:0 0 0 1px #b46aff,0 0 40px rgba(122,42,255,.3)}.anend span{font-size:11px;opacity:.6}
+.ancap{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;max-width:min(560px,90vw);padding:14px 20px;text-align:center;pointer-events:none;background:radial-gradient(ellipse,rgba(10,4,2,.85),rgba(10,4,2,0) 75%);animation:anin 1.6s both}.ancap.out{transition:opacity 1.4s;opacity:0}
+.ancap small{font:700 11px/1 Cinzel,Georgia,serif;letter-spacing:.3em;color:#ffb07a;text-transform:uppercase}.ancap p{margin:8px 0 0;font:italic 400 17px/1.5 Georgia,serif;color:#fff2e0;text-shadow:0 0 18px rgba(255,120,60,.6)}
+.anlvb{animation:anpulse 2.6s infinite}`; document.head.appendChild(st); } catch (e) {} }, 0);
+const PIRATES = PIRATES_ALL.filter(x => !cubeGone(x) && !pirGone(x)).concat(MON_EXTRA, MON_NEW, MON_SP, MIM_HIVES, MIM_BOSSES, MIM_OM, CRC_NESTS, CRC_PATS, CRC_KRAK, CRC_ATLS, CNT_NET, [CNT_PX], CNT_PATS, CNT_PLATS, CRC_BOSSES, AET_TGT, AET_SG, HC_FRAGS, HC_PATS, HC_ANOMS, HC_SPIRES, HC_ANCS, HV_HARV, HV_CONV, HV_BOSS, AW_ALL, GW_RAIDS, PN_ALL, AN_ALL, AN_SGX, AN_LVX).filter(x => !monGone(x));
 const findHit = x => (G.find === "x" && !x.boss && !x.mon) || (G.find === "q" && !!x.boss) || (G.find === "w" && !!x.mon);const PB = Object.fromEntries(PIRATES.map(p => [p.id, p]));
 /* ---------- abandoned pyramids: 1,500 ancient vaults scattered evenly over the map ----------
    Send any fleet to explore one. From Lv.3 up, Hive guardians still haunt the halls and must be beaten first. The vault pays
@@ -10324,7 +10517,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 903;
+const GAME_V = 904;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -11826,7 +12019,7 @@ function wellFrac(a, b) {
    with the square root of speed, so probes do too here: seconds for a neighbour, about a minute across the map, and never too fast to see. */
 const PROBE_K = .42, PROBE_MIN = 12000;
 /* v322: during the Academy your own fleets fly in a quarter of the time, 3 minutes at most (same window as acadT) */
-function travelMs(from, to, n, r = S.r, pct = 100) { const t = travelRaw(from, to, n, r, pct); return r === S.r && acadT(1) < 1 ? Math.min(t * .25, 180000) : t; }
+function travelMs(from, to, n, r = S.r, pct = 100) { let t = travelRaw(from, to, n, r, pct); try { if (to && to.mon && AN_M[to.mon] && anLvNear(now())) t = Math.min(t, 12e4); } catch (e) {} /* v904 the prison's pull */ return r === S.r && acadT(1) < 1 ? Math.min(t * .25, 180000) : t; }
 function travelRaw(from, to, n, r, pct) {
   const ks = Object.keys(n).filter(k => n[k] > 0 && SH[k]); if (!ks.length || !from || !to) return 0;
   const spd = Math.min(...ks.map(k => spdOf(k, r))) * (r === S.r ? 1 + fsB("spd") / 100 + buffPct("bf") / 100 /* v534 */ + capSpdNow() /* v647 */ + lnSpd(from) /* v894 Lantern light */ : 1), T = now(), a = pos(from, T), b = pos(to, T);
@@ -36796,14 +36989,14 @@ function anMapTick(W, t, T) { if (!W || !W.scene) return; const on = anOn(T), w 
     for (let i = 0; i < 7; i++) { const a = A[i], u0 = Math.random() * .6 + .2; let x = a.x + (P.x - a.x) * u0, y = a.y + (P.y - a.y) * u0 - Math.sin(u0 * Math.PI) * 18, z = a.z + (P.z - a.z) * u0;
       for (let j = 0; j < 12; j++) { B[o++] = x; B[o++] = y; B[o++] = z; x += (Math.random() - .5) * 8; y += (Math.random() - .5) * 8; z += (Math.random() - .5) * 8; B[o++] = x; B[o++] = y; B[o++] = z; } } R.bolt.geometry.attributes.position.needsUpdate = true; } }
   /* the prisoner (week 5 on), turning very slowly; his rings turn; from week 7 his flames show through */
-  const showP = wk >= 5 && !(after && !anHeld()); R.p.visible = showP; if (showP) { anSculpt("sealed"); anBody(R);
+  const showP = wk >= 5 && !(after && !anHeld()) && !(anOut() === "d" && !anLv(T).on); R.p.visible = showP; try { anLvTick(W, R, t, T, showP); } catch (e) { mapErr(e); } /* v904 */ if (showP) { anSculpt("sealed"); anBody(R);
     R.rings.forEach((m, i) => { m.rotation.z = i * .7 + t * .000025 * (i % 2 ? -1 : 1); });
     R.halo.material.opacity = .2 + .06 * Math.sin(t * .0006); R.halo2.material.color.set(wk >= 7 ? 0x9fd4ff : 0xffc860); R.halo2.material.opacity = wk >= 7 ? .35 + .15 * Math.sin(t * .0012) : .18;
     R.storm.rotation.y = t * .00002; try { anChainsTick(R, t, T); } catch (e) { mapErr(e); } /* v900 */ if (R.body) R.body.rotation.y = R.body.userData.face + Math.sin(t * .00004) * .12; } }
 /* after the season: did the galaxy hold him? (phase 4 writes the outcome; until then the prison holds) */
-function anHeld() { try { const o = ((G.anDoc || {})["event/an"] || {}).out; return o !== "d"; } catch (e) { return true; } }
+function anHeld() { try { return anOut() !== "d"; } catch (e) { return true; } } /* v904 */
 /* ---------- the season page and its band ---------- */
-function anBand(T) { try { if (!anLive(T)) return ""; const w = anWeek(T); return `<button class="omb fin anb" data-act="anOpen"><b>✦ THE NEVERENDING PUNISHMENT</b><span>Week ${w} · ${AN_WEEKS[w - 1][0]}</span></button>`; } catch (e) { return ""; } }
+function anBand(T) { try { if (!anLive(T)) return ""; { const L = anLv(T); if (L.on) return anLvBand(T, L); if (anWeek(T) === 8 && L.pre) return `<button class="omb fin anb anlvb" data-act="anOpen"><b>✦ THE BREAKING OF ETERNITY</b><span>Begins in <b data-end="${T + L.until}">${ftime(L.until)}</b></span></button>`; } /* v904 */ const w = anWeek(T); return `<button class="omb fin anb" data-act="anOpen"><b>✦ THE NEVERENDING PUNISHMENT</b><span>Week ${w} · ${AN_WEEKS[w - 1][0]}</span></button>`; } catch (e) { return ""; } }
 function anCorr(T) { const e = anClock(T).e; return Math.max(0, Math.min(100, Math.round(e / AN_LEN * 100))); }
 function shAn() { const T = now(), w = anWeek(T), c = anClock(T), M = anS(), own = ownerFree() || G.owner, on = w >= 1 && w <= 8;
   const fin = anT0() + 7 * AN_WK, toFin = c.prev ? 7 * AN_WK - c.e : fin - T;
