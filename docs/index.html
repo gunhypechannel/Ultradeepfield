@@ -10607,7 +10607,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 907;
+const GAME_V = 908;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -12110,7 +12110,7 @@ function wellFrac(a, b) {
    with the square root of speed, so probes do too here: seconds for a neighbour, about a minute across the map, and never too fast to see. */
 const PROBE_K = .42, PROBE_MIN = 12000;
 /* v322: during the Academy your own fleets fly in a quarter of the time, 3 minutes at most (same window as acadT) */
-function travelMs(from, to, n, r = S.r, pct = 100) { let t = travelRaw(from, to, n, r, pct); try { if (to && to.mon && AN_M[to.mon] && anLvNear(now())) t = Math.min(t, 12e4); if (to && to.pnk && pnAscNear(to.pnk, now())) t = Math.min(t, 12e4); /* v906 the Titan's call */ } catch (e) {} /* v904 the prison's pull */ return r === S.r && acadT(1) < 1 ? Math.min(t * .25, 180000) : t; }
+function travelMs(from, to, n, r = S.r, pct = 100) { let t = travelRaw(from, to, n, r, pct); if (liveRally(to, now())) t = Math.min(t, LRALLY_T); /* v908 the Call to Arms */ /* v904 the prison's pull */ return r === S.r && acadT(1) < 1 ? Math.min(t * .25, 180000) : t; }
 function travelRaw(from, to, n, r, pct) {
   const ks = Object.keys(n).filter(k => n[k] > 0 && SH[k]); if (!ks.length || !from || !to) return 0;
   const spd = Math.min(...ks.map(k => spdOf(k, r))) * (r === S.r ? 1 + fsB("spd") / 100 + buffPct("bf") / 100 /* v534 */ + capSpdNow() /* v647 */ + lnSpd(from) /* v894 Lantern light */ : 1), T = now(), a = pos(from, T), b = pos(to, T);
@@ -13942,7 +13942,7 @@ function omBand() { const T = now(), b = $("#omband"), live = dvNow(T), nx = dvN
   if (!html && view === "galaxy" && !sheet && !battle && !G.sbSim && !cineOn) html = finBand(T); /* v571 */
   if (!html && view === "galaxy" && !sheet && !battle && !G.sbSim && !cineOn) html = mimBand(T); /* v663 */
   if (!html && view === "galaxy" && !sheet && !battle && !G.sbSim && !cineOn) html = crcBand(T) || cntBand(T) || aetBand(T) || hcBand(T) || anBand(T) || pnBand(T); /* v878 */ /* v703 */ /* v740 */ /* v800 */
-  { let hb = ""; if (view === "base" && !battle) { hb = nxCallBand(T) + homeHB(T) + omenBand(T) + d1Band(T) + mimBand(T) + crcBand(T) + cntBand(T) + aetBand(T) + hcBand(T) + anBand(T) + pnBand(T) + wheelBand(); } else if (view === "galaxy" && !battle && !cineOn) hb = homeHB(T) + cubeHB(T); /* v593, v687 */ if ((G.hb || "") !== hb) { G.hb = hb; try { hud(); } catch (e) {} } } /* v587 on the planet: in the HUD strip */
+  { let hb = ""; if (view === "base" && !battle) { hb = nxCallBand(T) + homeHB(T) + omenBand(T) + d1Band(T) + mimBand(T) + crcBand(T) + cntBand(T) + aetBand(T) + hcBand(T) + anBand(T) + pnBand(T) + rallyBand(T) + wheelBand(); } else if (view === "galaxy" && !battle && !cineOn) hb = homeHB(T) + cubeHB(T); /* v593, v687 */ if ((G.hb || "") !== hb) { G.hb = hb; try { hud(); } catch (e) {} } } /* v587 on the planet: in the HUD strip */
   if (!html) { if (b) b.remove(); return; } if (!b) { const A = $("#app"); if (!A) return; const el = document.createElement("div"); el.id = "omband"; el.innerHTML = html; A.appendChild(el); } else if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; } }
 setInterval(() => { try { omBand(); omClaim(); } catch (e) {} }, 1000);
 /* the owner's preview: the whole event (awakening, migration, assembly, eruption, a turn of the finished Omega, and its break-up) in
@@ -37300,6 +37300,18 @@ MARC[26] = { build(W, A) { const r = rnd(2626); A.em = finPts(W, A, ARN(500), 8,
 for (const c of [22, 23, 24, 25, 26]) MARC[c].on = st => !!st.prev || pnFlag(); /* behind the Pantheon's switch */
 for (const c of [10, 11, 12, 13, 22, 23, 24, 25, 26]) { const tk = MARC[c].tick; MARC[c].tick = (W, A, st, t, T) => { tk(W, A, st, t, T); for (const o of A.grp.children) if (o.isSprite || o.isMesh) { o.material.opacity = Math.min(1, o.material.opacity * 1.6); if (o.isSprite) o.scale.multiplyScalar(1.4); } }; } /* bright enough to see from the whole-galaxy view */
 Object.assign(ARC_NAMES, { 10: "The First Contamination", 11: "The Living Station", 12: "The Planet That Awoke", 13: "The First Aperture", 22: "The Firstborn Wake", 23: "Season of Aurelion", 24: "Season of Shivara", 25: "Season of Quetzalcoatl", 26: "Judgment of the Firstborn" });
+/* ---------- v908 the Call to Arms: every live finale, and the hour before it, fleets sent at its boss arrive within two minutes ---------- */
+const LRALLY_T = 12e4, LRALLY_PRE = 36e5;
+function liveRally(to, T) { if (!to) return false;
+  try { if (to.mon && AN_M[to.mon] && anLvNear(T)) return true; } catch (e) {}
+  try { if (to.pnk && pnAscNear(to.pnk, T)) return true; } catch (e) {}
+  try { if (to.kind === "wboss" && to.wb && FIN_EV[to.wb] && FIN_EV[to.wb].typ === "wb") { const F = finNow(T) || finNow(T + LRALLY_PRE); if (F && F.k === to.wb) return true; } } catch (e) {}
+  try { if (to === OMO && (omOn(T) || omOn(T + LRALLY_PRE))) return true; } catch (e) {}
+  return false; }
+function rallyName(T) { try { const L = anLv(T); if (L.on || (L.pre && L.until < LRALLY_PRE)) return "the Breaking of Eternity"; } catch (e) {} try { const A = pnAsc(T); if (A && (A.on || (A.pre && A.until < LRALLY_PRE))) return pnAscName(A.k); } catch (e) {}
+  try { const F = finNow(T) || finNow(T + LRALLY_PRE); if (F && FIN_EV[F.k].typ === "wb") return FIN_EV[F.k].n; } catch (e) {} try { if (omOn(T) || omOn(T + LRALLY_PRE)) return "the Omega Cube"; } catch (e) {} return null; }
+function rallyBand(T) { const n = rallyName(T); return n ? `<div class="rallyb"><b>⚡ CALL TO ARMS</b><span>${esc(n)}: fleets sent at it arrive within two minutes</span></div>` : ""; }
+setTimeout(() => { try { const st = document.createElement("style"); st.textContent = `.rallyb{display:flex;gap:8px;align-items:center;justify-content:center;padding:4px 10px;margin:2px auto 0;max-width:max-content;border-radius:20px;background:rgba(255,200,90,.12);box-shadow:inset 0 0 0 1px rgba(255,200,90,.55),0 0 16px rgba(255,180,60,.3);font-size:11px;animation:anpulse 3s infinite}.rallyb b{color:#ffd47a;letter-spacing:.14em}`; document.head.appendChild(st); } catch (e) {} }, 0);
 /* the blueprint, recovered from the Sovereign's wreck */
 function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
   setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
