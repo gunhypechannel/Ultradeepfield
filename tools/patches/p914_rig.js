@@ -42,7 +42,7 @@ function rigOn(o, k) { const R = RIG[k], g = o.grp; let pv = g.userData.skin; if
   const act = o.act; if (typeof act === "function") o.act = n => { st.mv = n; st.t0 = null; return act(n); };
   const upd = t => { if (st.mv && st.t0 == null) st.t0 = t; const mf = n => st.mv === n && R.dur && R.dur[n] ? Math.min(1.0001, (t - st.t0) / R.dur[n]) : -1; g.updateMatrixWorld(true); Gi.copy(g.matrixWorld).invert();
     for (const b of B) { st.q.identity(); st.p.set(0, 0, 0);
-      if (b.d) { st.M.multiplyMatrices(Gi, b.d.matrixWorld).multiply(b.C0i); st.M.decompose(st.v, st.q, st.s); st.p.copy(b.Pc).applyMatrix4(st.M).sub(b.Pc); if (b.g != null && b.g !== 1) st.q.slerp(st.q1.identity(), 1 - b.g); }
+      if (b.d) { st.M.multiplyMatrices(Gi, b.d.matrixWorld).multiply(b.C0i); st.M.decompose(st.v, st.q, st.s); st.p.copy(b.Pc).applyMatrix4(st.M).sub(b.Pc); if (b.tr != null) st.p.multiplyScalar(b.tr); if (b.g != null && b.g !== 1) st.q.slerp(st.q1.identity(), 1 - b.g); }
       if (b.drv) { const r = b.drv(t, mf, b.st); if (r) { if (r.e) { st.E.set(r.e[0], r.e[1], r.e[2]); st.q.multiply(st.q1.setFromEuler(st.E)); } if (r.p) st.p.add(st.v.set(r.p[0], r.p[1], r.p[2]).multiplyScalar(F ? F.s : 1)); } }
       b.X.makeTranslation(-b.P[0], -b.P[1], -b.P[2]).premultiply(st.T.makeRotationFromQuaternion(st.q)).premultiply(st.T.makeTranslation(b.P[0] + st.p.x, b.P[1] + st.p.y, b.P[2] + st.p.z));
       if (!b.d && b !== B[0]) b.X.premultiply(B[b.par == null ? 0 : b.par + 1].X); /* a bone with no hidden limb to copy moves with its parent */ }
@@ -174,3 +174,29 @@ RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
   bones: [
     { f: { at: [-4.7, 7.6, 4.4] }, P: [-4, 13, 6], g: .8, w: (x, y, z) => rigS(2, -.5, x) * rigS(5, 9, z) * rigS(24, 20, y) },
     { f: { at: [4.7, 7.6, 4.4] }, P: [12, 12, 4], g: .8, w: (x, y, z) => rigS(7, 9.5, x) * rigS(2, 5, z) * rigS(24, 20, y) }] };
+
+/* Vaelthar: the dragon's wings follow the code wings (half open at rest, flung wide for the warning, beating in the wingstorm), its
+   forelimbs the code arms (the claw rake), its head the code head (it rears and lunges; only part of the head's travel is copied, the
+   code neck being far longer than the model's) */
+{ const headF = g => { let h = null; g.children[0].traverse(o => { if (!h && o.isGroup && o.children[0] && o.children[0].isGroup && Math.abs(o.children[0].scale.x - 1.75) < .01) h = o; }); return h; };
+  RIG.vaelthar = { dur: { claw: 1500, wing: 2400, judge: 3200 },
+    bones: [
+      { f: { at: [-1.8, 6.6, -.4] }, P: [-5, 16, -5], g: .8, tr: 0, w: (x, y, z) => rigS(-3.5, -6, x) * rigS(10, 13, y) * rigS(1, -2, z) },
+      { f: { at: [1.8, 6.6, -.4] }, P: [11, 14, -3], g: .8, tr: 0, w: (x, y, z) => rigS(10.5, 13, x) * rigS(6.5, 9, y) * rigS(3, 0, z) },
+      { f: { at: [-3.4, 5.9, 2] }, P: [-6, 9, 8], g: .7, tr: .3, w: (x, y, z) => rigS(8, 11, z) * rigS(14, 11, y) },
+      { f: { at: [3.4, 5.9, 2] }, P: [14, 6, 2], g: .7, tr: .3, w: (x, y, z) => rigS(14, 16.5, x) * rigS(8, 6, y) },
+      { f: headF, P: [8, 23, 4], g: .6, tr: .25, w: (x, y, z) => rigS(22, 25, y) * rigS(0, 3, x) }] }; }
+
+/* Medusara: her serpents writhe, each group to its own slow rhythm, and strike forward in the lunge and thrash in the storm; the stone
+   face stays still as stone should */
+{ const C = [0, 8, -17], S = (x, y, z) => { const dx = x / 38, dy = (y - C[1]) / 38, dz = (z - C[2]) / 40; return rigS(1.02, 1.12, Math.sqrt(dx * dx + dy * dy + dz * dz)); },
+    sec = (a0, a1) => (x, y, z) => { const a = Math.atan2(x, y - C[1]); return S(x, y, z) * rigS(a0 - .2, a0 + .2, a) * (1 - rigS(a1 - .2, a1 + .2, a)) * (y > 15 || x > 30 ? 1 : 0); },
+    snake = (ph, side) => (t, mf) => { const L = Math.max(0, mf("lunge")), St = Math.max(0, mf("storm")), lu = Math.sin(Math.PI * Math.min(1, L * 1.2)), th = Math.sin(Math.PI * St);
+      return { e: [Math.sin(t * .0006 + ph) * .05 + lu * .28 + th * Math.sin(t * .006 + ph) * .1, Math.sin(t * .00045 + ph * 1.7) * .04, side * (Math.sin(t * .0005 + ph * 2.3) * .05 + th * Math.sin(t * .005 + ph) * .08)] }; },
+    piv = a => [38 * Math.sin(a), C[1] + 38 * Math.cos(a), -10];
+  RIG.medusara = { dur: { lunge: 2400, storm: 2600 },
+    bones: [
+      { P: piv(-1.2), w: sec(-3.2, -.8), drv: snake(0, -1) },
+      { P: piv(-.3), w: sec(-.8, .2), drv: snake(1.3, -1) },
+      { P: piv(.6), w: sec(.2, 1.1), drv: snake(2.6, 1) },
+      { P: piv(1.6), w: sec(1.1, 3.2), drv: snake(3.9, 1) }] }; }
