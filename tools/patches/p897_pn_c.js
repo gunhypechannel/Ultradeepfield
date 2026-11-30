@@ -9,7 +9,7 @@ const PN_SAY = { /* drafts, not voiced */
   aw_qtz: "Quetzalcoatl is here, Commander. The storm round it is alive. There are old Architect conductors in the zone: charge them and turn its lightning back on it.",
   aw_tha: "The Worldforger is awake and reshaping worlds again. Its collectors keep it running. Take them out.",
   aw_ifx: "Ifryx, the First Flame. It looks almost holy, Commander. I don't trust it.",
-  tr_aur: "The Bastion is standing up. Commander, the whole fortress just stood up.", tr_shv: "Its ivory is cracking. The light is going into its core and coming out red. The Arbiter has fallen into eclipse.",
+  tr_aur: "The Bastion is standing up. Commander, the whole fortress just stood up.", tr_shv: "It's rearing up, Commander. Onto two legs. Its ivory is cracking, the light is going into its core and coming out red. The Arbiter has fallen into eclipse.",
   tr_qtz: "The storm's turned crimson. Quetzalcoatl is coiling round something dark, and the conductors have gone wrong. Every one we haven't charged now feeds it.", tr_ifx: "The white flame just turned red-black. The Celestial Flame is gone. The Infernal Sovereign is what's left, and its furnaces are heating the whole zone.",
   fa: "It's down, Commander. Everyone who struck it can claim their share." };
 function pnSay(k, once) { try { const M = pnS(); if (M.said[once || k]) return; M.said[once || k] = 1; dirty(); setTimeout(() => { try { sbSay(PN_SAY[k]); } catch (e) {} }, 500); } catch (e) {} }

@@ -7,7 +7,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 F = len(sys.argv) > 3 and sys.argv[3] == 'f'
 M = Model((-3.6, -3.9, -3.8), (3.9, 3.9, 3.8), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
-if F: SCALE = mat((.14, .09, .05), .3, .9, v=(1, .15, .3), a=(.2, .02)); FEATH = mat((.06, .03, .1), .35, .3, e=(.1, .02, .16), v=(1, .2, .5)); EYE = mat((1, .2, .2), .2, 0, e=(1.2, .1, .1)); BOLT = mat((1, .2, .5), .2, 0, e=(.9, .1, .4)); BELLY = mat((.25, .12, .08), .3, .7)
+if F: SCALE = mat((.14, .08, .04), .3, .9, v=(1, .35, .08), a=(.2, .02)); FEATH = mat((.06, .03, .08), .35, .3, e=(.2, .04, .1), v=(1, .3, .1)); EYE = mat((1, .2, .1), .2, 0, e=(1.3, .1, .05)); BOLT = mat((1, .25, .3), .2, 0, e=(1.0, .15, .35)); BELLY = mat((.25, .12, .08), .3, .7)
 else: SCALE = mat((.58, .42, .16), .25, 1, v=(.4, 1, 1), a=(.2, .02)); FEATH = mat((.3, .34, .75), .35, .2, e=(.1, .14, .45), v=(.75, .9, 1)); EYE = mat((.7, .9, 1), .2, 0, e=(.5, .8, 1.2)); BOLT = mat((.7, .85, 1), .2, 0, e=(.45, .65, 1.1)); BELLY = mat((.75, .68, .5), .3, .4)
 P = []
 for t in np.linspace(0, 1, 30):  # the coil: tail at the bottom, rising in two turns to the neck

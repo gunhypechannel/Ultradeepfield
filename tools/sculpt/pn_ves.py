@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 M = Model((-4.6, -1.8, -4.2), (3.4, 1.8, 4.2), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
-WING = mat((.16, .07, .32), .22, .1, e=(.14, .05, .38), v=(.75, .45, 1)); SILV = mat((.4, .4, .48), .3, .95, v=(.7, .45, 1)); HEART = mat((1, .85, 1), .2, 0, e=(.9, .6, 1.2)); EYE = mat((1, .8, 1), .2, 0, e=(.6, .3, .9))
+WING = mat((.12, .05, .26), .22, .1, e=(.2, .07, .5), v=(.85, .55, 1)); SILV = mat((.28, .27, .34), .3, .95, v=(.7, .45, 1)); HEART = mat((1, .85, 1), .2, 0, e=(.9, .6, 1.2)); EYE = mat((1, .8, 1), .2, 0, e=(.6, .3, .9))
 DARKV = mat((.06, .04, .1), .3, .6)
 M.add('body', lambda p: ell(p, (0, 0, 0), (2.4, .38, 1.0)), SILV)
 M.add('head', lambda p: ell(p, (2.4, .1, 0), (.9, .35, .5)), SILV)
@@ -28,6 +28,10 @@ for j in range(6):
     M.add(f'sp{j}', lambda p, j=j: spike(p, (1.4 - j * .6, .35, 0), (1.0 - j * .6, .9 - j * .06, 0), .1), SILV)
 M.add('tail', lambda p: tube_d(p, [(-2.4, 0, 0), (-3.3, .1, 0), (-4.0, .3, .1), (-4.5, .55, .2)], .22, .02), SILV)
 M.add('heart', lambda p: sphere(p, (1.0, -.38, 0), .34), HEART)
+for s in (1, -1):
+    for j in range(8):  # spines along the leading edge
+        z = .6 + j * .42; x = 1.5 - z * .3 - z * z * .1
+        M.add(f'ls{s}{j}', lambda p, x=x, z=z, s=s: spike(p, (x, .03 * z * z, z * s), (x + .25, .03 * z * z + .2, (z + .15) * s), .05), SILV)
 M.add('eyeL', lambda p: sphere(p, (2.95, .22, .28), .06), EYE); M.add('eyeR', lambda p: sphere(p, (2.95, .22, -.28), .06), EYE)
 for s in (1, -1):
     for j in range(5):  # silver tendrils sweeping back from the trailing edge
