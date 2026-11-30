@@ -20711,7 +20711,7 @@ function bind3D(el) {
   const pan = (dx, dy) => { const c = G3.cam, s = c.dist * .0016, rx = Math.sin(c.th), rz = -Math.cos(c.th), fx = -Math.cos(c.th), fz = -Math.sin(c.th);
     c.tx -= rx * dx * s - fx * dy * s; c.tz -= rz * dx * s - fz * dy * s; c.tx = clamp(c.tx, -MAP_R - 20, MAP_R + 20); c.tz = clamp(c.tz, -MAP_R - 20, MAP_R + 20); c.follow = null; c.followFleet = null; if (c.followMv) followMvEnd(G3); if (c.goal) c.goal.tx = null; };
   G3.pan = pan;
-  el.addEventListener("pointerdown", e => { if (e.isPrimary) pts.clear(); /* v75: a lost pointerup (iOS edge swipes, alerts) left a ghost finger, so one-finger swipes only twisted the camera */ try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); moved = 0; last = null; G3.cam.vel = null; vel = { x: 0, y: 0, t: performance.now() }; });
+  el.addEventListener("pointerdown", e => { if (e.isPrimary) pts.clear(); /* v75: a lost pointerup (iOS edge swipes, alerts) left a ghost finger, so one-finger swipes only twisted the camera */ try { el.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); moved = 0; last = null; if (G3 && G3.cam) G3.cam.vel = null; vel = { x: 0, y: 0, t: performance.now() }; });
   el.addEventListener("pointermove", e => {
     const p = pts.get(e.pointerId); if (!p || !G3 || (G3.cam.live && !G3.cam.siege)) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); const c = G3.cam;
     // v130 siege film: drag turns and tilts, pinch zooms and twists; the film keeps cutting between shots with your angle added on top
@@ -20727,6 +20727,7 @@ function bind3D(el) {
       last = { d, mx, my, ang }; }
   });
   const up = e => { const one = pts.size === 1, p = pts.get(e.pointerId), tap = one && moved < (e.pointerType === "touch" ? 16 : 8) && e.type === "pointerup"; /* v121: fingers wobble more than a mouse */ pts.delete(e.pointerId); last = null;
+    if (!G3 || !G3.cam) return; /* fb-20261130 the map was released under this finger */
     if (G3.cam.cine || G3.cam.live) return; // v93: no map glide or taps while filming (or during the live event)
     if (one && !tap && p && p.b !== 2 && !p.sh && performance.now() - vel.t < 90 && Math.hypot(vel.x, vel.y) > 1.5) G3.cam.vel = { x: clamp(vel.x, -60, 60), y: clamp(vel.y, -60, 60) };
     if (!tap) return; const tn = performance.now();
@@ -20734,7 +20735,7 @@ function bind3D(el) {
     if (lastTap && tn - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; zoomAt(el, e); return; }
     lastTap = { t: tn, x: e.clientX, y: e.clientY }; G.mapTapAt = tn; tap3(el, e); }; // v121: remembered so the touch ghost click can't close the card it opened
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", e => { if (pts.has(e.pointerId)) { pts.delete(e.pointerId); last = null; } });
-  el.addEventListener("wheel", e => { e.preventDefault(); const c = G3.cam, px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  el.addEventListener("wheel", e => { e.preventDefault(); if (!G3 || !G3.cam) return; const c = G3.cam, px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
     if (c.siege) { c.siege.ok = clamp(c.siege.ok * Math.exp(clamp(px, -300, 300) * .0014), .3, 3); return; } /* v130: zoom the siege film */
     const base = c.goal && c.goal.dist ? c.goal.dist : c.dist; /* v124: smooth, proportional zoom: a mouse notch eases ~15%, a trackpad glides in small steps */
     c.goal = Object.assign(c.goal || {}, { dist: clamp(base * Math.exp(clamp(px, -300, 300) * .0014), c.cine ? 2.5 : CAM_MIN, c.cine ? cineMaxD(c) : 1600) }); if (G.wbScan) G.wbScan.user = 1; }, { passive: false });
