@@ -8,7 +8,7 @@ const RIG = {};
 const rigS = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 function rigFind(g, f) { if (typeof f === "function") return f(g); let hit = null; const near = (p, q) => Math.abs(p.x - q[0]) < .02 && Math.abs(p.y - q[1]) < .02 && Math.abs(p.z - q[2]) < .02;
   g.traverse(o => { if (!hit && o !== g && near(o.position, f.at) && (!f.par || (o.parent && near(o.parent.position, f.par))) && (!f.n || o.children.length === f.n)) hit = o; }); return hit; }
-function rigOn(o, k) { const R = RIG[k], g = o.grp; let pv = g.userData.skin; if (!R || !pv || g.userData.rig) return;
+function rigOn(o, k) { const R = RIG[k], g = o.grp; let pv = g.userData.skin; if (!R || !pv || g.userData.rig) return; g.userData.o = o;
   const Y = new TH.Vector3(0, 1, 0), RF = typeof R.fit === "function" ? R.fit(o) : R.fit, F = RF ? { s: RF.s || 1, ry: RF.ry || 0, p: new TH.Vector3(...(RF.p || [0, 0, 0])) } : null;
   if (F) { if (F.ry) { const w = new TH.Group(); w.rotation.y = F.ry; g.remove(pv); w.add(pv); const o2 = new TH.Group(); o2.add(w); g.add(o2); g.userData.skin = o2; }
     const top = g.userData.skin; top.scale.multiplyScalar(F.s); top.position.multiplyScalar(F.s).add(F.p); }
@@ -138,10 +138,17 @@ RIG.omega = { bones: [], fit: o => o.tick ? { s: 5.2 } : null, /* the map's cube
    swaps a dead element's parts to a dark material mid-fight, which put them back in view: they now leave the camera's layer instead */
 RIG.pentarch = { bones: [], hide: [g => { const r = []; g.children[0].traverse(m => { if (m.isMesh && (m.userData.m0 || (m.material && m.material.isMeshBasicMaterial && !m.material.transparent))) r.push(m); }); return r; }],
   init: (o, g) => { g.userData.skin.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial) { m.emissiveIntensity = .9; m.envMapIntensity = .55; m.needsUpdate = true; } /* its glow map (glb_vivid.py) holds only the coloured crystals, so they burn in their element's colour */ });
-    const sp = []; g.children[0].traverse(m => { if (m.isSprite && m.material) sp.push(m); }); g.userData.pxSp = sp; },
+    const sp = []; g.children[0].traverse(m => { if (m.isSprite && m.material) sp.push(m); }); g.userData.pxSp = sp;
+    const hid = []; g.children[0].traverse(m => { if (m.isMesh && m.layers.mask === (1 << 31)) hid.push(m); }); g.userData.pxHid = hid; },
   /* the code body's light sprites (its halos and the white bloom at its heart) were drawn for a dark sculpture; over the bright chrome
      model they bleached everything, so they burn at 40% */
-  post: (o, g) => { for (const m of g.userData.pxSp || []) { const mt = m.material; if (mt.opacity !== mt.userData.pxO) { mt.opacity *= .4; mt.userData.pxO = mt.opacity; } } } }; /* only what the code tick set afresh is dimmed, so nothing fades away frame by frame */
+  post: (o, g, t) => { for (const m of g.userData.pxSp || []) { const mt = m.material; if (mt.opacity !== mt.userData.pxO) { mt.opacity *= .4; mt.userData.pxO = mt.opacity; } }
+    /* the Convergence: while the five Elementals fly in and fuse (form below 1) the code-built Pentarch they assemble shows; as the fusion
+       locks, the model takes over in a five-colour flare (1.4 s) */
+    const U = g.userData, on = (o.form == null ? 1 : o.form) > .5 && (!o.alive || o.alive.length > 0) && (o.alive || []).every(k => !o.dock || o.dock[k] == null || o.dock[k] >= .99), /* fused: every element still in it has docked */ sk = U.skin, R = U.rig; if (!U.pxS0) U.pxS0 = sk.scale.clone();
+    if (U.pxOn !== on) { const first = U.pxOn === undefined; U.pxOn = on; sk.visible = on; for (const m of U.pxHid || []) { m.layers.set(on ? 31 : 0); if (m.userData.m0) m.material = on ? BOSS_HIDE : m.userData.m0; } U.pxT0 = on && !first ? t : -1e9; }
+    const k = (t - U.pxT0) / 1400; if (k >= 0 && k <= 1.05 && R) { const e = Math.min(1, k), ease = 1 - Math.pow(1 - e, 3); sk.scale.copy(U.pxS0).multiplyScalar(.9 + .1 * ease);
+      for (const m of R.meshes) for (const mt of [].concat(m.material)) if (mt.emissive) mt.emissiveIntensity = .9 + 3 * Math.pow(1 - e, 2); } } }; /* only what the code tick set afresh is dimmed, so nothing fades away frame by frame */
 
 /* Aexion: the model is the Warform, the standing war machine. The dreadnought form (and the twenty-second transformation, the code
    rig folding and unfolding) stays the code-built ship it always was; the model appears as the transformation finishes and stays
@@ -188,7 +195,8 @@ RIG.leviathan = { bones: [], root: t => ({ e: [0, Math.sin(t * .00021) * .05, 0]
 RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
   bones: [
     { f: { at: [-4.7, 7.6, 4.4] }, P: [-4, 13, 6], g: .8, w: (x, y, z) => rigS(2, -.5, x) * rigS(5, 9, z) * rigS(24, 20, y) },
-    { f: { at: [4.7, 7.6, 4.4] }, P: [12, 12, 4], g: .8, w: (x, y, z) => rigS(7, 9.5, x) * rigS(2, 5, z) * rigS(24, 20, y) }] };
+    { f: { at: [4.7, 7.6, 4.4] }, P: [12, 12, 4], g: .8, w: (x, y, z) => rigS(7, 9.5, x) * rigS(2, 5, z) * rigS(24, 20, y) }],
+  pins: [{ f: g => (g.userData.o && g.userData.o.mouth) || null, b: -1, at: [5, 4, 15] }] }; /* the dark-matter singularity sits between the model's forepaws */
 
 /* Vaelthar: the dragon's wings follow the code wings (half open at rest, flung wide for the warning, beating in the wingstorm), its
    forelimbs the code arms (the claw rake), its head the code head (it rears and lunges; only part of the head's travel is copied, the
