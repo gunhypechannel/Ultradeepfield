@@ -13186,10 +13186,10 @@ function dvFleet(s0) { if (G.dvF && G.dvF.s0 === s0) return G.dvF;
   for (const s of S) { if (alive(s, pulses[1])) s.kill = pulses[1] + DV_PW * (s.d - 80) / 820; }
   return (G.dvF = { s0, S, beams, pulses, C, fwd: [fx, 0, fz] }); }
 function dvFleetBuild(W, X) { const KS = DV_FAC.map(f => fleetKit(W, f)); if (!KS[0]) return null; const F = { types: [], booms: [], bi: 0, dead: new Set(), seen: new Set() }, gt = W.glow.dv;
-  DV_FAC.forEach((f, fi) => { const K = KS[fi] || KS[0]; [...DV_FT, ["flagship", 4]].forEach(([k, n]) => { const G0 = shipGeo(K, k), cap = k === "flagship" ? 1 : Math.ceil((MOBILE ? Math.ceil(n * .55) : n) / 4) + 2, T = { k, body: null, glow: null };
+  DV_FAC.forEach((f, fi) => { const K = KS[fi] || KS[0]; [["flagship", DV_NF]].forEach(([k, n]) => { const G0 = shipGeo(K, k), cap = n, T = { k, body: null, glow: null };
     if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(K, 0), cap); T.body.setColorAt(0, new TH.Color(1, 1, 1)); }
     if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(K, 1), cap);
-    if (k === "flagship") { const R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; }, D0 = shipGeo(K, "dreadnought"); T.sk = 1.7 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG); } /* a flagship a little larger than a dreadnought */
+    if (k === "flagship") { const R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; }, D0 = shipGeo(K, "dreadnought"); T.sk = 1.15 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG); } /* the siege is all flagships now, each a little larger than a dreadnought */
     for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } F.types.push(T); }); });
   const lg = new TH.BufferGeometry(), NS = 260; lg.setAttribute("position", new TH.BufferAttribute(new Float32Array(NS * 6), 3)); lg.setAttribute("color", new TH.BufferAttribute(new Float32Array(NS * 6), 3));
   F.bolts = new TH.LineSegments(lg, new TH.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false })); F.bolts.frustumCulled = false; X.grp.add(F.bolts);
@@ -13974,13 +13974,16 @@ function sbBuild(W, key, noFleet) { const D = SBX[key], X = { key, grp: new TH.G
   X.rift = new TH.Mesh(new TH.RingGeometry(.6, 1, 96), new TH.MeshBasicMaterial({ color: new TH.Color(D.col), transparent: true, opacity: 0, side: TH.DoubleSide, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); X.rift.position.copy(X.B); X.rift.lookAt(X.B.clone().add(X.F)); X.grp.add(X.rift);
   X.flash = new TH.Sprite(W.additive(W.glow.wh || (W.glow.wh = glowTex("255,255,255", .85)), new TH.Color(D.col), 0)); X.flash.position.copy(X.B); X.grp.add(X.flash);
   // the fleet: our own ship models, instanced, in an arc in front of it, every hull facing it
-  const KS = DV_FAC.map(f => fleetKit(W, f)), K = KS[0]; X.ships = []; X.types = []; /* v914 the four factions, each led by its flagship and firing in its own colour */
-  if (K && !noFleet) DV_FAC.forEach((fac, fi) => { const KF = KS[fi] || K; [...SBX_FT, ["flagship", 4]].forEach(([k, n0], ti0) => { const fl = k === "flagship", ti = X.types.length, G0 = shipGeo(KF, k), n = fl ? 4 : Math.ceil(n0 / 4), cap = fl ? 1 : MOBILE ? Math.ceil(n * .6) : n, T = { body: null, glow: null, n: 0, col: dvFacCol(fac) };
-    if (fl) { const R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; }, D0 = shipGeo(KF, "dreadnought"); T.sk = 1.7 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG); }
-    if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(KF, 0), cap); T.body.setColorAt(0, new TH.Color(1, 1, 1)); } if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(KF, 1), cap);
-    for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } X.types.push(T);
-    const r = cwRnd(hash(key + k + fac)); for (let i = 0; i < cap; i++) { const a = fl ? ((fi + .5) / 4 - .5) * 1.25 : ((fi + r()) / 4 - .5) * 1.25, d = fl ? 175 : 190 + r() * 150 + (ti0 === 3 || ti0 === 4 ? 70 : 0), p = X.B.clone().addScaledVector(X.F, Math.cos(a) * d).addScaledVector(X.R, Math.sin(a) * d); p.y += fl ? 12 : (r() - .5) * 90 + 10;
-      X.ships.push({ ti, p, dead: -1, dr: new TH.Vector3(r() - .5, r() - .5, r() - .5).normalize(), rs: [r() - .5, r() - .5, r() - .5], arr: fl ? .5 : r() * 4 }); } }); });
+  const KS = DV_FAC.map(f => fleetKit(W, f)), K = KS[0]; X.ships = []; X.types = []; /* v914 a siege of faction flagships, the four factions mixed, each firing in its own colour */
+  if (K && !noFleet) { let NT = 0; SBX_FT.forEach(([k, n]) => { NT += MOBILE ? Math.ceil(n * .6) : n; }); const NF = Math.ceil(NT * .55 / 4) + 3;
+    DV_FAC.forEach((fac, fi) => { const KF = KS[fi] || K, G0 = shipGeo(KF, "flagship"), D0 = shipGeo(KF, "dreadnought"), T = { body: null, glow: null, n: 0, col: dvFacCol(fac) }, R = g => { if (!g) return 1; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius; };
+      T.sk = 1.15 * R(D0.midB || D0.midG) / R(G0.midB || G0.midG);
+      if (G0.midB) { T.body = new TH.InstancedMesh(G0.midB, midMat(KF, 0), NF); T.body.setColorAt(0, new TH.Color(1, 1, 1)); } if (G0.midG) T.glow = new TH.InstancedMesh(G0.midG, midMat(KF, 1), NF);
+      for (const m of [T.body, T.glow]) if (m) { m.frustumCulled = false; m.count = 0; m.userData.keep = 1; X.grp.add(m); } X.types.push(T); });
+    const r = cwRnd(hash(key + "flagships")), cnt = [0, 0, 0, 0];
+    for (let i = 0; i < NF * 4 - 8; i++) { let fi = Math.floor(r() * 4); for (let k = 0; k < 4 && cnt[fi] >= NF; k++) fi = (fi + 1) % 4; if (cnt[fi] >= NF) break; cnt[fi]++;
+      const a = (r() - .5) * 1.25, d = 200 + r() * 170, p = X.B.clone().addScaledVector(X.F, Math.cos(a) * d).addScaledVector(X.R, Math.sin(a) * d); p.y += (r() - .5) * 90 + 10;
+      X.ships.push({ ti: fi, p, dead: -1, dr: new TH.Vector3(r() - .5, r() - .5, r() - .5).normalize(), rs: [r() - .5, r() - .5, r() - .5], arr: r() * 4 }); } }
   const NS = 120, lg = new TH.BufferGeometry(); lg.setAttribute("position", new TH.BufferAttribute(new Float32Array(NS * 6), 3)); lg.setAttribute("color", new TH.BufferAttribute(new Float32Array(NS * 6), 3));
   X.bolts = new TH.LineSegments(lg, new TH.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false })); X.bolts.frustumCulled = false; X.grp.add(X.bolts); X.NS = NS;
   X.booms = []; for (let i = 0; i < (MOBILE ? 16 : 30); i++) { const s = new TH.Sprite(W.additive(W.glow.fire || (W.glow.fire = glowTex("255,190,120", .8)), 0xffd0a0, 0)); s.visible = false; X.grp.add(s); X.booms.push({ s, t: -1e9, sz: 30 }); } X.bi = 0;
@@ -37728,20 +37731,17 @@ RIG.overlord = { bones: [], post: (o, g) => { if (g.userData.ovH) return; g.user
    in their own colours; the Pentarch and every other boss keep their models. RIG.wyrm stays defined: the Leviathan borrows its parts */
 for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion"]) delete BOSS_GLB[k]; /* and Aexion: his code-built dreadnought and Warform, transformation and all, as before */
 { const b = skinLater; skinLater = (o, k) => BOSS_GLB[k] ? b(o, k) : o; }
-/* ---------- v914 the siege of the Cube by all four factions (owner's idea): the fleet that besieges the Omega Cube in Cube Devastation
-   comes in four battle groups side by side, the Terran Union, the Solar Dominion, the Nyx Syndicate and the Verdant Collective, each
-   in its own hulls and each led by its faction flagship, and each group's guns fire in its faction's colour (cyan, amber, blood red,
-   jade). The flagships hold to the last pulse ---------- */
-const DV_FAC = ["terran", "solar", "nyx", "verdant"], DV_NT = DV_FT.length + 1;
+/* ---------- v914 the sieges of the live events are fleets of faction flagships (owner): every ship that besieges the Omega Cube in Cube
+   Devastation (and every ship of the super bosses' arrival fleets, p914_sbfleet.txt) is a flagship of the Terran Union, the Solar
+   Dominion, the Nyx Syndicate or the Verdant Collective, the four mixed through the formation, and each fires in its faction's colour
+   (cyan, amber, blood red, jade). Every other slot of the old formation is kept, so the great hulls have room ---------- */
+const DV_FAC = ["terran", "solar", "nyx", "verdant"];
 const dvFacCol = f => { const c = new TH.Color((FACTIONS[f] || FACTIONS.terran).acc); return [c.r * .75 + .25, c.g * .75 + .25, c.b * .75 + .25]; };
+const DV_NF = (() => { let n = 0; DV_FT.forEach(([k, c]) => { n += MOBILE ? Math.ceil(c * .55) : c; }); return Math.ceil(n / 2 / 4) + 6; })();
 { const b = dvFleet; dvFleet = s0 => { const had = G.dvF && G.dvF.s0 === s0, P = b(s0); if (had && P.facs) return P;
-    const sd = [-P.fwd[2], 0, P.fwd[0]], lat = s => (s.p[0] - P.C[0]) * sd[0] + (s.p[2] - P.C[2]) * sd[2], ord = P.S.slice().sort((a, c) => lat(a) - lat(c));
-    ord.forEach((s, j) => { s.fi = Math.min(3, Math.floor(j * 4 / ord.length)); });
-    const r = rnd(hash("flag:" + s0)), add = [];
-    for (let fi = 0; fi < 4; fi++) { const G4 = P.S.filter(s => s.fi === fi); if (!G4.length) continue; const m = G4.reduce((a, s) => lat(s) + a, 0) / G4.length;
-      const p = [P.C[0] + sd[0] * m - P.fwd[0] * 26, P.C[1] + 4, P.C[2] + sd[2] * m - P.fwd[2] * 26], dx = p[0], dy = p[1] - DV_Y, dz = p[2], d = Math.hypot(dx, dy, dz), k = 78 / d;
-      add.push({ ti: DV_FT.length, fi, p, arr: DV.stage + 2 * DV_M, kill: P.pulses[1] + DV_PW * (d - 80) / 820 + 4000, fr: .6, fs: r(), hit: [dx * k, DV_Y + dy * k, dz * k], dr: [r() - .5, (r() - .5) * .5, r() - .5], rs: [r() - .5, r() - .5, r() - .5], d, flag: 1 }); }
-    P.S.push(...add); for (const s of P.S) { s.tk = s.fi * DV_NT + s.ti; s.col = dvFacCol(DV_FAC[s.fi]); } P.facs = 1; return P; }; }
+    const r = rnd(hash("flag:" + s0)), keep = P.S.filter((s, i) => i % 2 === 0), cnt = [0, 0, 0, 0];
+    for (const s of keep) { let fi = Math.floor(r() * 4); for (let k = 0; k < 4 && cnt[fi] >= DV_NF; k++) fi = (fi + 1) % 4; cnt[fi]++; s.fi = fi; s.tk = fi; s.col = dvFacCol(DV_FAC[fi]); }
+    P.S.length = 0; P.S.push(...keep); P.facs = 1; return P; }; }
 /* v914 every Meshy boss framed whole in the battle replay, on any screen shape: the camera keeps each boss's own angle (WB_VIEW) but
    steps in or back until the model's box fits its picture (the battle draws that picture round the boss's place on the field). It is worked out again when the model lands and when the screen changes shape; a boss that turns is fitted at both turns.
    Aexion has two framings, the dreadnought's and the Warform's, and the camera travels from one to the other with his transformation */
