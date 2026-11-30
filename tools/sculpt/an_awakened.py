@@ -38,19 +38,40 @@ M.add('core', lambda p: ell(p, (.85, 1.55, 0), (.08, .12, .12)), FLAME)
 M.add('halo', lambda p: ring(p, (-.6, 2.5, 0), 'x', 2.3, .05, .07), GOLD)
 M.add('halo2', lambda p: ring(p, (-.65, 2.5, 0), 'x', 1.95, .03, .04), GOLD)
 for j in range(10): a = j / 10 * 2 * np.pi; M.add(f'hb{j}', lambda p, a=a: sphere(p, (-.6, 2.5 + np.sin(a) * 2.3, np.cos(a) * 2.3), .12), EYE)
-# the coils: two great loops of blue scale wrapping his middle, crimson spines along their crests, gold eyes set in them
+# the coils (v910, after the painting): two great loops wrapping his middle, clad in overlapping plates of deep-blue scale whose tips show
+# crimson, each loop swelling into scaled pods set with gold eye-medallions under a fan of crimson-tipped plates; great crimson horn-blades
+# curve up beside the pods; gold bands between the segments
+def loop(cy, rz, ph, a): return np.array((np.cos(a) * .72, cy + np.sin(a * 2) * .2, np.sin(a) * rz), f32)
+def bumps(c, T, r, n, rad, off, sh=0.0):
+    # a ring of n scale-bumps round the tube at c (axis T): flattened ellipsoids lying along it; off pushes them back along T (for the red rims)
+    T = T / np.linalg.norm(T); u0 = np.cross(T, (0, 1, 0)); u0 = u0 / max(np.linalg.norm(u0), 1e-6); v0 = np.cross(T, u0); B = []
+    for i in range(n):
+        th = (i + sh) / n * 2 * np.pi; N = u0 * np.cos(th) + v0 * np.sin(th); W = np.cross(T, N)
+        B.append((c + N * r - T * off, np.stack([T, N, W], 1).astype(f32)))
+    return lambda p, B=B: np.minimum.reduce([ell((p - V(*cc)) @ R_, (0, 0, 0), rad) for cc, R_ in B])
 for k, (cy, rz, ph) in enumerate(((.65, 1.55, 0), (-.55, 1.75, .6))):
-    pts = [(np.cos(a) * .9 * .8, cy + np.sin(a * 2) * .2, np.sin(a) * rz) for a in np.linspace(ph, ph + 2 * np.pi, 13)]
-    tube(M, f'co{k}', pts, .46 - k * .02, .42, SCALE)
-    for j in range(0, 12, 2):
-        a = ph + j / 12 * 2 * np.pi; c = (np.cos(a) * .72, cy + np.sin(a * 2) * .2, np.sin(a) * rz)
-        M.add(f'gb{k}{j}', lambda p, c=c, a=a: ring((p - V(*c)) @ basis_y(a), (0, 0, 0), 'x', .47, .035, .05), GOLD)
-    for j in range(12):
-        a = ph + j / 12 * 2 * np.pi; c = (np.cos(a) * .72, cy + np.sin(a * 2) * .2 + .45, np.sin(a) * rz * 1.02)
-        M.add(f'sp{k}{j}', lambda p, c=c, a=a: spike(p, c, (c[0] * 1.15 - .1, c[1] + .45, c[2] * 1.2), .09), CRIM)
-        if j % 3 == 0:
-            e = (np.cos(a) * .72 * 1.2 + .1, cy + np.sin(a * 2) * .2, np.sin(a) * rz * 1.28)
-            M.add(f'me{k}{j}', lambda p, e=e: sphere(p, e, .16), EYE); M.add(f'mr{k}{j}', lambda p, e=e, a=a: ring(p - V(*e), (0, 0, 0), 'x', .22, .03, .03), GOLD)
+    A = np.linspace(ph, ph + 2 * np.pi, 13); pts = [tuple(loop(cy, rz, ph, a)) for a in A]
+    tube(M, f'co{k}', pts, .4 - k * .02, .37, SCALE)
+    NS = 15
+    for j in range(NS):
+        a = ph + j / NS * 2 * np.pi; c = loop(cy, rz, ph, a); T = loop(cy, rz, ph, a + .02) - loop(cy, rz, ph, a - .02); sh = .5 * (j % 2)
+        M.add(f'pc{k}{j}', bumps(c, T, .36, 7, (.26, .1, .19), .07, sh), CRIM); M.add(f'ps{k}{j}', bumps(c, T, .39, 7, (.25, .11, .18), 0, sh), SCALE)
+        if j % 3 == 1: M.add(f'gb{k}{j}', lambda p, c=c, a=a: ring((p - V(*c)) @ basis_y(a), (0, 0, 0), 'x', .47, .035, .05), GOLD)
+    for j in range(4):  # the pods, on the front half where the painting shows them, each with its medallion and its crest of plates
+        a = ph + (j - 1.5) * .55 + (0 if k else .25); c = loop(cy, rz, ph, a); o = c / max(np.linalg.norm(c[[0, 2]]), 1e-3); o[1] = 0
+        pc = c + o * .3; M.add(f'pod{k}{j}', lambda p, pc=tuple(pc): ell(p, pc, (.4, .46, .4)), SCALE)
+        for i in range(7):  # the crest: plates fanning up and out round the pod
+            t = (i - 3) / 3 * 1.1; up = np.array((0, 1, 0), f32); d = o * np.sin(t) * .6 + up * np.cos(t) + o * .35
+            M.add(f'pr{k}{j}{i}', lambda p, b=tuple(pc + d * .25), e2=tuple(pc + d * .85 + o * .12): spike(p, b, e2, .075), CRIM)
+        e = pc + o * .4; M.add(f'me{k}{j}', lambda p, e=tuple(e): sphere(p, e, .13), EYE)
+        def mring(p, e=e, o=o):
+            q = p - V(*e); ax = q @ o.astype(f32); rad = np.sqrt(np.maximum(np.sum(q * q, -1) - ax * ax, 0)); return np.sqrt((rad - .2) ** 2 + ax * ax) - .035
+        M.add(f'mr{k}{j}', mring, GOLD)
+        side = np.cross(o, (0, 1, 0)); side /= np.linalg.norm(side); upv = np.array((0, 1, 0), f32)
+        M.add(f'roc{k}{j}', bumps(e - o * .14, o, .2, 9, (.1, .07, .15), -.0, 0), CRIM); M.add(f'ros{k}{j}', bumps(e - o * .2, o, .28, 11, (.1, .09, .17), 0, .5), SCALE)
+    for s in (1, -1):  # the horn-blades beside the pods
+        a = ph + s * 1.15 + (0 if k else .25); c = loop(cy, rz, ph, a); o = c / max(np.linalg.norm(c[[0, 2]]), 1e-3); o[1] = 0
+        horn(M, f'hb{k}{s}', tuple(c + o * .3), tuple(o * .28 + np.array((0, .12, 0))), (0, .45, 0), .17, CRIM, 7)
 # the beast below, unchained: a gold-horned crown, a burning face, a white mane, crimson arms with gold talons
 H = np.array((1.1, -2.35, 0), f32)
 M.add('bskull', lambda p: ell(p, tuple(H), (.8, .62, .78)), mat((.5, .32, .12), .3, .9, v=(1, .5, .1), a=(.2, .02)))
@@ -61,10 +82,18 @@ for s in (1, -1):
     horn(M, f'bh{s}', tuple(H + np.array((.1, .4, .45 * s))), (.15, .3, .5 * s), (.2, -.2, .25 * s), .2, GOLD, 8)
     for j in range(5): M.add(f'ft{s}{j}', lambda p, s=s, j=j: spike(p, tuple(H + np.array((.75, -.55, (.08 + j * .08) * s))), tuple(H + np.array((.8, -.85, (.08 + j * .08) * s))), .04), GOLD)
     tube(M, f'ba{s}', [(.2, -1.8, 1.3 * s), (1.0, -2.0, 2.1 * s), (1.6, -2.7, 2.3 * s)], .22, .17, CLAW)
+    AP = [np.array(q, f32) for q in ((.2, -1.8, 1.3 * s), (1.0, -2.0, 2.1 * s), (1.6, -2.7, 2.3 * s))]
+    for j in range(8):  # the arm's scale and its gold bracers
+        u = j / 8; i0 = 0 if u < .5 else 1; v = (u - .5 * i0) * 2; c = AP[i0] + (AP[i0 + 1] - AP[i0]) * v; T = AP[i0 + 1] - AP[i0]
+        M.add(f'bas{s}{j}', bumps(c, T, .19, 6, (.14, .06, .1), 0, .5 * (j % 2)), CRIM)
+        if j in (2, 6): M.add(f'bab{s}{j}', lambda p, c=tuple(c), T=tuple(T / np.linalg.norm(T)): (lambda q: np.sqrt((np.sqrt(np.maximum(np.sum(q * q, -1) - (q @ V(*T)) ** 2, 0)) - .24) ** 2 + (q @ V(*T)) ** 2) - .05)(p - V(*c)), GOLD)
     for j in range(4):
         a = (j - 1.5) * .35; horn(M, f'tl{s}{j}', (1.65, -2.75, 2.3 * s + np.sin(a) * .3), (.35, -.1, np.sin(a) * .15 * s), (-.1, -.4, 0), .07, GOLD, 5)
 for j in range(9):
     a = (j - 4) * .3; M.add(f'bc{j}', lambda p, a=a: spike(p, tuple(H + np.array((.15, .45, np.sin(a) * .45))), tuple(H + np.array((.05, 1.0 + np.cos(a) * .2, np.sin(a) * .65))), .06), GOLD)
+for j in range(16):  # the fire round his face
+    a = j / 16 * 2 * np.pi; b0 = H + np.array((.6, .05 + np.sin(a) * .42, np.cos(a) * .5)); e = H + np.array((.75, .05 + np.sin(a) * .95, np.cos(a) * 1.05))
+    M.add(f'bf{j}', lambda p, b0=tuple(b0), e=tuple(e): spike(p, b0, e, .09), FIRE)
 for j in range(56):  # the mane, falling to either side
     a = rng.uniform(-np.pi * .95, np.pi * .95); b0 = H + np.array((-.05, .15 + .45 * np.cos(a), .8 * np.sin(a)))
     M.add(f'mn{j}', lambda p, b0=tuple(b0), e=(b0[0] - .1, b0[1] - 1.3 - rng.uniform(0, .6), b0[2] * 1.9): spike(p, b0, e, .11), MANE)

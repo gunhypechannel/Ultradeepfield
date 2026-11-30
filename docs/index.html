@@ -6978,7 +6978,7 @@ const AET_FMUL = { int: 21, shat: 20, dom: 60, tide: 57 };
    win-chance meters, milestone paths, and a burst of light, sound and a buzz on every claim. Used by the Aetherion screens directly;
    every other event sheet gets the next-move button (built from its own claim/go buttons) and the restyle automatically. ---------- */
 const EVK_T = new Set(["aet", "aettgt", "aetsaga", "mimic", "carcinid", "cnt", "finale", "sboss", "wboss", "events", "vault"]);
-const EVK_CLAIM = /(claim|Claim|Mile|Ord|Don)$/, EVK_GO = /^(mimFind|crcFind|crcGoB|cntFind|cntGo|sbGo|sbTgt|wbGo|wboss|aetSgFind|aetSgGo|achOpen)$/;
+const EVK_CLAIM = /(claim|Claim|Mile|Ord|Don)$/, EVK_GO = /^(hcFind|hcGo|mimFind|crcFind|crcGoB|cntFind|cntGo|sbGo|sbTgt|wbGo|wboss|aetSgFind|aetSgGo|achOpen)$/;
 const evk = {
   hero: o => `<div class="evk-hero" style="--c:${o.col || AET_COL}">${o.art ? `<div class="evk-art" style="background-image:url('${o.art}')"></div>` : ""}<div class="evk-sh"></div>
     <div class="evk-ht"><small>${o.kick || ""}</small><b>${o.title}</b>${o.sub ? `<span>${o.sub}</span>` : ""}${o.chips ? `<div class="evk-hc">${o.chips.map(c => `<i>${c}</i>`).join("")}</div>` : ""}</div>${o.ring ? evk.ring(o.ring) : ""}
@@ -9168,7 +9168,7 @@ function anLvTick(W, R, t, T, showP) { const A = R.alive || anAliveBuild(R), L =
     R.p.scale.setScalar(L.ph >= 1 ? 1 + .18 * Math.min(1, L.ph === 1 ? L.phE / L.phLen : 1) : 1); }
   else if (L.done) { anLvSettle(); }
   /* the awakened form replaces the sealed one */
-  if (aw && showP) { anSculpt("awakened"); if (!R.body2 && AN_GEO.awakened) { const G0 = AN_GEO.awakened, g = new TH.Group(); g.add(new TH.Mesh(G0.a, pnSculptMat())); sculptGhost(g, G0.bg, 1); g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; R.p.add(g); R.body2 = g; }
+  if (aw && showP) { anSculpt("awakened"); if (anBody2(R)) {} else if (!R.body2 && AN_GEO.awakened) { const G0 = AN_GEO.awakened, g = new TH.Group(); g.add(new TH.Mesh(G0.a, pnSculptMat())); sculptGhost(g, G0.bg, 1); g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; R.p.add(g); R.body2 = g; }
     const k = L.on && L.ph === 3 ? Math.min(1, L.phE / 60e3) : 1; if (R.body) R.body.visible = k < 1; if (R.body2) { R.body2.visible = true; R.body2.scale.setScalar(13 * (.6 + .4 * k)); R.body2.rotation.y = (R.body ? R.body.rotation.y : 0); } }
   else if (R.body2) R.body2.visible = false;
   /* the endings, for good */
@@ -10607,7 +10607,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 909;
+const GAME_V = 910;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -37394,6 +37394,63 @@ setTimeout(() => { try {
 .evflare b{position:relative;font:700 clamp(20px,5vw,34px)/1.2 Cinzel,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-align:center;padding:0 20px;text-shadow:0 0 24px var(--fc),0 0 60px var(--fc);animation:evtitle 3.2s ease forwards}
 @keyframes evsweep{from{transform:translateX(-70%);opacity:0}20%{opacity:1}to{transform:translateX(70%);opacity:0}}@keyframes evtitle{0%{opacity:0;transform:scale(.94)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.evflare i{animation:none;opacity:0}}`; document.head.appendChild(st); } catch (e) {} }, 0);
+/* ---------- v910 Anima's Meshy models: the sealed and the awakened form, textured, made from the owner's paintings (cleaned
+   references from Nano Banana Pro, then Meshy image-to-3D). They take the place of the code-built sculpts on the map as soon as they
+   load; until then, or with models off, the sculpts show. Each is stood on the sculpt's base and scaled to its height (9 units, x13
+   on the map); the files face +Z, the sculpts +X ---------- */
+const AN_GLB = { sealed: "anima_sealed", awakened: "anima_awakened" };
+function anGlbBody(k) { if (typeof glbGet !== "function" || !glbOn()) return null; const src = glbGet(AN_GLB[k]); if (!src) return null;
+  const bb = src.userData.bb || new TH.Box3().setFromObject(src), c = bb.getCenter(new TH.Vector3()), sz = bb.getSize(new TH.Vector3()), m = src.clone(true);
+  m.position.set(-c.x, -bb.min.y, -c.z); const turn = new TH.Group(); turn.add(m); turn.rotation.y = Math.PI / 2; turn.scale.setScalar(9 / Math.max(sz.y, .01)); turn.position.y = -4.3;
+  m.traverse(o => { if (o.isMesh) { o.userData.nobake = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial && !mt.userData.an910) { mt.userData.an910 = 1; mt.envMapIntensity = 1.2;
+    if (mt.map && !mt.emissiveMap) { mt.emissiveMap = mt.map; mt.emissive.set(0xffffff); mt.emissiveIntensity = 1.4; } mt.needsUpdate = true; } } }); /* lit from within a little, so he reads against the dark */
+  const g = new TH.Group(); g.add(turn); g.userData.glb = 1; return g; }
+function anSwapBody(R, slot, g) { const old = R[slot]; if (old) { g.rotation.copy(old.rotation); g.scale.copy(old.scale); g.visible = old.visible; g.userData.face = old.userData.face;
+    for (const ch of [R.lc, R.lfire]) if (ch && ch.parent === old) g.add(ch); R.p.remove(old); } R.p.add(g); R[slot] = g; }
+{ const b = anBody; anBody = R => { if (R.body && R.body.userData.glb) return; const g = anGlbBody("sealed");
+    if (g) { if (!R.body) { g.scale.setScalar(13); const P = AN_POS(); g.userData.face = Math.atan2(P.z, -P.x); g.rotation.y = g.userData.face; } anSwapBody(R, "body", g); return; } b(R); }; }
+function anBody2(R) { if (R.body2 && R.body2.userData.glb) return true; const g = anGlbBody("awakened"); if (!g) return false; if (!R.body2) { g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; } anSwapBody(R, "body2", g); return true; }
+/* ---------- v910 the event pages glow: the Mimic Protocol, the Carcinid Tide, the Hollow Choir, the Continuum and Aetherion get the
+   treatment Anima's page has: a living painting (it breathes), a ring of light running round the hero in the season's colour, the next
+   move pulsing, a dot on every section chip with something to collect, and a flare across the screen on a big claim and on the first
+   look at a new week ---------- */
+EVK_T.add("hc");
+EVK_SKIN.hc = { col: "#e8d49a", col2: "#9fb8ff", tok: "art/season/s20-token.webp", frm: "art/season/s20-frame.webp", adv: "art/season/s20-adv.webp", ap: "50% 3%", as: "250%", motif: "stars", hue: [45, 220, 50, 260], line: "Commander, the stars are going silent." };
+const EVG_T = new Set(["mimic", "carcinid", "hc", "cnt", "aet", "aettgt", "aetsaga"]);
+const EVG_WK = { mimic: T => mimWeek(T), carcinid: T => crcWeek(T), hc: T => hcWeek(T), cnt: T => cntStage(T) };
+function evgDots(html) { /* a section chip lights when its section holds something ready to collect */
+  const hs = [...html.matchAll(/<h3 id="(evs\d+)"/g)]; if (!hs.length) return html; const ready = new Set();
+  hs.forEach((m, i) => { const seg = html.slice(m.index, i + 1 < hs.length ? hs[i + 1].index : html.length);
+    for (const b of seg.matchAll(/<button([^>]*)>/g)) { const a = (b[1].match(/data-act="([^"]+)"/) || [])[1]; if (a && !/\sdisabled/.test(b[1]) && EVK_CLAIM.test(a) && !/Prev/.test(a)) { ready.add(m[1]); break; } } });
+  return ready.size ? html.replace(/<button data-act="evsJump" data-id="(evs\d+)">/g, (m, id) => ready.has(id) ? `<button class="evg-dot" data-act="evsJump" data-id="${id}">` : m) : html; }
+function evgWeek() { /* the first look at a new week of an event is a moment */
+  try { const t = sheet && sheet.type, f = EVG_WK[t]; if (!f) return; const w = f(now()); if (!(w >= 1)) return; S.evgSeen = S.evgSeen || {}; const key = w + ":" + (t === "cnt" ? cntT0(now()) : ""); if (S.evgSeen[t] === key) return;
+    const first = S.evgSeen[t] == null; S.evgSeen[t] = key; save && save(); if (first && w > 1) return; /* nobody needs a flare for a week they never saw begin */
+    setTimeout(() => { const h = document.querySelector(".evs-hero .evk-ht span"), sk = evkSkinOf(t); if (h && sheet && sheet.type === t) evFlare(evkTxt(h.innerHTML), sk.col); }, 450); } catch (e) {} }
+{ const b = evkStage; evkStage = html => { let h = b(html); if (sheet && EVG_T.has(sheet.type)) { h = evgDots(h); if (h.includes("evs-hero")) h = h.replace('<div class="evk-hero evs-hero"', '<div class="evk-hero evs-hero evg"'); evgWeek(); } return h; }; }
+{ const b = aetHero; aetHero = T => b(T).replace(/<div class="evk-hero(?![^"]*evg)/, '<div class="evk-hero evg'); }
+/* a big claim in an event is a flare in its colours */
+{ const b = evkBurst; evkBurst = (el, big) => { b(el, big); try { if (!big || !sheet || !EVG_T.has(sheet.type)) return; const a = (el && el.dataset && el.dataset.act) || "", sk = evkSkinOf(sheet.type);
+  evFlare(/Boss/.test(a) ? "Boss defeated" : /Mile/.test(a) ? "Milestone reached" : /Ally/.test(a) ? "Alliance reward" : "Reward claimed", sk.col); } catch (e) {} }; }
+setTimeout(() => { try { const st = document.createElement("style"); st.textContent = `@property --evga{syntax:"<angle>";inherits:false;initial-value:0deg}
+.evk-hero.evg{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent),0 14px 46px color-mix(in srgb,var(--c) 24%,transparent)}
+.evk-hero.evg::after{content:"";position:absolute;inset:0;padding:2px;pointer-events:none;z-index:4;background:conic-gradient(from var(--evga),transparent 0deg 220deg,color-mix(in srgb,var(--c) 70%,transparent) 290deg,#fff 318deg,var(--c) 330deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:evgspin 7s linear infinite}
+.evk-hero.evg .evk-art{animation:evgbreath 16s ease-in-out infinite alternate;transform-origin:50% 40%}
+.evk-hero.evg .evk-ht b{text-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent),0 2px 8px rgba(0,0,0,.8)}
+.evk-hero.evg .evs-medal{filter:drop-shadow(0 0 12px color-mix(in srgb,var(--c) 70%,transparent));animation:evgmedal 4.5s ease-in-out infinite}
+.sheet.evk .evs-say .evk-next{animation:evgpulse 2.8s ease-in-out infinite}
+.sheet.evk .evs-nav button.evg-dot{position:relative;border-color:var(--sc);color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--sc) 45%,transparent)}
+.sheet.evk .evs-nav button.evg-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 8px #ff5a4a;animation:evgdot 1.6s ease-in-out infinite}
+.sheet.evk .evs-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 55%,transparent),transparent)}
+@keyframes evgspin{to{--evga:360deg}}
+@keyframes evgbreath{from{transform:scale(1.02)}to{transform:scale(1.08) translateY(-1.2%)}}
+@keyframes evgmedal{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes evgpulse{0%,100%{box-shadow:0 6px 22px rgba(255,180,60,.22),0 0 0 0 color-mix(in srgb,var(--sc) 0%,transparent)}50%{box-shadow:0 6px 22px rgba(255,180,60,.3),0 0 26px 2px color-mix(in srgb,var(--sc) 45%,transparent)}}
+@keyframes evgdot{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.evk-hero.evg::after,.evk-hero.evg .evk-art,.evk-hero.evg .evs-medal,.sheet.evk .evs-say .evk-next,.sheet.evk .evs-nav button.evg-dot::after{animation:none}}`; document.head.appendChild(st); } catch (e) {} }, 0);
+/* the season map arcs from v907 grow with the camera, so they read from the whole-galaxy view as the older ones do */
+for (const c of [10, 11, 12, 13, 22, 23, 24, 25, 26]) { const tk = MARC[c].tick; MARC[c].tick = (W, A, st, t, T) => { try { arPtsScale(W, A); } catch (e) {} tk(W, A, st, t, T);
+  const k = clamp(((W.cam && W.cam.dist) || 300) / 300, 1, 3); if (k > 1) for (const o of A.grp.children) if (o.isSprite) o.scale.multiplyScalar(k); }; }
 /* the blueprint, recovered from the Sovereign's wreck */
 function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
   setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
