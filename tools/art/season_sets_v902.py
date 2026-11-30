@@ -30,11 +30,13 @@ def banner(im, n):
     W, H = im.size; t = 1600 / 533; im = im.crop((int((W - H * t) / 2), 0, int((W + H * t) / 2), H)) if W / H > t else im.crop((0, int((H - W / t) / 2), W, int((H + W / t) / 2)))
     im.resize((1600, 533), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.5, 50, 2)).save(SE + f"s{n}-banner.webp", quality=84, method=6)
 def adv(col, n): tint(Image.open(SE + "s1-adv.webp"), col, .5).save(SE + f"s{n}-adv.webp", quality=84, method=6)
-SETS = [  # n (file number = set + 1), skin key, glow, skin crop, banner crop
+SETS = [  # n (file number = set + 1), skin key, glow, skin crop, banner crop   (v903: the Pantheon as five seasons)
   (21, "chainworld", "#e8c26a", ("tools/art_src/an/anima_sealed.webp", (.38, .28, .98, .62)), ("docs/art/an/season_anima_banner.webp", (0, 0, 1, 1))),
   (22, "eternity", "#ff7a3a", ("tools/art_src/an/anima_awakened.webp", (.15, .62, .85, .98)), ("tools/art_src/an/anima_awakened.webp", (0, .02, 1, .5))),
   (23, "solarion", "#ffb04a", ("tools/art_src/pn/sol.webp", (.25, .2, .75, .55)), ("tools/art_src/pn/sol.webp", (0, .1, 1, .55))),
-  (24, "thalassor", "#7ad8ff", ("tools/art_src/pn/tha.webp", (.2, .45, .8, .8)), ("tools/art_src/pn/tha.webp", (0, .15, 1, .55))),
-  (25, "ifryx", "#ff3a2a", ("tools/art_src/pn/ifx_f.webp", (.25, .25, .75, .6)), ("tools/art_src/pn/ifx_f.webp", (0, .1, 1, .55)))]
+  (24, "aurelion", "#9fd4ff", ("tools/art_src/pn/aur.webp", (.2, .3, .8, .7)), ("tools/art_src/pn/aur.webp", (0, .1, 1, .5))),
+  (25, "shivara", "#cfe6ff", ("tools/art_src/pn/shv_r.webp", (.2, .35, .8, .75)), ("tools/art_src/pn/shv_r.webp", (0, .15, 1, .55))),
+  (26, "quetzal", "#6ae8ff", ("tools/art_src/pn/qtz_r.webp", (.2, .3, .8, .7)), ("tools/art_src/pn/qtz_r.webp", (0, .1, 1, .5))),
+  (27, "ifryx", "#ff3a2a", ("tools/art_src/pn/ifx_f.webp", (.25, .25, .75, .6)), ("tools/art_src/pn/ifx_f.webp", (0, .1, 1, .55)))]
 for n, key, glow, sc, bc in SETS:
     d = skin(key, crop(*sc), glow); frame(glow, n); token(d, n); banner(crop(*bc), n); adv(glow, n); print(n, key)
