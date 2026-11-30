@@ -220,3 +220,8 @@ RIG.khezaroth = { dur: { judge: 9000, claw: 2600, crush: 3200 },
    they go. The strikes (the apex beam, the stomp ring, the summoning light), unseen at rest, stay */
 RIG.overlord = { bones: [], post: (o, g) => { if (g.userData.ovH) return; g.userData.ovH = 1; for (const m of (g => { const r = [], shown = m => { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; };
   g.children[0].traverse(m => { const mt = m.material; if (m.isMesh && !m.isInstancedMesh && mt && !Array.isArray(mt) && !m.userData.m0 && (mt.transparent || mt.blending === TH.AdditiveBlending) && shown(m) && (mt.opacity == null || mt.opacity > .04) && Math.hypot(...[0, 2].map(i => new TH.Vector3().setFromMatrixPosition(m.matrixWorld).applyMatrix4(new TH.Matrix4().copy(g.matrixWorld).invert()).getComponent(i))) > 2.5) r.push(m); }); return r; })(g)) m.layers.set(31); } }; /* off the centre line only: the summoning column runs down the middle */ /* judged after the first tick, when every strike effect has been put out */
+
+/* the owner's call (v914): the Event Horizon Wyrm and the five Elementals go back to their code-built bodies everywhere (map and battle),
+   in their own colours; the Pentarch and every other boss keep their models. RIG.wyrm stays defined: the Leviathan borrows its parts */
+for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature"]) delete BOSS_GLB[k];
+{ const b = skinLater; skinLater = (o, k) => BOSS_GLB[k] ? b(o, k) : o; }
