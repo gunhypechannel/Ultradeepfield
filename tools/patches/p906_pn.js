@@ -3,7 +3,7 @@
    to the season's end. From season 42, for good, they take turns in the weekly Titan Hunt (Friday 18:00 to Sunday 18:00 UTC).
    Seasons 42-45: one season each for Aurelion, Shivara, Quetzalcoatl and Ifryx, awake all season; on its last Saturday at 19:00 UTC, its
    Ascension, the live event (Ifryx's is the Judgment of the Firstborn): in front of everyone it rises in its second form at full strength
-   (if it had fallen it returns), and for thirty minutes every fight against it counts double; bring it down before the end for the
+   (if it had fallen it returns), and for two hours every fight against it counts double; from an hour before, fleets sent at it arrive within two minutes; bring it down before the end for the
    Triumph. The Pantheon's page: the nine Titans and their state, the Ascension and the Hunt, your next move; the Pantheon Forge (twelve
    planet skins, nine Titan portraits, the five seasons' banners and frames); the Chronicle, ten chapters that open as the Titans wake.
    All lines and chapters are drafts. */
@@ -14,11 +14,12 @@ function pnAct(D, T, E) { if (E < 0) return false; const i1 = PN_ONE.indexOf(D.k
   const i2 = PN_TWO.indexOf(D.k), s0 = (i2 + 1) * PN_SEA; return E >= s0 && E < s0 + PN_SEA; }
 const pnWake = D => { const i1 = PN_ONE.indexOf(D.k); return i1 >= 0 ? i1 * 5 * PN_D : (PN_TWO.indexOf(D.k) + 1) * PN_SEA; };
 /* the Ascensions */
-const PN_ASC_LEN = 30 * 6e4, pnAscE = i2 => (i2 + 1) * PN_SEA + 3 * PN_WK + 5 * PN_D + 19 * 3600e3;
+const PN_ASC_LEN = 120 * 6e4, pnAscE = i2 => (i2 + 1) * PN_SEA + 3 * PN_WK + 5 * PN_D + 19 * 3600e3;
 function pnAsc(T) { const E = pnClock(T).e; for (let i = 0; i < 4; i++) { const a = pnAscE(i), s0 = (i + 1) * PN_SEA; if (E >= s0 && E < s0 + PN_SEA) { const k = PN_TWO[i]; return E < a ? { k, pre: 1, until: a - E } : E < a + PN_ASC_LEN ? { k, on: 1, e: E - a, left: a + PN_ASC_LEN - E } : { k, done: 1 }; } } return null; }
 const pnAscName = k => k === "ifx" ? "Judgment of the Firstborn" : `The Ascension of ${PN_BY[k].n}`;
+const pnAscNear = (k, T) => { const A = pnAsc(T); return !!A && A.k === k && (A.on || (A.pre && A.until < 60 * 6e4)); };
 const PN_ASC_SAY = { aur: "The Bastion is rising, Commander. Every gun it has, turning on us at once. This is its true form.", shv: "Shivara is standing up out of its own eclipse. Both faces at once. Hit it with everything.",
-  qtz: "The storm is falling on us. Quetzalcoatl, fallen and furious. Thirty minutes, Commander.", ifx: "The First Flame and the Infernal Sovereign are one now. This is the judgment of the Firstborn. Every fleet." };
+  qtz: "The storm is falling on us. Quetzalcoatl, fallen and furious. Two hours, Commander.", ifx: "The First Flame and the Infernal Sovereign are one now. This is the judgment of the Firstborn. Every fleet." };
 function pnAscTick(T) { const A = pnAsc(T); if (!A || !A.on) return; const st = pnState(T), s = st.t[A.k], M = pnS(), key = "asc" + A.k + pnKey(); if (!s) return;
   if (!(st.st.t[A.k] || {}).asc || st.st.t[A.k].asc !== key) { if (!pnAscTick.busy) { pnAscTick.busy = 1; const D = PN_BY[A.k];
       pnWrite((cur, T2) => { const t = pnTi(cur, A.k, T2); if (t.asc === key) return null; t.asc = key; t.dead = 0; t.f = 1; t.fT = T2; t.hp = Math.max(1, Math.round(D.hp * (D.tr || .5))); t.c = {}; t.heat = 0; t.ht = T2; return 1; }).finally(() => { pnAscTick.busy = 0; }); } }

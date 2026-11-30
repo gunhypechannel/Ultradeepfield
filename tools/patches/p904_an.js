@@ -1,29 +1,29 @@
 /* ---------- v904 THE NEVERENDING PUNISHMENT, phase 4: the Breaking of Eternity, and Anima brought to life ----------
-   THE LIVE EVENT (Saturday of week 8, 19:00 UTC, 35 minutes, the same moment for everyone; the owner previews it at full speed or six
+   THE LIVE EVENT (Saturday of week 8, 19:00 UTC, 2 hours, the same moment for everyone; the owner previews it at full speed or six
    times faster): 1 The Last Chain Breaks (0-3 min), 2 The Awakening (3-7), 3 The Celestial Siege (7-13: his armour, conduits, anchors
    and chains, each half), 4 The True Form (13-17: the glyph prison shatters, the sealed form gives way to the awakened one), 5 Neverending
-   Punishment (17-25: seven Conduits of Punishment at the seven anchors; break all seven before the countdown ends or a catastrophe
-   follows), 6 The Final Judgment (25-35: the Astral Heart opens; strike it). During the event every fleet sent at him arrives within two
+   Punishment (60-90: seven Conduits of Punishment at the seven anchors; break all seven before the countdown ends or a catastrophe
+   follows), 6 The Final Judgment (90-120: the Astral Heart opens; strike it). During the event every fleet sent at him (and from an hour before) arrives within two
    minutes (the prison's pull). The outcome comes from the galaxy's preparation (anchors, stations, the siege) and the event itself (the
    conduits, the Heart): complete victory, partial victory or defeat, each leaving its mark on the map for good. He cannot die.
    ANIMA ALIVE: a prison of glowing glyph rings orbiting him, light running along his chains, blue-white flame off the judge, embers off the
    beast, and the beast's ultimate: a surge of energy spiralling into its maw, then a hyper beam across the galaxy that leaves a burning
    scar; in battle the same surge and beam across the field, and when it breaks free the glyphs shatter with the chains.
    His lines are the owner's brief's; the Advisor's in-between lines are drafts. Nothing here is voiced yet. */
-const AN_LV_PH = [[0, "The Last Chain Breaks", "The chains vibrate, the inscriptions ignite, the stars around him dim. Then the last chain breaks."], [3, "The Awakening", "A portal opens behind him and his prison rises out of it. The galaxy's fleets gather."],
-  [7, "The Celestial Siege", "Strike his armour, his conduits and anchors, his chains and both his halves. Every alliance has a target."], [13, "The True Form", "The glyph prison shatters. The sarcophagus opens. The awakened Anima, and the beast below, unchained."],
-  [17, "Neverending Punishment", "He charges his ultimate. Break all seven Conduits of Punishment, at the seven anchors, before the countdown ends."], [25, "The Final Judgment", "His Astral Heart is exposed. Every fleet in the galaxy, strike it."], [35, "", ""]];
-const AN_LV_LEN = 35 * 6e4, AN_ULT_NEED = 3;
+const AN_LV_PH = [[0, "The Last Chain Breaks", "The chains vibrate, the inscriptions ignite, the stars around him dim. Then the last chain breaks."], [10, "The Awakening", "A portal opens behind him and his prison rises out of it. The galaxy's fleets gather."],
+  [25, "The Celestial Siege", "Strike his armour, his conduits and anchors, his chains and both his halves. Every alliance has a target."], [45, "The True Form", "The glyph prison shatters. The sarcophagus opens. The awakened Anima, and the beast below, unchained."],
+  [60, "Neverending Punishment", "He charges his ultimate. Break all seven Conduits of Punishment, at the seven anchors, before the countdown ends."], [90, "The Final Judgment", "His Astral Heart is exposed. Every fleet in the galaxy, strike it."], [120, "", ""]];
+const AN_LV_LEN = 120 * 6e4, AN_ULT_NEED = 3;
 const anLvT0 = () => anT0() + 7 * AN_WK + 5 * 864e5 + 19 * 3600e3; /* the Saturday of week 8, 19:00 UTC */
 function anLv(T) { const P = S && S.anPrev; let t0 = anLvT0(), k = 1; if (P && P.lv && anPrevOn()) { t0 = P.lv; k = P.lk || 1; }
   const e = (T - t0) * k; if (e < 0) return { on: false, pre: true, until: (t0 - T), t0, k }; if (e >= AN_LV_LEN) return { on: false, done: true, e, t0, k };
   let ph = 0; while (ph < 5 && e >= AN_LV_PH[ph + 1][0] * 6e4) ph++; const a = AN_LV_PH[ph][0] * 6e4, b = AN_LV_PH[ph + 1][0] * 6e4; return { on: true, e, ph, phE: e - a, phLen: b - a, k, t0 }; }
 const anLvKey = () => "lv" + (anPrevOn() ? "p" : "") + anT0(); /* one Breaking a season; the owner's preview has its own, wiped each time it starts */
 const anEv = () => { const e = anSt().ev; return e && e.k === anLvKey() ? e : { ult: {}, heart: 0, who: {} }; };
-const anLvNear = T => { const L = anLv(T); return L.on || (L.pre && L.until < 30 * 6e4); };
+const anLvNear = T => { const L = anLv(T); return L.on || (L.pre && L.until < 60 * 6e4); };
 const anAwake = T => { const L = anLv(T); return L.on ? L.ph >= 3 : !!L.done || anWeek(T) >= 9; };
 function anIntr() { const ev = anEv(); return !!ev.intAt; } /* the seven conduits all broke in time */
-function anCat(T) { const L = anLv(T); return L.on && L.ph === 5 && !anIntr() && L.phE < 2 * 6e4; } /* the catastrophe: two minutes, then the Heart opens anyway */
+function anCat(T) { const L = anLv(T); return L.on && L.ph === 5 && !anIntr() && L.phE < 6 * 6e4; } /* the catastrophe: six minutes, then the Heart opens anyway */
 /* the seven Conduits of Punishment, at the seven anchors */
 const AN_LVX = Array.from({ length: 7 }, (_, i) => ({ id: "anu" + i, kind: "pirate", mon: "anultc", hj: i, sgk: "ult" + i, lvl: 50, a0: 0, hvx: 1, ank: "ult", name: `Conduit of Punishment ${["I", "II", "III", "IV", "V", "VI", "VII"][i]}`, get r() { return anRim() * .6; }, mv: (T, o) => anSet(o || {}, AN_ANC()[i], 24) }));
 AN_SG.anultc = { sc: 2.6, col: "#ff5a2a" }; AN_M.anultc = 1; AL.anultc = { n: "Conduit of Punishment", atk: 0, sh: 0, hull: 1, val: 1 }; MON.anultc = { n: "Conduit of Punishment", sp: "Conduit of Punishment", ic: "✦", col: "#ff5a2a", rgb: hexRgb("#ff5a2a"), per: 99, d: "Drawing the energy of a whole region into his ultimate.", names: ["Conduit of Punishment"] };
@@ -72,7 +72,7 @@ function anLvBand(T, L) { const P = AN_LV_PH[L.ph], left = (L.phLen - L.phE) / L
   return `<button class="omb fin anb anlvb" data-act="anOpen"><b>● LIVE · THE BREAKING OF ETERNITY</b><span>${esc(P[1])} · ${L.ph === 4 ? `extinction in <b data-end="${now() + left}">${ftime(left)}</b>` : `${ftime(left)}`}</span></button>`; }
 /* the season page during week 8 */
 function anLvHTML(T) { const L = anLv(T), ev = anEv(), o = anOut(); if (anWeek(T) !== 8 && !o) return "";
-  if (L.pre) return `<div class="anlvpre"><small>The Breaking of Eternity</small><b data-end="${T + L.until}">${ftime(L.until)}</b><p>Saturday of week 8, 19:00 UTC: 35 minutes, everyone at once. Every fleet sent at him during it arrives within two minutes.</p><div class="anfc"><span>If it began now</span><b>${AN_END[anOutOf(anScore().tot)][0]}</b><small>Preparation ${anScore().prep}/40: steady the anchors, build stations, wear both halves down.</small></div></div>`;
+  if (L.pre) return `<div class="anlvpre"><small>The Breaking of Eternity</small><b data-end="${T + L.until}">${ftime(L.until)}</b><p>Saturday of week 8, 19:00 UTC: two hours, everyone at once. From an hour before it, every fleet sent at him arrives within two minutes.</p><div class="anfc"><span>If it began now</span><b>${AN_END[anOutOf(anScore().tot)][0]}</b><small>Preparation ${anScore().prep}/40: steady the anchors, build stations, wear both halves down.</small></div></div>`;
   if (L.on) { const left = (L.phLen - L.phE) / L.k, sc = anScore();
     const steps = AN_LV_PH.slice(0, 6).map(([m, n], i) => `<div class="${i < L.ph ? "past" : i === L.ph ? "on" : ""}"><b>${i + 1}</b><span>${esc(n)}</span></div>`).join("");
     const ult = L.ph === 4 ? `<div class="anult7">${[0, 1, 2, 3, 4, 5, 6].map(i => { const n = Math.min(AN_ULT_NEED, +ev.ult[i] || 0); return `<button class="${n >= AN_ULT_NEED ? "dn" : ""}" data-act="anOpenX" data-id="anu${i}"><i style="--p:${n / AN_ULT_NEED}"></i><span>${["I", "II", "III", "IV", "V", "VI", "VII"][i]}</span></button>`; }).join("")}</div><div class="anext"><small>Extinction</small><b data-end="${T + left}">${ftime(left)}</b></div>` : "";
@@ -81,9 +81,9 @@ function anLvHTML(T) { const L = anLv(T), ev = anEv(), o = anOut(); if (anWeek(T
   if (o) { const sc = anSt().score || anScore(); return `<div class="anend ${o}"><small>The Breaking of Eternity</small><b>${AN_END[o][0]}</b><p>${esc(AN_END[o][1])}</p><span>Preparation ${sc.prep}/40 · the event ${sc.live}/60</span></div>`; }
   return `<div class="anend"><small>The Breaking of Eternity</small><b>The galaxy holds its breath</b><p>The outcome is being decided.</p></div>`; }
 function anLvNext(T) { const L = anLv(T), ev = anEv(); if (!L.on) return null;
-  if (L.ph <= 1) return { t: AN_LV_PH[L.ph][1], s: "Send your fleets toward him now: during the event they arrive within two minutes. The siege opens at minute 7.", act: "anOpenX", d: `data-id="ans_larm"`, b: "Ready a fleet" };
+  if (L.ph <= 1) return { t: AN_LV_PH[L.ph][1], s: "Send your fleets toward him now: during the event they arrive within two minutes. The siege opens at minute 25.", act: "anOpenX", d: `data-id="ans_larm"`, b: "Ready a fleet" };
   if (L.ph === 2 || L.ph === 3) { const k = ["larm", "rarm", "crown", "cond0", "cond1", "cond2", "ganc0", "ganc1", "ganc2", "dcore"].find(k => AN_SGB[k] && !anObjDown(k)); return { t: "Strike his defences", s: k ? `${AN_SGB[k].n}: ${anObjN2(k)}/${AN_SGB[k].need}. Or face either half.` : "His defences are broken. Face either half.", act: "anOpenX", d: `data-id="ans_${k || "up"}"`, b: k ? `Strike ${AN_SGB[k].n}` : "Fight the judge", hot: L.ph === 3 }; }
-  if (L.ph === 4) { const i = [0, 1, 2, 3, 4, 5, 6].sort((a, b) => (+ev.ult[b] || 0) - (+ev.ult[a] || 0)).find(i => (+ev.ult[i] || 0) < AN_ULT_NEED); return i == null ? { t: "His ultimate is interrupted", s: "All seven conduits are broken. The Heart opens at minute 25.", act: "anTab", d: `data-t="siege"`, b: "Wait for the Heart" } : { t: "Break the conduits", s: `${7 - [0, 1, 2, 3, 4, 5, 6].filter(j => (+ev.ult[j] || 0) >= AN_ULT_NEED).length} of seven still charging.`, act: "anOpenX", d: `data-id="anu${i}"`, b: `Strike Conduit ${["I", "II", "III", "IV", "V", "VI", "VII"][i]}`, hot: 1 }; }
+  if (L.ph === 4) { const i = [0, 1, 2, 3, 4, 5, 6].sort((a, b) => (+ev.ult[b] || 0) - (+ev.ult[a] || 0)).find(i => (+ev.ult[i] || 0) < AN_ULT_NEED); return i == null ? { t: "His ultimate is interrupted", s: "All seven conduits are broken. The Heart opens at minute 90.", act: "anTab", d: `data-t="siege"`, b: "Wait for the Heart" } : { t: "Break the conduits", s: `${7 - [0, 1, 2, 3, 4, 5, 6].filter(j => (+ev.ult[j] || 0) >= AN_ULT_NEED).length} of seven still charging.`, act: "anOpenX", d: `data-id="anu${i}"`, b: `Strike Conduit ${["I", "II", "III", "IV", "V", "VI", "VII"][i]}`, hot: 1 }; }
   return anCat(T) ? { t: "Hold on", s: "The catastrophe passes in moments; then the Heart opens.", act: "anTab", d: `data-t="siege"`, b: "Stand by", hot: 1 } : { t: "Strike the Astral Heart", s: `The galaxy needs ${anHeartNeed()}; it has ${(+ev.heart || 0).toFixed(1)}.`, act: "anOpenX", d: `data-id="ans_heart"`, b: "Strike the Heart", hot: 1 }; }
 /* captions: his lines and the Advisor's, at each phase */
 const AN_LV_SAY = { 0: [["adv", "Commander… those aren't structures. They're restraints. Whatever is on the other side of them was never supposed to escape."]], 1: [["an", "I have witnessed the birth of your stars. I have endured their deaths. I have suffered through eternities beyond your comprehension. And now… you shall understand."]],
@@ -142,7 +142,7 @@ function anLvTick(W, R, t, T, showP) { const A = R.alive || anAliveBuild(R), L =
   A.ember.userData.s.forEach(([u, a, v], i) => { const k = (t * .00008 + u) % 1, [x, z] = rot(1 * S0 + Math.cos(a) * 14, Math.sin(a) * 14); em[i * 3] = x + Math.sin(t * .0004 + i) * 3; em[i * 3 + 1] = -2.6 * S0 + k * 40; em[i * 3 + 2] = z; });
   A.flame.geometry.attributes.position.needsUpdate = true; A.ember.geometry.attributes.position.needsUpdate = true; A.flame.visible = showP && wk >= 5; A.ember.visible = showP && wk >= 6; A.ember.material.opacity = .5 + .4 * Math.max(ch, aw ? 1 : 0);
   /* the beast's surge and hyper beam: now and then in the siege weeks (6-7), in the event's True Form and its ultimate */
-  if (showP && wk >= 6 && !A.hy) { const due = L.on ? ((L.ph === 3 && L.phE > 45e3 && !A.hyT3) || (L.ph === 4 && t - (A.hyL || 0) > 70e3)) : t - (A.hyL || 0) > 240e3 && Math.random() < .002; if (due) { if (L.on && L.ph === 3) A.hyT3 = 1; A.hyL = t; anHyper(A, R, t); try { SFX.blast && SFX.blast(1.2, 0); } catch (e) {} } }
+  if (showP && wk >= 6 && !A.hy) { const due = L.on ? ((L.ph === 3 && L.phE > 45e3 && !A.hyT3) || (L.ph === 4 && t - (A.hyL || 0) > 120e3)) : t - (A.hyL || 0) > 240e3 && Math.random() < .002; if (due) { if (L.on && L.ph === 3) A.hyT3 = 1; A.hyL = t; anHyper(A, R, t); try { SFX.blast && SFX.blast(1.2, 0); } catch (e) {} } }
   anHyperTick(A, R, t);
   /* the event */
   A.sw.material.opacity = 0; A.heart.material.opacity = 0; A.ult.forEach(l => l.material.opacity = 0);
