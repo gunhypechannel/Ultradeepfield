@@ -133,16 +133,18 @@ RIG.pentarch = { bones: [], hide: [g => { const r = []; g.children[0].traverse(m
    for as long as he is the Warform. It is sized to the code Warform, not to the ship it was first fitted over */
 RIG.aexion = { bones: [],
   pre: (o, g, pv) => { if (typeof o.drive !== "function") return; const sol = []; g.children[0].traverse(m => { if (m.isMesh && m.userData.m0 && m.material === BOSS_HIDE) sol.push(m); }); g.userData.aexSol = sol;
-    o.drive("transform", 1); o.tick(1000); g.updateMatrixWorld(true); const inv = new TH.Matrix4().copy(g.matrixWorld).invert(), M = new TH.Matrix4(), Bm = new TH.Box3(), Bs = new TH.Box3();
+    o.drive("transform", 1); o.tick(1000); g.updateMatrixWorld(true); const trim = [], shown = m => { for (let p = m; p; p = p.parent) if (!p.visible) return false; return true; };
+    g.children[0].traverse(m => { const mt = m.material; if (m.isMesh && mt && !Array.isArray(mt) && !m.userData.m0 && (mt.transparent || mt.blending === TH.AdditiveBlending) && shown(m) && (mt.opacity == null || mt.opacity > .04)) trim.push(m); }); const inv = new TH.Matrix4().copy(g.matrixWorld).invert(), M = new TH.Matrix4(), Bm = new TH.Box3(), Bs = new TH.Box3();
     for (const m of sol) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); Bm.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); }
     pv.traverse(m => { if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); Bs.union(m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); } });
     o.drive("transform", -1); o.form = 0; o.ftL = 0; o.tick(1000);
     g.userData.aexShip = wbBox(g, sol); /* the dreadnought's box, for the battle camera (wbFrame) */
+    g.userData.aexTrim = trim; /* the code Warform's resting glow (armour trim, its own blade and bars): it would float loose round the model; attack effects, unseen at rest, stay */
     if (Bm.isEmpty() || Bs.isEmpty()) return; const zm = Bm.getSize(new TH.Vector3()), zs = Bs.getSize(new TH.Vector3()), f = zm.y / Math.max(zs.y, .01), cm = Bm.getCenter(new TH.Vector3()), cs = Bs.getCenter(new TH.Vector3());
     pv.scale.multiplyScalar(f); pv.position.sub(cs).multiplyScalar(f).add(cm); },
   post: (o, g, t) => { const on = (o.form || 0) > .985, sol = g.userData.aexSol || [], sk = g.userData.skin, U = g.userData, R = U.rig;
     if (!U.aexS0) U.aexS0 = sk.scale.clone();
-    if (U.aexOn !== on) { const first = U.aexOn === undefined; U.aexOn = on; sk.visible = on; for (const m of sol) m.material = on ? BOSS_HIDE : m.userData.m0; U.aexT0 = on && !first ? t : -1e9; }
+    if (U.aexOn !== on) { const first = U.aexOn === undefined; U.aexOn = on; sk.visible = on; for (const m of sol) m.material = on ? BOSS_HIDE : m.userData.m0; for (const m of U.aexTrim || []) m.layers.set(on ? 31 : 0); U.aexT0 = on && !first ? t : -1e9; }
     /* the reveal: as the transformation locks, the Warform blazes white-blue and settles from a touch smaller to full size (1.2 s) */
     const k = (t - U.aexT0) / 1200; if (k >= 0 && k <= 1.05 && R) { const e = Math.min(1, k), ease = 1 - Math.pow(1 - e, 3); sk.scale.copy(U.aexS0).multiplyScalar(.93 + .07 * ease);
       for (const m of R.meshes) for (const mt of [].concat(m.material)) if (mt.emissive) { mt.emissiveIntensity = .55 + 2.6 * Math.pow(1 - e, 2); mt.emissive.setRGB(1 - .25 * (1 - e), 1, 1); } } } };
