@@ -93,7 +93,7 @@ function anSgFight(x, f) { const o = AN_SGB[x.sgk], T = f.arrive, force = xForce
     if (brk) tac.push("Its ultimate is charged. The Infernal Manifestation screams, and its chains break."); else if (fr) tac.push("The Infernal Manifestation is free of its chains, and fights with everything it has."); else tac.push(`It fights in its chains, held back. Its ultimate is ${Math.round(anCharge(T))}% charged.`);
     if (k) tac.push(`Its shields are ${Math.round(Math.min(.6, k) * 100)}% down: ${[anHpLeft("up") < 1 ? "the judge above is hurt" : "", anObjDown("dcore") ? "the Dimensional Core is broken" : ""].filter(Boolean).join(" and ")}.`); }
   for (const a of A) { a.atk *= ya.atk; a.sh *= ya.sh; } for (const d of D) { d.atk *= da.atk; d.sh *= da.sh; }
-  const res = simulate(A, D); res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; return res; }
+  const res = simulate(A, D); res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; res.anForm = anWeek(T) >= 8 ? "a" : "s"; return res; }
 /* after every fight against a half, won or not */
 function anAfter(x, res, rep) { const o = AN_SGB[x.sgk]; if (!o) return; const M = anS(); if (o.k === "up" || o.k === "inf") { M.fx = (M.fx || []).filter(t => now() - t < 2 * 3600e3); M.fx.push(now()); dirty(); }
   if (res.anBrk) anWrite((cur, T2) => { if (cur.free) return null; cur.free = T2; cur.freeBy = G.me; return 1; }).then(v => v && note("The Infernal Manifestation's chains are broken. It is free.", "warn")); }
@@ -157,7 +157,9 @@ setTimeout(() => Object.assign(ACT, { anDef: () => anDef(), anCharge: () => anWr
 /* ---- in battle: each half drawn as its painting, its own attacks, and the beast's chains ---- */
 const AN_BQ = { anup: "up", aninfc: "infc", aninfb: "infb", aninf: "inf" };
 const AN_BIMG = {};
-function anBImg(k) { const f = k === "up" ? "anima_upper_manifestation" : "anima_infernal_manifestation", o = AN_BIMG[f]; if (o) return o.c || null; const O = AN_BIMG[f] = { c: null }, im = new Image();
+/* Anima's four forms: the owner's picture holds two Animas, sealed (right) and awakened (left), each with a judge above and a beast below */
+const AN_FORMS = { sup: ["anima_sealed_upper", [.5, .18]], sinf: ["anima_sealed_lower", [.42, .3]], up: ["anima_upper_manifestation", [.45, .25]], inf: ["anima_infernal_manifestation", [.46, .46]] };
+function anBImg(k) { const f = (AN_FORMS[k] || AN_FORMS.up)[0], o = AN_BIMG[f]; if (o) return o.c || null; const O = AN_BIMG[f] = { c: null }, im = new Image();
   im.onload = () => { try { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "destination-in";
     x.save(); x.translate(c.width / 2, c.height * .5); x.scale(1, c.height / c.width); const R = c.width * .5, g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, "#000"); g.addColorStop(.6, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill(); x.restore(); O.c = c; } catch (e) {} };
   im.src = "art/an/" + f + ".webp"; return null; }
@@ -175,20 +177,31 @@ const AN_CHL = [[-.62, -.7, .05, .02], [.62, -.72, -.05, .05], [-.6, .25, .55, .
    it breathes very slowly. The beast's chains are drawn over it until its scream breaks them */
 function anBImgF(k) { const src = anBImg(k), key = k + "F"; if (!src) return null; if (AN_BIMG[key]) return AN_BIMG[key]; const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d"); x.drawImage(src, 0, 0);
   /* the source already fades round its edge; soften the bottom further so the fleet sits in open space */ x.globalCompositeOperation = "destination-in"; const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, "#000"); g.addColorStop(.62, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return AN_BIMG[key] = c; }
-function anBack(ctx, b, W, H, t, T, d, lo) { const A = anbInit(b); if (!A) return; const kind = A.kind, up = kind === "up", img = anBImgF(up ? "up" : "inf"), i = A.i, alive = b.n[i] > 0 || (b.deadAt[i] != null && T - b.deadAt[i] < 1.6);
+function anBack(ctx, b, W, H, t, T, d, lo) { const A = anbInit(b); if (!A) return; const kind = A.kind, up = kind === "up", i = A.i;
   const fade = b.n[i] > 0 ? 1 : b.deadAt[i] != null ? clamp(1 - (T - b.deadAt[i]) / 1.6, 0, 1) : 1; if (fade <= 0) { A.box = null; return; }
-  const ar = img ? img.width / img.height : 1.2, h = Math.max(H * .8, W * 1.02 / ar), w = h * ar, br = 1 + .015 * Math.sin(t * .00025), cx = W / 2, cy = H * .02 + h * .5, bw = w * br, bh = h * br;
-  const broke = kind === "inf" || (kind === "infb" && A.ultT != null && T >= A.ultT), fire = !up && broke;
-  ctx.save(); ctx.globalAlpha = fade;
-  if (img) ctx.drawImage(img, cx - bw / 2, cy - bh / 2, bw, bh); else { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glowSprite(up ? "rgba(255,212,122,1)" : "rgba(255,90,42,1)"), cx - W * .5, cy - H * .35, W, H * .7); }
-  if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fade * (.12 + .05 * Math.sin(t * .0011)); ctx.drawImage(glowSprite(up ? "rgba(255,212,122,1)" : fire ? "rgba(255,90,42,1)" : "rgba(255,160,90,1)"), cx - bw * .5, cy - bh * .45, bw, bh * .9);
-    if (fire) { ctx.globalAlpha = fade * (.22 + .1 * Math.sin(t * .003)); ctx.drawImage(glowSprite("fire"), cx - bw * .28, cy - bh * .05, bw * .56, bh * .5); } }
+  const broke = kind === "inf" || (kind === "infb" && A.ultT != null && T >= A.ultT), fire = !up && broke, aw = (b.r || {}).anForm === "a";
+  /* which form: in the siege the sealed judge and the sealed beast; the beast that breaks its chains becomes the awakened, burning beast
+     (a slow crossfade as it screams); the Breaking of Eternity brings the awakened judge */
+  const fA = up ? (aw ? "up" : "sup") : (kind === "inf" ? "inf" : "sinf"), fB = kind === "infb" ? "inf" : null, mix = fB && broke ? clamp((T - A.ultT) / 1.8, 0, 1) : 0;
+  const port = H > W * 1.1, m0 = Math.min(W, H), br = 1 + .015 * Math.sin(t * .00025);
+  /* the best crop for each form: the face held at the upper middle of the field, the painting large enough to fill the screen, the body
+     rising behind the fight and your fleet small at the bottom edge */
+  const place = f => { const img = anBImgF(f), Fp = AN_FORMS[f][1], ar = img ? img.width / img.height : 1.1, isUp = f === "up" || f === "sup", fy = H * (isUp ? .26 : port ? .3 : .32);
+    const h = Math.max(H * (isUp ? .86 : port ? .7 : .9), W * 1.04 / ar, isUp ? (H * .97 - fy) / (1 - Fp[1]) : 0), bw = h * ar * br, bh = h * br, cx = clamp(W / 2 + (.5 - Fp[0]) * bw, W - bw / 2, bw / 2), cy = fy + (.5 - Fp[1]) * bh;
+    return { img, cx, cy, bw, bh, ex: cx + (Fp[0] - .5) * bw, ey: cy + (Fp[1] - .5) * bh }; };
+  const P = place(fA), Q = fB ? place(fB) : null, L = mix > 0 ? Q : P;
+  ctx.save();
+  for (const [Pl, a] of [[P, 1 - mix], [Q, mix]]) { if (!Pl || a <= 0) continue; ctx.globalAlpha = fade * a; if (Pl.img) ctx.drawImage(Pl.img, Pl.cx - Pl.bw / 2, Pl.cy - Pl.bh / 2, Pl.bw, Pl.bh); else { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glowSprite(up ? "rgba(255,212,122,1)" : "rgba(255,90,42,1)"), W * .1, H * .05, W * .8, H * .6); ctx.globalCompositeOperation = "source-over"; } }
+  if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fade * (.12 + .05 * Math.sin(t * .0011)); ctx.drawImage(glowSprite(up ? "rgba(255,212,122,1)" : fire ? "rgba(255,90,42,1)" : "rgba(255,160,90,1)"), L.ex - m0 * .8, L.ey - m0 * .6, m0 * 1.6, m0 * 1.3);
+    if (fire) { ctx.globalAlpha = fade * (.22 + .1 * Math.sin(t * .003)) * (kind === "inf" ? 1 : mix); ctx.drawImage(glowSprite("fire"), L.ex - m0 * .45, L.ey - m0 * .1, m0 * .9, m0 * .7); } }
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade;
-  if (!up && !broke) { const pul = kind === "infb" ? .5 + .5 * Math.sin(t * .006) : 0; for (const [a0, b0, a1, b1] of AN_CHL) { const x0 = cx + a0 * bw, y0 = cy + b0 * bh, x1 = cx + a1 * bw, y1 = cy + b1 * bh;
-      anLinks(ctx, x0, y0, x1, y1, Math.max(4 * d, W * .022), .95 * fade, 0); if (pul && !lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = pul * .5; ctx.drawImage(glowSprite("rgba(255,120,60,1)"), x1 - W * .1, y1 - W * .1, W * .2, W * .2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; } } }
-  if (kind === "infb" && broke) { if (!A.shards) { A.shards = []; for (const [a0, b0, a1, b1] of AN_CHL) for (let j = 0; j < 12; j++) { const u = j / 11, x = a0 + (a1 - a0) * u, y = b0 + (b1 - b0) * u; A.shards.push({ x, y, vx: x * .8 + (Math.random() - .5) * .4, vy: y * .6 + (Math.random() - .5) * .35, r: Math.random() * TAU, vr: (Math.random() - .5) * 2 }); } }
-    const e = T - A.ultT; if (e < 5) { const k = e / 5; ctx.strokeStyle = "#ffcf6a"; ctx.lineWidth = Math.max(1.5, W * .006); for (const s of A.shards) { const x = cx + (s.x + s.vx * k) * bw, y = cy + (s.y + s.vy * k + k * k * .2) * bh; ctx.save(); ctx.globalAlpha = (1 - k) * fade; ctx.translate(x, y); ctx.rotate(s.r + s.vr * e); ctx.beginPath(); ctx.ellipse(0, 0, W * .02, W * .008, 0, 0, TAU); ctx.stroke(); ctx.restore(); } } }
-  ctx.restore(); A.box = { cx, cy: cy - bh * (up ? .05 : -.02), w: bw * .5, h: bh * .8 }; A.eye = up ? { x: cx - bw * .05, y: cy - bh * .23 } : { x: cx - bw * .03, y: cy + bh * .04 }; /* his eyes; the beast's maw */ }
+  /* the beast's chains, set round its head wherever the crop puts it: two from above into its neck, one across below its jaw */
+  const ex = P.ex, ey = P.ey, CH = [[ex - m0 * .75, ey - m0 * .55, ex - m0 * .12, ey + m0 * .1], [ex + m0 * .75, ey - m0 * .5, ex + m0 * .14, ey + m0 * .08], [ex - m0 * .7, ey + m0 * .3, ex + m0 * .7, ey + m0 * .22]];
+  if (!up && !broke) { const pul = kind === "infb" ? .5 + .5 * Math.sin(t * .006) : 0; for (const [x0, y0, x1, y1] of CH) {
+      anLinks(ctx, x0, y0, x1, y1, Math.max(4 * d, m0 * .028), .95 * fade, 0); if (pul && !lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = pul * .5; ctx.drawImage(glowSprite("rgba(255,120,60,1)"), x1 - m0 * .1, y1 - m0 * .1, m0 * .2, m0 * .2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; } } }
+  if (kind === "infb" && broke) { if (!A.shards) { A.shards = []; for (const [x0, y0, x1, y1] of CH) for (let j = 0; j < 12; j++) { const u = j / 11, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, dx = x - ex, dy = y - ey, Ln = Math.hypot(dx, dy) || 1; A.shards.push({ x, y, vx: dx / Ln * m0 * (.3 + Math.random() * .3), vy: dy / Ln * m0 * (.3 + Math.random() * .3), r: Math.random() * TAU, vr: (Math.random() - .5) * 2 }); } }
+    const e = T - A.ultT; if (e < 5) { const k = e / 5; ctx.strokeStyle = "#ffcf6a"; ctx.lineWidth = Math.max(1.5, m0 * .007); for (const s of A.shards) { const x = s.x + s.vx * k, y = s.y + s.vy * k + k * k * m0 * .15; ctx.save(); ctx.globalAlpha = (1 - k) * fade; ctx.translate(x, y); ctx.rotate(s.r + s.vr * e); ctx.beginPath(); ctx.ellipse(0, 0, m0 * .024, m0 * .009, 0, 0, TAU); ctx.stroke(); ctx.restore(); } } }
+  ctx.restore(); A.box = { cx: L.cx, cy: L.cy, w: L.bw * .5, h: L.bh * .8 }; A.eye = { x: L.ex, y: L.ey + L.bh * (up ? .01 : .06) }; /* his eyes; the beast's maw */ }
 /* its squad: nothing to draw (the painting is the half); hits land across its body */
 function anbSq(ctx, b, q, i, cx0, cy0, L, WH) { const A = anbInit(b); if (!A) return false; (b.geo || (b.geo = []))[i] = Object.assign((b.geo || [])[i] || {}, { L: WH[0] * .3 }); return true; }
 function anAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = anbInit(b); if (!A || !A.box) return; const B = A.box, foes = []; (b.Q || []).forEach((q, j) => { if (q && q.side !== b.Q[A.i].side && b.n[j] > 0 && scr[j]) foes.push(scr[j]); });

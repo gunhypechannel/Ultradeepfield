@@ -26,7 +26,7 @@ rep("function anBuild3(k) {", "function anBuild3(k) { if (AN_SG[k]) return anSgB
 rep('${on ? anPlayHTML(T) : ""}', '${on ? anSiegeHTML(T) + anPlayHTML(T) : ""}')
 # after every fight against Anima (won or lost): the beast breaking free, Eternal Agony; the attack goes into the report for the replay
 rep("  f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep);",
-    "  if (res.anAtk) { rep.anAtk = res.anAtk; rep.anBrk = res.anBrk; } if (AN_SG[x.mon]) try { anAfter(x, res, rep); } catch (e) { console.warn(e); } /* v900 */\n  f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep);")
+    "  if (res.anAtk) { rep.anAtk = res.anAtk; rep.anBrk = res.anBrk; rep.anForm = res.anForm; } if (AN_SG[x.mon]) try { anAfter(x, res, rep); } catch (e) { console.warn(e); } /* v900 */\n  f.n = Object.assign({}, f.allies || legionOn(f.arrive) ? (res.aByOwn[G.me] || {}) : res.aLeft); fieldRepair(f, mine0, rep);")
 # the map: the beast's chains
 rep("R.storm.rotation.y = t * .00002;", "R.storm.rotation.y = t * .00002; try { anChainsTick(R, t, T); } catch (e) { mapErr(e); } /* v900 */")
 # the battle: the halves as paintings, their attacks
