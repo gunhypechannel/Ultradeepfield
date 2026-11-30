@@ -137,7 +137,7 @@ RIG.omega = { bones: [], fit: o => o.tick ? { s: 5.2 } : null, /* the map's cube
    it) and by its own texture lit at full strength; the spine goes, the glow comes down so the five element colours read. Its code body
    swaps a dead element's parts to a dark material mid-fight, which put them back in view: they now leave the camera's layer instead */
 RIG.pentarch = { bones: [], hide: [g => { const r = []; g.children[0].traverse(m => { if (m.isMesh && (m.userData.m0 || (m.material && m.material.isMeshBasicMaterial && !m.material.transparent))) r.push(m); }); return r; }],
-  init: (o, g) => { g.userData.skin.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial) { m.emissiveIntensity = .22; m.needsUpdate = true; } });
+  init: (o, g) => { g.userData.skin.traverse(q => { if (q.isMesh) for (const m of [].concat(q.material)) if (m.isMeshStandardMaterial) { m.emissiveIntensity = .9; m.envMapIntensity = .55; m.needsUpdate = true; } /* its glow map (glb_vivid.py) holds only the coloured crystals, so they burn in their element's colour */ });
     const sp = []; g.children[0].traverse(m => { if (m.isSprite && m.material) sp.push(m); }); g.userData.pxSp = sp; },
   /* the code body's light sprites (its halos and the white bloom at its heart) were drawn for a dark sculpture; over the bright chrome
      model they bleached everything, so they burn at 40% */
@@ -223,5 +223,5 @@ RIG.overlord = { bones: [], post: (o, g) => { if (g.userData.ovH) return; g.user
 
 /* the owner's call (v914): the Event Horizon Wyrm and the five Elementals go back to their code-built bodies everywhere (map and battle),
    in their own colours; the Pentarch and every other boss keep their models. RIG.wyrm stays defined: the Leviathan borrows its parts */
-for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature"]) delete BOSS_GLB[k];
+for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion"]) delete BOSS_GLB[k]; /* and Aexion: his code-built dreadnought and Warform, transformation and all, as before */
 { const b = skinLater; skinLater = (o, k) => BOSS_GLB[k] ? b(o, k) : o; }
