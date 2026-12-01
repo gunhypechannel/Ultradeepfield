@@ -1,0 +1,99 @@
+# The Condemned fleet (v929), after the owner's paintings (tools/art_src/an/anccrui.webp, ancdest.webp, anccarr.webp): ghost ships of
+# a dead civilisation, translucent blue crystal hulls with light (and the ghosts of their crews) inside, black-and-gold armour in
+# hooked blades, spikes and claws, golden chains wrapped round them, spiked gold rings over the hull. Front toward +x, up +y.
+#   python3 an_ships.py <out> <vox> <cruiser|destroyer|carrier>
+import sys
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from an_lib import *
+K = sys.argv[3] if len(sys.argv) > 3 else 'cruiser'
+vox = float(sys.argv[2]) if len(sys.argv) > 2 else .04
+CRYS = mat((.01, .02, .08), .12, .3, e=(.01, .035, .16), v=(.45, .85, 1.6))  # blue crystal hull with light running through it
+TRIM = mat((.06, .045, .08), .3, .85, v=(1, .7, .3))           # dark armour edged in gold light
+ENG = mat((.4, .65, 1), .2, 0, e=(.3, .6, 1.3))
+def wheel(M, nm, c, R, n_sp, w=.07):
+    # a spiked gold wheel standing round the hull (axis x)
+    M.add(nm, lambda p: ring(p, c, 'x', R, w, w * .8), GOLD)
+    for i in range(n_sp):
+        a = i / n_sp * 2 * np.pi; o = (c[0], c[1] + np.sin(a) * R, c[2] + np.cos(a) * R)
+        M.add(f'{nm}s{i}', lambda p, o=o, a=a: spike(p, o, (o[0], o[1] + np.sin(a) * R * .45, o[2] + np.cos(a) * R * .45), w * 1.1), GOLDP)
+        if i % 2 == 0: M.add(f'{nm}k{i}', lambda p, a=a: cap(p, c, (c[0], c[1] + np.sin(a) * R, c[2] + np.cos(a) * R), w * .35), GOLDP)
+def claws(M, nm, x0, y0, n, L_, r, z0=.35, up=1):
+    # hooked gold blades sweeping back along the hull
+    for i in range(n):
+        for s in (1, -1):
+            b = (x0 - i * L_ * .55, y0 + .05 * i, z0 * s); horn(M, f'{nm}{i}{s}', b, (-.25 * L_, up * .08 * L_, .14 * L_ * s), (-.3 * L_, -up * .05 * L_, .02 * s), r, GOLDP, 5)
+def plates(M, nm, x0, x1, R, n, rows=(.55, -.35), L_=1.1):
+    # hooked armour blades lapping back along the hull on both sides, each edged in gold; the crystal shows between them
+    for j, ang in enumerate(rows):
+        for i in range(n):
+            x = x0 - (x0 - x1) * i / max(n - 1, 1)
+            for s in (1, -1):
+                b = (x, np.sin(ang) * R, np.cos(ang) * R * s); dd = (-1, np.sin(ang) * .25, .3 * s * np.cos(ang)); up = (0, np.cos(ang) * -s * 0 + np.cos(ang), -np.sin(ang) * s)
+                M.add(f'{nm}{j}{i}{s}', lambda p, b=b, dd=dd, nn=(0, np.sin(ang), np.cos(ang) * s): blade_d(p, b, dd, L_, .3, .035, nn, -.1), TRIM)
+                horn(M, f'{nm}h{j}{i}{s}', (b[0] - L_ * .9, b[1] * 1.15, b[2] * 1.15), (-.12, np.sin(ang) * .1, .1 * s * np.cos(ang)), (-.1, np.sin(ang) * .08, .08 * s), .05, GOLDP, 4)
+                M.add(f'{nm}e{j}{i}{s}', lambda p, b=b, dd=dd: tube_d(p, [b, (b[0] - L_ * .55, b[1] + dd[1] * .5, b[2] + dd[2] * .6), (b[0] - L_ * .95, b[1] + dd[1], b[2] + dd[2] * 1.1)], .035, .01), GOLDP)
+def wrap_chain(M, nm, x0, x1, R, turns, r):
+    pts = [(x0 + (x1 - x0) * t, np.sin(t * turns * 2 * np.pi) * R, np.cos(t * turns * 2 * np.pi) * R) for t in np.linspace(0, 1, int(turns * 14) + 2)]
+    chain(M, nm, pts, r)
+if K == 'cruiser':  # the spear: a long harpoon hull, a gold-ringed eye at the bow, hooked blades under it, an arch over its back
+    M = Model((-4.4, -1.6, -1.3), (4.6, 2.1, 1.3), vox)
+    M.add('hull', lambda p: rcone(p, (-3.0, 0, 0), (2.4, 0, 0), .55, .32), CRYS)
+    M.add('ram', lambda p: rcone(p, (2.3, 0, 0), (4.4, -.1, 0), .32, .02), TRIM)
+    for s in (1, -1): M.add(f'mand{s}', lambda p, s=s: tube_d(p, [(2.2, -.2, .25 * s), (3.4, -.45, .32 * s), (4.2, -.95, .15 * s)], .1, .015), GOLDP)
+    M.add('spine', lambda p: blade_d(p, (-2.6, .45, 0), (1, .08, 0), 4.8, .22, .12, (0, 0, 1), 0), TRIM)
+    M.add('eye', lambda p: ell(p, (2.15, .2, .3), (.14, .1, .06)), EMBER); M.add('eye2', lambda p: ell(p, (2.15, .2, -.3), (.14, .1, .06)), EMBER)
+    M.add('eyer', lambda p: ring(p, (2.1, .2, .32), 'z', .2, .03, .03), GOLD); M.add('eyer2', lambda p: ring(p, (2.1, .2, -.32), 'z', .2, .03, .03), GOLD)
+    for k in range(4):
+        x = 1.2 - k * 1.1; M.add(f'arm{k}', lambda p, x=x: ring(p, (x, 0, 0), 'x', .62 - k * .02, .1, .06), GOLD)
+    claws(M, 'cl', 1.8, -.35, 5, .9, .09, .3, -1)
+    plates(M, 'pl', 1.9, -2.4, .55, 6)
+    for i in range(6): M.add(f'fin{i}', lambda p, i=i: blade_d(p, (1.3 - i * .7, -.4, 0), (-.5, -1, 0), .9 - i * .06, .14, .05, (0, 0, 1), -.3), GOLDP)
+    for i in range(7): M.add(f'tw{i}', lambda p, i=i: spike(p, (1.2 - i * .6, .6, 0), (1.0 - i * .6, 1.3 + .3 * (i % 2), 0), .07), GOLDP)
+    M.add('arch', lambda p: tube_d(p, arc_pts((-.3, .3, 0), 1.6, .15, np.pi - .15, 12), .07, .07), GOLD)
+    wrap_chain(M, 'wc', 1.6, -2.6, .62, 1.4, .1)
+    M.add('stern', lambda p: cyl(p, (-3.05, 0, 0), 'x', .58, .12), TRIM)
+    for k in range(3): M.add(f'eng{k}', lambda p, k=k: ell(p, (-3.25, (k - 1) * .3, 0), (.12, .14, .3)), ENG)
+elif K == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold wheel at its waist, gold claws at the bow and stern
+    M = Model((-4.5, -1.9, -1.9), (4.6, 1.9, 1.9), vox)
+    M.add('hull', lambda p: rcone(p, (-3.2, 0, 0), (2.0, 0, 0), .62, .48), CRYS)
+    M.add('nose', lambda p: rcone(p, (2.0, 0, 0), (3.6, 0, 0), .48, .05), CRYS)
+    for k in range(5): M.add(f'seg{k}', lambda p, k=k: ring(p, (1.6 - k * 1.0, 0, 0), 'x', .6, .04, .04), GOLD)
+    for s in (1, -1):
+        M.add(f'bclaw{s}', lambda p, s=s: tube_d(p, [(1.6, .3 * s, .4 * s), (3.0, .5 * s, .45 * s), (4.4, .15 * s, .15 * s)], .12, .02), GOLDP)
+        M.add(f'bclaw2{s}', lambda p, s=s: tube_d(p, [(1.4, -.2 * s, .5 * s), (2.6, -.6 * s, .6 * s), (3.6, -.4 * s, .3 * s)], .09, .02), GOLDP)
+        for j in range(3): horn(M, f'sc{s}{j}', (-1.8 - j * .5, .35 * s, .5 * s), (.35, .2 * s, .15 * s), (.3, .05 * s, 0), .08, GOLDP, 4)
+    wheel(M, 'wh', (-.2, 0, 0), 1.35, 12)
+    plates(M, 'pl', 1.7, -2.6, .62, 6, (.75, 0, -.75), 1.0)
+    glyph_ring(M, 'gw', (-.15, 0, 0), 'x', 1.05, .03, 20)
+    wrap_chain(M, 'wc', 1.4, -2.8, .66, 2.2, .1)
+    for i in range(8): M.add(f'sp{i}', lambda p, i=i: spike(p, (-2.6 + i * .6, .55, 0), (-2.7 + i * .6, 1.0 + .2 * (i % 2), 0), .06), GOLDP)
+    M.add('stern', lambda p: cyl(p, (-3.25, 0, 0), 'x', .66, .14), TRIM)
+    for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-3.45, np.sin(a) * .32, np.cos(a) * .32), (.14, .13, .13)), ENG)
+else:  # the carrier: a gothic cathedral ship, decks of arched windows with ghosts in them, spires, a claw prow, a spiked wheel
+    M = Model((-4.6, -2.2, -1.6), (4.6, 3.6, 1.6), vox)
+    ROOF = mat((.07, .05, .09), .3, .85, v=(1, .7, .3), a=(.25, .02))
+    M.add('keel', lambda p: rcone(p, (-3.2, -.6, 0), (2.4, -.5, 0), .7, .45), CRYS)
+    for d in range(3):  # three decks, stepping back and up
+        x0, x1, y0, h, w = -3.0 + d * .4, 2.3 - d * 1.0, -.1 + d * .75, .38, .95 - d * .2
+        M.add(f'deck{d}', lambda p, x0=x0, x1=x1, y0=y0, h=h, w=w: hull(p, [(x0, 0), (x0, w), (x1 - .5, w), (x1 + .3, 0)], y0 + h * 2, y0, .06, .02), CRYS)
+        M.add(f'cor{d}', lambda p, x0=x0, x1=x1, y0=y0, h=h, w=w: box(p, ((x0 + x1) / 2, y0 + h * 2, 0), ((x1 - x0) / 2 + .05, .05, w + .06), .02), GOLD)
+        n = int((x1 - x0) / .38)
+        for i in range(n):  # arched windows on both sides with a ghost in each
+            x = x0 + (i + .5) * (x1 - x0) / n
+            for s in (1, -1):
+                M.add(f'win{d}{i}{s}', lambda p, x=x, y0=y0, h=h, w=w, s=s: ring(p, (x, y0 + h * 1.05, (w + .01) * s), 'z', .14, .03, .025), GOLDP)
+                M.add(f'gh{d}{i}{s}', lambda p, x=x, y0=y0, h=h, w=w, s=s: ell(p, (x, y0 + h * .95, (w - .02) * s), (.06, .12, .04)), SPIRIT)
+    for i in range(11):  # spires
+        x = -2.6 + i * .45; y = 2.1 + .5 * np.sin(i * 1.3) * (i % 2) + (.4 if i in (3, 6) else 0)
+        M.add(f'spi{i}', lambda p, x=x, y=y: spike(p, (x, 1.5, .4 * np.sin(x * 3)), (x, y + .8, .4 * np.sin(x * 3)), .16), ROOF)
+        M.add(f'spg{i}', lambda p, x=x, y=y: spike(p, (x, y + .3, .4 * np.sin(x * 3)), (x, y + 1.2, .4 * np.sin(x * 3)), .04), GOLDP)
+    M.add('prow', lambda p: rcone(p, (2.2, -.3, 0), (4.4, -.9, 0), .5, .02), TRIM)
+    claws(M, 'cl', 3.2, .2, 4, 1.0, .11, .55, 1)
+    claws(M, 'cl2', 3.0, -.8, 3, .9, .09, .4, -1)
+    wheel(M, 'wh', (-.6, .6, 0), 1.75, 14)
+    plates(M, 'pl', 2.0, -2.6, .75, 7, (-.6,), 1.2)
+    for d in range(3): M.add(f'roof{d}', lambda p, d=d: hull(p, [(-3.0 + d * .4, 0), (-3.0 + d * .4, .75 - d * .2), (2.3 - d * 1.0, .75 - d * .2), (2.6 - d * 1.0, 0)], -.1 + d * .75 + .95, -.1 + d * .75 + .78, .12, .01), ROOF)
+    wrap_chain(M, 'wc', 1.8, -2.6, 1.05, 1.0, .1)
+    for i in range(12): M.add(f'ici{i}', lambda p, i=i: spike(p, (2.0 - i * .45, -.95, .3 * np.sin(i * 2)), (1.95 - i * .45, -1.6 - .45 * (i % 3 == 0), .3 * np.sin(i * 2)), .1), CRYS)
+    for k in range(3): M.add(f'eng{k}', lambda p, k=k: ell(p, (-3.35, -.4 + k * .55, 0), (.14, .18, .4)), ENG)
+M.bake(sys.argv[1], apaint(M))

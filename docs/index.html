@@ -8575,7 +8575,7 @@ const anObjN = (w, id) => (anWk(anS(), w)[id] || 0);
 /* investigating an observatory (no battle) */
 function shAnObs(x) { const T = now(), M = anS(), done = !!(M.obs || {})[x.id], live = anLiveX(x, T);
   return `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:${AN_COL}">The Neverending Punishment · observatory</div><h2>◌ ${esc(x.name)}</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
-  <div class="monart pnart anart" style="--pc:#9fd4ff"><img src="art/an/anima_celestial_crown.webp" alt=""></div><p class="note">${MON.anobs.d} Its lenses are all turned the same way: toward a point above the Core where there is nothing at all.</p>
+  <div class="monart pnart anart" style="--pc:#9fd4ff"><img src="art/an/u/anobs.webp" alt=""></div><p class="note">${MON.anobs.d} Its lenses are all turned the same way: toward a point above the Core where there is nothing at all.</p>
   ${done ? `<p class="note" style="color:${AN_COL}">Investigated. Its transmission is on the season page.</p><button class="btn" data-act="anOpen">Open the season</button>` : live ? `<button class="btn pri" data-act="anInv" data-id="${x.id}">◌ Wake the observatory</button><p class="note">No battle. You recover 3 Fragments of Eternity and the transmission it has been receiving.</p>` : `<p class="note">The observatory has gone dark again.</p>`}`; }
 function anInv(id) { const x = PB[id], M = anS(); if (!x || !anLiveX(x, now())) return; M.obs = M.obs || {}; if (M.obs[id]) return; M.obs[id] = 1; M.inv = M.inv || {}; M.inv.frag = (M.inv.frag || 0) + 3; M.tx = M.tx || []; const i = M.tx.length; if (i < AN_TX.length) M.tx.push(i); const W = anWk(M, anWeek(now())); W.obs = (W.obs || 0) + 1; dirty(); toast(`${x.name} is awake. 3 Fragments of Eternity and a transmission recovered.`); renderSheet(); }
 /* stabilising an anchor with resources */
@@ -8619,7 +8619,8 @@ function anBuild3(k) { if (AN_SG[k]) return anSgBuild(k); /* v900 */ const g = n
   else if (k === "anfrac") { const b = add(new TH.IcosahedronGeometry(1, 1), new TH.MeshStandardMaterial({ color: 0x1a1c30, emissive: col, emissiveIntensity: .35, roughness: .5, metalness: .4, flatShading: true })); b.scale.set(1.5, .8, .9); for (let i = 0; i < 6; i++) add(new TH.ConeGeometry(.12, .9, 5), ghost, -.4 + i * .2, .6, (i % 2 ? .3 : -.3)); g.userData.eng = []; }
   else { add(new TH.SphereGeometry(.25, 10, 8), glow); g.userData.eng = []; } /* the observatory itself is drawn with the season's map */
   g.add(pnGlowSp(U[2], k === "anwyrm" || k === "anexec" ? 7 : 4, .3)); g.userData.engCol = [0xffffff, col]; return g; }
-function anHeadArt(x) { if (x.mon === "anprison") return shAnPrison(x); /* v905 */ if (x.mon === "anupx" || x.mon === "aninfx") return anHalfArt(x); /* v901 */ return `<div class="monart pnart anart" style="--pc:${MON[x.mon].col}"><img src="art/an/${x.mon === "anupx" ? "anima_upper_manifestation" : x.mon === "aninfx" ? "anima_infernal_manifestation" : "season_anima_banner"}.webp" alt="" loading="lazy"><span class="pncomp">${esc(MON[x.mon].n)} · The Neverending Punishment</span></div>`; }
+const AN_UART = { anexec: "anexec", ansent: "ansent", ananc: "ananc", anwyrm: "anwyrm", anfrac: "anfrac", anport: "anport", anobs: "anobs", andcore: "andcor", andcor: "andcor", anccrui: "anccrui", ancdest: "ancdest", anccarr: "anccarr" }; /* v929 */
+function anHeadArt(x) { if (x.mon === "anprison") return shAnPrison(x); /* v905 */ if (x.mon === "anupx" || x.mon === "aninfx") return anHalfArt(x); /* v901 */ return `<div class="monart pnart anart" style="--pc:${MON[x.mon].col}"><img src="art/an/${x.mon === "anupx" ? "anima_upper_manifestation" : x.mon === "aninfx" ? "anima_infernal_manifestation" : AN_UART[x.mon] ? "u/" + AN_UART[x.mon] : "season_anima_banner"}.webp" alt="" loading="lazy"><span class="pncomp">${esc(MON[x.mon].n)} · The Neverending Punishment</span></div>`; }
 function anPose(it, o, t) { const s = AN_SG[it.mon] ? AN_SG[it.mon].sc : it.mon === "anwyrm" ? 4 : it.mon === "anexec" ? 3.2 : it.mon === "ananc" ? 2.4 : it.mon === "ancond" ? 1.8 : 1.5;
   o.body.position.set(0, Math.sin(t * .0004 + it.hj) * .3, 0); o.body.rotation.set(0, it.mon === "anwyrm" ? -t / 9e7 * 1000 : t * .00003 + it.hj, 0); o.body.scale.setScalar(s); }
 setTimeout(() => { try { const st = document.createElement("style"); st.textContent = `.anart img{object-position:center 30%}.anstab{height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0}.anstab i{display:block;height:100%;background:linear-gradient(90deg,#b46aff,#ffc860)}
@@ -8910,6 +8911,24 @@ function pnAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = pnbInit(b); if (!
   /* the banner: the attack's name while it gathers */
   const B = A.ban; if (B && t - B.t < 2600) { const a = Math.min(1, (t - B.t) / 300, (2600 - (t - B.t)) / 500); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.font = `700 ${Math.round((B.big ? 22 : 17) * d)}px system-ui,sans-serif`; ctx.shadowColor = `rgba(${C},1)`; ctx.shadowBlur = 14 * d; ctx.fillStyle = "#fff";
     ctx.fillText(B.txt.toUpperCase(), W / 2, H * .22); if (B.sub) { ctx.font = `500 ${Math.round(12 * d)}px system-ui,sans-serif`; ctx.fillStyle = `rgba(${C},1)`; ctx.fillText(B.sub, W / 2, H * .22 + 20 * d); } ctx.restore(); } }
+/* ---------- v929 Anima's units sculpted after the owner's paintings ----------
+   tools/sculpt/an_exec.py, an_sent.py, an_wyrm.py, an_frac.py, an_ships.py (cruiser, destroyer, carrier) and an_places.py (portal,
+   observatory, anchor, the Dimensional Core's eye) -> docs/art/an/m/<file>.bin. Each replaces its code-built body on the map and in
+   battle as soon as it loads (scaled to the size the old body had); the Condemned Frigate and Dreadnought keep theirs until their
+   paintings come. The season map's six observatories and seven anchors take the sculpts too, turning very slowly. */
+const AN_USC = { anexec: ["anexec", 3.8], ansent: ["ansent", 3.4], anwyrm: ["anwyrm", 7.6], anfrac: ["anfrac", 3.4], anccrui: ["anccrui", 4.2], ancdest: ["ancdest", 3.3],
+  anccarr: ["anccarr", 4.8], anport: ["anport", 3.4], ananc: ["ananc", 3.6], anobs: ["anobs", 3.6], andcor: ["andcor", 3.6], andcore: ["andcor", 3.6] }, AN_UGEO = {};
+function anUSculpt(f) { if (AN_UGEO[f] || !TH || typeof fetch !== "function") return AN_UGEO[f] || null; const L = anUSculpt.L || (anUSculpt.L = {}); if (L[f]) return null; L[f] = 1;
+  sculptFetch("art/an/m/", f, 1, (a, bg) => { a.computeBoundingBox(); AN_UGEO[f] = { a, bg }; for (const k in AN_USC) if (AN_USC[k][0] === f) try { pnSwap(k); } catch (e) {} }); return null; }
+function anUMesh(f, size) { const G0 = AN_UGEO[f]; if (!G0) return null; const g = new TH.Group(), bb = G0.a.boundingBox, sz = bb.getSize(new TH.Vector3()), c = bb.getCenter(new TH.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z, .01);
+  const inner = new TH.Group(), m = new TH.Mesh(G0.a, pnSculptMat()); m.userData.sculpt = 1; inner.add(m); sculptGhost(inner, G0.bg, 1); inner.position.set(-c.x * k, -c.y * k, -c.z * k); inner.scale.setScalar(k); g.add(inner); g.userData.keepGeo = 1; return g; }
+{ const b = anBuild3; anBuild3 = k => { const U = AN_USC[k]; if (!U) return b(k); anUSculpt(U[0]); const g = anUMesh(U[0], U[1]); if (!g) return b(k);
+    const col = (AN_UNITS[k] || [0, 0, (AN_SG[k] || {}).col || "#ffc860"])[2] || "#ffc860"; g.add(pnGlowSp(col, k === "anwyrm" || k === "anexec" ? 7 : 4, .22)); g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(col)]; return g; }; }
+/* the season map: the observatories and the anchors become their sculpts */
+function anDressMap(R) { if (!R) return;
+  if (!R.dObs) { anUSculpt("anobs"); const m = AN_UGEO.anobs && anUMesh("anobs", 9); if (m) { R.dObs = 1; R.obs.forEach(g => { if (g.children[0]) g.children[0].visible = false; const c = m.clone(true); c.position.y = 1.5; g.add(c); g.userData.sc = c; }); } }
+  if (!R.dAnc) { anUSculpt("ananc"); const m = AN_UGEO.ananc && anUMesh("ananc", 15); if (m) { R.dAnc = 1; R.anc.forEach(g => { if (g.children[0]) g.children[0].visible = false; const c = m.clone(true); g.add(c); g.userData.sc = c; }); } }
+  const t = performance.now(); for (const g of (R.obs || []).concat(R.anc || [])) if (g.userData.sc) g.userData.sc.rotation.y = t * .00003; }
 function anLinks(ctx, x0, y0, x1, y1, s, a, ph) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / (s * 1.5))), ang = Math.atan2(y1 - y0, x1 - x0); ctx.globalAlpha = a; ctx.lineWidth = Math.max(1, s * .28); ctx.strokeStyle = "#ffcf6a";
   for (let j = 0; j < n; j++) { const u = (j + (ph || 0) % 1) / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); if (j % 2) ctx.ellipse(0, 0, s * .8, s * .18, 0, 0, TAU); else ctx.ellipse(0, 0, s * .8, s * .45, 0, 0, TAU); ctx.stroke(); ctx.restore(); } }
 const AN_CHL = [[-.62, -.7, .05, .02], [.62, -.72, -.05, .05], [-.6, .25, .55, .1], [-.55, -.15, .6, -.25]]; /* the beast's chains: from (x0,y0) to (x1,y1), as fractions of the painting */
@@ -9301,7 +9320,7 @@ function anLvTick(W, R, t, T, showP) { const A = R.alive || anAliveBuild(R), L =
     R.p.scale.setScalar(L.ph >= 1 ? 1 + .18 * Math.min(1, L.ph === 1 ? L.phE / L.phLen : 1) : 1); }
   else if (L.done) { anLvSettle(); }
   /* the awakened form replaces the sealed one */
-  if (aw && showP) { anSculpt("awakened"); if (anBody2(R)) {} else if (!R.body2 && AN_GEO.awakened) { const G0 = AN_GEO.awakened, g = new TH.Group(); g.add(new TH.Mesh(G0.a, pnSculptMat())); sculptGhost(g, G0.bg, 1); g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; R.p.add(g); R.body2 = g; }
+  if (aw && showP) { anSculpt("awakened"); if (anBody2(R)) {} else if (0 && !R.body2 && AN_GEO.awakened) { /* v929 only the Meshy model */ const G0 = AN_GEO.awakened, g = new TH.Group(); g.add(new TH.Mesh(G0.a, pnSculptMat())); sculptGhost(g, G0.bg, 1); g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; R.p.add(g); R.body2 = g; }
     const k = L.on && L.ph === 3 ? Math.min(1, L.phE / 60e3) : 1; if (R.body) R.body.visible = k < 1; if (R.body2) { R.body2.visible = true; R.body2.scale.setScalar(13 * (.6 + .4 * k)); R.body2.rotation.y = (R.body ? R.body.rotation.y : 0); } }
   else if (R.body2) R.body2.visible = false;
   /* the endings, for good */
@@ -10740,7 +10759,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 928;
+const GAME_V = 929;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -37229,6 +37248,7 @@ function anMapTick(W, t, T) { if (!W || !W.scene) return; const on = anOn(T), w 
     g.children.forEach((k, j) => { const u = j / n; k.visible = u < reach && !(broken && u > .45 && u < .62); if (broken && u >= .62) k.position.y -= .0005 * (u - .6); });
     g.children[0].material.emissiveIntensity = (wk === 7 && i === 6 ? 1.6 + .6 * Math.sin(t * .002) : .5) * op; });
   R.anc.forEach((g, i) => { g.visible = wk >= 3; g.userData.rg.rotation.z = t * .00008 * (i % 2 ? 1 : -1); g.userData.r2.rotation.z = -t * .00005; g.scale.setScalar(wk >= 7 && i < 6 ? .7 : 1); });
+  try { anDressMap(R); } catch (e) {} /* v929 */
   R.obs.forEach((g, i) => { g.visible = wk >= 1 && wk <= 4; g.userData.b.material.opacity = .25 + .25 * Math.sin(t * .0015 + i); });
   const ps = anSt().port; R.por.forEach((m, i) => { m.visible = wk === 2 ? i % 3 === 0 : wk >= 4 && wk <= 8 && !ps[i]; /* v899 */ m.rotation.z = t * .0001; m.scale.setScalar(wk === 2 ? .5 : 1); });
   R.bh.forEach((g, i) => { g.visible = wk >= 6 && wk <= 8; g.userData.l.rotation.z = t * .0002; });
@@ -37568,7 +37588,8 @@ setTimeout(() => { try {
    load; until then, or with models off, the sculpts show. Each is stood on the sculpt's base and scaled to its height (9 units, x13
    on the map); the files face +Z, the sculpts +X ---------- */
 const AN_GLB = { sealed: "anima_sealed", awakened: "anima_awakened" };
-function anGlbBody(k) { if (typeof glbGet !== "function" || !glbOn()) return null; const src = glbGet(AN_GLB[k]); if (!src) return null;
+function anGlbGet(k) { const e = GLB[k]; if (e) return e.scene || null; if (!(TH && TH.GLTFLoader)) return null; GLB[k] = {}; GLB_Q.push(k); glbNext(); return null; } /* v929 */
+function anGlbBody(k) { const src = anGlbGet(AN_GLB[k]); if (!src) return null;
   const bb = src.userData.bb || new TH.Box3().setFromObject(src), c = bb.getCenter(new TH.Vector3()), sz = bb.getSize(new TH.Vector3()), m = src.clone(true);
   m.position.set(-c.x, -bb.min.y, -c.z); const turn = new TH.Group(); turn.add(m); turn.rotation.y = Math.PI / 2; turn.scale.setScalar(9 / Math.max(sz.y, .01)); turn.position.y = -4.3;
   m.traverse(o => { if (o.isMesh) { o.userData.nobake = true; const mt = o.material; if (mt && mt.isMeshStandardMaterial && !mt.userData.an910) { mt.userData.an910 = 1; mt.envMapIntensity = 1.2;
@@ -37577,7 +37598,7 @@ function anGlbBody(k) { if (typeof glbGet !== "function" || !glbOn()) return nul
 function anSwapBody(R, slot, g) { const old = R[slot]; if (old) { g.rotation.copy(old.rotation); g.scale.copy(old.scale); g.visible = old.visible; g.userData.face = old.userData.face;
     for (const ch of [R.lc, R.lfire]) if (ch && ch.parent === old) g.add(ch); R.p.remove(old); } R.p.add(g); R[slot] = g; }
 { const b = anBody; anBody = R => { if (R.body && R.body.userData.glb) return; const g = anGlbBody("sealed");
-    if (g) { if (!R.body) { g.scale.setScalar(13); const P = AN_POS(); g.userData.face = Math.atan2(P.z, -P.x); g.rotation.y = g.userData.face; } anSwapBody(R, "body", g); return; } b(R); }; }
+    if (g) { if (!R.body) { g.scale.setScalar(13); const P = AN_POS(); g.userData.face = Math.atan2(P.z, -P.x); g.rotation.y = g.userData.face; } anSwapBody(R, "body", g); return; } /* v929 only the Meshy model: nothing until it lands */ }; }
 function anBody2(R) { if (R.body2 && R.body2.userData.glb) return true; const g = anGlbBody("awakened"); if (!g) return false; if (!R.body2) { g.scale.setScalar(13); g.rotation.y = R.body ? R.body.userData.face : 0; } anSwapBody(R, "body2", g); return true; }
 /* ---------- v910 the event pages glow: the Mimic Protocol, the Carcinid Tide, the Hollow Choir, the Continuum and Aetherion get the
    treatment Anima's page has: a living painting (it breathes), a ring of light running round the hero in the season's colour, the next
