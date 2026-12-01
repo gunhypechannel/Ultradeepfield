@@ -12,8 +12,30 @@ MEM = mat((.09, .025, .3), .1, .15, e=(.13, .03, .46))   # v945 its nebula, star
 STREAM = mat((.2, .1, .5), .1, .2, e=(.17, .06, .48))
 SOCK = mat((.3, .12, .75), .08, 0, e=(.42, .14, 1.0)); HEART = mat((1, .85, 1), .2, 0, e=(1.0, .55, 1.4)); EYE = mat((1, .85, 1), .2, 0, e=(.8, .5, 1.2))
 # --- the body, neck and head
-M.add('body', lambda p: ell(p, (0, 0, 0), (2.3, .46, .78)), CHROME)
-M.add('neck', lambda p: rcone(p, (1.8, .15, 0), (2.85, .5, 0), .36, .24), CHROME)
+# v946 as in the painting: a body of glowing violet glass caged in chrome ribs, open beneath so the heart shows, a chrome keel along the
+# back and the belly, the neck glass ringed with chrome collars, and silver filigree scrolling over the flanks and the head
+M.add('body', lambda p: ell(p, (0, 0, 0), (2.3, .46, .78)), MEM)
+M.add('keel', lambda p: ell(p, (-.1, .36, 0), (2.25, .16, .2)), CHROME)
+M.add('bkeel', lambda p: ell(p, (-.5, -.36, 0), (1.5, .1, .13)), CHROME)
+def rib(x0):
+    rx0 = np.sqrt(max(1e-3, 1 - (x0 / 2.3) ** 2)); ry, rz = .46 * rx0 * 1.05, .78 * rx0 * 1.05
+    def f(p):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2]; e = np.sqrt((y / ry) ** 2 + (z / rz) ** 2) - 1; xc = x0 - .28 * np.clip(1 - y / ry, 0, 2) * .5
+        d = np.maximum(np.abs(e) * min(ry, rz) - .05, np.abs(x - xc) - .06 - .03 * np.clip(y / ry, 0, 1))
+        return np.maximum(d, -.18 * ry / .46 - y)
+    return f
+for j, x0 in enumerate(np.linspace(-1.55, 1.75, 9)): M.add(f'rb{j}', rib(x0), CHROME)
+M.add('neck', lambda p: rcone(p, (1.8, .15, 0), (2.85, .5, 0), .36, .24), MEM)
+for j, u in enumerate((.18, .5, .8)):
+    c = np.array((1.8, .15, 0)) + u * np.array((1.05, .35, 0)); rr = .36 + (.24 - .36) * u + .03; ax = np.array((1.05, .35, 0)) / np.linalg.norm((1.05, .35, 0))
+    M.add(f'nc{j}', lambda p, c=c, rr=rr, ax=ax: np.maximum(np.abs(np.linalg.norm(p - c - ((p - c) @ ax)[..., None] * ax, axis=-1) - rr) - .035, np.abs((p - c) @ ax) - .06), CHROME)
+def flank_z(x, y): return .78 * np.sqrt(np.clip(1 - (x / 2.3) ** 2 - (y / .46) ** 2, .02, 1)) + .015
+for s_ in (1, -1):  # scrolls of silver filigree over each flank
+    for k, (x0, y0, R0, n) in enumerate(((.55, .05, .42, 2.2), (-.75, 0, .36, 2.0), (1.45, .02, .26, 1.8))):
+        pts = []
+        for t in np.linspace(0, 1, 16):
+            a = t * n * 2 * np.pi; r = R0 * (1 - .78 * t); x = x0 + np.cos(a) * r; y = y0 + np.sin(a) * r * .55; pts.append((x, y, s_ * flank_z(x, y)))
+        tube(M, f'fl{"%d" % s_}{k}_', pts, .03, .016, CHROME)
 # v944 the head as the painting has it: a long flat crescent blade jutting forward, its chrome rim curling down into a hooked point, glass
 # beneath it, violet oval sockets set into it, chrome veins across it, two great horns rising off the top, crown blades swept back
 HX = [2.1, 2.6, 3.2, 3.8, 4.3, 4.65, 4.78]; HU = [.55, .82, .92, .86, .62, .25, -.1]; HL = [-.35, -.18, .0, .12, .12, .02, -.12]
@@ -35,6 +57,10 @@ tube(M, 'hb_', [(2.1, -.3, 0), (2.9, -.1, 0), (3.7, .1, 0), (4.3, .1, 0), (4.7, 
 for k, (x, y, rx_, ry_) in enumerate(((3.25, .62, .2, .1), (3.85, .55, .17, .085), (4.3, .38, .11, .06))):         # the sockets, burning violet
     M.add(f'so{k}', lambda p, x=x, y=y, rx_=rx_, ry_=ry_: ell(p, (x, y, 0), (rx_, ry_, .16)), SOCK)
     M.add(f'sr{k}', lambda p, x=x, y=y, rx_=rx_, ry_=ry_: np.sqrt((np.sqrt(((p[..., 0] - x) / rx_) ** 2 + ((p[..., 1] - y) / ry_) ** 2) - 1.1) ** 2 * (rx_ * ry_) + p[..., 2] ** 2) - .035, CHROME)
+for s_ in (1, -1):  # filigree ridges scrolling along each side of the head
+    for k, (yo, ph) in enumerate(((.62, 0), (.42, 1.6))):
+        pts = [(x, np.interp(x, HX, HL) + (np.interp(x, HX, HU) - np.interp(x, HX, HL)) * yo + .05 * np.sin(x * 5 + ph), s_ * (.165 if yo > .5 else .14)) for x in np.linspace(2.25, 4.35, 12)]
+        tube(M, f'hf{"%d" % s_}{k}_', pts, .028, .018, CHROME)
 for k, x in enumerate((2.6, 3.0, 3.55, 4.05)):                                                                    # chrome veins across the plate
     tube(M, f'hv{k}_', [(x, np.interp(x, HX, HU), 0), (x - .25, (np.interp(x, HX, HU) + np.interp(x, HX, HL)) / 2, 0), (x - .45, np.interp(x - .45, HX, HL) + .05, 0)], .045, .015, CHROME)
 for s_ in (1, -1):  # the great horn blades: rising off the brow and sweeping back, each in two curved sections

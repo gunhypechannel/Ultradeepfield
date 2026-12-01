@@ -15,7 +15,7 @@ RIGS = {}
 # pieces on the same joint, so the membrane can be glass), and twelve streamers in three joints each
 def ves():
     Lx = lambda z: 1.0 - .35 * z - .03 * z * z; Ly = lambda z: .25 + .38 * z
-    L = [P('body', None, (0, 0, 0)), P('head', 'body', (2.2, .3, 0), rx(r'head|hc|hj|(hr|hb)_\d|so\d|sr\d|hv\d_\d|(hh|hk)-?1\d|cr\d+')),
+    L = [P('body', None, (0, 0, 0)), P('head', 'body', (2.2, .3, 0), rx(r'head|hc|hj|(hr|hb)_\d|so\d|sr\d|hv\d_\d|hf-?1\d_\d+|(hh|hk)-?1\d|cr\d+')),
          P('tail1', 'body', (-2.0, 0, 0), rx(r'tail\d'), ((1, 0, 0), -3.0, -1.8)), P('tail2', 'tail1', (-3.0, -.25, 0), rx(r'tail\d'), ((1, 0, 0), -4.1, -3.0)),
          P('tail3', 'tail2', (-4.1, -.75, 0), rx(r'tail\d|tf\d'), ((1, 0, 0), -5.7, -4.1))]
     for s in (1, -1):
