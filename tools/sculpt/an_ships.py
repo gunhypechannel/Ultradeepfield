@@ -69,6 +69,34 @@ elif K == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold whee
     for i in range(8): M.add(f'sp{i}', lambda p, i=i: spike(p, (-2.6 + i * .6, .55, 0), (-2.7 + i * .6, 1.0 + .2 * (i % 2), 0), .06), GOLDP)
     M.add('stern', lambda p: cyl(p, (-3.25, 0, 0), 'x', .66, .14), TRIM)
     for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-3.45, np.sin(a) * .32, np.cos(a) * .32), (.14, .13, .13)), ENG)
+elif K == 'frigate':  # the harpoon (tools/art_src/an/ancfrig.webp): a long dark hull, an arrowhead prow with gold mandibles, a row of
+    # great hooked gold fins rising along its back, violet crystal blades hanging under it, a band of lit ghost-windows along its flank,
+    # chains looped round it, two gold rings over the stern
+    M = Model((-4.6, -1.9, -1.3), (4.6, 2.4, 1.3), vox)
+    VBL = mat((.12, .05, .3), .15, .2, e=(.08, .03, .25), v=(.5, .35, 1.2))
+    M.add('hull', lambda p: rcone(p, (-3.4, .05, 0), (-2.6, .04, 0), .5, .5), TRIM); M.add('hullf', lambda p: rcone(p, (1.3, 0, 0), (2.0, 0, 0), .47, .44), TRIM)
+    M.add('keel', lambda p: rcone(p, (-2.7, -.32, 0), (1.5, -.3, 0), .2, .18), TRIM)
+    M.add('win', lambda p: rcone(p, (-2.7, .03, 0), (1.4, 0, 0), .5, .44), mat((.01, .025, .1), .12, .3, e=(.02, .06, .26), v=(.3, .65, 1.4)))
+    for i in range(10):  # the ribs of dark plate over the windows
+        x = 1.3 - i * .42; M.add(f'rib{i}', lambda p, x=x: ring(p, (x, .02, 0), 'x', .5, .025, .05), GOLD)
+    M.add('prow', lambda p: rcone(p, (1.9, 0, 0), (4.4, -.05, 0), .44, .02), TRIM)
+    M.add('prowg', lambda p: tube_d(p, [(1.9, .3, 0), (3.2, .18, 0), (4.4, -.03, 0)], .05, .01), GOLDP)
+    for s in (1, -1):
+        M.add(f'mand{s}', lambda p, s=s: tube_d(p, [(2.0, -.15, .32 * s), (3.0, -.3, .42 * s), (3.9, -.55, .2 * s), (4.3, -.85, .05 * s)], .09, .01), GOLDP)
+        M.add(f'eye{s}', lambda p, s=s: ell(p, (2.3, .12, .34 * s), (.12, .07, .05)), EMBER)
+        M.add(f'eyer{s}', lambda p, s=s: ring(p, (2.3, .12, .37 * s), 'z', .16, .025, .025), GOLD)
+    for i in range(7):  # the hooked fins along the back, tallest midships
+        x = 1.7 - i * .62; h = .7 + 1.1 * np.sin((i + .5) / 7 * np.pi) ** 2
+        horn(M, f'fin{i}', (x, .38, 0), (-.12 * h, .18 * h, 0), (-.25 * h, .0, 0), .15, GOLDP, 6)
+        M.add(f'finb{i}', lambda p, x=x: blade_d(p, (x + .1, .35, 0), (-.5, .5, 0), .7, .16, .04, (0, 0, 1), -.2), TRIM)
+    for i in range(6):  # violet crystal blades under it
+        x = 1.2 - i * .7; horn(M, f'vb{i}', (x, -.4, 0), (-.06, -.24, 0), (-.25, 0, 0), .14, VBL, 6)
+    for s in (1, -1):
+        for j in range(4): horn(M, f'sb{s}{j}', (1.2 - j * 1.1, -.1, .45 * s), (-.25, -.05, .2 * s), (-.3, .1, .08 * s), .07, GOLDP, 4)
+    for k in range(2): M.add(f'sr{k}', lambda p, k=k: ring(p, (-2.4 - k * .6, .4, 0), 'x', .85 - k * .1, .06, .05), GOLD)
+    wrap_chain(M, 'wc', 1.5, -2.2, .56, 1.6, .1)
+    M.add('stern', lambda p: cyl(p, (-3.45, .05, 0), 'x', .52, .12), TRIM)
+    for k in range(3): M.add(f'eng{k}', lambda p, k=k: ell(p, (-3.62, (k - 1) * .28 + .05, 0), (.1, .12, .26)), ENG)
 else:  # the carrier: a gothic cathedral ship, decks of arched windows with ghosts in them, spires, a claw prow, a spiked wheel
     M = Model((-4.6, -2.2, -1.6), (4.6, 3.6, 1.6), vox)
     ROOF = mat((.07, .05, .09), .3, .85, v=(1, .7, .3), a=(.25, .02))
