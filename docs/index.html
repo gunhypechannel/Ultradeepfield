@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 937;
+const GAME_V = 938;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33312,6 +33312,28 @@ pnPupLive = function (k, t, T, b) { if (!PN_PUP[k]) return null; pnPupLoad(k); c
         ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .9 * fa; ctx.strokeStyle = "#050008"; ctx.lineWidth = 11 * (1 - e * .5); ctx.beginPath(); P.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.globalCompositeOperation = "lighter";
         for (let j = 0; j < 6; j++) { const [x, y] = P[Math.floor(Math.random() * n)]; ctx.globalAlpha = .8 * fa; ctx.strokeStyle = "rgba(200,140,255,1)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - .5) * 40, y + (Math.random() - .5) * 40); ctx.stroke(); } } }
     ctx.restore(); return r; }; }
+/* ---------- v938 Solarion burns like a real star (owner: "whats up with solarion he looks super rough and pixelated, he should look like
+   one of the stars on the map, coronal mass ejections solar flare loops and arches, heat and firey elemental energy with a build up
+   pulsing kinda swelling animation, how can we get him to look better than void warden?") ----------
+   The sculpted star (a lumpy mesh of baked noise) is gone; Solarion's heart is now one of the galaxy's burning stars (gsBody, v883): a
+   churning surface of granulation and sunspots with a hot limb, layered coronas and light rays, prominence loops arching off the
+   surface with plasma running along them and falling back, and coronal mass ejections that burst out and rain back down. Its bronze
+   rings still turn round it. It breathes (a slow swell, with a quicker heartbeat of light), and before it attacks it swells and
+   brightens as the power builds, the rings tightening on it; when it strikes the loops storm, ejections burst from it at once and
+   it flares white. */
+const SOL_C = ["#ff4a0a", "#ffa63a", "#fff2c8"], SOL_B = new WeakMap(), SOL_W = { additive: (map, color, opacity) => new TH.SpriteMaterial({ map, color: color || 0xffffff, transparent: true, opacity: opacity == null ? 1 : opacity, depthWrite: false, blending: TH.AdditiveBlending }) };
+function solStar(o, J, s, a) { if (!J.star) return; let B = SOL_B.get(o); if (!B) { const U = { value: 0 }; B = gsBody(SOL_W, U, 1.5, SOL_C, { loops: 10, f: 3.4, i: 1.35, spot: .6, sd: 7 }); B.U = U; B.lt = s; B.stOn = 0; J.star.add(B.g); SOL_B.set(o, B); }
+  const wu = a.wu || 0, st = a.st || 0, dt = Math.max(0, Math.min(.1, s - B.lt)) * 1000; B.lt = s; B.U.value = s;
+  const beat = Math.pow(Math.max(0, Math.sin(s * 1.9)), 6) * .035, sw = 1 + .045 * Math.sin(s * .75) + beat + wu * .22 + st * .1; B.g.scale.setScalar(sw);
+  try { B.core.material.uniforms.uI.value = 1.35 + .15 * Math.sin(s * .75) + beat * 4 + wu * .9 + st * .7; } catch (e) {}
+  if (st > .5 && !B.stOn) { B.stOn = 1; const n = performance.now(); B.cme.forEach((E, i) => { E.nx = n + i * 120; }); } if (st < .2) B.stOn = 0;
+  gsBodyTick(B, s * 1000, dt, true, st > .3 || wu > .6, null);
+  /* its glow kept to the Titan's size (the map's stars are far bigger) */
+  const R = B.R, k = 1 + wu * .5 + st * .6; B.cor[0].scale.setScalar(R * 3.2 * k); B.cor[1].scale.setScalar(R * 5 * k); B.cor[2].scale.setScalar(R * 7.5 * k); B.cor[3].scale.setScalar(R * 9 * k); B.cor[2].material.opacity = .35 + st * .3; B.cor[3].material.opacity = .08 + st * .1;
+  B.rays.scale.setScalar(R * 7 * (.92 + .08 * Math.sin(s * 2.1)) * k); for (const E of B.cme) E.fl.scale.multiplyScalar(.7); }
+{ const p0 = pnPupPose; pnPupPose = (o, k, s, a) => { p0(o, k, s, a); if (PN_PUP[k] === "sol") try { solStar(o, pnPupJ(o), s, a || {}); } catch (e) {} }; }
+/* the rings tighten on the swelling star, then fly out on the strike */
+{ const f0 = PN_ANIM.sol; PN_ANIM.sol = (J, s, a, k) => { f0(J, s, a, k); for (let i = 0; i < 3; i++) { const j = J["ring" + i]; if (j) j.scale.setScalar(1 + (a.st || 0) * .1 - (a.wu || 0) * .06 + .01 * Math.sin(s * .75)); } if (J.star) J.star.scale.setScalar(1); }; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
