@@ -1,0 +1,176 @@
+# The Firstborn Titans' puppet rigs (v936), for pn_puppet.py. Each piece: (name, parent, pivot or None for its own centre, match, clip, extra)
+# match(part_name, centre) picks the sculpt parts that ride on it (part names as the pn_*.py scripts give them; unmatched parts ride the
+# root, the first piece); clip (dir, lo, hi) cuts a part into slabs along dir, so one long part (a wing, a leg, a tail) bends in several
+# places; extra goes into the file for the animation (an axis, an angle). Front +x, up +y, about 7 units tall.
+import re, numpy as np
+TAU = 2 * np.pi
+def rx(p):
+    r = re.compile(p); return lambda n, c: bool(r.fullmatch(n))
+def P(n, par, piv, m=None, clip=None, x=None):
+    t = (n, par, None if piv is None else tuple(float(v) for v in piv), m, clip)
+    return t + (x,) if x is not None else t
+RIGS = {}
+
+# ---- Vespera: body, head, a three-joint tail, each wing in three hinged spans, the trailing appendages
+def ves():
+    L = [P('body', None, (0, 0, 0)), P('head', 'body', (1.9, .1, 0), rx(r'head|cr-?1\d|eyeL|eyeR')),
+         P('tail1', 'body', (-2.4, 0, 0), rx('tail'), ((1, 0, 0), -3.15, -2.0)), P('tail2', 'tail1', (-3.15, .07, 0), rx('tail'), ((1, 0, 0), -3.85, -3.15)),
+         P('tail3', 'tail2', (-3.85, .27, .1), rx('tail'), ((1, 0, 0), -4.8, -3.85))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; m = rx(rf'(w{S}|le{S}|rb{S}\d|ls{S}\d|td{S}\d\d)'); n = 'R' if s > 0 else 'L'
+        L += [P('w1' + n, 'body', (.3, 0, .85 * s), m, ((0, 0, s), -.3, 1.7)), P('w2' + n, 'w1' + n, (-.3, -.03, 1.7 * s), m, ((0, 0, s), 1.7, 2.95)),
+              P('w3' + n, 'w2' + n, (-.8, .3, 2.95 * s), m, ((0, 0, s), 2.95, 4.5)), P('ap' + n, 'body', (-.4, -.3, .6 * s), rx(rf'ap{S}\d'))]
+    return {'script': 'pn_ves.py', 'pieces': L}
+RIGS['ves'] = ves()
+
+# ---- Quetzalcoatl: the coil as eight spine joints from the tail up, the neck and head, the jaw, each wing a fan of nine feather joints
+def qtz(form):
+    Pt = []
+    for t in np.linspace(0, 1, 30):
+        a = t * 3.4 * np.pi; R = 2.0 * (1 - .45 * t); Pt.append(np.array((np.cos(a) * R * .9, -3.5 + t * 5.2, np.sin(a) * R)))
+    Pt += [Pt[-1] + np.array((.45, .5, -Pt[-1][2] * .4)), Pt[-1] + np.array((1.1, .85, -Pt[-1][2] * .75))]
+    H = Pt[-1]; W0 = Pt[-7] + np.array((0, .2, 0)); G = [0, 4, 8, 12, 16, 20, 24, 28]
+    seg = lambda i: max(k for k, g in enumerate(G) if g <= i)
+    def mk(k):
+        def m(n, c):
+            r = re.fullmatch(r'b(\d+)', n) or re.fullmatch(r'pl(\d+)', n) or re.fullmatch(r'f(\d+)(-?1)', n)
+            return bool(r) and seg(int(r.group(1))) == k
+        return m
+    L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[G[k]], mk(k)) for k in range(1, 8)]
+    L += [P('head', 's7', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d|cr-?1\d|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw'))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((0, 0, .3 * s))
+        L.append(P('wg' + n, 's6', piv))
+        for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}'), None, j))
+    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L}
+RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
+
+# ---- Solarion: the star, its seven flares, and three rings that turn on their own axes
+def sol():
+    L = [P('star', None, (0, 0, 0))]
+    for i in range(7):
+        a = i * 2.4; b = (i % 3 - 1) * .6; d = np.array([np.cos(a) * np.cos(b), np.sin(b), np.sin(a) * np.cos(b)])
+        L.append(P(f'fl{i}', 'star', d * 1.2, rx(f'fl{i}'), None, [round(float(v), 4) for v in d]))
+    from sdf import rot
+    for k, (tx, tz) in enumerate(((.3, 0), (1.25, .5), (.5, -1.1))):
+        n = (rot('x', tx) @ rot('z', tz))[1, :]
+        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(r|rg){k}|(rs|cl){k}\d'), None, [round(float(v), 4) for v in n]))
+    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .045}
+RIGS['sol'] = sol()
+
+# ---- Nexaris: the world and its roots, the trunk, the heart in its cage, sixteen branches and sixteen hanging twigs
+def nex():
+    L = [P('world', None, (0, -2.2, 0)), P('trunk', 'world', (0, -.6, 0), rx('trunk')), P('heart', 'trunk', (0, .7, 0), rx('heart|cage2?'))]
+    for i in range(16):
+        a = i / 16 * TAU + .3
+        L.append(P(f'b{i}', 'trunk', (0, 1.6 + (i % 3) * .15, 0), lambda n, c, i=i: bool(re.fullmatch(rf'br{i}\d|(lf|bb|bs){i}', n)), None, round(a, 4)))
+    for i in range(16):
+        a = i / 16 * TAU + .5
+        L.append(P(f't{i}', 'trunk', (np.cos(a), 2.3 + (i % 3) * .2, np.sin(a)), lambda n, c, i=i: bool(re.fullmatch(rf'tw{i}\d|tb{i}', n)), None, round(a, 4)))
+    return {'script': 'pn_nex.py', 'pieces': L}
+RIGS['nex'] = nex()
+
+# ---- Xerathis: the singularity, its halo, eight outer and eight inner petals hinged at the heart, six hanging shards, two tendrils
+def xer():
+    L = [P('core', None, (0, 0, 0)), P('halo', 'core', (.45, 0, 0), rx(r'halo2?'))]
+    for i in range(8):
+        a = i / 8 * TAU; L.append(P(f'po{i}', 'core', (0, np.cos(a) * .8, np.sin(a) * .8), rx(f'po{i}'), None, round(a, 4)))
+    for i in range(8):
+        a = (i + .5) / 8 * TAU; L.append(P(f'pi{i}', 'core', (0, np.cos(a) * .5, np.sin(a) * .5), rx(f'pi{i}'), None, round(a, 4)))
+    for i in range(6):
+        z = (i - 2.5) * .55; L.append(P(f's{i}', 'core', (0, -1.0, z * .6), rx(f'(th|sh){i}')))
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; L.append(P('tn' + ('R' if s > 0 else 'L'), 'core', (-.4, -.5, .5 * s), rx(rf'tn{S}\d')))
+    return {'script': 'pn_xer.py', 'pieces': L, 'vox': .035}
+RIGS['xer'] = xer()
+
+# ---- Thalassor: the body, head, halos, six crescent wing-blades, and six arms in three joints each down to the emitters
+def tha():
+    L = [P('body', None, (0, 0, 0)), P('head', 'body', (.1, 1.6, 0), rx('head|eye')), P('halo', 'body', (0, 3.1, 0), rx(r'halo\d'))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'
+        for j in range(3): L.append(P(f'wg{"R" if s > 0 else "L"}{j}', 'body', (-.2, 1.9 - j * .2, .6 * s), rx(rf'wg{S}{j}'), None, j))
+    for i in range(6):
+        a = i / 6 * TAU + .26; d = np.array([np.cos(a), 0, np.sin(a)]); pts = [np.array([0, .6, 0]) + d * .7]; p0 = pts[0]
+        for t in range(6): p0 = p0 + d * (.6 - t * .05) + np.array([0, .3 - t * .3, 0]); pts.append(p0)
+        L += [P(f'a{i}a', 'body', pts[0], rx(rf'ar{i}[01]|fn{i}1'), None, round(a, 4)), P(f'a{i}b', f'a{i}a', pts[2], rx(rf'ar{i}[23]|jt{i}2|fn{i}3'), None, round(a, 4)),
+              P(f'a{i}c', f'a{i}b', pts[4], rx(rf'ar{i}[45]|jt{i}4|em{i}|eg{i}|bm{i}'), None, round(a, 4))]
+    return {'script': 'pn_tha.py', 'pieces': L}
+RIGS['tha'] = tha()
+
+# ---- Aurelion, the Bastion: the keep, its two great walls, the halos, eight gun platforms on an orbit
+def aur():
+    L = [P('keep', None, (0, 0, 0)), P('halo', 'keep', (0, 3.4, 0), rx(r'halo\d'))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; L.append(P('wall' + ('R' if s > 0 else 'L'), 'keep', (0, .3, 1.1 * s), rx(rf'(wl|wg){S}\d+|(tw|bt){S}\d')))
+    L.append(P('orbit', 'keep', (0, 0, 0)))
+    for i in range(8):
+        a = i / 8 * TAU; c = (np.cos(a) * 3.3, -.6 + (i % 3) * .9, np.sin(a) * 3.3); L.append(P(f'pf{i}', 'orbit', c, rx(f'(fp|fg){i}'), None, round(a, 4)))
+    return {'script': 'pn_aur.py', 'pieces': L}
+RIGS['aur'] = aur()
+
+# ---- the Ascended Bastion: torso, head, halos, shoulder blades, sword-arms at shoulder and elbow, legs at hip and knee, orbiting plates
+def aurs():
+    L = [P('torso', None, (0, -.2, 0)), P('head', 'torso', (0, 1.55, 0), rx('head|visor')), P('halo', 'torso', (0, 3.25, 0), rx(r'halo\d'))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
+        L += [P('ua' + n, 'torso', (.1, .6, 1.4 * s), rx(rf'(ar|ae){S}'), ((0, 1, 0), -.6, 1.6)), P('sh' + n, 'ua' + n, (0, 1.0, .7 * s), rx(rf'sh{S}\d')),
+              P('fa' + n, 'ua' + n, (.34, -.6, 1.76 * s), rx(rf'(ar|ae){S}'), ((0, 1, 0), -2.8, -.6)),
+              P('th' + n, 'torso', (0, -1.4, .45 * s), rx(rf'(lg|lgg|ft){S}'), ((0, 1, 0), -2.5, -1.1)), P('sn' + n, 'th' + n, (.11, -2.5, 1.06 * s), rx(rf'(lg|lgg|ft){S}'), ((0, 1, 0), -4.2, -2.5))]
+    L.append(P('orbit', 'torso', (0, 0, 0)))
+    for i in range(14): L.append(P(f'pl{i}', 'orbit', None, rx(f'pl{i}')))
+    return {'script': 'pn_aurs.py', 'pieces': L, 'vox': .04}
+RIGS['aurs'] = aurs()
+
+# ---- Shivara, the Arbiter (four legs): body and shrine, legs at hip and knee, the caparison plates, head, ears, a four-joint trunk, halos, tail
+def shv_r():
+    L = [P('body', None, (0, .45, 0))]
+    for sx in (1, -1):
+        for sz in (1, -1):
+            X = '1' if sx > 0 else '-1'; Z = '1' if sz > 0 else '-1'; n = f'{"F" if sx > 0 else "B"}{"R" if sz > 0 else "L"}'
+            m = rx(rf'(lg|ft){X}{Z}|lb{X}{Z}\d')
+            L += [P('u' + n, 'body', (1.35 * sx, -.45, .78 * sz), m, ((0, 1, 0), -2.0, -.2)), P('d' + n, 'u' + n, (1.35 * sx, -2.0, .78 * sz), m, ((0, 1, 0), -4.2, -2.0))]
+    for sz in (1, -1):
+        Z = '1' if sz > 0 else '-1'
+        for i in range(7): L.append(P(f'cp{"R" if sz > 0 else "L"}{i}', 'body', (-1.7 + i * .55, .2, 1.05 * sz), rx(rf'cp{Z}{i}')))
+    L += [P('head', 'body', (1.95, 1.15, 0), rx(r'head|fore|gem|eye-?1|brow-?1|cr\d|circ|tk-?1\d'))]
+    for sz in (1, -1):
+        Z = '1' if sz > 0 else '-1'; L.append(P('ear' + ('R' if sz > 0 else 'L'), 'head', (2.45, 1.35, 1.0 * sz), rx(rf'(ear|eg){Z}|er{Z}\d')))
+    L += [P('k0', 'head', (3.3, 1.3, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (3.5, .6, 0), rx(r'trunk1|tr[12]')), P('k2', 'k1', (3.55, -.4, 0), rx(r'trunk2|tr[34]')),
+          P('k3', 'k2', (3.45, -1.5, 0), rx(r'trunk[345]|tr5')), P('halo', 'body', (.3, 3.3, 0), rx(r'halo\d|ht\d|orb')), P('tail', 'body', (-2.2, .6, 0), rx('tail'))]
+    return {'script': 'pn_shv.py', 'args': ['r'], 'pieces': L}
+RIGS['shv_r'] = shv_r()
+
+# ---- Shivara, the Avatar (upright): torso, legs, skirt plates, four arms at shoulder and elbow with their weapons, head, ears, trunk, halo
+def shv_f():
+    L = [P('torso', None, (0, .2, 0))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(leg|foot){S}|lb{S}\d')
+        L += [P('th' + n, 'torso', (0, -.9, .62 * s), m, ((0, 1, 0), -2.2, -.7)), P('sn' + n, 'th' + n, (0, -2.2, .62 * s), m, ((0, 1, 0), -4.2, -2.2)),
+              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim' if s < 0 else ''))),
+              P('uu' + n, 'torso', (-.1, 1.3, 1.05 * s), rx(rf'au{S}0')), P('uf' + n, 'uu' + n, (-.2, 2.05, 1.95 * s), rx(rf'au{S}1|(bru|hu){S}' + (r'|trident|tp\d|chak|chakG' if s > 0 else '|vorb|vorbR|orb')))]
+    for i in range(11):
+        a = (i - 5) / 5 * 1.5; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .72, -.6, np.sin(a) * 1.0), rx(f'sk{i}'), None, round(a, 4)))
+    L.append(P('head', 'torso', (.3, 1.6, 0), rx(r'head|fore|eye-?1|brow-?1|cr\d|circ|tk-?1\d')))
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; L.append(P('ear' + ('R' if s > 0 else 'L'), 'head', (-.1, 1.85, .45 * s), rx(rf'(ear|eg){S}|er{S}\d')))
+    L += [P('k0', 'head', (1.05, 1.75, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (1.3, 1.1, 0), rx(r'trunk[12]|tr[1-4]')), P('k2', 'k1', (1.2, -.4, 0), rx(r'trunk[3-5]')),
+          P('halo', 'torso', (-.8, 2.25, 0), rx(r'halo\d|ht\d+'))]
+    return {'script': 'pn_shv.py', 'args': ['f'], 'pieces': L}
+RIGS['shv_f'] = shv_f()
+
+# ---- Ifryx: torso, legs at hip and knee, the skirt of plates, arms at shoulder and elbow with four claws each, head, jaw, the ring of horns
+def ifx(form):
+    L = [P('torso', None, (0, .3, 0))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
+        L += [P('th' + n, 'torso', (0, -.9, .7 * s), rx(rf'lg{S}0|kn{S}')), P('sn' + n, 'th' + n, (.45, -2.0, .9 * s), rx(rf'lg{S}1|ft{S}|tc{S}\d\d')),
+              P('au' + n, 'torso', (0, 1.4, 1.7 * s), rx(rf'ar{S}0')), P('af' + n, 'au' + n, (.35, .3, 2.25 * s), rx(rf'ar{S}1|af{S}\d|hd{S}'))]
+        for j in range(4):
+            a = (j - 1.5) * .3; L.append(P(f'c{n}{j}', 'af' + n, (1.5, -.95, 2.15 * s + np.sin(a) * .25), rx(rf'cl{S}{j}\d')))
+    for i in range(9):
+        a = (i - 4) / 4 * 1.6; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .75 - .1, -.75, np.sin(a) * 1.15), rx(f'sk{i}'), None, round(a, 4)))
+    L += [P('head', 'torso', (.25, 1.75, 0), rx(r'head|brw-?1|ey-?1|hn-?1\d|h2-?1\d|cn\d+')), P('jaw', 'head', (.55, 1.88, 0), rx(r'jaw|fg-?1\d')),
+          P('ring', 'torso', (-1.5, 1.9, 0), rx(r'ring|rt\d+'))]
+    return {'script': 'pn_ifx.py', 'args': [form], 'pieces': L}
+RIGS['ifx_r'] = ifx('r'); RIGS['ifx_f'] = ifx('f')
