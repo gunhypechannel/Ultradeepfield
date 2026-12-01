@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 939;
+const GAME_V = 940;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33367,6 +33367,26 @@ function solExtras(o, J, s, a, B) { let X = SOL_X.get(o); const wu = a.wu || 0, 
       for (let i = 0; i <= 6; i++) { const u = i / 6, v = d.clone().lerp(e, u).normalize().multiplyScalar(R * (1 - u) + r1 * u); if (i && i < 6) v.add(new TH.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.28)); pts.push(v); }
       const m = new TH.Mesh(new TH.TubeGeometry(new TH.CatmullRomCurve3(pts), 18, .028 + st * .02, 4, false), new TH.MeshBasicMaterial({ color: q % 3 ? 0xffc070 : 0xfff2d8, transparent: true, opacity: .95, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); X.g.add(m); X.bolts.push(m); } } }
 { const s0 = solStar; solStar = (o, J, s, a) => { s0(o, J, s, a); const B = SOL_B.get(o); if (B && !B.big) { B.big = 1; B.g.scale.setScalar(1); } try { solExtras(o, J, s, a, B); } catch (e) {} }; }
+/* ---------- v940 Solarion's rings in gold, each set with a great gem (owner: "maybe make the rings more like the art but gold with what
+   looks like infinity stones on each ring, each stone having its own brilliant glow and aura") ----------
+   The bands are antique gold plate (light running through it) with polished gold rims, closer to the painting's golden megastructure;
+   every ring carries one faceted gem in a gold bezel and collar, each its own colour (blue, gold, red, violet, green, orange). Each gem
+   burns with its own glow: a white-hot heart, a coloured halo and a wide soft aura, breathing to its own rhythm, flaring together
+   when Solarion winds up and blazing on the strike. */
+const SOL_G = new WeakMap();
+const solRX = (k, i) => { const x = pnPX(k, "ring" + i); return x && !Array.isArray(x) ? x : x ? { n: x } : null; };
+PN_ANIM.sol = (J, s, a, k) => { const wu = a.wu || 0, st = a.st || 0, SP = [.11, -.08, .065, -.05, .09, .035];
+  for (let i = 0; i < 6; i++) { const j = J["ring" + i], x = solRX(k, i); if (!j || !x) continue; pnAx(j, x.n, s * SP[i] * (1 + st * 2.5) + (st - wu) * .4 * (i % 2 ? -1 : 1)); pnQ.setFromAxisAngle(pnV.set(1, 0, 0), .04 * Math.sin(s * .6 + i * 2)); j.quaternion.premultiply(pnQ);
+    j.scale.setScalar(1 + st * .09 - wu * .045 + .008 * Math.sin(s * .75 + i)); } if (J.star) J.star.scale.setScalar(1); };
+function solGems(o, J, s, a, k) { let G = SOL_G.get(o); const wu = a.wu || 0, st = a.st || 0;
+  if (!G) { G = []; for (let i = 0; i < 6; i++) { const j = J["ring" + i], x = solRX(k, i); if (!j || !x || !x.g) continue; const rgb = hexRgb(x.c), g = new TH.Group(); g.position.fromArray(x.g); j.add(g);
+      const live = !!(PNR.sc && o.parent === PNR.sc), sp = (c, sc, op, nb) => { const m = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex(c, 1), transparent: true, opacity: op, blending: nb ? TH.NormalBlending : TH.AdditiveBlending, depthWrite: false, depthTest: !live, toneMapped: false })); m.scale.setScalar(sc); m.renderOrder = 9; g.add(m); return m; };
+      G.live = live; const lt = rgb.split(",").map(v => Math.round(+v * .45 + 140)).join(","); G.push({ g, aura: sp(rgb, 3.4, .5), halo: sp(rgb, 1.4, 1, 1), core: sp(lt, .45, 1), ph: i * 1.7, f: .9 + i * .23 }); } SOL_G.set(o, G); }
+  /* in battle the glows are drawn over the rings (so the band never cuts them), and fade as a gem turns behind the star */
+  let cp = null, sc = null; if (G.live && PNR.cam && J.star) { cp = PNR.cam.position; sc = J.star.getWorldPosition(new TH.Vector3()); }
+  for (const e of G) { let vis = 1; if (cp) { const gp = e.g.getWorldPosition(new TH.Vector3()), d1 = gp.clone().sub(sc).normalize(), d2 = cp.clone().sub(sc).normalize(); vis = pnSm((d1.dot(d2) + .3) / .5); } e.g.visible = vis > .02;
+    const br = .5 + .5 * Math.sin(s * e.f + e.ph), k2 = 1 + wu * .6 + st * 1.4; e.core.scale.setScalar((.38 + .1 * br) * k2); e.halo.scale.setScalar((1.15 + .35 * br) * k2); e.aura.scale.setScalar((2.8 + .8 * br) * (1 + wu * .4 + st)); e.halo.material.opacity = .85 + .15 * br; e.aura.material.opacity = Math.min(.9, .38 + .2 * br + st * .35 + wu * .15) * vis; e.halo.material.opacity *= vis; e.core.material.opacity = vis; } }
+{ const s0 = solStar; solStar = (o, J, s, a) => { s0(o, J, s, a); try { solGems(o, J, s, a, "pn_sol"); } catch (e) {} }; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
