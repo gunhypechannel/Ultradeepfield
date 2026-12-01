@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 947;
+const GAME_V = 948;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -29987,6 +29987,7 @@ const bSaved = r => r && (r.id === LAB_ID ? !!S.labSaved : r.id === DUEL_ID ? S.
 const camFree = b => { if (b.vw && b.vw.mode !== "free") { b.vw.mode = "free"; b.vw.ts = b.vw.s; b.vw.tx = b.vw.x; b.vw.ty = b.vw.y; battleCtl(); } };
 function bindBattleCam(cv) {
   if (!cv) return; const pts = new Map(); let last = null, moved = 0, lastTap = 0;
+  const touched = () => { if (battle && battle.vw) battle.vw.lt = performance.now(); }; /* v948 the last touch */ ["pointerdown", "pointermove", "wheel"].forEach(ev => cv.addEventListener(ev, touched, { passive: true }));
   cv.addEventListener("pointerdown", e => { if (e.isPrimary) pts.clear(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = null; moved = 0; });
   cv.addEventListener("pointermove", e => { const b = battle, p = pts.get(e.pointerId); if (!b || !b.vw || !p) return; const r = cv.getBoundingClientRect(), dx = (e.clientX - p.x) / r.width, dy = (e.clientY - p.y) / r.height; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); const v = b.vw;
     if (pts.size === 1) { if (moved < .012) return; camFree(b); v.tx -= dx / v.s; v.ty -= dy / v.s; }
@@ -34501,6 +34502,7 @@ function drawBattle(t) {
      slides). AUTO lets the director punch in on capital-ship kills and shield collapses, then ease back to the tactical view; FREE is
      the player's own pan and zoom (drag, pinch, wheel); the overview button returns to the full tactical view */
   const vw = b.vw || (b.vw = { s: 1, x: .5, y: .5, ts: 1, tx: .5, ty: .5, mode: "auto" });
+  if (vw.mode === "free" && b.pnTF && performance.now() - (vw.lt || 0) > 2500) { vw.mode = "auto"; try { battleCtl(); } catch (e) {} } /* v948 a Titan fight comes back to the wide shot */
   if (vw.mode === "auto") { if (b.cine) try { cineDirect(b, t, T, W, H); } catch (e) {} /* v678 the director */ const fo = b.focus && t < b.focus.until ? b.focus : null; vw.ts = fo ? fo.s : 1; vw.tx = fo ? fo.x : .5; vw.ty = fo ? fo.y : .5; if (b.pnTF == null) b.pnTF = !!(b.Q || []).some(q => q && q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]); if (b.pnTF) { vw.ts = 1; vw.tx = .5; vw.ty = .5; } /* v947 a Titan fight holds the wide shot */ }
   { const ke = reduced ? 1 : Math.min(1, real / (vw.mode === "auto" ? (b.cine ? 950 : 520) : 70)); vw.s += (vw.ts - vw.s) * ke; vw.x += (vw.tx - vw.x) * ke; vw.y += (vw.ty - vw.y) * ke; }
   const vs = vw.s, vtx = clamp(W / 2 - vs * vw.x * W, W * (1 - vs), 0), vty = clamp(H / 2 - vs * vw.y * H, H * (1 - vs), 0);
