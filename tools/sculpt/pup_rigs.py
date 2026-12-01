@@ -47,17 +47,15 @@ def qtz(form):
     return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L}
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 
-# ---- Solarion: the star, its seven flares, and three rings that turn on their own axes
+# ---- Solarion (v940): the star is drawn live (gsBody); the cage is five megastructure bands and a broken outer ring, each turning on its own axis
 def sol():
-    L = [P('star', None, (0, 0, 0))]
-    for i in range(7):
-        a = i * 2.4; b = (i % 3 - 1) * .6; d = np.array([np.cos(a) * np.cos(b), np.sin(b), np.sin(a) * np.cos(b)])
-        L.append(P(f'fl{i}', 'star', d * 1.2, rx(f'fl{i}'), None, [round(float(v), 4) for v in d]))
     from sdf import rot
-    for k, (tx, tz) in enumerate(((.3, 0), (1.25, .5), (.5, -1.1))):
+    L = [P('star', None, (0, 0, 0))]
+    T = [(.18, 0), (1.15, .45), (.62, -1.05), (1.4, -.35), (.95, 1.25), (.5, -.6)]
+    for k, (tx, tz) in enumerate(T):
         n = (rot('x', tx) @ rot('z', tz))[1, :]
-        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(r|rg){k}|(rs|cl){k}\d'), None, [round(float(v), 4) for v in n]))
-    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .026, 'tris': 70000, 'drop': r'core|plasma2?|fl\d'}  # v938 the star itself is the map's burning star (gsBody)
+        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(bd|wn){k}|tr{k}[ab]|(nd|nr|nc|sp){k}\d'), None, [round(float(v), 4) for v in n]))
+    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .026, 'tris': 80000, 'gtris': 6000, 'drop': r'core'}
 RIGS['sol'] = sol()
 
 # ---- Nexaris: the world and its roots, the trunk, the heart in its cage, sixteen branches and sixteen hanging twigs
