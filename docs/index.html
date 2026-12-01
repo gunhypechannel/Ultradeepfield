@@ -10607,7 +10607,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 916;
+const GAME_V = 917;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -37804,7 +37804,7 @@ const CM_BG = CM_CFG.bg.map(([id, n, pl, cc, r, get]) => ({ id, n, pl, c0: cc[0]
 const CM_PORT = CM_OUT.filter(o => o.art).map(o => "o_" + o.id); /* outfit portraits: valid avatars (avNorm, drawAvatar, the published look) */
 const CM_CMD = Object.fromEntries(CM_CFG.cmd.map(([id, tag, acc, p2]) => [id, { id, tag, acc, p2 }]));
 const CM_LO = ["Everyday", "Combat", "Alliance", "Ceremonial", "Seasonal", "Custom"];
-const CM_TABS = [["cmd", "Commander", "◉"], ["out", "Outfits", "◈"], ["pose", "Poses", "⟟"], ["au", "Auras", "◍"], ["cp", "Companions", "✦"], ["bg", "Chambers", "◐"], ["lo", "Loadouts", "▤"], ["col", "Collections", "❖"], ["old", "Banners & more", "⚑"]];
+const CM_TABS = [["cmd", "Commander", "◉"], ["out", "Outfits", "◈"], ["pose", "Poses", "⟟"], ["au", "Auras", "◍"], ["cp", "Companions", "✦"], ["bg", "Chambers", "◐"], ["ev", "Evolving", "⬢"], ["en", "Arrivals", "✧"], ["lo", "Loadouts", "▤"], ["col", "Collections", "❖"], ["old", "Banners & more", "⚑"]];
 const cmRar = r => CM_CFG.rar[r] || CM_CFG.rar.common;
 function cmOf() { if (!S) return { own: {}, eq: {}, lo: [], fav: {}, seen: {} }; const M = S.cm = S.cm || {}; M.own = M.own || {}; M.fav = M.fav || {}; M.seen = M.seen || {};
   if (!M.eq) { const a = S.avatar, base = AV_IDS.includes(a) ? a : /^o_/.test(a || "") && CM_OBY[a.slice(2)] ? CM_OBY[a.slice(2)].c : defAv(G.me); M.eq = { c: base, o: "", p: 0, au: "", cp: "", bg: "deck" }; M.pf = !a || AV_IDS.includes(a) ? 1 : 0; }
@@ -37813,21 +37813,21 @@ function cmOf() { if (!S) return { own: {}, eq: {}, lo: [], fav: {}, seen: {} };
 /* how an item is earned, and whether you have it. Earned items stay yours (own), even after the season that earned them is over */
 const cmSeaHave = si => { try { return Object.keys(cosOf().own).some(id => { const d = cosDef(id); return d && d.si === si; }); } catch (e) { return false; } };
 function cmGetOk(get) { if (!get) return false; if (get.free) return true; if (get.sea) return get.sea.some(cmSeaHave); if (get.lv) return myCmdLv() >= get.lv; return false; }
-function cmHas(kind, id) { if (!id) return true; const M = cmOf(); if (kind === "c") return AV_IDS.includes(id); if (kind === "p") return true; if (M.own[kind + ":" + id]) return true;
+function cmHas(kind, id) { if (!id) return true; const M = cmOf(); if (kind === "c") return AV_IDS.includes(id); if (kind === "p") return true; if (kind === "ev") { const P = cmEvParse(id); return !!P && cmEvoAt(P.e.id).st >= P.st; } if (kind === "en") { const it = CM_EN.find(x => x.id === id); return !!it && cmEnOk(it); } if (kind === "al") return !!(S && S.ally); if (M.own[kind + ":" + id]) return true;
   const it = kind === "o" ? CM_OBY[id] : (kind === "au" ? CM_AU : kind === "cp" ? CM_CP : CM_BG).find(x => x.id === id); if (!it || (kind === "o" && !it.art)) return false;
   if (cmGetOk(it.get)) { M.own[kind + ":" + id] = 1; dirty(); return true; } return false; }
 function cmHow(kind, it) { if (kind === "o" && !it.art) return "In the studio: the painting is being made"; const g = it.get || {};
   if (g.free) return "Free for every commander"; if (g.vt) return `${VT}${g.vt} Void Tokens, here in the Chamber`; if (g.lv) return `Reach commander level ${g.lv} (you are ${myCmdLv()})`;
   if (g.sea) return `Own any cosmetic from the ${g.sea.map(si => COS_SEA[si]).join(" or ")} season`; return "Not obtainable yet"; }
-const cmItem = (kind, id) => kind === "o" ? CM_OBY[id] : kind === "au" ? CM_AU.find(x => x.id === id) : kind === "cp" ? CM_CP.find(x => x.id === id) : kind === "bg" ? CM_BG.find(x => x.id === id) : null;
+const cmItem = (kind, id) => kind === "ev" ? (P => P && { id, n: P.e.n + " · " + P.e.st[P.st - 1], r: ["rare", "epic", "legendary", "mythic", "transcendent"][P.st - 1] })(cmEvParse(id)) : kind === "en" ? CM_EN.find(x => x.id === id) : kind === "al" ? { id, n: "Alliance standard", r: "rare" } : kind === "o" ? CM_OBY[id] : kind === "au" ? CM_AU.find(x => x.id === id) : kind === "cp" ? CM_CP.find(x => x.id === id) : kind === "bg" ? CM_BG.find(x => x.id === id) : null;
 /* the figure for a look: an outfit's painting, else the commander in the chosen pose */
 const cmFig = L => L.o && CM_OBY[L.o] && CM_OBY[L.o].art ? `avatars/full/o_${L.o}.webp` : `avatars/full/${L.c}${L.p ? "_p2" : ""}.webp`;
 const cmThumb = (c, o, p) => o && CM_OBY[o] && CM_OBY[o].art ? `avatars/full/t/o_${o}.webp` : `avatars/full/t/${c}${p ? "_p2" : ""}.webp`;
 const cmCmdName = c => (AV_LIST.find(x => x[0] === c) || [0, "Commander"])[1];
-function cmLook() { const M = cmOf(), tr = (sheet && sheet.type === "chamber" && sheet.tr) || {}, L = {}; for (const k of ["c", "o", "p", "au", "cp", "bg"]) L[k] = tr[k] !== undefined ? tr[k] : M.eq[k]; if (L.o && (!CM_OBY[L.o] || CM_OBY[L.o].c !== L.c)) L.o = ""; return L; }
-const cmPub = () => { const e = cmOf().eq; return { c: e.c, o: e.o || "", p: e.p ? 1 : 0, au: e.au || "", cp: e.cp || "", bg: e.bg || "deck" }; };
+function cmLook() { const M = cmOf(), tr = (sheet && sheet.type === "chamber" && sheet.tr) || {}, L = {}; for (const k of CM_K) L[k] = tr[k] !== undefined ? tr[k] : M.eq[k]; if (L.o && (!CM_OBY[L.o] || CM_OBY[L.o].c !== L.c)) L.o = ""; return L; }
+const cmPub = () => { const e = cmOf().eq; return { c: e.c, o: e.o || "", p: e.p ? 1 : 0, au: e.au || "", cp: e.cp || "", bg: e.bg || "deck", ev: e.ev || "", en: e.en || "", al: e.al ? 1 : 0 }; };
 function cmClean(v) { if (!v || typeof v !== "object") return null; const c = AV_IDS.includes(v.c) ? v.c : null; if (!c) return null; const o = CM_OBY[v.o] && CM_OBY[v.o].c === c && CM_OBY[v.o].art ? v.o : "";
-  return { c, o, p: v.p ? 1 : 0, au: CM_AU.some(a => a.id === v.au) ? v.au : "", cp: CM_CP.some(a => a.id === v.cp) ? v.cp : "", bg: CM_BG.some(a => a.id === v.bg) ? v.bg : "deck" }; }
+  return { c, o, p: v.p ? 1 : 0, au: CM_AU.some(a => a.id === v.au) ? v.au : "", cp: CM_CP.some(a => a.id === v.cp) ? v.cp : "", bg: CM_BG.some(a => a.id === v.bg) ? v.bg : "deck", ev: cmEvParse(v.ev) ? v.ev : "", en: CM_EN.some(a => a.id === v.en) ? v.en : "", al: v.al ? "std" : "" }; }
 /* the stage: chamber, planet, aura, platform, the commander and their reflection, a companion; motes drawn on one small canvas */
 function cmCpHTML(id) { const it = CM_CP.find(x => x.id === id); if (!it) return ""; const st = `--cc:${it.c}`;
   if (it.st === "cube") return `<div class="cmcp cube" style="${st}"><div class="cb">${"<i></i>".repeat(6)}</div></div>`;
@@ -37837,26 +37837,26 @@ function cmCpHTML(id) { const it = CM_CP.find(x => x.id === id); if (!it) return
   return `<div class="cmcp ${it.st}" style="${st}"><i></i></div>`; }
 function cmStage(L, opt = {}) { const bg = CM_BG.find(b => b.id === L.bg) || CM_BG[0], au = CM_AU.find(a => a.id === L.au), fig = cmFig(L), A = CM_CMD[L.c] || {};
   const st = `--b0:${bg.c0};--b1:${bg.c1};--b2:${bg.c2};--a1:${au ? au.c1 : bg.c2};--a2:${au ? au.c2 : bg.c1};--acc:${A.acc || "#7af4ff"}`;
-  const studio = L.o && CM_OBY[L.o] && !CM_OBY[L.o].art;
-  return `<div class="cmst${opt.mini ? " mini" : ""}${opt.zoom ? " zoom" : ""}${opt.calm ? " calm" : ""}${opt.mat ? " mat" : ""}${studio ? " studio" : ""}" style="${st}">
-    <div class="cmsky"></div><img class="cmpl" src="skins/${bg.pl}.webp" alt="" decoding="async"><div class="cmarch"></div>${opt.mini ? "" : `<canvas class="cmpx" aria-hidden="true"></canvas>`}
-    ${au ? `<div class="cmau ${au.st}"><i></i><b></b></div>` : ""}<div class="cmplat"><i></i><b></b></div>
-    <div class="cmfw"><img class="cmrf" src="${fig}" alt="" decoding="async"><img class="cmfig" src="${fig}" alt="${esc(cmCmdName(L.c))}" decoding="async">${opt.mat ? `<i class="cmscan"></i>` : ""}</div>
+  const studio = L.o && CM_OBY[L.o] && !CM_OBY[L.o].art, EV = cmEvoHTML(L, fig), aid = L.ally !== undefined ? L.ally : (S && S.ally), ALI = L.al && aid ? cmAlHTML(aid) : "";
+  return `<div class="cmst${opt.mini ? " mini" : ""}${opt.zoom ? " zoom" : ""}${opt.calm ? " calm" : ""}${opt.mat ? " mat en-" + (L.en || "quantum") : ""}${studio ? " studio" : ""}" style="${st}">
+    <div class="cmsky"></div><img class="cmpl" src="skins/${bg.pl}.webp" alt="" decoding="async"><div class="cmarch"></div>${ALI}${opt.mini ? "" : `<canvas class="cmpx" aria-hidden="true"></canvas>`}
+    ${au ? `<div class="cmau ${au.st}"><i></i><b></b></div>` : ""}<div class="cmplat"><i></i><b></b></div>${EV.under}${opt.mat ? `<i class="cmenfx"></i>` : ""}
+    <div class="cmfw"><img class="cmrf" src="${fig}" alt="" decoding="async"><span class="cmfb${EV.cls}" style="${EV.st}"><img class="cmfig" src="${fig}" alt="${esc(cmCmdName(L.c))}" decoding="async">${EV.html}</span>${opt.mat ? `<i class="cmscan"></i>` : ""}</div>
     ${cmCpHTML(L.cp)}${studio ? `<div class="cmstu"><b>${esc(CM_OBY[L.o].n)}</b><small>In the studio · the painting is being made</small></div>` : ""}${opt.extra || ""}</div>`; }
 function cmAfter() { cmMotes(); { const st = document.querySelector(".sheet .cmst.mat"), f = st && st.querySelector(".cmfig"); if (f) { const go = () => st.classList.add("in"); if (f.complete) go(); else { f.addEventListener("load", go, { once: true }); f.addEventListener("error", go, { once: true }); } } } const q = (sheet && sheet.q || "").trim().toLowerCase(); if (q) document.querySelectorAll(".sheet .cmbody .cmcard").forEach(b => { b.hidden = !(b.dataset.n || "").includes(q); }); }
 function shChamber() { setTimeout(cmAfter, 40); const M = cmOf(), tab = CM_TABS.some(t => t[0] === sheet.tab) ? sheet.tab : "out", L = cmLook(), tr = sheet.tr = sheet.tr || {};
   const calm = reduced || !!M.calm, fig = cmFig(L), mat = !calm && G.cmFig !== fig; G.cmFig = fig;
-  const diff = ["c", "o", "p", "au", "cp", "bg"].filter(k => tr[k] !== undefined && tr[k] !== M.eq[k]), locked = diff.filter(k => !cmHas(k, tr[k]));
+  const diff = CM_K.filter(k => tr[k] !== undefined && tr[k] !== M.eq[k]), locked = diff.filter(k => !cmHas(k, tr[k]));
   const now = M.eq, nowL = { ...now }; if (nowL.o && (!CM_OBY[nowL.o] || CM_OBY[nowL.o].c !== nowL.c)) nowL.o = "";
   const cmpOn = diff.length && sheet.cmp !== 0;
-  const tools = `<div class="cmtools"><button data-act="cmZoom" aria-label="${sheet.zoom ? "Zoom out" : "Inspect up close"}" class="${sheet.zoom ? "on" : ""}">${sheet.zoom ? "⊖" : "⊕"}</button>${diff.length ? `<button data-act="cmCmp" class="${cmpOn ? "on" : ""}" aria-label="Compare with your look">⇄</button>` : ""}<button data-act="cmCalm" class="${calm ? "on" : ""}" aria-label="Calm motion" ${reduced ? "disabled" : ""}>☾</button></div>`;
+  const tools = `<div class="cmtools"><button data-act="cmZoom" aria-label="${sheet.zoom ? "Zoom out" : "Inspect up close"}" class="${sheet.zoom ? "on" : ""}">${sheet.zoom ? "⊖" : "⊕"}</button>${diff.length ? `<button data-act="cmCmp" class="${cmpOn ? "on" : ""}" aria-label="Compare with your look">⇄</button>` : ""}<button data-act="cmPlay" aria-label="Play the arrival again">▶</button><button data-act="cmCalm" class="${calm ? "on" : ""}" aria-label="Calm motion" ${reduced ? "disabled" : ""}>☾</button></div>`;
   const cmp = cmpOn ? `<div class="cmcmpv"><img src="${cmThumb(nowL.c, nowL.o, nowL.p)}" alt=""><small>Now</small></div>` : "";
   const O = L.o && CM_OBY[L.o], rr = cmRar(O ? O.r : "common");
   const title = O ? O.n : `${cmCmdName(L.c)}${L.p ? ` · ${CM_CMD[L.c].p2}` : ""}`, sub = O ? `${CM_CFG.col[O.col][0]} · <b style="color:${rr[1]}">${rr[0]}</b>` : esc(CM_CMD[L.c] ? CM_CMD[L.c].tag : "");
   const head = `<div class="hd cmhd"><div style="flex:1;min-width:0"><div class="chapter">Commander${diff.length ? " · trying on" : ""}</div><h2>Commander Chamber</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
   const bar = diff.length ? `<div class="cwbar cmbar"><span>${locked.length ? `Trying ${diff.length} · ${locked.length} not yours yet won't save` : `Trying ${diff.length} change${diff.length > 1 ? "s" : ""}`}</span><button class="btn ghost sm" data-act="cmRevert">Reset</button><button class="btn amber sm" data-act="cmSave"${diff.length > locked.length ? "" : " disabled"}>Save look</button></div>` : "";
   const stage = cmStage(L, { zoom: sheet.zoom, calm, mat, extra: tools + cmp });
-  const info = `<div class="cminfo" style="--rc:${rr[1]}"><div style="min-width:0"><b>${esc(title)}</b><small>${sub}</small></div></div>`;
+  const info = `<div class="cminfo" style="--rc:${rr[1]}"><div style="min-width:0"><b>${esc(title)}${(() => { const P = cmEvParse(L.ev); return P && P.st >= 5 ? ` <span class="cmttl" style="color:${P.e.c1}">${esc(P.e.title)}</span>` : ""; })()}</b><small>${sub}</small></div></div>`;
   const tabs = `<div class="cmtabs" role="tablist">${CM_TABS.map(([k, n, ic]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}" data-act="${k === "old" ? "cmOld" : "cmTab"}" data-v="${k}"><i>${ic}</i><span>${n}</span></button>`).join("")}</div>`;
   return head + `<div class="cmwrap">${stage}${info}${bar}</div>` + tabs + `<div class="cmbody">${cmTabHTML(tab, L, M)}</div>`; }
 function cmCard(kind, id, L, M, { n, img, sub, r, cls = "", art = 1 }) { const it = cmItem(kind, id), on = (kind === "c" ? M.eq.c : kind === "p" ? M.eq.p : M.eq[kind] || "") === id, have = cmHas(kind, id), sel = (kind === "c" ? L.c : kind === "p" ? L.p : L[kind] || "") === id, rr = cmRar(r || (it && it.r) || "common");
@@ -37880,11 +37880,12 @@ function cmTabHTML(tab, L, M) { const fl = sheet.f || "all", pass = (kind, id, a
       ${filt([["all", "All"], ["own", "Yours"], ["lock", "Locked"], ["fav", "★"]])}${sel}<div class="cmgrid">${sheet.oall || fl !== "all" ? "" : base}${list.map(o => cmCard("o", o.id, L, M, { n: o.n, img: `<img src="${cmThumb(o.c, o.art ? o.id : "", 0)}" alt="" loading="lazy" style="${o.art ? "" : `filter:brightness(.3) saturate(0) drop-shadow(0 0 7px ${CM_CFG.col[o.col][2]})`}">`, sub: CM_CFG.col[o.col][0], art: o.art })).join("")}</div>`; }
   if (tab === "au" || tab === "cp" || tab === "bg") { const LIST = tab === "au" ? CM_AU : tab === "cp" ? CM_CP : CM_BG, word = { au: "Auras glow behind your commander.", cp: "A companion floats at your commander's shoulder.", bg: "The chamber your commander stands in." }[tab];
     const ic = it => tab === "au" ? `<i class="cmsw au" style="--a1:${it.c1};--a2:${it.c2}"></i>` : tab === "cp" ? `<span class="cmsw cpw">${cmCpHTML(it.id)}</span>` : `<i class="cmsw bgw" style="--b0:${it.c0};--b1:${it.c1};--b2:${it.c2}"><img src="skins/${it.pl}.webp" alt="" loading="lazy"></i>`;
-    const none = tab === "bg" ? "" : cmCard(tab, "", L, M, { n: "None", img: `<i class="cmsw none">∅</i>`, sub: "Yours", r: "common" });
+    const none = tab === "bg" ? cmCard("al", "", L, M, { n: "No standard", img: `<i class="cmsw none">∅</i>`, sub: "Yours", r: "common" }) + cmCard("al", "std", L, M, { n: "Alliance standard", img: S.ally ? `<i class="cmsw bgw"><img src="art/crest/c${crestNo(S.ally)}.webp" alt="" loading="lazy" style="width:70%;left:15%;top:15%;opacity:1"></i>` : `<i class="cmsw none">⚑</i>`, sub: S.ally ? "Your alliance's crest" : "Join an alliance", r: "rare" }) : cmCard(tab, "", L, M, { n: "None", img: `<i class="cmsw none">∅</i>`, sub: "Yours", r: "common" });
     return `<p class="cmdesc">${word}</p>${filt([["all", "All"], ["own", "Yours"], ["lock", "Locked"], ["fav", "★"]])}${sel}<div class="cmgrid c3">${fl === "all" ? none : ""}${LIST.filter(it => pass(tab, it.id)).map(it => cmCard(tab, it.id, L, M, { n: it.n, img: ic(it), sub: cmHas(tab, it.id) ? "Yours" : esc(cmHow(tab, it).replace(/^Own any cosmetic from the /, "").replace(/ season$/, " season")) })).join("")}</div>`; }
   if (tab === "lo") return `<p class="cmdesc">Save whole looks and switch between them. A loadout keeps the commander, outfit, pose, aura, companion and chamber, plus your banner and portrait frame.</p><div class="cmlos">${M.lo.map((x, i) => { const l = x.l;
       return `<div class="cmlo${l ? "" : " empty"}">${l ? `<img src="${cmThumb(l.c, l.o, l.p)}" alt="" loading="lazy">` : `<i>▤</i>`}<div class="cmlot"><input class="minput" data-lo="${i}" maxlength="18" value="${esc(x.n)}" aria-label="Loadout name"><small>${l ? esc((l.o && CM_OBY[l.o] ? CM_OBY[l.o].n : cmCmdName(l.c)) + (l.au ? " · " + ((CM_AU.find(a => a.id === l.au) || {}).n || "") : "")) : "Empty"}</small></div><div class="cmlob">
         ${l ? `<button class="btn amber sm" data-act="cmLoUse" data-i="${i}">Wear</button>` : ""}<button class="btn ghost sm" data-act="cmLoSave" data-i="${i}">${l ? "Replace" : "Save current"}</button>${l ? `<button class="btn ghost sm" data-act="cmLoDup" data-i="${i}" aria-label="Duplicate">⧉</button><button class="btn ghost sm" data-act="cmLoDel" data-i="${i}" aria-label="Clear">✕</button>` : ""}</div></div>`; }).join("")}</div>`;
+  if (tab === "ev") return cmEvoTab(L, M); if (tab === "en") return cmEnTab(L, M);
   if (tab === "col") return `<p class="cmdesc">Every outfit belongs to a collection. Collections tied to a season open their auras and chambers as you play that season.</p>${Object.entries(CM_CFG.col).map(([k, [n, d, c]]) => { const os = CM_OUT.filter(o => o.col === k), ex = [...CM_AU.filter(a => a.id === k), ...CM_BG.filter(b => b.id === k)];
       const tot = os.length + ex.length, got = os.filter(o => cmHas("o", o.id)).length + ex.filter(x => cmHas(CM_AU.includes(x) ? "au" : "bg", x.id)).length, ready = os.filter(o => o.art).length;
       return `<div class="cmcol" style="--cc:${c}"><div class="cmcoh"><b>${esc(n)}</b><small>${got}/${tot}</small></div><div class="cmbarp"><i style="width:${tot ? got / tot * 100 : 0}%"></i></div><small class="note">${esc(d)}${ready < os.length ? ` · ${os.length - ready} of its ${os.length} outfits are still in the studio` : ""}</small>
@@ -37925,15 +37926,15 @@ const CM_ACT = {
     if (["o", "au", "cp", "bg"].includes(k) && id) { M.seen[k + ":" + id] = 1; sheet.sk = k; sheet.sid = id; } else { sheet.sk = sheet.sid = null; } sheet.arm = null; renderSheet(); },
   cmRevert: () => { if (sheet) { sheet.tr = {}; sheet.sk = sheet.sid = null; renderSheet(); } },
   cmSave: () => { if (!sheet || !sheet.tr) return; const M = cmOf(), tr = sheet.tr; let n = 0, skip = 0;
-    for (const k of ["c", "p", "o", "au", "cp", "bg"]) { if (tr[k] === undefined) continue; if (cmHas(k, tr[k])) { M.eq[k] = tr[k]; n++; } else skip++; }
+    for (const k of CM_K) { if (tr[k] === undefined) continue; if (cmHas(k, tr[k])) { M.eq[k] = tr[k]; n++; } else skip++; }
     if (M.eq.o && CM_OBY[M.eq.o] && CM_OBY[M.eq.o].c !== M.eq.c) M.eq.o = ""; sheet.tr = {}; cmCommit(n ? `Look saved${skip ? ` · ${skip} item${skip > 1 ? "s" : ""} you don't own yet left out` : ""}.` : ""); },
   cmBuy: d => { const it = cmItem(d.k, d.id); if (!it || !it.get || !it.get.vt || cmHas(d.k, d.id) || (d.k === "o" && !it.art)) return; const key = d.k + ":" + d.id;
     if (sheet.arm !== key) { sheet.arm = key; renderSheet(); return; } sheet.arm = null; if ((S.vtok || 0) < it.get.vt) { toast("Not enough Void Tokens.", "bad"); renderSheet(); return; }
     S.vtok -= it.get.vt; cmOf().own[key] = 1; try { SFX.fanfare(true); } catch (e) {} cmCommit(`${it.n} is yours. Save the look to wear it.`); },
   cmFav: d => { const M = cmOf(), key = d.k + ":" + d.id; if (M.fav[key]) delete M.fav[key]; else M.fav[key] = 1; dirty(); renderSheet(); },
-  cmLoSave: d => { const M = cmOf(), i = +d.i; if (!M.lo[i]) return; const e = M.eq, C = cosOf(); M.lo[i].l = { c: e.c, o: e.o || "", p: e.p || 0, au: e.au || "", cp: e.cp || "", bg: e.bg || "deck", banner: C.eq.banner || null, frame: C.eq.frame || null }; cmCommit(`Saved to ${M.lo[i].n}.`); },
+  cmLoSave: d => { const M = cmOf(), i = +d.i; if (!M.lo[i]) return; const e = M.eq, C = cosOf(); M.lo[i].l = { c: e.c, o: e.o || "", p: e.p || 0, au: e.au || "", cp: e.cp || "", bg: e.bg || "deck", ev: e.ev || "", en: e.en || "", al: e.al || "", banner: C.eq.banner || null, frame: C.eq.frame || null }; cmCommit(`Saved to ${M.lo[i].n}.`); },
   cmLoUse: d => { const M = cmOf(), x = M.lo[+d.i]; if (!x || !x.l) return; const l = x.l, C = cosOf(); let skip = 0;
-    for (const k of ["c", "p", "o", "au", "cp", "bg"]) { if (l[k] === undefined) continue; if (cmHas(k, l[k])) M.eq[k] = l[k]; else skip++; }
+    for (const k of CM_K) { if (l[k] === undefined) continue; if (cmHas(k, l[k])) M.eq[k] = l[k]; else skip++; }
     for (const k of ["banner", "frame"]) { if (l[k] === null) delete C.eq[k]; else if (l[k] && C.own[l[k]]) C.eq[k] = l[k]; }
     if (sheet) sheet.tr = {}; cmCommit(`Wearing ${x.n}${skip ? ` · ${skip} item${skip > 1 ? "s" : ""} no longer available left out` : ""}.`); },
   cmLoDup: d => { const M = cmOf(), i = +d.i, j = M.lo.findIndex(x => !x.l); if (!M.lo[i] || !M.lo[i].l) return; if (j < 0) { toast("Every loadout slot is in use. Clear one first.", "bad"); return; } M.lo[j].l = { ...M.lo[i].l }; cmCommit(`Copied to ${M.lo[j].n}.`); },
@@ -37941,7 +37942,7 @@ const CM_ACT = {
 };
 /* your commander on a profile: full body, in their chamber */
 function cmShowcase(uid, me) { const P = me ? null : (G.players || {})[uid], L = me ? cmPub() : P && P.cm; if (!L) return me ? `<button class="btn amber wide" data-act="chamber">◈ Commander Chamber</button>` : "";
-  const O = L.o && CM_OBY[L.o]; return `<div class="cmshow">${cmStage(L, { mini: 1, calm: 1 })}<div class="cmshowt"><b>${esc(O ? O.n : cmCmdName(L.c))}</b><small>${O ? esc(cmCmdName(L.c)) + " · " + cmRar(O.r)[0] : esc(CM_CMD[L.c] ? CM_CMD[L.c].tag : "")}</small>${me ? `<button class="btn amber sm" data-act="chamber">◈ Commander Chamber</button>` : ""}</div></div>`; }
+  const O = L.o && CM_OBY[L.o]; return `<div class="cmshow">${cmStage({ ...L, ally: me ? S.ally : P && P.ally }, { mini: 1, calm: 1 })}<div class="cmshowt"><b>${esc(O ? O.n : cmCmdName(L.c))}${(() => { const P = cmEvParse(L.ev); return P && P.st >= 5 ? ` <span class="cmttl" style="color:${P.e.c1}">${esc(P.e.title)}</span>` : ""; })()}</b><small>${O ? esc(cmCmdName(L.c)) + " · " + cmRar(O.r)[0] : esc(CM_CMD[L.c] ? CM_CMD[L.c].tag : "")}</small>${me ? `<button class="btn amber sm" data-act="chamber">◈ Commander Chamber</button>` : ""}</div></div>`; }
 Object.assign(ACT, CM_ACT, { wardrobe: CM_ACT.chamber });
 /* the Chamber's look */
 { const css = `
@@ -38057,6 +38058,120 @@ Object.assign(ACT, CM_ACT, { wardrobe: CM_ACT.chamber });
 @keyframes cmscan{0%{bottom:0;opacity:1}80%{bottom:100%;opacity:1}100%{bottom:100%;opacity:0}}
 @media (prefers-reduced-motion:reduce){.cmst *{animation:none!important;transition:none!important}}`;
   const el = document.createElement("style"); el.id = "cmcss"; el.textContent = css; document.head.appendChild(el); }
+Object.assign(CM_CFG, {"evo":[["omega","Omega Assimilation","omega","#3dff8a","#0b8f4a","Assimilation Cubes destroyed",[1,5,15,40,100],["Contact","Infection","Assimilation","Omega Ascension","Omega Sovereign"],"Omega Sovereign","circuit"],["anima","Eternal Judgment","anima","#ffd47a","#9a6bff","Anima vestment levels forged",[1,4,8,13,20],["Witness","Penitent","Chained","Judged","Eternal"],"Eternal Sovereign","runes"],["rwar","Resurrection Protocol","rwar","#ff3346","#6a0010","Continuum events fought",[1,2,3,4,5],["Signal","Rebuild","Reconstruct","Resurrected","Continuum Prime"],"Continuum Prime","neural"],["carcinid","Abyssal Tide","carcinid","#3fe8f0","#0a5a7a","Carcinid events fought",[1,2,3,4,5],["Tidecaller","Shellbound","Coralforged","Abyssal","Tide Sovereign"],"Tide Sovereign","tide"],["aexion","Aexion Warform","aexion","#9fe4ff","#2a6aa8","Aexion arrivals fought",[1,2,3,4,6],["Spark","Crystal","Shardbound","Warform","Ascended Warform"],"Ascended Warform","facets"],["lev","Primordial Flame","lev","#ff8a3a","#7a1a00","World Boss rewards claimed",[1,4,10,20,35],["Ember","Scaled","Molten","Primordial","Worldbreaker"],"Worldbreaker","molten"]],"en":[["quantum","Quantum Teleportation","common",{"free":1}],["military","Military Deployment","common",{"free":1}],["shadow","Shadow Materialisation","rare",{"lv":10}],["omega","Omega Cube Reconstruction","mythic",{"evo":["omega",4]}],["celestial","Celestial Portal","mythic",{"evo":["anima",4]}],["resur","Resurrection Chamber","mythic",{"evo":["rwar",4]}],["abyssal","Abyssal Emergence","mythic",{"evo":["carcinid",4]}],["warform","Warform Transformation","mythic",{"evo":["aexion",4]}],["primordial","Primordial Awakening","mythic",{"evo":["lev",4]}]]});
+/* ---------- v917 the Commander Chamber grows: evolving sets (six looks that change in five stages as you play: Omega counts the
+   Assimilation Cubes you destroy, Anima the vestment levels you forge, the Continuum and the Carcinid the events you fight, Aexion
+   his arrivals you fight, the Primordial set the World Boss rewards you claim), arrivals (nine ways your commander appears in the
+   Chamber, four of them earned at an evolving set's fourth stage), and your alliance's standard behind your commander. Progress is
+   kept for good in S.cm.ev (a record of each event and reward, so it outlives the events' own reset); any stage you reached stays
+   yours to wear, earlier ones too. ---------- */
+const CM_K = ["c", "p", "o", "au", "cp", "bg", "ev", "en", "al"];
+const CM_EVO = CM_CFG.evo.map(([id, n, col, c1, c2, what, tiers, st, title, fx]) => ({ id, n, col, c1, c2, what, tiers, st, title, fx, r: "mythic" }));
+const CM_EN = CM_CFG.en.map(([id, n, r, get]) => ({ id, n, r, get }));
+function cmTrack() { if (!S) return; const M = S.cm = S.cm || {}, E = M.ev = M.ev || {}; let ch = 0; const put = (b, k) => { const o = E[b] = E[b] || {}; if (!o[k]) { o[k] = 1; ch = 1; } };
+  try { if (S.cnt && S.cnt.k && (S.cnt.pts || 0) > 0) put("cnt", S.cnt.k); if (S.crc && S.crc.k && (S.crc.pts || 0) > 0) put("crc", S.crc.k); if (S.mim && S.mim.k && (S.mim.pts || 0) > 0) put("mim", S.mim.k);
+    for (const k in S.wbGot || {}) put("wb", k); if (S.sbGot && S.sbGot.aex) put("aex", String(S.sbGot.aex)); } catch (e) {}
+  if (ch) dirty(); }
+setInterval(cmTrack, 60e3);
+const cmEvN = b => Object.keys(((S && S.cm && S.cm.ev) || {})[b] || {}).length;
+const CM_EVV = { omega: () => stat("cubes"), anima: () => AN_VEST.reduce((s, v) => s + anVL(v[0]), 0), rwar: () => cmEvN("cnt"), carcinid: () => cmEvN("crc"), aexion: () => cmEvN("aex"), lev: () => cmEvN("wb") };
+function cmEvoAt(id) { const e = CM_EVO.find(x => x.id === id); if (!e) return { v: 0, st: 0 }; let v = 0; try { v = +CM_EVV[id]() || 0; } catch (x) {} let st = 0; while (st < 5 && v >= e.tiers[st]) st++;
+  const M = cmOf(); for (let s = 5; s >= 1; s--) if (M.own["ev:" + id + ":" + s]) { st = Math.max(st, s); break; } for (let s = 1; s <= st; s++) if (!M.own["ev:" + id + ":" + s]) { M.own["ev:" + id + ":" + s] = 1; dirty(); }
+  return { v, st, e }; }
+const cmEvParse = s => { const [id, k] = String(s || "").split(":"), e = CM_EVO.find(x => x.id === id), st = +k; return e && st >= 1 && st <= 5 ? { e, st } : null; };
+/* how one look reads on the stage: the set's pattern traced over the commander (masked to the painting), a rim of its light, a ring
+   of what it carries orbiting from stage III, levitation and a gravity well from stage IV, its title at stage V */
+function cmEvoHTML(L, fig) { const P = cmEvParse(L.ev); if (!P) return { cls: "", st: "", html: "", under: "", title: "" }; const { e, st } = P, n = st >= 5 ? 6 : st >= 3 ? 3 : 0;
+  return { cls: ` evo s${st} fx-${e.fx}`, st: `--e1:${e.c1};--e2:${e.c2}`, html: `<i class="cmev" style="-webkit-mask-image:url(${fig});mask-image:url(${fig})"></i>${n ? `<span class="cmorb"><span>${Array.from({ length: n }, (_, i) => `<i style="--i:${i};--n:${n}"></i>`).join("")}</span></span>` : ""}`,
+    under: st >= 4 ? `<div class="cmgrav" style="--e1:${e.c1};--e2:${e.c2}"><i></i><b></b></div>` : "", title: st >= 5 ? e.title : "" }; }
+const cmAlHTML = id => { const b = `<i><img src="art/crest/c${crestNo(id)}.webp" alt="" decoding="async"></i>`; return `<div class="cmal">${b}${b}</div>`; };
+function cmEnOk(it) { const g = it.get || {}; if (g.free) return true; if (g.lv) return myCmdLv() >= g.lv; if (g.evo) return cmEvoAt(g.evo[0]).st >= g.evo[1]; return false; }
+const cmEnHow = it => { const g = it.get || {}; if (g.free) return "Free for every commander"; if (g.lv) return `Reach commander level ${g.lv} (you are ${myCmdLv()})`; if (g.evo) { const e = CM_EVO.find(x => x.id === g.evo[0]); return `Reach stage ${["", "I", "II", "III", "IV", "V"][g.evo[1]]} of ${e ? e.n : "an evolving set"}`; } return ""; };
+function cmEvoTab(L, M) { return `<p class="cmdesc">Evolving sets change as you play, in five stages. The count is kept for good. Wear any stage you have reached, earlier ones too. They show over every outfit.</p>
+  <div class="cmgrid c3">${cmCard("ev", "", L, M, { n: "No evolution", img: `<i class="cmsw none">∅</i>`, sub: "Yours", r: "common" })}</div>
+  ${CM_EVO.map(e => { const { v, st } = cmEvoAt(e.id), nx = e.tiers[st], cc = CM_CFG.col[e.col] || [e.n, "", e.c1];
+    return `<div class="cmevs" style="--e1:${e.c1};--e2:${e.c2}"><div class="cmcoh"><b>${esc(e.n)}</b><small>Stage ${st}/5</small></div><div class="cmbarp"><i style="width:${st >= 5 ? 100 : (st / 5 + Math.min(1, (v - (e.tiers[st - 1] || 0)) / Math.max(1, nx - (e.tiers[st - 1] || 0))) / 5) * 100}%"></i></div>
+      <small class="note">${esc(e.what)}: <b>${fmt(v)}</b>${st < 5 ? ` · next stage at ${fmt(nx)}` : " · complete"}${st >= 5 ? ` · title <b style="color:${e.c1}">${esc(e.title)}</b>` : ""}</small>
+      <div class="cmgrid c5">${e.st.map((nm, i) => cmCard("ev", `${e.id}:${i + 1}`, L, M, { n: nm, img: `<i class="cmsw evw s${i + 1}" style="--e1:${e.c1};--e2:${e.c2}"><b>${["I", "II", "III", "IV", "V"][i]}</b></i>`, sub: `at ${fmt(e.tiers[i])}`, r: ["rare", "epic", "legendary", "mythic", "transcendent"][i] })).join("")}</div></div>`; }).join("")}`; }
+function cmEnTab(L, M) { return `<p class="cmdesc">How your commander appears in the Chamber. Tap one to watch it.</p><div class="cmgrid c3">${CM_EN.map(it => cmCard("en", it.id, L, M, { n: it.n, img: `<i class="cmsw enw en-${it.id}"><b>✧</b></i>`, sub: cmHas("en", it.id) ? "Yours" : esc(cmEnHow(it)) })).join("")}</div>`; }
+{ const css = `
+.cmfb{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;animation:cmidle 8s ease-in-out infinite;transform-origin:50% 100%;max-width:96%}
+.cmfb>.cmfig{animation:none;max-width:100%}
+.cmst.mat.in .cmfb>.cmfig{animation:cmmat 1.25s cubic-bezier(.3,.6,.2,1) both}
+.cmev{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:50% 100%;mask-position:50% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mix-blend-mode:screen;opacity:0}
+.cmfb.evo.s1 .cmev{opacity:.22}.cmfb.evo.s2 .cmev{opacity:.36}.cmfb.evo.s3 .cmev{opacity:.48}.cmfb.evo.s4 .cmev,.cmfb.evo.s5 .cmev{opacity:.6}
+.cmfb.evo.s2 .cmfig,.cmfb.evo.s3 .cmfig{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--e1) 55%,transparent)) drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.cmfb.evo.s4 .cmfig,.cmfb.evo.s5 .cmfig{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--e1) 70%,transparent)) drop-shadow(0 0 40px color-mix(in srgb,var(--e2) 50%,transparent))}
+.cmfb.evo.s4,.cmfb.evo.s5{margin-bottom:5%}
+.fx-circuit .cmev{background:repeating-linear-gradient(0deg,transparent 0 21px,color-mix(in srgb,var(--e1) 75%,transparent) 21px 22px,transparent 22px 34px,color-mix(in srgb,var(--e1) 40%,transparent) 34px 35px),repeating-linear-gradient(90deg,transparent 0 29px,color-mix(in srgb,var(--e1) 60%,transparent) 29px 30px,transparent 30px 41px),linear-gradient(180deg,transparent 42%,color-mix(in srgb,var(--e1) 70%,transparent) 50%,transparent 58%);background-size:100% 100%,100% 100%,100% 300%;animation:cmevscan 9s linear infinite}
+.fx-runes .cmev{background:repeating-conic-gradient(from 0deg at 50% 38%,color-mix(in srgb,var(--e1) 60%,transparent) 0 2deg,transparent 2deg 14deg),radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--e2) 50%,transparent),transparent 60%);animation:cmevpulse 7s ease-in-out infinite}
+.fx-neural .cmev{background:repeating-linear-gradient(180deg,transparent 0 6px,color-mix(in srgb,var(--e1) 80%,transparent) 6px 7px),linear-gradient(180deg,transparent 40%,color-mix(in srgb,var(--e1) 55%,transparent) 50%,transparent 60%);background-size:100% 100%,100% 260%;animation:cmevscan 6s linear infinite}
+.fx-tide .cmev{background:radial-gradient(circle at 30% 20%,var(--e1),transparent 20%),radial-gradient(circle at 70% 50%,var(--e1),transparent 18%),radial-gradient(circle at 40% 80%,var(--e1),transparent 22%),radial-gradient(circle at 60% 30%,var(--e2),transparent 30%);background-size:140% 140%;animation:cmevtide 14s ease-in-out infinite alternate}
+.fx-facets .cmev{background:repeating-linear-gradient(60deg,transparent 0 22px,color-mix(in srgb,var(--e1) 70%,transparent) 22px 23px),repeating-linear-gradient(-60deg,transparent 0 22px,color-mix(in srgb,var(--e1) 70%,transparent) 22px 23px),linear-gradient(115deg,transparent 35%,#fff8 50%,transparent 65%);background-size:100% 100%,100% 100%,300% 100%;animation:cmevshine 8s ease-in-out infinite}
+.fx-molten .cmev{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.028' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .55 0 0 0 0 .15 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0 .9 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/220px 220px;animation:cmevlava 26s linear infinite}
+@keyframes cmevlavap{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.4)}}
+.cmorb{position:absolute;left:50%;top:44%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%) perspective(700px) rotateX(74deg);transform-style:preserve-3d;pointer-events:none}
+.cmorb>span{position:absolute;inset:0;transform-style:preserve-3d;animation:cmspin 46s linear infinite}
+.cmorb i{--a:calc(var(--i) / var(--n) * 360deg);position:absolute;inset:0;transform-style:preserve-3d;transform:rotate(var(--a))}
+.cmorb i::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;transform:rotate(calc(-1 * var(--a))) rotateX(-74deg);animation:cmbill 46s linear infinite}
+@keyframes cmbill{from{transform:rotate(calc(-1 * var(--a))) rotateX(-74deg)}to{transform:rotate(calc(-1 * var(--a) - 360deg)) rotateX(-74deg)}}
+.fx-circuit .cmorb i::before{background:rgba(4,20,10,.9);border:1px solid var(--e1);box-shadow:0 0 8px var(--e1)}
+.fx-runes .cmorb i::before{border-radius:50%;border:2px solid var(--e1);box-shadow:0 0 8px var(--e1)}
+.fx-neural .cmorb i::before{border-radius:50%;background:radial-gradient(circle,#fff,var(--e1) 40%,transparent 70%)}
+.fx-tide .cmorb i::before{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,color-mix(in srgb,var(--e1) 50%,transparent) 50%,transparent 70%)}
+.fx-facets .cmorb i::before{background:linear-gradient(160deg,#fff,var(--e1));clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.fx-molten .cmorb i::before{border-radius:50%;background:radial-gradient(circle,#fff6c0,var(--e1) 45%,transparent 70%)}
+.cmgrav{position:absolute;left:50%;bottom:4%;width:58%;height:9%;transform:translateX(-50%);z-index:3;pointer-events:none}
+.cmgrav i{position:absolute;inset:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--e1) 70%,transparent);box-shadow:0 0 22px var(--e1),inset 0 0 18px var(--e2);animation:cmpulse 6s ease-in-out infinite}
+.cmgrav b{position:absolute;inset:-30% 8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--e1) 35%,transparent),transparent);filter:blur(4px)}
+.cmttl{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;background:rgba(0,0,0,.35)}
+.cmal{position:absolute;left:3%;right:3%;top:40%;display:flex;justify-content:space-between;z-index:2;pointer-events:none;animation:cmhol 9s ease-in-out infinite}
+.cmal i{width:21%;max-width:110px;aspect-ratio:.6;display:flex;justify-content:center;padding-top:12%;background:linear-gradient(180deg,color-mix(in srgb,var(--b2) 30%,rgba(6,10,18,.6)),color-mix(in srgb,var(--b2) 8%,transparent));border-top:2px solid color-mix(in srgb,var(--b2) 70%,transparent);clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%)}
+.cmal img{width:84%;height:auto;align-self:flex-start;filter:drop-shadow(0 0 8px var(--b2))}
+.cmst.calm .cmfb,.cmst.calm .cmev,.cmst.calm .cmorb>span,.cmst.calm .cmorb i::before,.cmst.calm .cmgrav i,.cmst.calm .cmal{animation:none!important}
+.cmevs{padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--e1) 30%,transparent);background:color-mix(in srgb,var(--e1) 5%,rgba(6,10,18,.9));margin:10px 0}
+.cmevs .cmcoh b{color:var(--e1)}.cmevs .cmbarp i{background:linear-gradient(90deg,var(--e2),var(--e1))}
+.cmgrid.c5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.cmgrid.c5 .cmcard{padding:6px 3px 16px}.cmgrid.c5 .cmcard .cmci{height:58px}.cmgrid.c5 .cmrar{font-size:7.5px;letter-spacing:.3px}.cmgrid.c5 .cmcard b{font-size:10.5px}.cmgrid.c5 .cmcard small{font-size:9.5px}
+.cmsw.evw{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--e1) 45%,transparent),color-mix(in srgb,var(--e2) 25%,transparent) 70%,transparent);border:1px solid color-mix(in srgb,var(--e1) 50%,transparent)}
+.cmsw.evw b{font-family:var(--f-display,serif);color:#fff;text-shadow:0 0 8px var(--e1)}
+.cmsw.evw.s4,.cmsw.evw.s5{box-shadow:0 0 16px var(--e1)}
+.cmsw.enw{display:grid;place-items:center;background:radial-gradient(closest-side,rgba(122,244,255,.25),transparent);border:1px solid rgba(122,244,255,.25)}
+.cmsw.enw b{font-size:26px;color:#bff7ff}
+.cmst.mat.in.en-military .cmfb>.cmfig{animation:cmen-drop 1.1s cubic-bezier(.3,1.25,.5,1) both}
+.cmst.mat.in.en-shadow .cmfb>.cmfig{animation:cmen-shadow 1.6s ease-out both}
+.cmst.mat.in.en-omega .cmfb>.cmfig{animation:cmen-omega 1.6s steps(12) both}
+.cmst.mat.in.en-celestial .cmfb>.cmfig{animation:cmen-celest 1.8s ease-out both}
+.cmst.mat.in.en-resur .cmfb>.cmfig{animation:cmen-resur 1.5s steps(14) both}
+.cmst.mat.in.en-abyssal .cmfb>.cmfig{animation:cmen-abyss 1.7s cubic-bezier(.2,.7,.2,1) both}
+.cmst.mat.in.en-warform .cmfb>.cmfig{animation:cmen-warf 1.4s ease-out both}
+.cmst.mat.in.en-primordial .cmfb>.cmfig{animation:cmen-prim 1.8s ease-out both}
+.cmst.mat:not(.en-quantum) .cmscan{display:none}
+.cmenfx{position:absolute;left:50%;top:50%;width:70%;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);border-radius:50%;z-index:3;pointer-events:none;opacity:0}
+.cmst.mat.in.en-celestial .cmenfx{border:3px solid #ffd47a;box-shadow:0 0 40px #ffd47a,inset 0 0 40px #9a6bff;animation:cmen-ring 1.8s ease-out both}
+.cmst.mat.in.en-abyssal .cmenfx{top:88%;height:auto;aspect-ratio:3;border:2px solid #3fe8f0;box-shadow:0 0 30px #3fe8f0;animation:cmen-ring 1.7s ease-out both}
+.cmst.mat.in.en-omega .cmenfx{border-radius:6%;border:2px solid #3dff8a;box-shadow:0 0 30px #3dff8a;animation:cmen-ring 1.6s ease-out both}
+.cmst.mat.in.en-military .cmenfx{top:90%;aspect-ratio:4;background:radial-gradient(closest-side,#fff8,transparent);animation:cmen-ring .9s .35s ease-out both}
+@keyframes cmevscan{from{background-position:0 0,0 0,0 0}to{background-position:0 0,0 0,0 -300%}}
+@keyframes cmevpulse{0%,100%{filter:brightness(.8)}50%{filter:brightness(1.3)}}
+@keyframes cmevtide{from{background-position:0 0,0 0,0 0,0 0}to{background-position:40% 30%,-30% 20%,20% -30%,-20% 10%}}
+@keyframes cmevshine{0%,60%{background-position:0 0,0 0,140% 0}100%{background-position:0 0,0 0,-140% 0}}
+@keyframes cmevlava{to{background-position:0 -220px}}
+@keyframes cmhol{0%,100%{opacity:.62}50%{opacity:.8}}
+@keyframes cmen-drop{0%{transform:translateY(-60%);opacity:0;filter:brightness(1.6)}35%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes cmen-shadow{0%{opacity:0;filter:blur(14px) brightness(0)}60%{opacity:1;filter:blur(3px) brightness(.4)}100%{opacity:1;filter:none}}
+@keyframes cmen-omega{0%{clip-path:inset(0 0 100% 0);filter:brightness(1.8) hue-rotate(60deg) saturate(2)}80%{clip-path:inset(0 0 0 0);filter:brightness(1.4) hue-rotate(30deg)}100%{clip-path:inset(0);filter:none}}
+@keyframes cmen-celest{0%{opacity:0;transform:scale(.86);filter:brightness(3) sepia(1)}50%{opacity:1}100%{opacity:1;transform:none;filter:none}}
+@keyframes cmen-resur{0%{opacity:0;transform:translateX(-4%);filter:hue-rotate(-40deg) saturate(3) brightness(1.6)}30%{opacity:1;transform:translateX(3%)}55%{transform:translateX(-2%)}80%{transform:translateX(1%);filter:saturate(1.5)}100%{transform:none;filter:none;opacity:1}}
+@keyframes cmen-abyss{0%{transform:translateY(40%);clip-path:inset(0 0 100% 0);filter:brightness(.6) hue-rotate(-20deg)}100%{transform:none;clip-path:inset(0);filter:none}}
+@keyframes cmen-warf{0%{opacity:0;transform:scale(1.08);filter:brightness(3) saturate(0) drop-shadow(0 0 30px #9fe4ff)}40%{opacity:1}100%{transform:none;filter:none;opacity:1}}
+@keyframes cmen-prim{0%{opacity:0;filter:brightness(3) sepia(1) saturate(4) hue-rotate(-15deg)}45%{opacity:1;filter:brightness(1.8) sepia(.6) saturate(2)}100%{opacity:1;filter:none}}
+@keyframes cmen-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.cmst *{animation:none!important}}`;
+  const el = document.createElement("style"); el.id = "cmcss2"; el.textContent = css; document.head.appendChild(el); }
+{ const el = document.createElement("style"); el.id = "cmcss3"; el.textContent = [["quantum", "#7af4ff"], ["military", "#ffd36b"], ["shadow", "#ff3346"], ["omega", "#3dff8a"], ["celestial", "#ffd47a"], ["resur", "#ff3346"], ["abyssal", "#3fe8f0"], ["warform", "#9fe4ff"], ["primordial", "#ff8a3a"]].map(([k, c]) => `.cmsw.enw.en-${k}{background:radial-gradient(closest-side,${c}55,transparent);border-color:${c}66}.cmsw.enw.en-${k} b{color:${c};text-shadow:0 0 10px ${c}}`).join("\n"); document.head.appendChild(el); }
+Object.assign(ACT, { cmPlay: () => { if (sheet && sheet.type === "chamber") { G.cmFig = ""; renderSheet(); } }, cmTry: (o => d => { if (d && d.k === "en") G.cmFig = ""; o(d); })(ACT.cmTry) });
+setTimeout(cmTrack, 8e3);
 /* the blueprint, recovered from the Sovereign's wreck */
 function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbreaker) { S.bpc.heart = (S.bpc.heart || 0) + 1; return; } S.bpU.nullbreaker = 1; dirty();
   setTimeout(() => { try { note("Blueprint unlocked: the Nullbreaker. Your Shipyard can build it now.", "win"); SFX.fanfare && SFX.fanfare(); advHolo("Commander, our engineers have the Sovereign's heart on the bench. It's still warm. They say they can build a ship around it. They're calling it the Nullbreaker.", true); } catch (e) {} }, 2600); }
