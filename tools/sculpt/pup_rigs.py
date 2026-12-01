@@ -51,10 +51,12 @@ RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 def sol():
     from sdf import rot
     L = [P('star', None, (0, 0, 0))]
-    T = [(.18, 0), (1.15, .45), (.62, -1.05), (1.4, -.35), (.95, 1.25), (.5, -.6)]
-    for k, (tx, tz) in enumerate(T):
-        n = (rot('x', tx) @ rot('z', tz))[1, :]
-        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(bd|wn){k}|tr{k}[ab]|(nd|nr|nc|sp){k}\d'), None, [round(float(v), 4) for v in n]))
+    T = [(.18, 0, 2.2), (1.15, .45, 2.42), (.62, -1.05, 2.64), (1.4, -.35, 2.86), (.95, 1.25, 3.08), (.5, -.6, 3.45)]
+    GEMS = ['#3a7bff', '#ffd23a', '#ff2a3a', '#a040ff', '#3aff7a', '#ff8a1a']
+    for k, (tx, tz, R) in enumerate(T):
+        Rm = rot('x', tx) @ rot('z', tz); n = Rm[1, :]; t = .17 if k == 5 else .15; a = 3.0 if k == 5 else k * .6 + .628 + 1.2566 * (k % 5)
+        g = (np.array([np.cos(a), 0, np.sin(a)]) * (R + t / 2 + .13)) @ Rm  # where its gem sits (pn_sol.py), for the gem's glow
+        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(bd|wn|gm|gb|gr){k}|tr{k}[ab]|(nd|nr|nc|sp){k}\d'), None, {'n': [round(float(v), 4) for v in n], 'g': [round(float(v), 4) for v in g], 'c': GEMS[k]}))
     return {'script': 'pn_sol.py', 'pieces': L, 'vox': .026, 'tris': 80000, 'gtris': 6000, 'drop': r'core'}
 RIGS['sol'] = sol()
 
