@@ -12,7 +12,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from an_lib import *
 K = sys.argv[3] if len(sys.argv) > 3 else 'portal'
 vox = float(sys.argv[2]) if len(sys.argv) > 2 else .045
-CRYS = mat((.01, .025, .09), .12, .3, e=(.01, .04, .18), v=(.45, .85, 1.6)); FALL = mat((.2, .4, .9), .2, 0, e=(.1, .3, .85))
+CRYS = mat((.008, .015, .06), .12, .3, e=(.008, .025, .12), v=(.2, .45, 1.0)); FALL = mat((.2, .4, .9), .2, 0, e=(.1, .3, .85))
 DARK = mat((.06, .045, .08), .3, .85, v=(1, .7, .3)); SILV = mat((.16, .17, .24), .25, .95, v=(.45, .8, 1.5), a=(.35, .02))
 def tower(M, nm, x, z, y0, h, r, roofh=.9):
     M.add(nm, lambda p: cyl(p, (x, y0 + h / 2, z), 'y', r, h / 2), CRYS)
@@ -37,9 +37,9 @@ if K == 'portal':
     M.add('gate', lambda p: ring(p, C, 'x', 2.2, .32, .28), DARK)
     M.add('gate2', lambda p: ring(p, C, 'x', 2.5, .2, .05), GOLD); M.add('gate3', lambda p: ring(p, C, 'x', 1.9, .22, .04), GOLD)
     glyph_ring(M, 'gg', (.32, 1.9, 0), 'x', 2.15, .04, 36)
-    M.add('vortex', lambda p: cyl(p, (-.05, 1.9, 0), 'x', 1.9, .04), mat((.05, .02, .15), .2, 0, e=(.12, .05, .35)))
+    M.add('vortex', lambda p: cyl(p, (-.05, 1.9, 0), 'x', 1.9, .04), mat((.02, .005, .06), .2, 0, e=(.06, .015, .2)))
     for k in range(10):  # the spiral arms of the vortex
-        a = k / 10 * 2 * np.pi; M.add(f'vs{k}', lambda p, a=a: tube_d(p, [(0, 1.9 + np.sin(a + q) * (.1 + q * .32), np.cos(a + q) * (.1 + q * .32)) for q in np.linspace(0, 5, 8)], .07, .03), VIOLET if k % 2 else SPIRIT)
+        a = k / 10 * 2 * np.pi; M.add(f'vs{k}', lambda p, a=a: tube_d(p, [(0, 1.9 + np.sin(a + q) * (.1 + q * .32), np.cos(a + q) * (.1 + q * .32)) for q in np.linspace(0, 5, 8)], .05, .02), VIOLET if k % 2 else mat((.1, .2, .6), .2, 0, e=(.05, .12, .5)))
     M.add('eye', lambda p: sphere(p, (0, 1.9, 0), .16), EMBER)
     for i in range(10):  # spikes round the gate
         a = i / 10 * 2 * np.pi; M.add(f'gs{i}', lambda p, a=a: spike(p, (0, 1.9 + np.sin(a) * 2.45, np.cos(a) * 2.45), (0, 1.9 + np.sin(a) * 3.2, np.cos(a) * 3.2), .14), GOLDP)
@@ -67,7 +67,7 @@ elif K == 'obs':
     for i in range(8):
         a = i / 8 * 2 * np.pi + .2; tower(M, f'sp{i}', np.cos(a) * 2.9, np.sin(a) * 2.9, -.3, .7, .14, .6)
     C = (0, 3.3, 0)  # the armillary over the heart
-    M.add('orb', lambda p: sphere(p, C, .95), mat((.12, .05, .3), .1, .2, e=(.2, .08, .55)))
+    M.add('orb', lambda p: sphere(p, C, .95), mat((.04, .01, .12), .1, .2, e=(.1, .025, .34)))
     for k, (ax, R) in enumerate((('x', 1.25), ('y', 1.45), ('z', 1.35))): glyph_ring(M, f'am{k}', C, ax, R, .045, 24)
     M.add('amt', lambda p: torus(p, C, 'y', 1.9, .03), GOLDP)
     M.add('stem', lambda p: cap(p, (0, 1.2, 0), (0, 2.4, 0), .14), GOLD)
@@ -79,7 +79,7 @@ elif K == 'anchor':
     M.add('ringtop', lambda p: torus(p, (0, 4.05, 0), 'x', .55, .14), GOLD)
     M.add('stock', lambda p: box(p, (0, 3.1, 0), (.3, .25, 1.7), .05), SILV)
     for s in (1, -1): M.add(f'stk{s}', lambda p, s=s: spike(p, (0, 3.1, 1.6 * s), (0, 3.3, 2.3 * s), .2), GOLDP)
-    C = (0, 1.0, 0); M.add('orb', lambda p: sphere(p, C, .75), mat((.1, .05, .3), .1, .2, e=(.25, .12, .7)))
+    C = (0, 1.0, 0); M.add('orb', lambda p: sphere(p, C, .75), mat((.04, .01, .12), .1, .2, e=(.1, .025, .34)))
     M.add('orbc', lambda p: sphere(p, C, .25), SPIRIT)
     for k, (ax, R) in enumerate((('y', 1.2), ('x', 1.0))): glyph_ring(M, f'or{k}', C, ax, R, .05, 22)
     glyph_ring(M, 'top', (0, 3.6, 0), 'y', 1.6, .05, 30, SPIRIT)
@@ -97,7 +97,7 @@ elif K == 'anchor':
     chain(M, 'cr', [(0, -1.0, 2.3), (0, -2.0, 3.8)], .2); chain(M, 'cl', [(0, -1.0, -2.3), (0, -2.0, -3.8)], .2)
 else:  # the eye
     M = Model((-1.6, -4.0, -4.6), (1.4, 4.0, 4.6), vox)
-    M.add('ball', lambda p: ell(p, (0, 0, 0), (.9, 1.55, 2.35)), mat((.06, .02, .18), .15, .2, e=(.08, .02, .24)))
+    M.add('ball', lambda p: ell(p, (0, 0, 0), (.9, 1.55, 2.35)), mat((.03, .008, .1), .15, .2, e=(.05, .01, .16)))
     M.add('iris', lambda p: ell(p, (.68, 0, 0), (.3, 1.25, 1.25)), mat((.03, .05, .25), .15, .2, e=(.04, .07, .35)))
     M.add('irisr', lambda p: ring(p, (.9, 0, 0), 'x', .56, .05, .06), EMBER)
     for k in range(14): a = k / 14 * 2 * np.pi; M.add(f'ir{k}', lambda p, a=a: cap(p, (.92, np.sin(a) * .5, np.cos(a) * .5), (.86, np.sin(a) * 1.15, np.cos(a) * 1.15), .04), EMBER if k % 2 else VIOLET)

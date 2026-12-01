@@ -7,7 +7,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from an_lib import *
 K = sys.argv[3] if len(sys.argv) > 3 else 'cruiser'
 vox = float(sys.argv[2]) if len(sys.argv) > 2 else .04
-CRYS = mat((.01, .02, .08), .12, .3, e=(.01, .035, .16), v=(.45, .85, 1.6))  # blue crystal hull with light running through it
+CRYS = mat((.008, .015, .06), .12, .3, e=(.008, .025, .12), v=(.2, .45, 1.0))  # blue crystal hull with light running through it
 TRIM = mat((.06, .045, .08), .3, .85, v=(1, .7, .3))           # dark armour edged in gold light
 ENG = mat((.4, .65, 1), .2, 0, e=(.3, .6, 1.3))
 def wheel(M, nm, c, R, n_sp, w=.07):

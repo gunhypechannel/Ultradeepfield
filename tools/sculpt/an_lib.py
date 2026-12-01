@@ -8,7 +8,7 @@ GOLDP = mat((.66, .46, .16), .18, 1)                                    # plain 
 OBS = mat((.04, .03, .06), .28, .8, v=(.28, .16, .55), a=(.4, .025))     # black-violet armour with violet veins
 VOID = mat((.05, .025, .11), .3, .3, e=(.035, .015, .09)); VOID['g'] = 1    # star-cloth (cloaks, the field inside things)
 SPIRIT = mat((.55, .75, 1), .15, 0, e=(.35, .6, 1.25))                  # blue-white spirit fire
-VIOLET = mat((.6, .35, 1), .2, 0, e=(.5, .25, 1.1))                     # violet lightning light
+VIOLET = mat((.35, .15, .8), .2, 0, e=(.32, .12, .85))                     # violet lightning light
 EMBER = mat((1, .75, .35), .2, 0, e=(1.2, .75, .3))                     # gold light (eyes, cores, rune glow)
 CRIM = mat((.35, .03, .06), .3, .4, e=(.16, .0, .03), v=(1, .3, .25))  # crimson feathers
 GHOST = mat((.35, .5, .85), .15, .2, e=(.12, .25, .55), v=(.5, .8, 1)) # translucent ghost-hull blue, light running through it
