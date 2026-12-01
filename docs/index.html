@@ -8850,6 +8850,7 @@ const PN_TEL = 2.2, PN_HIT = 2.6;
 /* the Titan fills the field */
 function pnBack(ctx, b, W, H, t, T, d, lo) { const A = pnbInit(b); if (!A) return; const i = A.i, F = A.F;
   const fade = b.n[i] > 0 ? 1 : b.deadAt[i] != null ? clamp(1 - (T - b.deadAt[i]) / 2.2, 0, 1) : 1; if (fade <= 0) { A.box = null; return; }
+  if (!F[5]) { /* v928 a Titan: its sculpted model stands in the fight; only a soft reveal for a second form */ if (A.rev && T < 2.4) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = clamp(1 - T / 2.4, 0, 1) * .22; ctx.fillStyle = `rgba(${F[2]},1)`; ctx.fillRect(0, 0, W, H); ctx.restore(); if (!A.revB) { A.revB = 1; A.ban = { txt: "Second form", sub: b.Q[i].n || "", t, big: true }; } } A.box = null; A.src = null; return; }
   const port = H > W * 1.05, big = !!F[5] /* v927: only Anima fills the field; the Titans stand smaller, in space */, img = pnImg(F[0], !port && (!F[5] || F[6]), F[5], big ? null : F[1]), m0 = Math.min(W, H);
   /* slow and heavy: a long breath, a lean toward the fleet while an attack gathers, a slow recoil when it lands or a part breaks */
   let lean = 0; for (const m of A.ev) { const u = (T - m.t0) / PN_TEL; if (u > 0 && u < 1) lean = Math.max(lean, Math.sin(u * Math.PI / 2)); else if (u >= 1 && u < 1 + PN_HIT / PN_TEL) lean = Math.max(lean, 1 - (u - 1) / (PN_HIT / PN_TEL)); }
@@ -8868,7 +8869,7 @@ function pnBack(ctx, b, W, H, t, T, d, lo) { const A = pnbInit(b); if (!A) retur
 /* its squad is the painting: nothing to draw; hits land across its body */
 function pnbSq(b, q, i, W) { (b.geo || (b.geo = []))[i] = Object.assign((b.geo || [])[i] || {}, { L: W * .32 }); return true; }
 /* the attacks */
-function pnAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = pnbInit(b); if (!A || !A.src) return; const F = A.F, C = F[2], S0 = A.src, foes = [];
+function pnAtkDraw(ctx, b, scr, T, W, d, lo, t, H) { const A = pnbInit(b); if (!A) return; if (!A.F[5] && scr[A.i] && b.n[A.i] > 0) A.src = { x: scr[A.i].x, y: scr[A.i].y }; /* v928 a Titan attacks from its model */ if (!A.src) return; const F = A.F, C = F[2], S0 = A.src, foes = [];
   (b.Q || []).forEach((q, j) => { if (q && q.side !== b.Q[A.i].side && b.n[j] > 0 && scr[j]) foes.push(scr[j]); });
   const fc = foes.length ? { x: foes.reduce((s, p) => s + p.x, 0) / foes.length, y: foes.reduce((s, p) => s + p.y, 0) / foes.length } : { x: W / 2, y: H * .8 }, m0 = Math.min(W, H);
   const gl = (c, x, y, r, a) => { if (a <= 0) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); }, col = a => `rgba(${C},${a})`, rnd = k => { const s = Math.sin(k * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -10739,7 +10740,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 927;
+const GAME_V = 928;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -13064,6 +13065,15 @@ function wbArt(key, w, h, t, b) { if (typeof BOSS3D === "undefined" || !wbD(key)
     WBR.b.tick(t); if (WBR.b.lens && WBR.b.mouth) WBR.b.lens.visible = false; WBR.r.render(WBR.sc, WBR.cam); if (WBR.b.mouth) { const v = (WBR.mv3 || (WBR.mv3 = new TH.Vector3())); WBR.b.mouth.getWorldPosition(v).project(WBR.cam); WBR.mouth = { u: (v.x + 1) / 2, v: (1 - v.y) / 2 }; } else WBR.mouth = null; /* v411 the Wyrm's mouth, for its beams */ return WBR.r.domElement; } catch (e) { return null; } }
 function wbArtFree() { if (!WBR.r) return; try { if (WBR.b) WBR.b.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); const e = WB_ENV.get(WBR.r); if (e) e.dispose(); WBR.r.dispose(); WBR.r.forceContextLoss(); } catch (e) {} for (const k in WBR) delete WBR[k]; }
 /* v404 owner stress tests */
+/* v928 one of Anima's fights as the real battle (anFight) against the stress fleet */
+function anStress(c) { const r = { c, ok: false }; try { const o = AN_LAB_X()[c.j], x = o.x, t0 = performance.now(); const res = anFight(x, { n: Object.assign({}, STRESS_FLEET), arrive: now(), allies: null }), ms = performance.now() - t0;
+    if (!res) { r.bad = ["the fight could not be built"]; return r; }
+    const lossA = lossesOf(res.start.a, res.aLeft), rep = mkRep({ at: now(), kind: "attack", test: 1, title: `Stress test · ${o.n}`, aUids: [G.me], aName: S.homeName + " Fleet", dName: x.name, mon: x.mon, elAff: elAffRep(MON_EL[x.mon]), lvl: x.lvl, ptype: "desert", fortL: 0, alien: true, pirate: true,
+      start: res.start, rounds: res.rounds, winner: res.winner, sim: res.sim, lossA, lossD: lossesOf(res.start.d, res.dLeft) }); if (res.anAtk) rep.anAtk = res.anAtk;
+    const t1 = performance.now(), R = battleSim(rep).res.rec, msR = performance.now() - t1;
+    const bad = stressCheck(res, STRESS_FLEET, 1, x.mon, R && R.frames, res.start.d), left = res.winner === "a" ? 0 : 1;
+    Object.assign(r, { ok: !bad.length, bad, ms, msR, rise: 1, rounds: res.rounds.length, left, lost: vsum(lossA), cd: lossA.worldbreaker || 0, frames: R && R.frames ? R.frames.length : 0, rep }); }
+  catch (e) { r.bad = [String(e && e.message || e).slice(0, 120)]; } return r; }
 const vsum = o => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
 const STRESS_FLEET = { fighter: 3000000, heavyFighter: 2000000, corvette: 1500000, bomber: 1200000, destroyer: 900000, battleship: 700000, lancer: 400000, dreadnought: 200000, bastion: 99950, worldbreaker: 50 };
 function stressCases() { const C = [], add = (key, form, sh, n0 = WB_SEG, pent) => C.push({ key, form, sh, n0, pent });
@@ -13088,7 +13098,7 @@ function stressCheck(res, fleet, n0, k, F, d0) { const bad = [], fin = v => type
   if (!(res.rounds && res.rounds.length)) bad.push("no rounds"); if (!F || !F.length) bad.push("no frames"); else for (const f of F) { for (const s of f.s) if (!isFinite(s[0]) || !isFinite(s[1])) { bad.push("a ship off the field"); break; } if (bad.length > 4) break; }
   return bad; }
 async function stressRun() { if (!duelOwner() || (G.stress && G.stress.busy)) return; const C = stressCases(), out = []; G.stress = { busy: true, out, n: C.length, t0: performance.now() }; if (sheet && sheet.type === "stress") renderSheet();
-  for (const c of C) { await sleep(40); const D = c.t === "mim" ? { n: c.n || AL[c.key].n, k: c.key } : c.t === "sb" ? { n: SBW[c.key].n, k: SBW[c.key].u } : c.t === "om" ? { n: "Omega Cube", k: "wbOmg" } : WB[c.key]; let r = { c, ok: false };
+  for (const c of C) { await sleep(40); if (c.t === "an") { out.push(anStress(c)); if (sheet && sheet.type === "stress") renderSheet(); continue; } /* v928 */ const D = c.t === "mim" ? { n: c.n || AL[c.key].n, k: c.key } : c.t === "sb" ? { n: SBW[c.key].n, k: SBW[c.key].u } : c.t === "om" ? { n: "Omega Cube", k: "wbOmg" } : WB[c.key]; let r = { c, ok: false };
     try { const t0 = performance.now(), { res, rise } = wbFightRise(() => c.mkA ? c.mkA() : stacksOf(STRESS_FLEET, techOf(null), G.me), () => c.mk ? c.mk() : stacksOf({ [D.k]: c.n0 }, { wbSh: c.sh }, "wboss"), D.k, c.n0), ms = performance.now() - t0;
       const left = clamp(Math.round(((res.dLeft || {})[D.k]) || 0), 0, c.n0), lossA = lossesOf(res.start.a, res.aLeft);
       const rep = mkRep({ at: now(), kind: "attack", test: 1, title: `Stress test · ${D.n}${c.form ? ` (${c.form})` : ""}`, aUids: [G.me], aName: S.homeName + " Fleet", dName: D.n, ...(c.t === "mim" ? (c.mon ? { mon: c.mon, pirate: true, cntTac: c.tac } : {}) : c.t === "sb" ? { sbk: c.key, sbForm: c.sbForm || 0, sbSeg: [c.n0, left], sbT: "core" } : c.t === "om" ? { omega: 1, omSeg: [c.n0, left] } : { wb: c.key }), wbSh: c.sh, wbRise: rise > 1.01 ? Math.round(rise * 10) / 10 : undefined, wbSeg: [c.n0, left], lvl: 25, ptype: "gas", fortL: 0, alien: true,
@@ -13131,7 +13141,7 @@ function shStress() { const st = G.stress, out = st ? st.out : [], fails = out.f
   const run = `<button class="btn wide" data-act="stressRun"${st && st.busy ? " disabled" : ""}>${st && st.busy ? `Running ${out.length} of ${st.n}…` : st ? "⚔ Run them again" : "⚔ Run all " + stressCases().length + " battles"}</button>`;
   const sumL = st && !st.busy ? `<p class="note">${fails ? `<b style="color:#ff8a6a">${fails} failed</b>` : "<b style=\"color:#7dff9a\">All passed</b>"} · ${out.length} battles in ${(st.ms / 1000).toFixed(1)} s · slowest ${Math.round(Math.max(...out.map(r => r.ms || 0)))} ms</p>` : "";
   const fleet = `<details class="note" style="margin:6px 0"><summary>The fleet</summary>${Object.entries(STRESS_FLEET).map(([k, n]) => `${fmt(n)} ${esc(SH[k].n)}`).join(" · ")}</details>`;
-  const rows = out.map((r, i) => { const D = r.c.t === "mim" ? { ic: r.c.ic || "⬢", n: r.c.n || (AL[r.c.key] || {}).n || r.c.key } : r.c.t === "sb" ? { ic: "✦", n: SBW[r.c.key].n } : r.c.t === "om" ? { ic: "◼", n: "Omega Cube" } : WB[r.c.key], pct = r.rep ? Math.round((r.c.n0 - r.left) / (r.c.t ? r.c.n0 : WB_SEG) * 100) : 0;
+  const rows = out.map((r, i) => { const D = r.c.t === "mim" || r.c.t === "an" ? { ic: r.c.ic || "⬢", n: r.c.n || (AL[r.c.key] || {}).n || r.c.key } : r.c.t === "sb" ? { ic: "✦", n: SBW[r.c.key].n } : r.c.t === "om" ? { ic: "◼", n: "Omega Cube" } : WB[r.c.key], pct = r.rep ? Math.round((r.c.n0 - r.left) / (r.c.t ? r.c.n0 : WB_SEG) * 100) : 0;
     return `<div class="strow${r.ok ? "" : " bad"}"><div style="flex:1;min-width:0"><b>${D.ic} ${esc(D.n)}</b>${r.c.form ? ` <span class="note">${esc(r.c.form)}</span>` : ""}<div class="note">${r.rep ? `${Math.round(r.ms)} ms (replay ${Math.round(r.msR)} ms) · ${r.rounds} ${r.rounds === 1 ? "volley" : "rounds"} · ${r.left ? `${pct}% of its hull destroyed` : "destroyed"} · lost ${fmt(r.lost)} ships${r.cd ? `, ${r.cd} Cube Destroyers` : ""}${r.rise > 1.01 ? ` · it rose ×${fmt(Math.round(r.rise))}` : ""}` : ""}${r.bad && r.bad.length ? `<br><span style="color:#ff8a6a">${esc(r.bad.join("; "))}</span>` : ""}</div></div>${r.rep ? `<button class="btn ghost" data-act="stressPlay" data-i="${i}">▶</button>` : ""}</div>`; }).join("");
   return head + run + sumL + fleet + `<div class="strows">${rows}</div>`; }
 /* v430 CUBE DEVASTATION (owner: monthly on the 11th, 11am Phoenix = 18:00 UTC, first on 11 Dec 2026). Every Assimilation Cube in the
@@ -17302,7 +17312,7 @@ const BOSSK = { cube: 1.7, sphere: 1.35, swhale: 1.8, slevi: 1.8, ssquid: 1.6, l
 const TITAN_LEN = { armageddon: 3.2, sovereign: 3.1, harbinger: 3.0 }; /* v556 the Titans: above the Discovery Class, below the Cube Destroyer */
 const bBeast = k => !!(MON[k] || BOSSK[k] || /^wb[A-Z]/.test(k));
 const bBig = k => /^wb[A-Z]/.test(k) || k === "cube" || k === "worldbreaker"; /* world and super bosses, the Cube */
-function bVsK(b, q) { if (b && q && b.Q && anbInit(b)) return q.side === b.Q[b.anb.i].side ? .6 : .5; if (b && q && b.Q && pnbInit(b)) return PN_FX[b.Q[b.pnb.i].k][5] ? (q.side === b.Q[b.pnb.i].side ? .62 : .5) : (q.side === b.Q[b.pnb.i].side ? .8 : .7); /* v927: small before Anima, nearer normal before the smaller Titans */ /* v900 small before Anima */ if (!b || !q || bBeast(q.k)) return 1; const C = b.vsK || (b.vsK = {}); if (C[q.side] != null) return C[q.side];
+function bVsK(b, q) { if (b && q && b.Q && anbInit(b)) return q.side === b.Q[b.anb.i].side ? .6 : .5; if (b && q && b.Q && pnbInit(b)) { if (PN_FX[b.Q[b.pnb.i].k][5]) return q.side === b.Q[b.pnb.i].side ? .62 : .5; if (q.k === b.Q[b.pnb.i].k) return 2; } /* v928 a Titan's own model drawn twice as large; everything else at its ordinary size */ /* v927: small before Anima, nearer normal before the smaller Titans */ /* v900 small before Anima */ if (!b || !q || bBeast(q.k)) return 1; const C = b.vsK || (b.vsK = {}); if (C[q.side] != null) return C[q.side];
   const foes = (b.Q || []).filter(x => x && x.side !== q.side); return (C[q.side] = foes.some(x => bBig(x.k)) ? 1 /* v659: the boss side is drawn bigger instead */ : foes.some(x => (MON[x.k] || BOSSK[x.k]) && !bBig(x.k) && x.k !== "sphere" && x.k !== "cdrone") ? 1.6 : 1); }
 const bLen = k => MIM_HULL[k] ? MIM_HULL[k] /* v673 */ : /^e_/.test(k) && k.length > 2 ? bLen(k.slice(2)) : TITAN_LEN[k] ? TITAN_LEN[k] : k === "worldbreaker" ? 4.3 /* v531 the biggest thing on the field */ : k === "eclipse" ? 2.6 /* v531 the Discovery Class well above the Reaper (1.72); v533 kept */ : Math.pow(SIDE_LEN[k] || .5, 1.15) * (BOSSK[k] || 1);
 Object.assign(BOSSK, { mstalk: 1.55, mharv: 1.6, mhunt: 1.55, massim: 1.7, mguard: 1.8, mtitan: 2.5, mnest: 2.1, malpha1: 3.2, malpha2: 3.2, malpha3: 3.2, malpha4: 3.2, mnexus: 2.8, momega: 4.2, momegax: 4.2, mnode: 2.2, mpylon: 2.4 }); Object.assign(BOSS_GLOW, { momega: "191,246,255", momegax: "232,251,255", mnode: "127,240,255", mpylon: "127,240,255", malpha1: "95,216,255", malpha2: "180,140,255", malpha3: "228,244,255", malpha4: "95,255,200", mnexus: "127,240,255", mstalk: "95,216,255", mharv: "95,216,255", mhunt: "95,216,255", massim: "95,216,255", mguard: "95,216,255", mtitan: "150,120,255", mnest: "95,216,255" }); /* v663 */
@@ -32756,6 +32766,8 @@ function beastAtkAdd(b, v) { const q = b.Q[v.s]; if (!q) return; if (q.k === "cs
   let e = v.e; if (q.k === "cserp") { const e2 = serpPick(b, v, q); if (e2 != null) { a = "constrict"; e = e2; } } /* v722 */
   L.push({ s: v.s, e, t0: v.t, a, seed: (v.s * 7 + L.length) % 13 }); if (L.length > 24) L.shift(); }
 /* the bodies move with the move: lunges, rears, dashes, the serpent's S-curve; the spider's web drags light prey in */
+function pnHold(b, scr, W, H) { const A = pnbInit(b); if (!A || A.F[5]) return; const p = scr[A.i]; if (!p) return; if (!A.home) A.home = { x: clamp(p.x, W * .3, W * .7), y: Math.max(p.y, H * .27) }; /* v928 */
+  const br = Math.sin(performance.now() * .00035) * H * .006; scr[A.i] = Object.assign({}, p, { x: A.home.x, y: A.home.y + br }); }
 function beastLunge(b, scr, T) { const done = new Set();
   for (const m of b.bAtk || []) { const D = BEAST_DUR[m.a], u = (T - m.t0) / D; if (u < 0 || u > 1) continue; const S0 = scr[m.s], E0 = scr[m.e]; if (!S0 || !E0 || !(b.n[m.s] > 0)) continue;
     const g = b.geo && b.geo[m.s], Lg = g ? g.L : 40, dx = E0.x - S0.x, dy = E0.y - S0.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, reach = Math.min(dl * .35, Lg * .6);
@@ -33262,10 +33274,10 @@ function cdYawPitch(phi) { const cy = .85 * Math.cos(phi), sy = -Math.sqrt(Math.
 /* the aim (on screen, up positive, in the sprite's own facing) a Cube Destroyer formation has turned to, eased toward the target it fires at */
 function cdTurn(b, i, cx, cy, face, scr, T, real) { const A = b.cdPhi || (b.cdPhi = {}), m = (b.beams || []).find(m => m.wb && (m.s === i || (b.repOf && b.repOf[m.s] === i)) && T - m.t0 > -2.2 && T - m.t0 < m.charge + m.life + 1.5);
   let want = A[i] == null ? CD_PHI0 : A[i]; /* v422 it holds its lock between shots */ if (m) { const E = (m.mode === "sweep" && m.cxy) || scr[m.e] || (m.ix != null ? { x: m.ix, y: m.iy } : m.lx != null ? { x: m.lx, y: m.ly } : null); if (E) want = Math.atan2(-(E.y - cy), face * (E.x - cx)); }
-  const cur = A[i] == null ? CD_PHI0 : A[i], d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); A[i] = cur + d * Math.min(1, (real || 16) / 1100); return A[i]; }
+  const cur = A[i] == null ? CD_PHI0 : A[i], d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); if (Math.abs(d) < .3) return cur; /* v928 it holds its aim through small changes */ A[i] = cur + d * Math.min(1, (real || 16) / 3400); return A[i]; }
 /* v418 the Cube Destroyer's shots: one per formation every 5 s of the replay, each starting its charge 1.4 s before its volley so the beam lands with it */
 const CD_MODES = [{ m: "beam", charge: 1.2, life: 1.6, lead: 1.4 }, { m: "sweep", charge: 1, life: 2.2, lead: 1.2 }, { m: "nova", charge: 1.6, life: 1, lead: 2.55 }]; // v422 its three attacks, in turn
-function cdPlan(b) { const out = [], last = {}, ord = {}, cnt = {}; let no = 0; for (const v of b.R.vols || []) { const q = b.Q[v.s]; if (!q || q.k !== "worldbreaker" || v.bounce || v.e == null || v.e < 0) continue; if (ord[v.s] == null) ord[v.s] = no++; if (v.t < ord[v.s] * 1.7) continue; /* formations take turns: a rolling barrage */ if (last[v.s] != null && v.t < last[v.s] + 5) continue; last[v.s] = v.t;
+function cdPlan(b) { const out = [], last = {}, ord = {}, cnt = {}; let no = 0; for (const v of b.R.vols || []) { const q = b.Q[v.s]; if (!q || q.k !== "worldbreaker" || v.bounce || v.e == null || v.e < 0) continue; if (ord[v.s] == null) ord[v.s] = no++; if (v.t < ord[v.s] * 1.7) continue; /* formations take turns: a rolling barrage */ if (last[v.s] != null && v.t < last[v.s] + 15) continue; /* v928 a third as often */ last[v.s] = v.t;
     const md = CD_MODES[(cnt[v.s] = (cnt[v.s] || 0) + 1) % 3 === 1 ? 0 : cnt[v.s] % 3 === 2 ? 1 : 2]; out.push({ t0: Math.max(.3, v.t - md.lead), s: v.s, e: v.e, side: q.side, w: 12, charge: md.charge, life: md.life, wb: 1, mode: md.m }); } return out.sort((x, y) => x.t0 - y.t0); }
 /* the two baked poses either side of an aim, and how far between them */
 function cdPose(phi, base) { const k = cdNear(phi, base); return [k ? base + "~p" + k : base, null, 0]; } /* v755 one pose at a time */
@@ -33515,7 +33527,7 @@ function drawBattle(t) {
   const pos = Q.map((q, i) => bPos(b, i, T));
   /* v60 depth: every squadron flies on its own depth plane. Far ones are smaller and sit behind a layer of haze, near ones are
      bigger and brighter, so a crowded 10 vs 10 fight opens out in depth instead of piling into one strip */
-  if (!b.z) b.z = Q.map((q, i) => q.k === "worldbreaker" || (CRC_U[q.k] && bHero(q.k)) ? .98 : q.role === "station" || q.role === "turret" ? .78 : ((hash(q.k + "|" + i + "|" + q.side) % 1000) / 1000) * .9 + .05);
+  if (!b.z) b.z = Q.map((q, i) => q.k === "worldbreaker" || (CRC_U[q.k] && bHero(q.k)) || (PN_FX[q.k] && !PN_FX[q.k][5]) /* v928 */ ? .98 : q.role === "station" || q.role === "turret" ? .78 : ((hash(q.k + "|" + i + "|" + q.side) % 1000) / 1000) * .9 + .05);
   let alive = 0; Q.forEach((q, i) => { if (b.n[i] > 0 && !(pos[i].fl & 6)) alive++; });
   /* v738 wide screens (a computer): ships and their effects are sized from the field's height, not its width, so a landscape window no longer blows every hull up (a Cube Destroyer filled the whole field) */
   const wdk = b.wdk = clamp(H * .8 / W, .4, 1);
@@ -33557,7 +33569,7 @@ function drawBattle(t) {
       for (const p of P) { p.x = clamp(p.x, x0 + p.rx * .8, x1 - p.rx * .8); p.y = clamp(p.y, y0 + p.ry * .6, y1 - p.ry * (BOSSK[Q[p.i].k] ? 1.05 : .6)); } } /* v86: giants stay clear of the bottom panel */
     const ease = reduced ? 1 : Math.min(1, real / 380);
     for (const p of P) { const L0 = lay[p.i], ez = Q[p.i].k === "worldbreaker" && !b.superSide ? 1 : ease; /* v673 */ L0.x += (p.x - scr[p.i].x - L0.x) * ez; L0.y += (p.y - scr[p.i].y - L0.y) * ez; scr[p.i].x += L0.x; scr[p.i].y += L0.y; scr[p.i].fp = p; }
-    Q.forEach((q, i) => { if (tot[i] === -1 && rep[i] != null) scr[i] = scr[rep[i]]; }); b.repOf = rep; /* v673 */ } try { mimLunge(b, scr, T); } catch (e) {} /* v676 */ try { beastLunge(b, scr, T); } catch (e) {} /* v721 */
+    Q.forEach((q, i) => { if (tot[i] === -1 && rep[i] != null) scr[i] = scr[rep[i]]; }); b.repOf = rep; /* v673 */ } try { mimLunge(b, scr, T); } catch (e) {} /* v676 */ try { beastLunge(b, scr, T); } catch (e) {} /* v721 */ try { pnHold(b, scr, W, H); } catch (e) {} /* v928 */
   // v109 the Super Cube: its whole side is one colossal Cube; every one of its squads fires from, and is hit on, that one hull
   if (b.superSide) { const sd = b.superSide, idx = Q.map((q, i) => q.side === sd ? i : -1).filter(i => i >= 0), live = idx.filter(i => b.n[i] > 0), use = live.length ? live : idx;
     // v126: the Cube follows the battle camera: its centre is the live defenders' centre in this frame's view, eased, kept on screen
@@ -33591,7 +33603,7 @@ function drawBattle(t) {
     const dying = n <= 0 && b.deadAt[i] != null && T - b.deadAt[i] < .5; if (n <= 0 && !dying) return;
     const cx = scr[i].x, cy = scr[i].y, zs = scr[i].s * bRise(b, q) /* v673 */, col = SIDE_COL[q.side];
     ctx.globalAlpha = dying ? 1 - (T - b.deadAt[i]) / .5 : 1;
-    if (PN_FX[q.k] && !PN_FX[q.k][5] && pnbInit(b)) pnbSq(b, q, i, W); /* v926 */ else if (AN_BQ[q.k]) anbSq(ctx, b, q, i, cx, cy, W * .4 * clamp(zs, .8, 1.25), [W, H], t, T, d, b.lowFx, dying, dying ? clamp((T - b.deadAt[i]) / .5, 0, 1) : 0); /* v900 */
+    if (0) pnbSq(b, q, i, W); /* v928 the Titan's own model is drawn */ /* v926 */ else if (AN_BQ[q.k]) anbSq(ctx, b, q, i, cx, cy, W * .4 * clamp(zs, .8, 1.25), [W, H], t, T, d, b.lowFx, dying, dying ? clamp((T - b.deadAt[i]) / .5, 0, 1) : 0); /* v900 */
     else if (q.role === "turret" || q.role === "station") { // rendered batteries and fortress, with the flat icon as a fallback while the render bakes
       const art = shipArtSoon(q.k, (q.acc || b.acc[q.side]), "side"), Lr = (MIM_STA[q.k] ? W * MIM_STA[q.k] : q.role === "station" ? W * .24 : W * .12) * clamp(zs, .6, 1.25) * (b.anb ? .55 : 1); /* v900 */
       if (art) { ctx.save(); ctx.translate(cx, cy); ctx.scale(-1, 1); ctx.drawImage(art, -Lr, -Lr / 2, Lr * 2, Lr); ctx.restore(); }
@@ -37260,7 +37272,7 @@ function anLabHTML(row, b) { const p = S.anPrev || {}; return row("✦", "The Ne
   [1, 2, 3, 4, 5, 6, 7, 8].map(w => b("anPrev", String(w), "W" + w)).join("") + b("anPrev", "9", "After") + b("anPrev", "0", "Off") + b("anOpen", "", "Page")) + anLabFights(row, b); }
 /* v923 the Boss Lab: every one of Anima's fights, played as the real battle (anFight) with your own fleet, or a 400-battleship test fleet if you have none */
 const AN_LAB_X = () => { const L = (typeof AN_SGX !== "undefined" ? AN_SGX : []).map(x => ({ x, n: x.name }));
-  for (const m of ["anexec", "anwyrm", "ansent", "anfrac", "ancdrea"]) if (AL[m] && AN_M[m]) L.push({ x: { id: "anlab_" + m, kind: "pirate", mon: m, lvl: 45, name: AL[m].n, a0: 0 }, n: AL[m].n }); return L; };
+  for (const [m, u, hj] of [["anexec", "anexec", 0], ["anwyrm", "anwyrm", 0], ["ananc", "ansent", 0], ["anfrac", "anfrac", 0], ["ancond", "ancdrea", 4]]) if (AL[u] && AN_M[m]) L.push({ x: { id: "anlab_" + m, kind: "pirate", mon: m, lvl: 45, hj, name: AL[u].n, a0: 0 }, n: AL[u].n }); return L; }; /* v928 */
 function anLabFights(row, b) { try { return row("⚔", "Anima's fights", "Each one played as the real battle, against your fleet at home (400 battleships and 20 Cube Destroyers if you have none). Nothing is saved.",
   AN_LAB_X().map((o, i) => b("anLabFight", String(i), o.n.replace(/^Anima, the /, ""))).join("")); } catch (e) { return ""; } }
 ACT.anLabFight = d => { if (!ownerFree() && !duelOwner()) return; const o = AN_LAB_X()[+d.k]; if (!o) return; const x = o.x;
@@ -37650,7 +37662,8 @@ function skinLater(o, k) { /* skin now if the model is in, else as soon as it la
 /* the rotation Titans: their sculpt hides under the model once both are in */
 const PN_GLB = { pn_sol: "t_sol", pn_ves: "t_ves", pn_nex: "t_nex", pn_xer: "t_xer", pn_tha: "t_tha", /* and both forms of the four season Titans */
   pn_aur: "t_aur", pn_aurs: "t_aurs", pn_shv: "t_shv", pn_shvf: "t_shvf", pn_qtz: "t_qtz", pn_qtzf: "t_qtzf", pn_ifx: "t_ifx", pn_ifxf: "t_ifxf" };
-Object.assign(BOSS_GLB, PN_GLB);
+Object.assign(BOSS_GLB, PN_GLB); for (const k in PN_GLB) { delete BOSS_GLB[k]; delete PN_GLB[k]; } /* v928 the Titans on their sculpts (tools/sculpt/pn_*.py) */
+for (const k in PN_FX) if (!PN_FX[k][5] && MIM_HULL[k]) MIM_HULL[k] = 5.6; /* v928 the largest thing on the field */
 { const b = pnBuild; pnBuild = k => { const g = b(k); if (PN_GLB[k] && g && PN_GEO[PN_SC[k][0]]) { try { if (!bossSkin({ grp: g }, k) && glbOn()) glbGet(PN_GLB[k]); } catch (e) {} } return g; }; }
 { const b = glbReady; glbReady = k => { b(k); for (const pk in PN_GLB) if (PN_GLB[pk] === k) try { pnSwap(pk); } catch (e) {} }; }
 /* ---------- v914 the Meshy bosses move. A Meshy model is one statue; the code-built boss under it still plays every move (its arms
@@ -37844,6 +37857,7 @@ RIG.leviathan = { bones: [], root: t => ({ e: [0, Math.sin(t * .00021) * .05, 0]
   try { for (const D of PN_DEF) D.forms.forEach((F, fi) => { if (AL[F.m] && !has(F.m)) wave("✦", `Titan · ${(F.n || D.n).split(",")[0]}${D.forms.length > 1 ? ` (form ${fi + 1})` : ""}`, { [F.m]: 1 }, F.m); }); } catch (e) {}
   try { if (0) for (const m of Object.keys(AN_SG || {})) if (AL[m] && !has(m)) wave("✧", `Anima · ${(MON[m] && MON[m].sp) || m}`, { [m]: 1 }, m);
     for (const m of []) if (AL[m] && !has(m)) wave("✧", `Anima · ${AL[m].n}`, { [m]: 1 }, m); } catch (e) {}
+  try { AN_LAB_X().forEach((o, j) => A.push({ key: o.x.mon, t: "an", ic: "✧", n: "Anima · " + o.n.replace(/^Anima, the /, ""), form: "", sh: 1, n0: 1, j })); } catch (e) {} /* v928 */
   const at = C.findIndex(c => c.t === "mim"); C.splice(at < 0 ? C.length : at, 0, ...A); return C; }; }
 
 /* Khezaroth: the sphinx's forelegs follow the code forelegs (tucked in the awakening, raised in Judgment, the right paw's claw sweep) */
