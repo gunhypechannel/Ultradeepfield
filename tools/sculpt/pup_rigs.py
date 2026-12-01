@@ -11,16 +11,23 @@ def P(n, par, piv, m=None, clip=None, x=None):
     return t + (x,) if x is not None else t
 RIGS = {}
 
-# ---- Vespera: body, head, a three-joint tail, each wing in three hinged spans, the trailing appendages
+# ---- Vespera (v944, rebuilt after the painting): body, head, a three-joint tail, each wing in four spans (bones and membrane as separate
+# pieces on the same joint, so the membrane can be glass), and twelve streamers in three joints each
 def ves():
-    L = [P('body', None, (0, 0, 0)), P('head', 'body', (1.9, .1, 0), rx(r'head|cr-?1\d|eyeL|eyeR')),
-         P('tail1', 'body', (-2.4, 0, 0), rx('tail'), ((1, 0, 0), -3.15, -2.0)), P('tail2', 'tail1', (-3.15, .07, 0), rx('tail'), ((1, 0, 0), -3.85, -3.15)),
-         P('tail3', 'tail2', (-3.85, .27, .1), rx('tail'), ((1, 0, 0), -4.8, -3.85))]
+    Lx = lambda z: 1.0 - .35 * z - .03 * z * z; Ly = lambda z: .25 + .38 * z
+    L = [P('body', None, (0, 0, 0)), P('head', 'body', (2.2, .3, 0), rx(r'head|hc|hj|(hr|hb)_\d|so\d|sr\d|hv\d_\d|(hh|hk)-?1\d|cr\d+')),
+         P('tail1', 'body', (-2.0, 0, 0), rx(r'tail\d'), ((1, 0, 0), -3.0, -1.8)), P('tail2', 'tail1', (-3.0, -.25, 0), rx(r'tail\d'), ((1, 0, 0), -4.1, -3.0)),
+         P('tail3', 'tail2', (-4.1, -.75, 0), rx(r'tail\d|tf\d'), ((1, 0, 0), -5.7, -4.1))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; m = rx(rf'(w{S}|le{S}|rb{S}\d|ls{S}\d|td{S}\d\d)'); n = 'R' if s > 0 else 'L'
-        L += [P('w1' + n, 'body', (.3, 0, .85 * s), m, ((0, 0, s), -.3, 1.7)), P('w2' + n, 'w1' + n, (-.3, -.03, 1.7 * s), m, ((0, 0, s), 1.7, 2.95)),
-              P('w3' + n, 'w2' + n, (-.8, .3, 2.95 * s), m, ((0, 0, s), 2.95, 4.5)), P('ap' + n, 'body', (-.4, -.3, .6 * s), rx(rf'ap{S}\d'))]
-    return {'script': 'pn_ves.py', 'pieces': L}
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; bones = rx(rf'(ws|wa|wh){S}_\d|wf{S}\d_\d|wx{S}|(wb|wt){S}\d|wv{S}\d\d_\d'); mem = rx(rf'wm{S}')
+        Z = [(.0, 1.7), (1.7, 2.9), (2.9, 4.1), (4.1, 5.9)]; par = 'body'
+        for q, (z0, z1) in enumerate(Z):
+            zp = max(z0, .6); piv = (Lx(zp), Ly(zp), zp * s) if q else (1.0, .2, .6 * s); nm = f'w{q + 1}{n}'
+            L += [P(nm, par, piv, bones, ((0, 0, s), z0, z1)), P('m' + nm, nm, piv, mem, ((0, 0, s), z0, z1))]; par = nm
+    for i in range(12):
+        x0 = .7 - (i // 4) * .55 - (i % 4) * .08; z0 = ((i % 4) - 1.5) * .38; pt = lambda k: (x0 - k * .42, -.35 - k * .27 - .014 * k * k, z0 * (1 + .22 * k) + .15 * np.sin(k * .9 + i))
+        L += [P(f's{i}a', 'body', pt(0), rx(rf'st{i}_[012]')), P(f's{i}b', f's{i}a', pt(3), rx(rf'st{i}_[34]')), P(f's{i}c', f's{i}b', pt(5), rx(rf'st{i}_[56]|sk{i}_\d'))]
+    return {'script': 'pn_ves.py', 'pieces': L, 'vox': .02, 'tris': 150000, 'gtris': 8000, 'apaint': 1}
 RIGS['ves'] = ves()
 
 # ---- Quetzalcoatl: the coil as eight spine joints from the tail up, the neck and head, the jaw, each wing a fan of nine feather joints
