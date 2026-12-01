@@ -33,7 +33,7 @@ for id_, c, n, d, r, col, art, *g in cfg["out"]:
                   "assets": {"full_body": f"docs/avatars/full/o_{id_}.webp", "card": f"docs/avatars/full/t/o_{id_}.webp", "portrait": f"docs/avatars/o_{id_}.webp"},
                   "dimensions": {"source": "1536x2752 (9:16, 2K), cut out to 1400 px tall", "card": "260 px tall", "portrait": "512x512"},
                   "compatible_commanders": [c], "slots": ["outfit"], "animation_assets": "none: idle, entrance and aura are drawn by the Chamber",
-                  "unlock": how(g), "status": "done" if art else "needs painting", "prompt": prompt(c, n, d)})
+                  "unlock": how(g), "status": "done" if (art or os.path.exists(os.path.join(ROOT, "docs", "avatars", "full", f"o_{id_}.webp"))) else "needs painting", "prompt": prompt(c, n, d)})
 for c, tag, acc, p2 in cfg["cmd"]:
     for p, pn, src in [(0, "Commanding Presence", "owner lineup picture 1"), (1, p2, "owner lineup picture 2")]:
         items.append({"commander": c, "id": f"{c}{'_p2' if p else ''}", "name": pn, "kind": "pose", "rarity": "common", "assets": {"full_body": f"docs/avatars/full/{c}{'_p2' if p else ''}.webp", "card": f"docs/avatars/full/t/{c}{'_p2' if p else ''}.webp"},
