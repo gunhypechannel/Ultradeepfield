@@ -57,7 +57,7 @@ def sol():
     for k, (tx, tz) in enumerate(((.3, 0), (1.25, .5), (.5, -1.1))):
         n = (rot('x', tx) @ rot('z', tz))[1, :]
         L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(r|rg){k}|(rs|cl){k}\d'), None, [round(float(v), 4) for v in n]))
-    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .045}
+    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .045, 'drop': r'core|plasma2?|fl\d'}  # v938 the star itself is the map's burning star (gsBody)
 RIGS['sol'] = sol()
 
 # ---- Nexaris: the world and its roots, the trunk, the heart in its cage, sixteen branches and sixteen hanging twigs

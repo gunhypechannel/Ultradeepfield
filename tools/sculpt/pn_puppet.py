@@ -4,7 +4,7 @@
 # A rig piece: (name, parent, pivot, match[, clip]) - match(part_name, centre) says which sculpt parts belong to it; clip (dir, lo, hi)
 # keeps only the slab lo <= p.dir <= hi of them (a little overlap is added, so cut pieces still close over each other as they bend).
 # File (little-endian): 'PUP1', u32 header length, header JSON {pieces: [{n, p, v, o, l, go, gl}]}, padded to 4, then CNT2 blobs.
-import sys, os, json, runpy, subprocess, numpy as np
+import sys, os, re, json, runpy, subprocess, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
 import sdf, pn_lib
 from pup_rigs import RIGS
@@ -20,7 +20,9 @@ def box(f):
     if not m.any(): return None
     pts = CP[m]; return pts.min(0), pts.max(0)
 pieces = R['pieces']; names = [p[0] for p in pieces]; parts = {n: [] for n in names}; root = names[0]
+DROP = re.compile(R['drop']) if R.get('drop') else None  # parts left out (drawn some other way in the game)
 for (pn, f, m, k) in M.parts:
+    if DROP and DROP.fullmatch(pn): continue
     b = box(f)
     if b is None: continue
     c = (b[0] + b[1]) / 2; hit = []
