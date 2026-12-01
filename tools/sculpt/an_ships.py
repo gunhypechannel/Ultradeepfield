@@ -7,21 +7,26 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from an_lib import *
 K = sys.argv[3] if len(sys.argv) > 3 else 'cruiser'
 vox = float(sys.argv[2]) if len(sys.argv) > 2 else .04
-CRYS = mat((.008, .015, .06), .12, .3, e=(.008, .025, .12), v=(.2, .45, 1.0))  # blue crystal hull with light running through it
-TRIM = mat((.06, .045, .08), .3, .85, v=(1, .7, .3))           # dark armour edged in gold light
+CRYS = mat((.004, .01, .05), .1, .3, e=(.006, .025, .14), v=(.5, .85, 1.8))  # v933 blue crystal lit from within, light running through it
+GOLDB = mat((.78, .54, .18), .14, 1, e=(.22, .13, .03))  # v933 brilliant gold: polished, warm even in shadow
+TRIM = mat((.13, .12, .2), .22, .92, v=(1, .72, .3), a=(.3, .015))           # dark armour edged in gold light
 ENG = mat((.4, .65, 1), .2, 0, e=(.3, .6, 1.3))
-def wheel(M, nm, c, R, n_sp, w=.07):
+SPIN = K.endswith('_w'); KB = K[:-2] if SPIN else K
+WHEELS = []
+def wheel(M, nm, c, R, n_sp, w=.07, spin=False):
+    if spin and not SPIN: WHEELS.append(c); return
+    if SPIN and not spin: return
     # a spiked gold wheel standing round the hull (axis x)
     M.add(nm, lambda p: ring(p, c, 'x', R, w, w * .8), GOLD)
     for i in range(n_sp):
         a = i / n_sp * 2 * np.pi; o = (c[0], c[1] + np.sin(a) * R, c[2] + np.cos(a) * R)
-        M.add(f'{nm}s{i}', lambda p, o=o, a=a: spike(p, o, (o[0], o[1] + np.sin(a) * R * .45, o[2] + np.cos(a) * R * .45), w * 1.1), GOLDP)
+        M.add(f'{nm}s{i}', lambda p, o=o, a=a: spike(p, o, (o[0], o[1] + np.sin(a) * R * .45, o[2] + np.cos(a) * R * .45), w * 1.1), GOLDB)
         if i % 2 == 0: M.add(f'{nm}k{i}', lambda p, a=a: cap(p, c, (c[0], c[1] + np.sin(a) * R, c[2] + np.cos(a) * R), w * .35), GOLDP)
 def claws(M, nm, x0, y0, n, L_, r, z0=.35, up=1):
     # hooked gold blades sweeping back along the hull
     for i in range(n):
         for s in (1, -1):
-            b = (x0 - i * L_ * .55, y0 + .05 * i, z0 * s); horn(M, f'{nm}{i}{s}', b, (-.25 * L_, up * .08 * L_, .14 * L_ * s), (-.3 * L_, -up * .05 * L_, .02 * s), r, GOLDP, 5)
+            b = (x0 - i * L_ * .55, y0 + .05 * i, z0 * s); horn(M, f'{nm}{i}{s}', b, (-.25 * L_, up * .08 * L_, .14 * L_ * s), (-.3 * L_, -up * .05 * L_, .02 * s), r, GOLDB, 5)
 def plates(M, nm, x0, x1, R, n, rows=(.55, -.35), L_=1.1):
     # hooked armour blades lapping back along the hull on both sides, each edged in gold; the crystal shows between them
     for j, ang in enumerate(rows):
@@ -29,13 +34,25 @@ def plates(M, nm, x0, x1, R, n, rows=(.55, -.35), L_=1.1):
             x = x0 - (x0 - x1) * i / max(n - 1, 1)
             for s in (1, -1):
                 b = (x, np.sin(ang) * R, np.cos(ang) * R * s); dd = (-1, np.sin(ang) * .25, .3 * s * np.cos(ang)); up = (0, np.cos(ang) * -s * 0 + np.cos(ang), -np.sin(ang) * s)
-                M.add(f'{nm}{j}{i}{s}', lambda p, b=b, dd=dd, nn=(0, np.sin(ang), np.cos(ang) * s): blade_d(p, b, dd, L_, .3, .035, nn, -.1), TRIM)
+                M.add(f'{nm}{j}{i}{s}', lambda p, b=b, dd=dd, nn=(0, np.sin(ang), np.cos(ang) * s): blade_d(p, b, dd, L_ * 1.25, .42, .045, nn, -.22), TRIM)
                 horn(M, f'{nm}h{j}{i}{s}', (b[0] - L_ * .9, b[1] * 1.15, b[2] * 1.15), (-.12, np.sin(ang) * .1, .1 * s * np.cos(ang)), (-.1, np.sin(ang) * .08, .08 * s), .05, GOLDP, 4)
                 M.add(f'{nm}e{j}{i}{s}', lambda p, b=b, dd=dd: tube_d(p, [b, (b[0] - L_ * .55, b[1] + dd[1] * .5, b[2] + dd[2] * .6), (b[0] - L_ * .95, b[1] + dd[1], b[2] + dd[2] * 1.1)], .035, .01), GOLDP)
+def wings(M, nm, x, y, R, L_, n=2):
+    # great hooked blades sweeping back and out from the hull, dark plate edged in gold, as in every Condemned painting
+    for j in range(n):
+        for s in (1, -1):
+            b = (x - j * L_ * .7, y - j * .15, R * s); d1 = (-.28 * L_, (.12 - .14 * j) * L_, .2 * L_ * s); d2 = (-.32 * L_, -.05 * L_, .05 * L_ * s)
+            horn(M, f'{nm}{j}{s}', b, d1, d2, .16 - .03 * j, TRIM, 6)
+            horn(M, f'{nm}g{j}{s}', (b[0], b[1] + .06, b[2] + .04 * s), d1, d2, .05, GOLDB, 6)
+def rails(M, nm, x0, x1, R, angs=(.9, -.9, 2.3, -2.3), r=.03):
+    # gold rails running the length of the hull, so it reads as drawn in gold lines like the paintings
+    for j, a in enumerate(angs): M.add(f'{nm}{j}', lambda p, a=a: cap(p, (x0, np.sin(a) * R, np.cos(a) * R), (x1, np.sin(a) * R * .9, np.cos(a) * R * .9), r), GOLDB)
+    for k in range(int(abs(x1 - x0) / .35)):  # studs
+        x = x0 + (x1 - x0) * (k + .5) / int(abs(x1 - x0) / .35); a = angs[k % len(angs)]; M.add(f'{nm}st{k}', lambda p, x=x, a=a: sphere(p, (x, np.sin(a) * R * 1.02, np.cos(a) * R * 1.02), r * 1.6), GOLDB)
 def wrap_chain(M, nm, x0, x1, R, turns, r):
     pts = [(x0 + (x1 - x0) * t, np.sin(t * turns * 2 * np.pi) * R, np.cos(t * turns * 2 * np.pi) * R) for t in np.linspace(0, 1, int(turns * 14) + 2)]
     chain(M, nm, pts, r)
-if K == 'cruiser':  # the spear: a long harpoon hull, a gold-ringed eye at the bow, hooked blades under it, an arch over its back
+if KB == 'cruiser':  # the spear: a long harpoon hull, a gold-ringed eye at the bow, hooked blades under it, an arch over its back
     M = Model((-4.4, -1.6, -1.3), (4.6, 2.1, 1.3), vox)
     M.add('hull', lambda p: rcone(p, (-3.0, 0, 0), (2.4, 0, 0), .55, .32), CRYS)
     M.add('ram', lambda p: rcone(p, (2.3, 0, 0), (4.4, -.1, 0), .32, .02), TRIM)
@@ -53,7 +70,7 @@ if K == 'cruiser':  # the spear: a long harpoon hull, a gold-ringed eye at the b
     wrap_chain(M, 'wc', 1.6, -2.6, .62, 1.4, .1)
     M.add('stern', lambda p: cyl(p, (-3.05, 0, 0), 'x', .58, .12), TRIM)
     for k in range(3): M.add(f'eng{k}', lambda p, k=k: ell(p, (-3.25, (k - 1) * .3, 0), (.12, .14, .3)), ENG)
-elif K == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold wheel at its waist, gold claws at the bow and stern
+elif KB == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold wheel at its waist, gold claws at the bow and stern
     M = Model((-4.5, -1.9, -1.9), (4.6, 1.9, 1.9), vox)
     M.add('hull', lambda p: rcone(p, (-3.2, 0, 0), (2.0, 0, 0), .62, .48), CRYS)
     M.add('nose', lambda p: rcone(p, (2.0, 0, 0), (3.6, 0, 0), .48, .05), CRYS)
@@ -62,14 +79,14 @@ elif K == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold whee
         M.add(f'bclaw{s}', lambda p, s=s: tube_d(p, [(1.6, .3 * s, .4 * s), (3.0, .5 * s, .45 * s), (4.4, .15 * s, .15 * s)], .12, .02), GOLDP)
         M.add(f'bclaw2{s}', lambda p, s=s: tube_d(p, [(1.4, -.2 * s, .5 * s), (2.6, -.6 * s, .6 * s), (3.6, -.4 * s, .3 * s)], .09, .02), GOLDP)
         for j in range(3): horn(M, f'sc{s}{j}', (-1.8 - j * .5, .35 * s, .5 * s), (.35, .2 * s, .15 * s), (.3, .05 * s, 0), .08, GOLDP, 4)
-    wheel(M, 'wh', (-.2, 0, 0), 1.35, 12)
+    wheel(M, 'wh', (-.2, 0, 0), 1.35, 12, spin=True)
     plates(M, 'pl', 1.7, -2.6, .62, 6, (.75, 0, -.75), 1.0)
     glyph_ring(M, 'gw', (-.15, 0, 0), 'x', 1.05, .03, 20)
     wrap_chain(M, 'wc', 1.4, -2.8, .66, 2.2, .1)
     for i in range(8): M.add(f'sp{i}', lambda p, i=i: spike(p, (-2.6 + i * .6, .55, 0), (-2.7 + i * .6, 1.0 + .2 * (i % 2), 0), .06), GOLDP)
     M.add('stern', lambda p: cyl(p, (-3.25, 0, 0), 'x', .66, .14), TRIM)
     for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-3.45, np.sin(a) * .32, np.cos(a) * .32), (.14, .13, .13)), ENG)
-elif K == 'dreadnought':  # the flagship (tools/art_src/an/ancdrea.webp): a long layered battleship of deep blue crystal decks with rows
+elif KB == 'dreadnought':  # the flagship (tools/art_src/an/ancdrea.webp): a long layered battleship of deep blue crystal decks with rows
     # of lit windows, a three-pronged prow of great gold blades, a colossal spiked gold wheel standing round its middle with a glowing
     # violet core in its hub, a second smaller wheel over the stern, gold-crowned towers and spires along its back, crystal icicles
     # hanging under it, chains looped all along
@@ -86,7 +103,7 @@ elif K == 'dreadnought':  # the flagship (tools/art_src/an/ancdrea.webp): a long
         M.add(f'prong{k}', lambda p, dy=dy, L_=L_, w=w: blade_d(p, (1.4, dy, 0), (1, -.08 * (k - .5), 0), L_, w, .14, (0, 1, 0), .05 * (k - 1)), GOLDP)
         M.add(f'prongd{k}', lambda p, dy=dy, L_=L_, w=w: blade_d(p, (1.3, dy, 0), (1, -.08 * (k - .5), 0), L_ * .8, w * .7, .2, (0, 1, 0), 0), TRIM)
     claws(M, 'cl', 2.4, .2, 3, .9, .09, .55, 1)
-    wheel(M, 'wh', (-.6, .25, 0), 1.5, 16)
+    wheel(M, 'wh', (-.6, .25, 0), 1.5, 16, spin=True)
     glyph_ring(M, 'gw', (-.55, .25, 0), 'x', 1.15, .04, 24)
     for i in range(12):  # the spokes, and the core in the hub
         a = i / 12 * 2 * np.pi; M.add(f'spk{i}', lambda p, a=a: cap(p, (-.6, .25 + np.sin(a) * .5, np.cos(a) * .5), (-.6, .25 + np.sin(a) * 1.45, np.cos(a) * 1.45), .03), GOLDP)
@@ -105,7 +122,7 @@ elif K == 'dreadnought':  # the flagship (tools/art_src/an/ancdrea.webp): a long
     chain(M, 'hang', [(-1.6, -.6, .4), (-2.0, -1.6, .8), (-2.6, -1.9, .4)], .1)
     M.add('stern', lambda p: cyl(p, (-4.2, -.05, 0), 'x', .7, .14), TRIM)
     for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-4.4, -.05 + np.sin(a) * .35, np.cos(a) * .35), (.12, .15, .15)), ENG)
-elif K == 'frigate':  # the harpoon (tools/art_src/an/ancfrig.webp): a long dark hull, an arrowhead prow with gold mandibles, a row of
+elif KB == 'frigate':  # the harpoon (tools/art_src/an/ancfrig.webp): a long dark hull, an arrowhead prow with gold mandibles, a row of
     # great hooked gold fins rising along its back, violet crystal blades hanging under it, a band of lit ghost-windows along its flank,
     # chains looped round it, two gold rings over the stern
     M = Model((-4.6, -1.9, -1.3), (4.6, 2.4, 1.3), vox)
@@ -160,4 +177,12 @@ else:  # the carrier: a gothic cathedral ship, decks of arched windows with ghos
     wrap_chain(M, 'wc', 1.8, -2.6, 1.05, 1.0, .1)
     for i in range(12): M.add(f'ici{i}', lambda p, i=i: spike(p, (2.0 - i * .45, -.95, .3 * np.sin(i * 2)), (1.95 - i * .45, -1.6 - .45 * (i % 3 == 0), .3 * np.sin(i * 2)), .1), CRYS)
     for k in range(3): M.add(f'eng{k}', lambda p, k=k: ell(p, (-3.35, -.4 + k * .55, 0), (.14, .18, .4)), ENG)
+RL = {'cruiser': (2.2, -2.9, .5), 'destroyer': (1.9, -3.1, .57), 'frigate': (1.9, -3.3, .5), 'dreadnought': (1.6, -4.0, .62)}
+if KB in RL and not SPIN: rails(M, 'rl', *RL[KB])
+WG = {'cruiser': (1.6, .1, .5, 1.6), 'destroyer': (1.2, .1, .58, 1.5), 'frigate': (1.4, .05, .48, 1.3), 'dreadnought': (1.2, -.1, .64, 1.9), 'carrier': (1.6, -.5, .75, 1.7)}
+if KB in WG and not SPIN: wings(M, 'wg', *WG[KB])
+SPINP = ('wh', 'gw', 'spk')  # the parts that turn with the wheel
+if KB in ('destroyer', 'dreadnought'):
+    keep = (lambda n: n.startswith(SPINP) and not n.startswith('wh2')) if SPIN else (lambda n: not (n.startswith(SPINP) and not n.startswith('wh2')))
+    M.parts = [q for q in M.parts if keep(q[0])]
 M.bake(sys.argv[1], apaint(M))
