@@ -29,7 +29,7 @@ def band_fns(k, R, Rm, w, t, gaps=()):
     def bd(p):  # the band: a wide flat ring, rectangular in section, panel seams cut across it every 15 degrees
         q = frame(p); rho = np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2); a = np.arctan2(q[..., 2], q[..., 0])
         d = np.maximum(np.abs(rho - R) - t / 2, np.abs(q[..., 1]) - w / 2) - .01
-        s = np.abs(np.mod(a * 24 / (2 * np.pi), 1) - .5); d = d + .018 * np.clip(1 - (.5 - s) * R * 2 * np.pi / 24 / .025, 0, 1)
+        s = np.abs(np.mod(a * 24 / (2 * np.pi), 1) - .5); d = d + .03 * np.clip(1 - (.5 - s) * R * 2 * np.pi / 24 / .03, 0, 1)  # v941 deeper, so the seams read
         return withgap(d, q)
     def trim(sg):  # gold rims along both edges, standing a little proud
         def f(p):
@@ -39,6 +39,11 @@ def band_fns(k, R, Rm, w, t, gaps=()):
         q = frame(p); rho = np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2); a = np.arctan2(q[..., 2], q[..., 0]); n = int(R * 8)
         s = (np.mod(a * n / (2 * np.pi), 1) - .5) * (2 * np.pi * R / n); y = np.abs(q[..., 1])  # one row along the middle
         return withgap(np.maximum(np.maximum(np.abs(rho - R - t / 2) - .02, np.abs(s) - .05), y - .035), q)
+    def rivets(p):  # v941 a row of polished rivets inside each rim, on the outer face
+        q = frame(p); rho = np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2); a = np.arctan2(q[..., 2], q[..., 0]); n = int(R * 26)
+        s = (np.mod(a * n / (2 * np.pi), 1) - .5) * (2 * np.pi * R / n); y = np.abs(q[..., 1]) - (w / 2 - .075)
+        return withgap(np.sqrt(s * s + y * y + (rho - R - t / 2) ** 2) - .035, q)
+    band_fns.rv = rivets
     return bd, trim, win
 # v940 a great gem set in every ring, each its own colour, in a gold bezel on the band's outer face (its glow and aura are drawn live)
 GEMS = ['#3a7bff', '#ffd23a', '#ff2a3a', '#a040ff', '#3aff7a', '#ff8a1a']
@@ -55,7 +60,7 @@ def ring_n(p, c, n, R, r):
 GEMP = []
 for k, (tx, tz, R) in enumerate(TILT):
     Rm = rot('x', tx) @ rot('z', tz); bd, trim, win = band_fns(k, R, Rm, .44, .15)
-    M.add(f'bd{k}', bd, VIB); M.add(f'tr{k}a', trim(1), GOLD); M.add(f'tr{k}b', trim(-1), GOLD); M.add(f'wn{k}', win, WIN); GEMP.append(gem(k, R, Rm, .15))
+    M.add(f'bd{k}', bd, VIB); M.add(f'tr{k}a', trim(1), GOLD); M.add(f'tr{k}b', trim(-1), GOLD); M.add(f'wn{k}', win, WIN); M.add(f'rv{k}', band_fns.rv, GOLD); GEMP.append(gem(k, R, Rm, .15))
     for j in range(5):  # emitter nodes: a hub standing out of the band, a gold collar, a burning core
         a = j * 1.2566 + k * .6; u = np.array([np.cos(a), 0, np.sin(a)]); c0 = (u * (R + .02)) @ Rm; c1 = (u * (R + .26)) @ Rm; c2 = (u * (R + .3)) @ Rm
         M.add(f'nd{k}{j}', lambda p, a_=tuple(c0), b_=tuple(c1): rcone(p, a_, b_, .2, .16), VIB)
@@ -63,7 +68,7 @@ for k, (tx, tz, R) in enumerate(TILT):
         M.add(f'nc{k}{j}', lambda p, c_=tuple(c2): sphere(p, c_, .11), NODE)
 # the broken outer ring: wider, two gaps, antenna spires along it
 Rm = rot('x', .5) @ rot('z', -.6); R6 = 3.45; bd, trim, win = band_fns(5, R6, Rm, .52, .17, gaps=((.4, 1.05), (3.3, 3.75)))
-GEMP.append(gem(5, R6, Rm, .17)); M.add('bd5', bd, VIB); M.add('tr5a', trim(1), GOLD); M.add('tr5b', trim(-1), GOLD); M.add('wn5', win, WIN)
+GEMP.append(gem(5, R6, Rm, .17)); M.add('rv5', band_fns.rv, GOLD); M.add('bd5', bd, VIB); M.add('tr5a', trim(1), GOLD); M.add('tr5b', trim(-1), GOLD); M.add('wn5', win, WIN)
 for j, a in enumerate((1.4, 2.0, 2.7, 4.2, 4.9, 5.6)):
     u = np.array([np.cos(a), 0, np.sin(a)]); up = np.array([0, 1, 0])
     b0 = (u * (R6 + .05) + up * .1) @ Rm; b1 = (u * (R6 + .45 + .3 * (j % 2)) + up * (.2 + .15 * (j % 3))) @ Rm

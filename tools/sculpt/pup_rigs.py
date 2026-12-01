@@ -56,8 +56,8 @@ def sol():
     for k, (tx, tz, R) in enumerate(T):
         Rm = rot('x', tx) @ rot('z', tz); n = Rm[1, :]; t = .17 if k == 5 else .15; a = 3.0 if k == 5 else k * .6 + .628 + 1.2566 * (k % 5)
         g = (np.array([np.cos(a), 0, np.sin(a)]) * (R + t / 2 + .13)) @ Rm  # where its gem sits (pn_sol.py), for the gem's glow
-        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(bd|wn|gm|gb|gr){k}|tr{k}[ab]|(nd|nr|nc|sp){k}\d'), None, {'n': [round(float(v), 4) for v in n], 'g': [round(float(v), 4) for v in g], 'c': GEMS[k]}))
-    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .026, 'tris': 80000, 'gtris': 6000, 'drop': r'core'}
+        L.append(P(f'ring{k}', 'star', (0, 0, 0), rx(rf'(bd|wn|rv|gm|gb|gr){k}|tr{k}[ab]|(nd|nr|nc|sp){k}\d'), None, {'n': [round(float(v), 4) for v in n], 'g': [round(float(v), 4) for v in g], 'c': GEMS[k]}))
+    return {'script': 'pn_sol.py', 'pieces': L, 'vox': .018, 'tris': 150000, 'gtris': 8000, 'err': .04, 'drop': r'core|g[mbr]\d'}  # v941 finer and barely simplified; the gems are built crisp in the game
 RIGS['sol'] = sol()
 
 # ---- Nexaris: the world and its roots, the trunk, the heart in its cage, sixteen branches and sixteen hanging twigs
