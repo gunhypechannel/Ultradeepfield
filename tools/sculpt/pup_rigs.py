@@ -36,11 +36,13 @@ def qtz(form):
             r = re.fullmatch(r'b(\d+)', n) or re.fullmatch(r'pl(\d+)', n) or re.fullmatch(r'f(\d+)(-?1)', n)
             return bool(r) and seg(int(r.group(1))) == k
         return m
-    L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[G[k]], mk(k)) for k in range(1, 8)]
-    L += [P('head', 's7', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d|cr-?1\d|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw'))]
+    G = list(range(31)); seg = lambda i: min(i, 30)
+    L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[k], mk(k)) for k in range(1, 31)]
+    L += [P('head', 's30', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw')),
+          P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d'))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((0, 0, .3 * s))
-        L.append(P('wg' + n, 's6', piv))
+        L.append(P('wg' + n, 's25', piv))
         for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}'), None, j))
     return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L}
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
@@ -129,7 +131,8 @@ def shv_r():
         for sz in (1, -1):
             X = '1' if sx > 0 else '-1'; Z = '1' if sz > 0 else '-1'; n = f'{"F" if sx > 0 else "B"}{"R" if sz > 0 else "L"}'
             m = rx(rf'(lg|ft){X}{Z}|lb{X}{Z}\d')
-            L += [P('u' + n, 'body', (1.35 * sx, -.45, .78 * sz), m, ((0, 1, 0), -2.0, -.2)), P('d' + n, 'u' + n, (1.35 * sx, -2.0, .78 * sz), m, ((0, 1, 0), -4.2, -2.0))]
+            L += [P('u' + n, 'body', (1.35 * sx, -.45, .78 * sz), m, ((0, 1, 0), -2.0, -.2)), P('d' + n, 'u' + n, (1.35 * sx, -2.0, .78 * sz), m, ((0, 1, 0), -3.25, -2.0)),
+                  P('f' + n, 'd' + n, (1.35 * sx, -3.3, .78 * sz), m, ((0, 1, 0), -4.2, -3.25))]
     for sz in (1, -1):
         Z = '1' if sz > 0 else '-1'
         for i in range(7): L.append(P(f'cp{"R" if sz > 0 else "L"}{i}', 'body', (-1.7 + i * .55, .2, 1.05 * sz), rx(rf'cp{Z}{i}')))
@@ -147,7 +150,7 @@ def shv_f():
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(leg|foot){S}|lb{S}\d')
         L += [P('th' + n, 'torso', (0, -.9, .62 * s), m, ((0, 1, 0), -2.2, -.7)), P('sn' + n, 'th' + n, (0, -2.2, .62 * s), m, ((0, 1, 0), -4.2, -2.2)),
-              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim' if s < 0 else ''))),
+              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim[EC]?' if s < 0 else ''))),
               P('uu' + n, 'torso', (-.1, 1.3, 1.05 * s), rx(rf'au{S}0')), P('uf' + n, 'uu' + n, (-.2, 2.05, 1.95 * s), rx(rf'au{S}1|(bru|hu){S}' + (r'|trident|tp\d|chak|chakG' if s > 0 else '|vorb|vorbR|orb')))]
     for i in range(11):
         a = (i - 5) / 5 * 1.5; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .72, -.6, np.sin(a) * 1.0), rx(f'sk{i}'), None, round(a, 4)))
@@ -156,6 +159,8 @@ def shv_f():
         S = '1' if s > 0 else '-1'; L.append(P('ear' + ('R' if s > 0 else 'L'), 'head', (-.1, 1.85, .45 * s), rx(rf'(ear|eg){S}|er{S}\d')))
     L += [P('k0', 'head', (1.05, 1.75, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (1.3, 1.1, 0), rx(r'trunk[12]|tr[1-4]')), P('k2', 'k1', (1.2, -.4, 0), rx(r'trunk[3-5]')),
           P('halo', 'torso', (-.8, 2.25, 0), rx(r'halo\d|ht\d+'))]
+    for i, (y0, y1, x) in enumerate(((1.7, .6, -1.0), (.6, -.4, -1.12), (-.4, -1.6, -1.25), (-1.6, -2.9, -1.4))):
+        L.append(P(f'cape{i}', 'torso' if i == 0 else f'cape{i - 1}', (x, y0 if i else 1.6, 0), rx('cape'), ((0, 1, 0), y1, y0)))
     return {'script': 'pn_shv.py', 'args': ['f'], 'pieces': L}
 RIGS['shv_f'] = shv_f()
 
