@@ -1,39 +1,93 @@
-# Vespera, the Veil Empress (v897), after the owner's painting (tools/art_src/pn/ves.webp): a manta the size of a moon, translucent violet
-# wings swept back to long trailing points, silver biological armour down its back, a crest of blades on its head, a brilliant
-# gravitational heart under the chest, long appendages trailing.
+# Vespera, the Veil Empress (v897; rebuilt in v944 after the owner's painting tools/art_src/pn/ves.webp, in its pose): a manta-dragon of
+# the void flying with her wings raised and swept back. Glass-violet membranes full of nebula and starlight with white veins running
+# through them, stretched over chrome bones: a leading spar curling into a hooked talon at each tip and three finger bones fanning
+# from the wrist to the scalloped trailing edge. A long chrome head with a crest of swept-back horns, a spined back, a blazing violet
+# heart in her chest, a long tail, and twelve glass streamers trailing beneath her. Front +x, up +y, wings along z.
 import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
-M = Model((-4.6, -1.8, -4.2), (3.4, 1.8, 4.2), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
-WING = mat((.12, .05, .26), .22, .1, e=(.2, .07, .5), v=(.85, .55, 1)); SILV = mat((.28, .27, .34), .3, .95, v=(.7, .45, 1)); HEART = mat((1, .85, 1), .2, 0, e=(.9, .6, 1.2)); EYE = mat((1, .8, 1), .2, 0, e=(.6, .3, .9))
-DARKV = mat((.06, .04, .1), .3, .6)
-M.add('body', lambda p: ell(p, (0, 0, 0), (2.4, .38, 1.0)), SILV)
-M.add('head', lambda p: ell(p, (2.4, .1, 0), (.9, .35, .5)), SILV)
-for s in (1, -1):  # the wings: a thin swept plate, thick at the root, a leading edge of silver
-    def wing(p, s=s):
-        x, y, z = p[..., 0], p[..., 1], p[..., 2] * s
-        zz = np.clip(z, 0, 4.2); le = 1.5 - zz * .3 - zz * zz * .1; te = -1.9 - zz * .2 + .35 * np.sin(zz * 2.6) ** 2
-        cy = .03 * zz * zz - .02 - .12 * np.sin(zz * 1.3)
-        th = .2 * np.clip(1 - zz / 4.2, 0, 1) ** 1.5 + .02
-        d = np.maximum(np.maximum(x - le, te - x), np.maximum(z - 4.1 + np.maximum(0, -x - 2.2) * .1, -z))
-        return np.maximum(d, np.abs(y - cy) - th) * .8
-    M.add(f'w{s}', wing, WING)
-    M.add(f'le{s}', lambda p, s=s: tube_d(p, [(1.2, -.02, 0), (.6, .05, 1.1 * s), (-.6, .3, 2.5 * s), (-2.6, .75, 4.0 * s)], .16, .02), SILV)
-    for j in range(5):  # ribs through the membrane
-        z0 = .7 + j * .7
-        M.add(f'rb{s}{j}', lambda p, s=s, z0=z0: cap(p, (.9 - z0 * .55, .03, z0 * s * .6), (-1.3 - z0 * .6, .05 * z0 * z0, z0 * s), .035), SILV)
-    horn(M, f'cr{s}', (2.6, .35, .25 * s), (.35, .35, .12 * s), (-.6, .25, .2 * s), .12, SILV, 6)  # head crest
-    horn(M, f'ap{s}', (-.4, -.3, .6 * s), (-.5, -.3, .25 * s), (-.6, .05, .1 * s), .1, DARKV, 7)  # trailing appendages
-for j in range(6):
-    M.add(f'sp{j}', lambda p, j=j: spike(p, (1.4 - j * .6, .35, 0), (1.0 - j * .6, .9 - j * .06, 0), .1), SILV)
-M.add('tail', lambda p: tube_d(p, [(-2.4, 0, 0), (-3.3, .1, 0), (-4.0, .3, .1), (-4.5, .55, .2)], .22, .02), SILV)
-M.add('heart', lambda p: sphere(p, (1.0, -.38, 0), .34), HEART)
+M = Model((-5.6, -3.3, -5.7), (5.2, 3.1, 5.7), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
+CHROME = mat((.4, .4, .5), .09, 1, v=(.7, .5, 1), a=(.3, .015))
+MEM = mat((.09, .025, .3), .1, .15, e=(.13, .03, .46), v=(.8, .55, 1)); MEM['g'] = 1
+STREAM = mat((.3, .18, .62), .12, .5, e=(.2, .08, .5), v=(.85, .65, 1))
+SOCK = mat((.3, .12, .75), .08, 0, e=(.42, .14, 1.0)); HEART = mat((1, .85, 1), .2, 0, e=(1.0, .55, 1.4)); EYE = mat((1, .85, 1), .2, 0, e=(.8, .5, 1.2))
+# --- the body, neck and head
+M.add('body', lambda p: ell(p, (0, 0, 0), (2.3, .46, .78)), CHROME)
+M.add('neck', lambda p: rcone(p, (1.8, .15, 0), (2.85, .5, 0), .36, .24), CHROME)
+# v944 the head as the painting has it: a long flat crescent blade jutting forward, its chrome rim curling down into a hooked point, glass
+# beneath it, violet oval sockets set into it, chrome veins across it, two great horns rising off the top, crown blades swept back
+HX = [2.1, 2.6, 3.2, 3.8, 4.3, 4.65, 4.78]; HU = [.55, .82, .92, .86, .62, .25, -.1]; HL = [-.35, -.18, .0, .12, .12, .02, -.12]
+def head_plate(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; yu = np.interp(x, HX, HU); yl = np.interp(x, HX, HL); th = .05 + .07 * np.clip((y - yl) / np.maximum(yu - yl, .05), 0, 1)
+    return np.maximum(np.maximum(np.abs(z) - th, np.maximum(y - yu, yl - y)), np.maximum(HX[0] - x, x - HX[-1])) * .7
+M.add('head', head_plate, MEM)
+def head_cap(p):  # chrome armour over the top of the blade, its lower edge waved, as in the painting
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; yu = np.interp(x, HX, HU); yl = np.interp(x, HX, HL); ym = yl + (yu - yl) * (.45 + .1 * np.sin(x * 9))
+    return np.maximum(np.maximum(np.abs(z) - .14, np.maximum(y - yu - .01, ym - y)), np.maximum(HX[0] - x, x - HX[-1] + .05)) * .7
+M.add('hc', head_cap, CHROME)
+def head_veil(p):  # the glass sail hanging under the head and throat, its edge drawn into hooked points
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; yl = np.interp(x, HX, HL); saw = np.abs(np.mod(x * 2.2, 1) - .5) * 2; yb = yl - .2 - .6 * np.clip((x - 2.0) / 1.2, 0, 1) * np.clip((4.6 - x) / .8, 0, 1) - .3 * saw ** 2
+    return np.maximum(np.maximum(np.abs(z) - .035, np.maximum(y - yl - .05, yb - y)), np.maximum(2.0 - x, x - 4.5)) * .7
+M.add('hj', head_veil, MEM)
+rim = [(HX[k], HU[k] + .03, 0) for k in range(len(HX))] + [(4.72, -.35, 0), (4.55, -.58, 0)]
+tube(M, 'hr_', rim, .15, .03, CHROME)                                                                           # the chrome rim and its hooked point
+tube(M, 'hb_', [(2.1, -.3, 0), (2.9, -.1, 0), (3.7, .1, 0), (4.3, .1, 0), (4.7, -.05, 0)], .07, .03, CHROME)       # its lower edge
+for k, (x, y, rx_, ry_) in enumerate(((3.25, .62, .2, .1), (3.85, .55, .17, .085), (4.3, .38, .11, .06))):         # the sockets, burning violet
+    M.add(f'so{k}', lambda p, x=x, y=y, rx_=rx_, ry_=ry_: ell(p, (x, y, 0), (rx_, ry_, .16)), SOCK)
+    M.add(f'sr{k}', lambda p, x=x, y=y, rx_=rx_, ry_=ry_: np.sqrt((np.sqrt(((p[..., 0] - x) / rx_) ** 2 + ((p[..., 1] - y) / ry_) ** 2) - 1.1) ** 2 * (rx_ * ry_) + p[..., 2] ** 2) - .035, CHROME)
+for k, x in enumerate((2.6, 3.0, 3.55, 4.05)):                                                                    # chrome veins across the plate
+    tube(M, f'hv{k}_', [(x, np.interp(x, HX, HU), 0), (x - .25, (np.interp(x, HX, HU) + np.interp(x, HX, HL)) / 2, 0), (x - .45, np.interp(x - .45, HX, HL) + .05, 0)], .045, .015, CHROME)
+for s_ in (1, -1):  # the great horn blades: rising off the brow and sweeping back, each in two curved sections
+    for k, (b0, d0, L0, w0) in enumerate((((3.55, .85, .14), (-.25, 1, 0), .8, .2), ((3.0, .95, .17), (-.45, 1, 0), 1.0, .22), ((2.55, .85, .22), (-.8, .7, 0), 1.0, .2))):
+        b0 = (b0[0], b0[1], b0[2] * s_); d0 = np.array((d0[0], d0[1], .15 * s_)); e0 = np.array(b0) + d0 / np.linalg.norm(d0) * L0 * .92; d1 = (-1, .55 - .12 * k, .25 * s_)
+        M.add(f'hh{"%d" % s_}{k}', lambda p, b0=b0, d0=tuple(d0), L0=L0, w0=w0, s_=s_: blade_d(p, b0, d0, L0, w0, .05, (0, .25, s_), 0), CHROME)
+        M.add(f'hk{"%d" % s_}{k}', lambda p, e0=tuple(e0), d1=d1, L0=L0, w0=w0, s_=s_: blade_d(p, e0, d1, L0 * .9, w0 * .8, .04, (0, .3, s_), 0), CHROME)
+for j in range(5):  # crown blades swept back off the top of the head
+    o = (j - 2) / 2; M.add(f'cr{j}', lambda p, o=o: blade_d(p, (2.5 - abs(o) * .15, .75, o * .12), (-1, .3 - abs(o) * .12, o * .35), 1.3 - abs(o) * .35, .16, .035, (0, .3, o), 0), CHROME)
+for j in range(10):  # the frill of spikes round the neck
+    a = (j / 9 - .5) * 3.0; d = (-.6, np.cos(a) * .7, np.sin(a) * .9)
+    M.add(f'fr{j}', lambda p, a=a, d=d: blade_d(p, (2.35, .3 + np.cos(a) * .25, np.sin(a) * .32), d, .8 + .25 * np.cos(a), .12, .03, (0, np.sin(a), -np.cos(a)), .2), CHROME)
+for s_ in (1, -1): horn(M, f'sh{s_}_', (1.2, .38, .55 * s_), (-.15, .45, .25 * s_), (-.45, .05, .05 * s_), .14, CHROME, 7)      # the shoulder talons
+for j in range(9):  # the spined back
+    x = 1.6 - j * .45; M.add(f'sp{j}', lambda p, x=x, j=j: spike(p, (x, .38 - abs(x) * .05, 0), (x - .55, .95 - j * .05, 0), .09), CHROME)
+M.add('heart', lambda p: sphere(p, (1.0, -.32, 0), .38), HEART)
+M.add('hring', lambda p: ring(p, (1.0, -.32, 0), 'x', .5, .04, .05), CHROME)
+# --- the tail, ending in a fan of blades
+tube(M, 'tail', [(-2.0, 0, 0), (-2.8, -.2, 0), (-3.6, -.5, 0), (-4.4, -.95, 0), (-5.1, -1.5, 0)], .32, .05, CHROME)
+for j in range(3): M.add(f'tf{j}', lambda p, j=j: blade_d(p, (-4.8, -1.3, 0), (-.7, -.5 + j * .5, (j - 1) * .3), .9, .18, .04, (0, 0, 1), .1), CHROME)
+# --- the wings: raised and swept back as in the painting
+def Lx(z): return 1.0 - .35 * z - .03 * z * z
+def Ly(z): return .25 + .38 * z
+def chord(z): return 2.4 * np.clip(1 - (z / 5.5) ** 1.6, 0, 1) + .3 - .5 * np.maximum(0, np.sin(np.pi * (z - .6) / 1.15)) ** 1.5 + .1 * (np.abs(np.mod(z * 4.2, 1) - .5) - .25)  # v944 scalloped and serrated
+def wing_mem(s):
+    def f(p):
+        x, y, z = p[..., 0], p[..., 1], p[..., 2] * s; zc = np.clip(z, .3, 5.3); lx = Lx(zc); c = chord(zc); tx = lx - c
+        sy = Ly(zc) - .18 * np.clip((lx - x) / np.maximum(c, .1), 0, 1) ** 1.3
+        return np.maximum(np.maximum(np.abs(y - sy) - .045, np.maximum(x - lx, tx - x)), np.maximum(.3 - z, z - 5.3)) * .7
+    return f
 for s in (1, -1):
-    for j in range(8):  # spines along the leading edge
-        z = .6 + j * .42; x = 1.5 - z * .3 - z * z * .1
-        M.add(f'ls{s}{j}', lambda p, x=x, z=z, s=s: spike(p, (x, .03 * z * z, z * s), (x + .25, .03 * z * z + .2, (z + .15) * s), .05), SILV)
-M.add('eyeL', lambda p: sphere(p, (2.95, .22, .28), .06), EYE); M.add('eyeR', lambda p: sphere(p, (2.95, .22, -.28), .06), EYE)
-for s in (1, -1):
-    for j in range(5):  # silver tendrils sweeping back from the trailing edge
-        z0 = .9 + j * .75; horn(M, f'td{s}{j}', (-1.2 - z0 * .25, .02 * z0 * z0, z0 * s), (-.5, -.04, .05 * s), (-.3, .1, .6 * s), .09 - j * .008, SILV, 6)
-M.bake(sys.argv[1], paint(M))
+    S = '1' if s > 0 else '-1'
+    M.add(f'wm{S}', wing_mem(s), MEM)
+    sp = [(Lx(z), Ly(z) + .02, z * s) for z in np.linspace(.5, 5.3, 9)]; tube(M, f'ws{S}_', sp, .15, .05, CHROME)            # the leading spar
+    W = (Lx(1.9), Ly(1.9), 1.9 * s); tube(M, f'wa{S}_', [(1.0, .2, .6 * s), ((1.0 + W[0]) / 2, (W[1] + .2) / 2 + .1, (.6 + 1.9) / 2 * s), W], .17, .12, CHROME)  # the arm
+    for j, zt in enumerate((1.75, 2.9, 4.05)):  # three finger bones fanning from the wrist to the trailing edge
+        T = (Lx(zt) - chord(zt) + .05, Ly(zt) - .16, zt * s); m = ((W[0] + T[0]) / 2, (W[1] + T[1]) / 2 + .06, (W[2] + T[2]) / 2)
+        tube(M, f'wf{S}{j}_', [W, m, T], .09, .025, CHROME)
+    tip = (Lx(5.3), Ly(5.3) + .02, 5.3 * s); horn(M, f'wh{S}_', tip, (.32, -.05, .12 * s), (.15, -.45, 0), .07, CHROME, 7)   # the hooked talon
+    M.add(f'wx{S}', lambda p, tip=tip, s=s: blade_d(p, tip, (-.2, .35, .3 * s), 1.6, .2, .04, (0, 1, 0), .7), CHROME)                  # v944 the scythe sweeping on past the tip
+    for k, z in enumerate(np.linspace(.9, 5.0, 10)):  # barbs along the leading spar
+        b0 = (Lx(z), Ly(z) + .05, z * s); M.add(f'wb{S}{k}', lambda p, b0=b0: spike(p, b0, (b0[0] + .3, b0[1] + .22, b0[2]), .045), CHROME)
+    for k, z in enumerate(np.linspace(.9, 5.0, 8)):  # long curved points off the trailing edge, hooked back
+        T0 = (Lx(z) - chord(z) + .12, Ly(z) - .17, z * s)
+        M.add(f'wt{S}{k}', lambda p, T0=T0, k=k, s=s: blade_d(p, T0, (-1, -.12 - .04 * k, .18 * s * (k / 7)), .75 + .12 * k, .15, .03, (0, 1, 0), .35), MEM)
+    for j, zt in enumerate((1.75, 2.9, 4.05)):  # chrome veins branching off each finger through the membrane
+        Wm = ((W[0] + Lx(zt) - chord(zt)) / 2, (W[1] + Ly(zt) - .16) / 2 + .03, (W[2] + zt * s) / 2)
+        for q, dz in enumerate((-.45, .45)):
+            z2 = zt + dz; E2 = (Lx(z2) - chord(z2) * .85, Ly(z2) - .14, z2 * s); tube(M, f'wv{S}{j}{q}_', [Wm, ((Wm[0] + E2[0]) / 2, (Wm[1] + E2[1]) / 2 + .03, (Wm[2] + E2[2]) / 2), E2], .04, .012, CHROME)
+# --- twelve glass streamers trailing beneath her
+for i in range(12):
+    x0 = .7 - (i // 4) * .55 - (i % 4) * .08; z0 = ((i % 4) - 1.5) * .38; pts = []
+    for k in range(8): pts.append((x0 - k * .42, -.35 - k * .27 - .014 * k * k, z0 * (1 + .22 * k) + .15 * np.sin(k * .9 + i)))
+    tube(M, f'st{i}_', pts, .075, .02, STREAM); e = np.array(pts[-1]); horn(M, f'sk{i}_', tuple(e), (-.18, -.12, .02), (.1, -.2, 0), .025, CHROME, 5)
+from an_lib import apaint
+M.bake(sys.argv[1], apaint(M))

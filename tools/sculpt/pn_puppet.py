@@ -45,7 +45,7 @@ for P in pieces:
         if b is not None: lo = np.minimum(lo, b[0]); hi = np.maximum(hi, b[1])
     S = pn_lib.Model(lo - .2, hi + .2, M.vox)
     for (n, f, m, k) in L: S.parts.append((n, f, m, k))  # already armoured where the material asks (the Titan's own Model.add did it)
-    S.bake(f'{work}/{nm}', pn_lib.paint(S)); raw[nm] = os.path.getsize(f'{work}/{nm}/F.bin') // 12; ctr[nm] = (lo + hi) / 2
+    S.bake(f'{work}/{nm}', (__import__('an_lib').apaint if R.get('apaint') else pn_lib.paint)(S)); raw[nm] = os.path.getsize(f'{work}/{nm}/F.bin') // 12; ctr[nm] = (lo + hi) / 2
 tot = sum(raw.values()); TB, GB = R.get('tris', 30000), R.get('gtris', 4000); hdr = []; blobs = []; off = 0
 def pack(d, n):
     o = d + '.cnt'; subprocess.run(['node', os.path.join(D, 'pack.js'), d, str(int(n)), o, str(R.get('err', .04))], check=True, capture_output=True); b = open(o, 'rb').read(); b += b'\0' * ((-len(b)) % 4); return b
