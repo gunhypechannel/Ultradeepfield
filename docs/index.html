@@ -8476,10 +8476,23 @@ function pnMods(x, s) { const C = s.F.comp, m = { atk: 1, sh: 1, hull: 1, yatk: 
   return m; }
 function pnForce(x) { const s = pnState(now()), t = s.t[x.pnk], F = t.F; if (x.pnc) { const n = 2 + Math.floor(x.lvl / 12); return { [x.mon]: 1, [Object.keys(F.esc)[0]]: n }; }
   const f = { [F.m]: 1 }; for (const k in F.esc) f[k] = F.esc[k] + (t.ph - 1) * 2; if (F.comp && F.comp.role === "matrix") f.pnsent = (f.pnsent || 0) + t.clive * 2; return f; }
+/* v933 the hunts rise to meet a fleet (the Firstborn Titans and every Anima fight). Like a world boss (wbRiseK), a fleet far stronger than
+   the force it attacks makes that force tougher and stronger; here the factor is chosen so the attacker still wins, in about four rounds,
+   instead of erasing it in the first volley. A fleet that is not much stronger meets it as it is. */
+const HUNT_ROUNDS = 4;
+function huntSim(A, D, tac, who) { const { F } = wbRiseK(A, D); if (F <= 1.05) return simulate(A, D);
+  const cp = st => st.map(s => Object.assign({}, s)), run = G => { const a = cp(A), d = cp(D); for (const s of d) { s.atk *= G; s.hull *= G; s.sh *= Math.sqrt(G); } const r = simulate(a, d); r.huntRise = G; return r; };
+  let lo = 1, hi = F * 4, best = null, G = Math.sqrt(F);
+  for (let i = 0; i < 9; i++) { const r = run(G), win = r.winner === "a", n = r.rounds.length, sc = win ? Math.abs(n - HUNT_ROUNDS) : 99;
+    if (!best || sc < best.sc || (sc === best.sc && G > best.G)) best = { r, sc, G };
+    if (win && n < HUNT_ROUNDS) lo = G; else if (!win || n > HUNT_ROUNDS) hi = G; else break;
+    G = Math.sqrt(lo * hi); if (hi / lo < 1.08) break; }
+  if (!best || best.sc === 99) return simulate(A, D); /* it could not be made to last without beating the fleet: meet it as it is */
+  if (best.G > 1.05 && tac) tac.push(`${who} rose to meet a fleet this size: ×${fmt(Math.round(best.G * 10) / 10)} toughness and firepower.`); return best.r; }
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
   const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
   for (const a of A) { a.atk *= m.yatk; a.sh *= m.ysh; } for (const d of D) { d.atk *= m.atk; d.sh *= m.sh; d.hull *= m.hull; }
-  const res = simulate(A, D); res.pnTac = m.tac; res.pnDmg = m.dmg; return res; }
+  const res = huntSim(A, D, m.tac, "It"); res.pnTac = m.tac; res.pnDmg = m.dmg; return res; } /* v933 */
 const pnRegroup = x => pnAscNear(x.pnk, now()) ? 45e3 /* v906 */ : pnPrevOn() ? 6e4 : PN_RG;
 function pnLoot(x) { const D = PN_BY[x.pnk], s = pnState(now()).t[x.pnk]; return x.pnc ? { [D.k]: 1, ess: 0, pts: 30 + x.lvl } : { [D.k]: 2 + s.ph, ess: 1, pts: 80 + x.lvl * 2 }; }
 function pnS() { const k = pnKey(); if (!S.pn || S.pn.k !== k) S.pn = { k, inv: {}, got: {}, said: {}, dmg: {} }; return S.pn; }
@@ -8560,7 +8573,7 @@ function anFight(x, f) { if (!AN_M[x.mon]) return null; if (AN_SG[x.mon]) return
   if (x.mon === "anfrac" || x.mon === "anwyrm") { const k = Math.max(.75, 1 - ward * .05); for (const a of A) a.atk *= k; if (k < 1) tac.push(`Bent gravity: your guns drift ${Math.round((1 - k) * 100)}% off target. More Gravity Wards would steady them.`); else tac.push("Your Gravity Wards hold your fleet steady in the bent space."); }
   if (x.mon === "ancond") { for (const d of D) d.sh *= 1.25; tac.push("Ghost hulls: the Condemned shrug off a quarter more of every hit."); }
   if (x.mon === "ananc") { const st = anStab(x.hj); for (const d of D) d.atk *= 1.3 - st / AN_STAB * .5; tac.push(`${x.name} is ${Math.round(st)}% stable; the steadier it is, the weaker its turned Sentinels.`); }
-  const res = simulate(A, D); res.anTac = tac; return res; }
+  const res = huntSim(A, D, tac, "Anima's forces"); res.anTac = tac; return res; } /* v933 */
 function anWin(x, rep, T) { if (AN_SG[x.mon]) anSgWin(x, rep, T); /* v900 */ const M = anS(), L = anLoot(x); if (anVL("reactor")) for (const k in L) L[k] = Math.round(L[k] * (1 + .06 * anVL("reactor"))); /* v905 the Condemned Reactor */ M.inv = M.inv || {}; for (const k in L) M.inv[k] = (M.inv[k] || 0) + L[k]; const W = anWk(M, anWeek(T)); W[x.ank] = (W[x.ank] || 0) + 1; dirty(); rep.anLoot = L;
   note(`Recovered ${Object.entries(L).map(([k, v]) => `${v} ${AN_MAT[k][0]}`).join(", ")}.`, "win");
   if (x.mon === "ananc") anWrite((cur, T2) => { cur.anc[x.hj] = Math.min(AN_STAB, (cur.anc[x.hj] || 0) + 6); anLog(cur, `drove the Sentinels off ${x.name}`); cur.hit[G.me] = (cur.hit[G.me] || 0) + 1; return cur.anc[x.hj]; }).then(v => v != null && note(`${x.name}: its Sentinels driven off. Stability ${Math.round(v)}%.`, "win"));
@@ -8722,7 +8735,7 @@ function anSgFight(x, f) { const o = AN_SGB[x.sgk], T = f.arrive, force = xForce
     if (k) tac.push(`Its shields are ${Math.round(Math.min(.6, k) * 100)}% down: ${[anHpLeft("up") < 1 ? "the judge above is hurt" : "", anObjDown("dcore") ? "the Dimensional Core is broken" : ""].filter(Boolean).join(" and ")}.`); }
   try { anLvMods(o, T, ya, da, tac); } catch (e) {} /* v904 */ if (o.k === "prison") anPMods2(T, ya, da, tac); if (anVL("matrix")) for (const a of A) if (a.own && a.own !== G.me) a.atk *= 1 + .04 * anVL("matrix"); /* v905 */
   for (const a of A) { a.atk *= ya.atk; a.sh *= ya.sh; } for (const d of D) { d.atk *= da.atk; d.sh *= da.sh; d.hull *= da.hull || 1; }
-  const res = simulate(A, D); res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; res.anForm = anAwake(T) ? "a" : "s"; /* v904 */ return res; }
+  const res = huntSim(A, D, tac, "Anima"); /* v933 */ res.anTac = tac; res.anAtk = half ? (o.k === "inf" ? (anFree() ? "infree" : anCharge(T) >= 100 ? "inbreak" : "inchain") : ak) : null; res.anBrk = o.k === "inf" && !anFree() && anCharge(T) >= 100 ? 1 : 0; res.anForm = anAwake(T) ? "a" : "s"; /* v904 */ return res; }
 /* after every fight against a half, won or not */
 function anAfter(x, res, rep) { const o = AN_SGB[x.sgk]; if (!o) return; const M = anS(); { const L = anLv(now()); if (L.on) { M.lv = M.lv || {}; M.lv.fought = 1; if (anCat(now())) M.lv.cat = 1; const W = anWk(M, 8); W.lv = (W.lv || 0) + 1; if (o.ult != null && res.winner === "a") W.ult = (W.ult || 0) + 1; if (o.k === "heart" && res.winner === "a") W.hrt = (W.hrt || 0) + 1; dirty(); } } /* v904 */ if (o.k === "up" || o.k === "inf") { M.fx = (M.fx || []).filter(t => now() - t < 2 * 3600e3); M.fx.push(now()); dirty(); }
   if (res.anBrk) anWrite((cur, T2) => { if (cur.free) return null; cur.free = T2; cur.freeBy = G.me; anLog(cur, "was there when the beast screamed: its chains are broken"); return 1; }).then(v => v && note("The Infernal Manifestation's chains are broken. It is free.", "warn")); }
@@ -8923,7 +8936,7 @@ function anUSculpt(f) { if (AN_UGEO[f] || !TH || typeof fetch !== "function") re
 function anUMesh(f, size) { const G0 = AN_UGEO[f]; if (!G0) return null; const g = new TH.Group(), bb = G0.a.boundingBox, sz = bb.getSize(new TH.Vector3()), c = bb.getCenter(new TH.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z, .01);
   const inner = new TH.Group(), m = new TH.Mesh(G0.a, pnSculptMat()); m.userData.sculpt = 1; inner.add(m); sculptGhost(inner, G0.bg, 1); inner.position.set(-c.x * k, -c.y * k, -c.z * k); inner.scale.setScalar(k); g.add(inner); g.userData.keepGeo = 1; return g; }
 { const b = anBuild3; anBuild3 = k => { const U = AN_USC[k]; if (!U) return b(k); anUSculpt(U[0]); const g = anUMesh(U[0], U[1]); if (!g) return b(k); try { anFxBuild(k, g.children[0]); } catch (e) {} /* v930 */
-    const col = (AN_UNITS[k] || [0, 0, (AN_SG[k] || {}).col || "#ffc860"])[2] || "#ffc860"; g.add(pnGlowSp(col, k === "anwyrm" || k === "anexec" ? 7 : 4, .22)); g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(col)]; return g; }; }
+    const col = (AN_UNITS[k] || [0, 0, (AN_SG[k] || {}).col || "#ffc860"])[2] || "#ffc860"; { const gs = pnGlowSp(col, k === "anwyrm" || k === "anexec" ? 7 : 4, .22); gs.userData.fx = 1; g.add(gs); } /* v933 */ g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(col)]; return g; }; }
 /* the season map: the observatories and the anchors become their sculpts */
 function anDressMap(R) { if (!R) return;
   if (!R.dObs) { anUSculpt("anobs"); const m = AN_UGEO.anobs && anUMesh("anobs", 9); if (m) { try { anFxBuild("anobs", m.children[0]); } catch (e) {} R.dObs = 1; R.obs.forEach(g => { if (g.children[0]) g.children[0].visible = false; const c = m.clone(true); c.position.y = 1.5; g.add(c); g.userData.sc = c; }); } }
@@ -8959,7 +8972,7 @@ function anFxTex(kind, col) { const key = kind + col; if (AN_FXT[key]) return AN
   const T0 = new TH.CanvasTexture(c); if (kind !== "spiral") { T0.wrapS = T0.wrapT = TH.RepeatWrapping; } return AN_FXT[key] = T0; }
 const anAdd = (o, m) => { m.blending = TH.AdditiveBlending; m.transparent = true; m.depthWrite = false; m.toneMapped = false; return m; };
 function anFxBuild(k, inner) { const D = AN_FXD[k]; if (!D || !inner) return; const L = [];
-  const spr = (p, s, col, kind, ph) => { const sp = new TH.Sprite(anAdd(null, new TH.SpriteMaterial({ map: glowTex(hexRgb(col), .9), color: 0xffffff, opacity: .5 }))); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(s); sp.userData.anfx = { kind, p0: p.slice(0, 3), s, ph }; inner.add(sp); L.push(sp); return sp; };
+  const spr = (p, s, col, kind, ph) => { const sp = new TH.Sprite(anAdd(null, new TH.SpriteMaterial({ map: glowTex(hexRgb(col), .9), color: 0xffffff, opacity: .5 }))); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(s); sp.userData.anfx = { kind, p0: p.slice(0, 3), s, ph }; sp.userData.fx = 1; inner.add(sp); L.push(sp); return sp; };
   (D.fire || []).forEach((f, i) => { for (let j = 0; j < 3; j++) spr(f, f[3] * 2.4, D.col, "fire", i * .37 + j / 3); });
   (D.glow || []).forEach((f, i) => spr(f, f[3] * 2, f[4], "glow", i * .5));
   if (D.wyrm) for (let i = 2; i < 34; i += 3) { const t = i / 39, a = t * 2.6 * Math.PI; spr([2.8 - t * 6.0, 1.6 - t * 3.0 + .9 * Math.sin(a * .8) + .7, 2.3 * Math.sin(a * .75) * (1 - .15 * t)], 2.4 * (1 - t * .5), D.col, "fire", i * .13); }
@@ -8991,6 +9004,63 @@ function anFxDraw(ctx, b, scr, T, W, d, lo, t) { if (!b || !b.Q) return; ctx.sav
     if (D.arcs && !lo) { const ph = Math.floor(t / 700 + i), on = (t % 700) < 260; if (on) { ctx.globalAlpha = .8; ctx.strokeStyle = (ph % 2) ? "rgba(255,255,255,1)" : col(1); ctx.lineWidth = 1.6 * d; ctx.beginPath(); let x = p.x - Lg * .35, y = p.y - Lg * .1; ctx.moveTo(x, y); for (let s = 0; s < 7; s++) { x += Lg * .1; y += (Math.sin(ph * 7.3 + s * 3.1) * .5) * Lg * .12; ctx.lineTo(x, y); } ctx.stroke(); } }
     if (D.fall && !lo) for (const f of D.fall.slice(0, 3)) { const u = (t * .0005) % 1; ctx.globalAlpha = .35; const gr = ctx.createLinearGradient(0, p.y, 0, p.y + Lg * .5); gr.addColorStop(0, col(.6)); gr.addColorStop(1, col(0)); ctx.fillStyle = gr; ctx.fillRect(p.x + f[0] * Lg * .06 - 2 * d, p.y + Lg * .05 + u * 4 * d, 4 * d, Lg * .45); } });
   ctx.restore(); }
+/* ---------- v933 Anima's fleet remastered: the five Condemned ships ----------
+   Owner: "refine and remaster all of animas fleet support models ... brilliant gold accents and eternal blue elemental glow effects
+   with electricity ... make them all look unique and significant on the map and in the battle reports". The sculpts were rebuilt
+   (an_ships.py: brilliant gold, crystal lit from within, gold rails and studs, great hooked wing blades, the Destroyer's and the
+   Dreadnought's wheels baked apart so they can turn). On the map each ship now carries its own live effects (electric arcs along the
+   hull, engine trails, rising motes of spirit light, a gold glyph ring beneath it, the wheel turning and the core pulsing); in battle
+   each class is bigger and has a signature attack drawn over its volleys, its name flashing over the squad when it fires. */
+const AN_WHEEL = { ancdest: ["ancdest_w", [-.2, 0, 0]], ancdrea: ["ancdrea_w", [-.6, .25, 0]] };
+const AN_SHIPS = { ancfrig: 1, ancdest: 1, anccrui: 1, anccarr: 1, ancdrea: 1 };
+Object.assign(AN_FXD, {
+  ancfrig: { glow: [[-3.65, .05, 0, .8, "#7ab8ff"], [2.3, .12, 0, .4, "#ffd27a"]], arcs: [[1.8, .45, 0], [.6, .5, 0], [-.8, .5, 0], [-2.2, .5, 0], [.2, -.3, .4], [-1.4, -.3, -.4]], trail: [[-3.7, .05, 0, 1.6]], mote: [[-.5, .5, 0, 2.6]], halo: [-.5, -1.2, 0, 2.6], col: "#7ab8ff" },
+  ancdest: { glow: [[-3.45, 0, 0, .9, "#7ab8ff"], [-.2, 0, 0, .7, "#9fd4ff"]], arcs: [[-.2, 1.4, 0], [-.2, -1.4, 0], [-.2, 0, 1.4], [-.2, 0, -1.4], [1.5, .5, 0], [-2.5, .5, 0]], trail: [[-3.5, .3, .3, 1.6], [-3.5, -.3, -.3, 1.6]], mote: [[-.6, .6, 0, 3]], halo: [-.6, -1.5, 0, 3.0], col: "#7ab8ff" },
+  anccrui: { glow: [[-3.3, 0, 0, .8, "#7ab8ff"], [2.15, .2, .3, .5, "#ffd27a"], [2.15, .2, -.3, .5, "#ffd27a"]], arcs: [[2.0, .5, 0], [.6, .55, 0], [-.8, .55, 0], [-2.2, .5, 0], [-.3, 1.7, 0]], trail: [[-3.35, 0, 0, 1.8]], mote: [[-.4, .6, 0, 3]], halo: [-.4, -1.3, 0, 2.9], col: "#7ab8ff" },
+  anccarr: { glow: [[-3.4, .1, 0, 1.0, "#7ab8ff"]], fall: [[1.0, -1.0, 0, 1.0, .25, "#7ab8ff"], [-1.0, -1.0, 0, 1.0, .25, "#7ab8ff"]], ghost: [[-1.5, 1.2, 0, 3.4]], trail: [[-3.45, -.2, 0, 1.8]], arcs: [[1.8, 1.6, 0], [0, 1.9, 0], [-1.8, 1.7, 0], [-.6, .6, 0]], halo: [-.4, -1.7, 0, 3.4], col: "#7ab8ff" },
+  ancdrea: { glow: [[-4.45, -.05, 0, 1.1, "#7ab8ff"], [-.4, .25, 0, 1.2, "#b46aff"]], fall: [[.2, -1.0, 0, 1.0, .25, "#7ab8ff"], [-1.8, -1.0, 0, 1.0, .25, "#7ab8ff"]], arcs: [[-.6, 1.75, 0], [-.6, -1.25, 0], [-.6, .25, 1.5], [-.6, .25, -1.5], [1.4, .9, 0], [-3.0, 1.4, 0]], trail: [[-4.5, .3, .3, 2.0], [-4.5, -.4, -.3, 2.0]], mote: [[-1, 1, 0, 3.5]], halo: [-1, -2.0, 0, 4.2], col: "#7ab8ff" }
+});
+/* the glyph ring beneath a ship: gold rings and runes on a transparent disc */
+function anHaloTex() { if (AN_FXT.halo) return AN_FXT.halo; const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 256; x.translate(128, 128);
+  x.strokeStyle = "rgba(255,210,122,.9)"; for (const [r, w] of [[122, 3], [104, 2], [70, 1.5]]) { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); }
+  x.fillStyle = "rgba(255,226,160,.95)"; for (let i = 0; i < 36; i++) { const a = i / 36 * TAU; x.save(); x.rotate(a); x.fillRect(110, -2, i % 3 ? 7 : 11, i % 3 ? 2 : 4); if (i % 4 === 0) { x.beginPath(); x.arc(86, 0, 4, 0, TAU); x.fill(); } x.restore(); }
+  for (let i = 0; i < 6; i++) { x.save(); x.rotate(i / 6 * TAU); x.beginPath(); x.moveTo(70, 0); x.lineTo(104, 0); x.stroke(); x.restore(); }
+  return AN_FXT.halo = new TH.CanvasTexture(c); }
+{ const b0 = anFxBuild; anFxBuild = (k, inner) => { b0(k, inner); const D = AN_FXD[k]; if (!D || !inner || !AN_SHIPS[k]) return;
+    const add = (o, F) => { o.userData.anfx = F; o.userData.fx = 1; inner.add(o); return o; }, spr = (col, s, o) => { const sp = new TH.Sprite(anAdd(null, new TH.SpriteMaterial({ map: glowTex(hexRgb(col), .9), color: 0xffffff, opacity: o }))); sp.scale.setScalar(s); return sp; };
+    (D.trail || []).forEach(([x, y, z, L], i) => { for (let j = 0; j < 5; j++) { const sp = spr(D.col, .5, .5); sp.position.set(x - j * L / 5, y, z); add(sp, { kind: "trail", p0: [x, y, z], L, j, ph: i * .3 }); } });
+    (D.mote || []).forEach(([x, y, z, L]) => { for (let j = 0; j < 9; j++) { const sp = spr("#bfe4ff", .22, .6); add(sp, { kind: "mote", p0: [x, y, z], L, ph: j / 9, j }); } });
+    (D.ghost || []).forEach(([x, y, z, L]) => { for (let j = 0; j < 6; j++) { const sp = spr("#cfe8ff", .55, .5); add(sp, { kind: "ghost", p0: [x, y, z], L, ph: j / 6, j }); } });
+    if (D.halo) { const [x, y, z, R] = D.halo, m = new TH.Mesh(new TH.PlaneGeometry(R * 2, R * 2), anAdd(null, new TH.MeshBasicMaterial({ map: anHaloTex(), side: TH.DoubleSide, opacity: .55 }))); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); add(m, { kind: "halo" }); }
+    const W0 = AN_WHEEL[k]; if (W0) { const G0 = anWheelGeo(W0[0], k); if (G0) { const piv = new TH.Group(), m = new TH.Mesh(G0, pnSculptMat()); m.userData.sculpt = 1; m.position.set(-W0[1][0], -W0[1][1], -W0[1][2]); piv.position.set(W0[1][0], W0[1][1], W0[1][2]); piv.add(m); piv.userData.anfx = { kind: "spin" }; inner.add(piv); } } }; }
+function anWheelGeo(f, k) { const L = anWheelGeo.L || (anWheelGeo.L = {}); if (L[f] && L[f].g) return L[f].g; if (L[f] || !TH || typeof fetch !== "function") return null; L[f] = {};
+  sculptFetch("art/an/m/", f, 0, a => { L[f].g = a; try { pnSwap(k); } catch (e) {} }); return null; }
+{ const t0 = anFxTick; anFxTick = (root, t) => { t0(root, t); const L = []; root.traverse(o => { const F = o.userData.anfx; if (F && (F.kind === "trail" || F.kind === "mote" || F.kind === "ghost" || F.kind === "halo" || F.kind === "spin")) L.push(o); });
+  for (const o of L) { const F = o.userData.anfx;
+    if (F.kind === "trail") { const u = ((t * .0009) + F.j / 5 + F.ph) % 1; o.position.set(F.p0[0] - u * F.L, F.p0[1], F.p0[2]); o.scale.setScalar(.75 * (1 - u * .7)); o.material.opacity = (1 - u) * .7; }
+    else if (F.kind === "mote") { const u = ((t * .00018) + F.ph) % 1, a = F.j * 2.4; o.position.set(F.p0[0] + Math.cos(a) * F.L * .5 * (1 - u * .3), F.p0[1] + u * 1.6, F.p0[2] + Math.sin(a) * .6); o.material.opacity = Math.sin(u * Math.PI) * .75; }
+    else if (F.kind === "ghost") { const u = ((t * .00012) + F.ph) % 1; o.position.set(F.p0[0] + (F.j - 2.5) * F.L * .2, F.p0[1] + u * 2.2, F.p0[2] + Math.sin(u * 6 + F.j) * .4); o.material.opacity = Math.sin(u * Math.PI) * .5; }
+    else if (F.kind === "halo") o.rotation.z = t * .00008;
+    else if (F.kind === "spin") o.rotation.x = t * .00012; } }; }
+/* in battle: bigger, and each class's signature attack drawn over its volleys */
+setTimeout(() => Object.assign(MIM_HULL, { ancfrig: 1.5, ancdest: 1.9, anccrui: 2.3, anccarr: 2.7, ancdrea: 3.7 }), 0); /* MIM_HULL is declared further down */
+const AN_SIG = { ancfrig: ["⚡ Lightning Darts", "darts", 1.1], ancdest: ["⚡ Chain Lash", "chain", 1.4], anccrui: ["✦ Prow Lance", "beam", 1.8], anccarr: ["☽ Spirit Swarm", "wisps", 2.4], ancdrea: ["✹ Judgment Nova", "nova", 2.6] };
+{ const d0 = anFxDraw; anFxDraw = (ctx, b, scr, T, W, d, lo, t) => { d0(ctx, b, scr, T, W, d, lo, t); if (!b || !b.Q || !b.R || !b.R.vols) return; const vols = b.R.vols; let drawn = 0;
+  const bi = b.anSigI || 0; /* the volleys are in time order: start from where the last frame left off */ let i = bi; while (i > 0 && vols[i - 1] && vols[i - 1].t > T - 3) i--; while (i < vols.length && vols[i].t < T - 3) i++; b.anSigI = i;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const B = b.anSigB || (b.anSigB = {});
+  for (; i < vols.length && vols[i].t <= T + .05 && drawn < (lo ? 4 : 10); i++) { const v = vols[i], q = b.Q[v.s], S0 = q && AN_SIG[q.k], A = scr[v.s], E = scr[v.e]; if (!S0 || !A || !E || v.e == null || v.e < 0) continue; const u = (T - v.t) / S0[2]; if (u < 0 || u > 1) continue; drawn++;
+    const col = a => `rgba(122,184,255,${a})`, gold = a => `rgba(255,210,122,${a})`, gl = (x, y, R, a, c) => { if (a <= 0) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(glowSprite(c), x - R, y - R, R * 2, R * 2); }, fade = Math.min(1, (1 - u) / .3);
+    if (S0[1] === "darts") { for (let j = 0; j < 3; j++) { const k = clamp(u * 1.6 - j * .15, 0, 1), x = A.x + (E.x - A.x) * k, y = A.y + (E.y - A.y) * k + Math.sin(k * 9 + j) * 6 * d; ctx.globalAlpha = .9 * fade; ctx.strokeStyle = col(1); ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x - (E.x - A.x) * .06, y - (E.y - A.y) * .06); ctx.lineTo(x, y); ctx.stroke(); gl(x, y, 7 * d, .9 * fade, "rgba(255,255,255,1)"); } }
+    else if (S0[1] === "chain") { const pts = [A, E]; for (let j = 0; j < b.Q.length && pts.length < 4; j++) if (j !== v.e && b.Q[j] && b.Q[j].side === b.Q[v.e].side && b.n[j] > 0 && scr[j]) pts.push(scr[j]);
+      ctx.globalAlpha = .85 * fade; ctx.strokeStyle = (t / 70 | 0) % 2 ? "rgba(255,255,255,1)" : col(1); ctx.lineWidth = 1.8 * d; for (let j = 0; j + 1 < pts.length && j < 3; j++) { const a = pts[j], c = pts[j + 1]; ctx.beginPath(); ctx.moveTo(a.x, a.y); for (let s = 1; s <= 8; s++) { const k = s / 8, jx = s < 8 ? (Math.sin(t * .05 + s * 7 + j) * 12 * d) : 0; ctx.lineTo(a.x + (c.x - a.x) * k + jx, a.y + (c.y - a.y) * k - jx * .6); } ctx.stroke(); gl(c.x, c.y, 16 * d, .7 * fade, col(1)); } }
+    else if (S0[1] === "beam") { const k = Math.min(1, u * 3); ctx.globalAlpha = .9 * fade; ctx.strokeStyle = col(1); ctx.lineWidth = 7 * d * fade; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(A.x + (E.x - A.x) * k, A.y + (E.y - A.y) * k); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.2 * d * fade; ctx.stroke(); gl(A.x, A.y, 18 * d, .8 * fade, gold(1)); if (k >= 1) gl(E.x, E.y, 22 * d, .8 * fade, col(1)); }
+    else if (S0[1] === "wisps") { for (let j = 0; j < 6; j++) { const k = clamp(u * 1.3 - j * .06, 0, 1), sw = Math.sin(k * Math.PI) * (j % 2 ? 1 : -1) * 40 * d, x = A.x + (E.x - A.x) * k + sw * .6, y = A.y + (E.y - A.y) * k - sw; gl(x, y, 8 * d, .8 * fade * (k < 1 ? 1 : .4), "rgba(207,232,255,1)"); } }
+    else if (S0[1] === "nova") { const k = Math.min(1, u * 1.4); gl(A.x, A.y, 26 * d * (1 + k), (1 - k) * .9, "rgba(180,106,255,1)"); ctx.globalAlpha = (1 - k) * .8; ctx.strokeStyle = gold(1); ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.ellipse(A.x, A.y, W * .45 * k, W * .28 * k, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = col(1); ctx.lineWidth = 1.5 * d; ctx.beginPath(); ctx.ellipse(A.x, A.y, W * .4 * k, W * .24 * k, 0, 0, TAU); ctx.stroke(); }
+    if (!B[v.s] || T - B[v.s] > 7) B[v.s] = T; }
+  /* the name over the squad, for a moment after it opens fire */
+  ctx.globalCompositeOperation = "source-over"; ctx.textAlign = "center"; ctx.font = `700 ${Math.round(11 * d)}px system-ui,sans-serif`;
+  for (const s in B) { const e = T - B[s], p = scr[s], q = b.Q[s]; if (e < 0 || e > 1.8 || !p || !q || !(b.n[s] > 0)) continue; ctx.globalAlpha = Math.min(1, e / .2, (1.8 - e) / .5); ctx.shadowColor = "rgba(122,184,255,1)"; ctx.shadowBlur = 8 * d; ctx.fillStyle = "#ffe9b0"; ctx.fillText(AN_SIG[q.k][0], p.x, p.y - 30 * d); }
+  ctx.restore(); }; }
 function anLinks(ctx, x0, y0, x1, y1, s, a, ph) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / (s * 1.5))), ang = Math.atan2(y1 - y0, x1 - x0); ctx.globalAlpha = a; ctx.lineWidth = Math.max(1, s * .28); ctx.strokeStyle = "#ffcf6a";
   for (let j = 0; j < n; j++) { const u = (j + (ph || 0) % 1) / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); if (j % 2) ctx.ellipse(0, 0, s * .8, s * .18, 0, 0, TAU); else ctx.ellipse(0, 0, s * .8, s * .45, 0, 0, TAU); ctx.stroke(); ctx.restore(); } }
 const AN_CHL = [[-.62, -.7, .05, .02], [.62, -.72, -.05, .05], [-.6, .25, .55, .1], [-.55, -.15, .6, -.25]]; /* the beast's chains: from (x0,y0) to (x1,y1), as fractions of the painting */
@@ -10821,7 +10891,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 932;
+const GAME_V = 933;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17393,7 +17463,7 @@ const BOSSK = { cube: 1.7, sphere: 1.35, swhale: 1.8, slevi: 1.8, ssquid: 1.6, l
 const TITAN_LEN = { armageddon: 3.2, sovereign: 3.1, harbinger: 3.0 }; /* v556 the Titans: above the Discovery Class, below the Cube Destroyer */
 const bBeast = k => !!(MON[k] || BOSSK[k] || /^wb[A-Z]/.test(k));
 const bBig = k => /^wb[A-Z]/.test(k) || k === "cube" || k === "worldbreaker"; /* world and super bosses, the Cube */
-function bVsK(b, q) { if (b && q && b.Q && anbInit(b)) return q.side === b.Q[b.anb.i].side ? .6 : .5; if (b && q && b.Q && pnbInit(b)) { if (PN_FX[b.Q[b.pnb.i].k][5]) return q.side === b.Q[b.pnb.i].side ? .62 : .5; if (q.k === b.Q[b.pnb.i].k) return 2; } /* v928 a Titan's own model drawn twice as large; everything else at its ordinary size */ /* v927: small before Anima, nearer normal before the smaller Titans */ /* v900 small before Anima */ if (!b || !q || bBeast(q.k)) return 1; const C = b.vsK || (b.vsK = {}); if (C[q.side] != null) return C[q.side];
+function bVsK(b, q) { if (b && q && b.Q && anbInit(b)) return q.side === b.Q[b.anb.i].side ? .6 : .5; if (b && q && b.Q && pnbInit(b)) { if (PN_FX[b.Q[b.pnb.i].k][5]) return q.side === b.Q[b.pnb.i].side ? .62 : .5; if (q.k === b.Q[b.pnb.i].k) return TITAN_VS; /* v933 */ } /* v928 a Titan's own model drawn twice as large; everything else at its ordinary size */ /* v927: small before Anima, nearer normal before the smaller Titans */ /* v900 small before Anima */ if (!b || !q || bBeast(q.k)) return 1; const C = b.vsK || (b.vsK = {}); if (C[q.side] != null) return C[q.side];
   const foes = (b.Q || []).filter(x => x && x.side !== q.side); return (C[q.side] = foes.some(x => bBig(x.k)) ? 1 /* v659: the boss side is drawn bigger instead */ : foes.some(x => (MON[x.k] || BOSSK[x.k]) && !bBig(x.k) && x.k !== "sphere" && x.k !== "cdrone") ? 1.6 : 1); }
 const bLen = k => MIM_HULL[k] ? MIM_HULL[k] /* v673 */ : /^e_/.test(k) && k.length > 2 ? bLen(k.slice(2)) : TITAN_LEN[k] ? TITAN_LEN[k] : k === "worldbreaker" ? 4.3 /* v531 the biggest thing on the field */ : k === "eclipse" ? 2.6 /* v531 the Discovery Class well above the Reaper (1.72); v533 kept */ : Math.pow(SIDE_LEN[k] || .5, 1.15) * (BOSSK[k] || 1);
 Object.assign(BOSSK, { mstalk: 1.55, mharv: 1.6, mhunt: 1.55, massim: 1.7, mguard: 1.8, mtitan: 2.5, mnest: 2.1, malpha1: 3.2, malpha2: 3.2, malpha3: 3.2, malpha4: 3.2, mnexus: 2.8, momega: 4.2, momegax: 4.2, mnode: 2.2, mpylon: 2.4 }); Object.assign(BOSS_GLOW, { momega: "191,246,255", momegax: "232,251,255", mnode: "127,240,255", mpylon: "127,240,255", malpha1: "95,216,255", malpha2: "180,140,255", malpha3: "228,244,255", malpha4: "95,255,200", mnexus: "127,240,255", mstalk: "95,216,255", mharv: "95,216,255", mhunt: "95,216,255", massim: "95,216,255", mguard: "95,216,255", mtitan: "150,120,255", mnest: "95,216,255" }); /* v663 */
@@ -17415,7 +17485,8 @@ Object.assign(DRAWK, { mpylon: 3.1, mnode: 2.8, mnexus: 2.4 });
 const bCapW = k => (MIM_HULL[k] || 0) >= 3.6 ? .78 : BOSSK[k] || k === "worldbreaker" ? .55 : .3;
 const bVc = (q, n, cap) => MIM_PACK[q.k] || /^e_/.test(q.k) ? Math.min(5, Math.max(1, n)) : Math.min(cap, Math.max(1, visN(q.role, n)));
 /* no hull is ever drawn wider than 95% of the screen (a lone Cube Destroyer whose foes were all gone could reach 150%) */
-const bFitL = (k, L, W) => Math.min(L, W * .95 / (DRAWK[k] || (AL[k] ? 2 : 1.8)));
+let TITAN_VS = 1.6;
+const bFitL = (k, L, W) => Math.min(L, W * (PN_FX[k] && !PN_FX[k][5] ? 2.05 : .95) / (DRAWK[k] || (AL[k] ? 2 : 1.8))); /* v933 a Titan may stand as tall as a world boss */
 /* the Mimic structures are stations (drawn by the station path at a fixed quarter of the screen); their sprites are tall and mostly empty, so they get their own, larger size */
 const MIM_STA = { mnexus: .4, mnode: .36, mpylon: .58, mnest: .44 };
 const bHero = k => (MIM_HULL[k] || 0) >= 3.6;
@@ -32847,7 +32918,7 @@ function beastAtkAdd(b, v) { const q = b.Q[v.s]; if (!q) return; if (q.k === "cs
   let e = v.e; if (q.k === "cserp") { const e2 = serpPick(b, v, q); if (e2 != null) { a = "constrict"; e = e2; } } /* v722 */
   L.push({ s: v.s, e, t0: v.t, a, seed: (v.s * 7 + L.length) % 13 }); if (L.length > 24) L.shift(); }
 /* the bodies move with the move: lunges, rears, dashes, the serpent's S-curve; the spider's web drags light prey in */
-function pnHold(b, scr, W, H) { const A = pnbInit(b); if (!A || A.F[5]) return; const p = scr[A.i]; if (!p) return; if (!A.home) A.home = { x: clamp(p.x, W * .3, W * .7), y: Math.max(p.y, H * .27) }; /* v928 */
+function pnHold(b, scr, W, H) { const A = pnbInit(b); if (!A || A.F[5]) return; const p = scr[A.i]; if (!p) return; if (!A.home) A.home = { x: W * .5, y: Math.max(p.y, H * .36) }; /* v933 centred, standing tall */ /* v928 */
   const br = Math.sin(performance.now() * .00035) * H * .006; scr[A.i] = Object.assign({}, p, { x: A.home.x, y: A.home.y + br }); }
 function beastLunge(b, scr, T) { const done = new Set();
   for (const m of b.bAtk || []) { const D = BEAST_DUR[m.a], u = (T - m.t0) / D; if (u < 0 || u > 1) continue; const S0 = scr[m.s], E0 = scr[m.e]; if (!S0 || !E0 || !(b.n[m.s] > 0)) continue;
@@ -37130,7 +37201,7 @@ function pnBuild(k) { const t = PN_M[k], D = PN_BY[t]; if (t === "esc") return p
   if (F) { pnSculptLoad(k); const S0 = PN_SC[k], g = new TH.Group(), col = F.col || D.col; g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(col)]; g.userData.keepGeo = 1;
     if (PN_GEO[S0[0]]) { const m = new TH.Mesh(PN_GEO[S0[0]], pnSculptMat()); m.userData.sculpt = 1; g.add(m); sculptGhost(g, PN_GEO[S0[0] + "_g"], 1); }
     else { const m = new TH.Mesh(new TH.IcosahedronGeometry(1.6, 2), new TH.MeshStandardMaterial({ color: 0x222228, emissive: pnColN(col), emissiveIntensity: .35, roughness: .5, metalness: .6 })); g.add(m); }
-    const h = pnGlowSp(col, 9, .28); h.userData.sculpt = 1; g.add(h); return g; }
+    const h = pnGlowSp(col, 9, .28); h.userData.sculpt = 1; h.userData.fx = 1; g.add(h); return g; } /* v933 framed out */
   return pnCompModel(k, D); }
 /* the components, in code: each Titan's its own shape */
 function pnCompModel(k, D) { const g = new TH.Group(), F = D.forms.find(F => F.comp && F.comp.m === k) || D.forms[0], col = pnColN(F.col || D.col), role = F.comp ? F.comp.role : "";
@@ -37746,7 +37817,7 @@ function skinLater(o, k) { /* skin now if the model is in, else as soon as it la
 const PN_GLB = { pn_sol: "t_sol", pn_ves: "t_ves", pn_nex: "t_nex", pn_xer: "t_xer", pn_tha: "t_tha", /* and both forms of the four season Titans */
   pn_aur: "t_aur", pn_aurs: "t_aurs", pn_shv: "t_shv", pn_shvf: "t_shvf", pn_qtz: "t_qtz", pn_qtzf: "t_qtzf", pn_ifx: "t_ifx", pn_ifxf: "t_ifxf" };
 Object.assign(BOSS_GLB, PN_GLB); for (const k in PN_GLB) { delete BOSS_GLB[k]; delete PN_GLB[k]; } /* v928 the Titans on their sculpts (tools/sculpt/pn_*.py) */
-for (const k in PN_FX) if (!PN_FX[k][5] && MIM_HULL[k]) MIM_HULL[k] = 5.6; /* v928 the largest thing on the field */
+for (const k in PN_FX) if (!PN_FX[k][5] && MIM_HULL[k]) { MIM_HULL[k] = 5.6; MIM_STA[k] = 1.05; } /* v928 the largest thing on the field; v933 drawn as large as a world boss */
 { const b = pnBuild; pnBuild = k => { const g = b(k); if (PN_GLB[k] && g && PN_GEO[PN_SC[k][0]]) { try { if (!bossSkin({ grp: g }, k) && glbOn()) glbGet(PN_GLB[k]); } catch (e) {} } return g; }; }
 { const b = glbReady; glbReady = k => { b(k); for (const pk in PN_GLB) if (PN_GLB[pk] === k) try { pnSwap(pk); } catch (e) {} }; }
 /* ---------- v914 the Meshy bosses move. A Meshy model is one statue; the code-built boss under it still plays every move (its arms
