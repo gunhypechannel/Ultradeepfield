@@ -7762,7 +7762,7 @@ function shGStar() { const i = +sheet.id, D = GS_DEF[i], O = GSO[i]; if (!D) ret
     if (!mine && sheet.oddsKey !== key) { sheet.oddsKey = key; const A = stacksOf(sel, techOf(null), G.me), Dk = gsDefStacks(gsOf(jcopy(st), i), i, T); if (storm) for (const x of A.concat(Dk)) x.sh *= .75; sheet.odds = Object.keys(sel).length ? forecast(A, Dk, {}, 10).win : 0; }
     const o = sheet.odds || 0; body = `<h2 class="sec" id="strike">${mine ? "Station ships" : s.al ? `Take it from [${esc(s.tag)}]` : "Claim the star"}</h2>${originBar()}${picker(avail)}${speedBar(O, sel)}${mine ? "" : oddsBlock(o)}
       <button class="btn wide${mine ? "" : " amber"}" data-act="gsGo" data-i="${i}" ${Object.keys(sel).length && !sentOut && !(truce && !mine) ? "" : "disabled"}>${sentOut ? "Fleet already en route" : mine ? "Station these ships" : truce ? "Settling: wait for it" : s.al ? `⚔ Attack [${esc(s.tag)}]` : "⚔ Claim the star"}</button>`; }
-  const hist = `<h2 class="sec">Its history</h2><dl class="kv">${s.first ? `<dt>First Light</dt><dd>[${esc(s.first.tag)}] ${esc(s.first.an || "")} · ${new Date(s.first.at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</dd>` : `<dt>First Light</dt><dd>Nobody has claimed it yet. The first alliance to do so is remembered here forever.</dd>`}${(s.hist || []).length > 1 ? `<dt>Holders</dt><dd>${s.hist.map(x => `[${esc(x.tag)}]`).join(" ← ")}</dd>` : ""}${h ? `<dt>Flight from ${esc(h.name)}</dt><dd>${ftime(travelMs(h, O, { fighter: 1 }))}</dd>` : ""}<dt>Solar storms</dt><dd>40 minutes every 9 hours: the bonus doubles, every ship here loses a quarter of its shields</dd></dl>`;
+  const hist = `<h2 class="sec">Its history</h2><dl class="kv">${s.first ? `<dt>First Light</dt><dd>[${esc(s.first.tag)}] ${esc(s.first.an || "")} · ${new Date(s.first.at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}</dd>` : `<dt>First Light</dt><dd>Nobody has claimed it yet. The first alliance to do so is remembered here forever.</dd>`}${(s.hist || []).length > 1 ? `<dt>Holders</dt><dd>${s.hist.map(x => `[${esc(x.tag)}]`).join(" ← ")}</dd>` : ""}${h ? `<dt>Flight from ${esc(h.name)}</dt><dd>${ftime(travelMs(h, O, { fighter: 1 }))}</dd>` : ""}<dt>Starlane</dt><dd>${gsLaneTxt(i)}</dd><dt>Solar storms</dt><dd>40 minutes every 9 hours: the bonus doubles, every ship here loses a quarter of its shields</dd></dl>`;
   return head + `<p class="note gsd">${D.d}</p>` + hvStarHTML(i, T) + gwStarHTML(i, T) + hold + bon + harv + `<div class="gsrow"><button class="btn ghost sm" data-act="cineObj" data-id="${O.id}">🎥 Cinematic view</button><button class="btn ghost sm" data-act="gsList">All Great Stars</button><button class="btn ghost sm" data-act="archEntry" data-id="x_gs${i}">Archive card</button></div>` + gar + scan + body + hist; }
 function shGStars() { const T = now(), st = gsSt(T), by = {}; for (let i = 0; i < 12; i++) { const s = st.s[i]; if (s && s.al) (by[s.al] = by[s.al] || { tag: s.tag, an: s.an, n: [] }).n.push(i); }
   const rank = Object.entries(by).sort((a, b) => b[1].n.length - a[1].n.length);
@@ -7773,7 +7773,28 @@ function shGStars() { const T = now(), st = gsSt(T), by = {}; for (let i = 0; i 
     ${rank.length ? `<h2 class="sec">The Lightholders</h2><div class="gsgar">${rank.slice(0, 6).map(([a, r], j) => `<div style="--hc:${gsCol(a)}"><span>${j + 1}. [${esc(r.tag)}] ${esc(r.an || "")}</span><b>${r.n.length} star${r.n.length > 1 ? "s" : ""}</b></div>`).join("")}</div>` : ""}
     <h2 class="sec">All twelve</h2><div class="gslist">${rows}</div>`; }
 function gsLayerRow(L) { const ls = GS_DEF.filter(D => D.lay === L.n); if (!ls.length || !gsOn()) return ""; const st = gsSt(now()); return `<dt>Great Stars</dt><dd>${ls.map(D => { const s = st.s[D.i] || {}; return `<span role="button" tabindex="0" class="gslnk" data-act="gstar" data-id="${D.i}" style="color:${s.al ? gsCol(s.al) : "#ffe6a8"}">✦ ${esc(D.n)}${s.al ? ` [${esc(s.tag)}]` : ""}</span>`; }).join(" · ")}</dd>`; }
-function gsAllyHTML(aid) { if (!gsOn() || !aid) return ""; const L = gsHeld(aid); return `<h2 class="sec">Great Stars</h2><p class="note">${L.length ? L.map(i => `✦ ${esc(GS_DEF[i].n)} (${gsBonusTxt(GS_DEF[i].b)})`).join("<br>") : "This alliance holds no Great Star yet."}</p><button class="btn ghost sm" data-act="gsList">All Great Stars</button>`; }
+function gsAllyHTML(aid) { try { return gsAllyCards(aid); } catch (e) {} if (!gsOn() || !aid) return ""; const L = gsHeld(aid); return `<h2 class="sec">Great Stars</h2><p class="note">${L.length ? L.map(i => `✦ ${esc(GS_DEF[i].n)} (${gsBonusTxt(GS_DEF[i].b)})`).join("<br>") : "This alliance holds no Great Star yet."}</p><button class="btn ghost sm" data-act="gsList">All Great Stars</button>`; }
+/* ---------- v925 the Great Stars: Starlanes and the alliance's stars ----------
+   Owner: "We need to add efficient flights to the stars, and on alliance page it should show all held star wonders".
+   Starlanes: the Architects' lanes run to every Great Star. Any flight to or from one is 40% quicker and burns half the gas; to or
+   from a star your own alliance holds, 60% quicker and a quarter of the gas (stationing, reinforcing and coming home). */
+const GS_LANE = { any: [.6, .5], held: [.4, .25] }; /* [flight time, gas] */
+function gsLaneK(from, to) { try { if (!gsOn()) return null; const g = [to, from].find(o => o && o.kind === "gstar" && o.gsi != null); if (!g) return null;
+  const s = gsSt(now()).s[g.gsi]; return s && S && S.ally && s.al === S.ally ? GS_LANE.held : GS_LANE.any; } catch (e) { return null; } }
+{ const t0 = travelMs; travelMs = function (from, to, n, r = S.r, pct = 100) { const t = t0(from, to, n, r, pct), k = r === S.r ? gsLaneK(from, to) : null; return k ? Math.round(t * k[0]) : t; }; }
+{ const f0 = fuelFor; fuelFor = function (from, to, n, pct = 100) { const f = f0(from, to, n, pct), k = gsLaneK(from, to); return k ? Math.ceil(f * k[1]) : f; }; }
+const gsLaneTxt = i => { const s = gsSt(now()).s[i], own = s && S && S.ally && s.al === S.ally; return own ? "Your alliance's lane: flights here and home are 60% quicker and burn a quarter of the gas." : "Flights here and back are 40% quicker and burn half the gas (60% and a quarter for the alliance that holds it)."; };
+/* the alliance page: every star the alliance holds, as cards */
+function gsAllyCards(aid) { if (!gsOn() || !aid) return ""; const T = now(), st = gsSt(T), L = gsHeld(aid, T);
+  const card = i => { const D = GS_DEF[i], s = st.s[i] || {}, gar = Object.values(s.gar || {}).reduce((a, n) => a + (typeof sumShips === "function" ? sumShips(n || {}) : 0), 0), storm = gsStorm(i, T);
+    return `<button class="gsac${storm ? " storm" : ""}" data-act="gstar" data-id="${i}" style="--gc:${gsCol(aid) || "#ffd36b"}"><img src="${gsArtSrc(i)}" alt="" loading="lazy"><span><b>✦ ${esc(D.n)}</b><small>${esc(gsBonusTxt(D.b))}</small><small>${s.since ? `Held ${ago(s.since)}` : "Held"} · ${gar ? `${fmt(gar)} ships on guard` : "the bastion alone on guard"}${storm ? " · ☀ solar storm: bonus doubled" : ""}</small></span></button>`; };
+  return `<h2 class="sec">Great Stars · ${L.length} of 12</h2>${L.length ? `<div class="gsacs">${L.map(card).join("")}</div>` : `<p class="note">This alliance holds no Great Star yet.</p>`}<p class="note">Starlanes: every flight to a Great Star is 40% quicker on half the gas; to your own alliance's stars, 60% quicker on a quarter.</p><button class="btn ghost sm" data-act="gsList">All Great Stars</button>`; }
+(function () { const el = document.createElement("style"); el.id = "gs925"; el.textContent = `
+.gsacs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 8px}
+.gsac{display:flex;flex-direction:column;text-align:left;padding:0;border-radius:12px;overflow:hidden;border:1px solid color-mix(in srgb,var(--gc) 55%,transparent);background:rgba(8,12,22,.8);color:inherit;box-shadow:0 0 14px color-mix(in srgb,var(--gc) 22%,transparent)}
+.gsac img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.gsac span{display:flex;flex-direction:column;gap:2px;padding:7px 9px 9px}.gsac b{font-size:13px;color:#ffe9b0}.gsac small{font-size:11px;opacity:.85;line-height:1.3}
+.gsac.storm{border-color:#ffb040;box-shadow:0 0 18px rgba(255,176,64,.45)}`; document.head.appendChild(el); })();
 /* the Battle Lab: the owner's preview, the record and the guardians' strength */
 function gsLabHTML(row0, b) { return row0("✦", "The Great Stars", `Twelve wonders alliances hold · ${gsPrevOn() ? "previewing on this device" : gsOn() ? "live" : "off for players"}`, b("gsPrev", "1", gsPrevOn() ? "Preview on" : "Preview") + b("gsPrev", "0", "Off") + b("gsList", "", "Open")); }
 setTimeout(() => Object.assign(ACT, {
@@ -10607,7 +10628,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 924;
+const GAME_V = 925;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -26435,7 +26456,7 @@ function alPage(a, pg) { const T = now(); pg = pg || ""; if (pg === "fund") pg =
   else if (pg === "def") body = alDefense(a);
   else if (pg === "war") { const st = alStrikes(T).sort((x, y) => (x.rally ? x.launch : x.arrive) - (y.rally ? y.launch : y.arrive)); body = allyWarCard(a) + `<div class="mcard"><h3>⚔ Joint strikes</h3>${st.length ? `<div class="list">${st.map(rallyRow).join("")}</div>` : `<p class="note">No joint strikes open. Start one from any enemy world, Cube boss or space monster and pick a timer. Allies send ships to your world, and when the timer ends everyone marches as one fleet.</p>`}<dl class="kv"><dt>Your capacity</dt><dd>${fmt(rallyCap(S.r.command, empB("allyDepot")))} ships · ${rallySlots(S.r.command)} commanders</dd></dl></div>`; }
   else if (pg === "lead") body = allyTools(a);
-  else body = alOverview(a);
+  else body = (() => { try { return gsOn() ? `<div class="mcard gsalm">${gsAllyCards(a.id)}</div>` : ""; } catch (e) { return ""; } })() + alOverview(a);
   return `${alStationHero(a)}${alCubeCard(a, T)}${gloryBanner(a.id)}${alTabs(a, pg)}<div class="alpane">${body}</div>`; }
 /* defense in two steps: your guards first, then pick an ally, then one of their worlds */
 function alDefense(a) { const posts = myGuardPosts(), mineG = myPlanets().filter(p => p.ag), tg = depotTargets(), by = {}; for (const p of tg) (by[p.owner] = by[p.owner] || []).push(p);
