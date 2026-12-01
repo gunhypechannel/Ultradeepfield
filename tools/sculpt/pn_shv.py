@@ -93,7 +93,17 @@ def biped():
     if F:
         M.add('trident', lambda p: cap(p, (.15, -1.2, 2.15), (.15, 3.7, 2.15), .055), GOLD)
         for j in range(3): M.add(f'tp{j}', lambda p, j=j: blade_d(p, (.15, 3.35, 2.15 + (j - 1) * .12), (0, 1, (j - 1) * .35), .7 - abs(j - 1) * .15, .12, .04, (1, 0, 0), 0), GLOW)
-        M.add('scim', lambda p: blade_d(p, (1.05, -.9, -1.35), (.6, -.9, -.15), 2.0, .3, .05, (0, 0, 1), -.35), GLOW)
+        # v936 the cosmic dark-matter dagger of the painting: a great curved blade of void with a molten edge and a violet core
+        VOIDB = mat((.02, .0, .04), .2, .4, e=(.06, .01, .16), v=(.7, .25, 1))
+        M.add('scimE', lambda p: blade_d(p, (1.05, -.9, -1.35), (.6, -.9, -.15), 2.45, .36, .026, (0, 0, 1), -.45), GLOW)
+        M.add('scim', lambda p: blade_d(p, (1.05, -.9, -1.35), (.6, -.9, -.15), 2.4, .32, .06, (0, 0, 1), -.45), VOIDB)
+        M.add('scimC', lambda p: blade_d(p, (1.05, -.9, -1.35), (.6, -.9, -.15), 2.2, .07, .07, (0, 0, 1), -.45), VIO)
+        # and the crimson cape that falls from its shoulders, burning at the hem
+        CAPE = mat((.2, .01, .025), .6, .1, e=(.03, 0, .005), v=(1, .32, .05))
+        def cape(p):
+            x, y, z = p[..., 0], p[..., 1], p[..., 2]; t = np.clip((1.55 - y) / 4.3, 0, 1); xc = -1.0 - .55 * t + .07 * np.sin(z * 6 + t * 3); hw = 1.05 + .55 * t
+            return np.maximum(np.maximum(np.abs(x - xc) - .045, np.abs(z) - hw), np.maximum(y - 1.6, -2.75 - y)) * .7
+        M.add('cape', cape, CAPE)
         M.add('vorb', lambda p: sphere(p, (.3, 3.2, -2.15), .32), VIO); M.add('vorbR', lambda p: ring(p, (.3, 3.2, -2.15), 'x', .46, .04, .06), GOLD)
     else:
         M.add('orb', lambda p: sphere(p, (.3, 3.2, -2.15), .28), GLOW)
