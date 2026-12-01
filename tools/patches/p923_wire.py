@@ -1,9 +1,10 @@
-"""v923: balance. The old Void Warden, Pyramid Overlord, Orbital Devourer, Iron Tyrant and Brood Matriarch everywhere; world and super bosses take more attacks; a super boss's carried damage no longer
+"""v923: balance. The old Void Warden, Pyramid Overlord, Orbital Devourer, Iron Tyrant, Brood Matriarch, Shard Colossus, Pentarch, Vaelthar, Khezaroth, Kraken and Leviathan everywhere (Medusara keeps her model, no longer melting); world and super bosses take more attacks; a super boss's carried damage no longer
 breaks whole sections after a risen fight; fleets flying to station or reinforce show their own ships, not the flagship; two Chamber
 recipes in line with their prices. (Owner: "Yes the old void warden comes back, approved names and prices, just make sure it's
 balanced", "for super bosses they will need higher hp, I dropped it with two attacks", "When I station my ships on a friendly planet
 it should only show the ships I stationed not the flagship too".)"""
-import sys
+import sys, os
+D = os.path.dirname(os.path.abspath(__file__)); R = lambda f: open(os.path.join(D, f), encoding="utf-8").read()
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
 s = open(p, encoding="utf-8").read()
 def rep(a, b, n=1):
@@ -16,9 +17,9 @@ rep('warden: () => G.wbArtB ? null : "warden",', 'warden: () => null, /* v923 th
 rep('{ const KEY = { overlord: () => "overlord", warden:', '{ const KEY = { overlord: () => null, warden:')
 rep('devourer: a => a[0] === "krk" ? "kraken" : "devourer",', 'devourer: a => a[0] === "krk" ? "kraken" : null,')
 # and the Iron Tyrant and the Brood Matriarch
-rep('matriarch: () => "matriarch", tyrant: () => "tyrant",', 'matriarch: () => null, tyrant: () => null,')
+rep('matriarch: () => "matriarch", tyrant: () => "tyrant", colossus: () => "colossus",', 'matriarch: () => null, tyrant: () => null, colossus: () => null,')
 rep('for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion"]) delete BOSS_GLB[k];',
-    'for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion", "warden", "overlord", "devourer", "matriarch", "tyrant"]) delete BOSS_GLB[k];')
+    'for (const k of ["wyrm", "el_ice", "el_fire", "el_light", "el_storm", "el_nature", "aexion", "warden", "overlord", "devourer", "matriarch", "tyrant", "colossus", "pentarch", "vaelthar", "khezaroth", "kraken", "leviathan"]) delete BOSS_GLB[k]; /* v923 only Medusara, the Omega Cube and the Pantheon keep models */')
 # world bosses: one attack breaks 5% (2 of 40 sections) for a fleet just strong enough, up to 15% (6) for the very largest (was 30-60%),
 # and a fleet below the rise threshold is held to the same 2 (the Warden fell to 13 of 40 from a fleet a sixth of that strength)
 rep('function wbFightRise(mkA, mkD, k, n0) { let { F, x } = wbRiseK(mkA(), mkD()); if (F <= 1) return { res: simulate(mkA(), mkD()), rise: 1 };',
@@ -41,4 +42,18 @@ rep('  if (f.mission === "spy") return null; // v279: probes fly alone', '  if (
 # Chamber crafting in line with the prices (rare 90 -> 60 common materials; transcendent 145 -> 105 rare ones)
 rep('"rare":[["alloy",1,60],["circuit",1,30]]', '"rare":[["alloy",1,40],["circuit",1,20]]')
 rep('"transcendent":[["alloy",3,60],["crystal",3,40],["void",3,30],["cube",3,15]]', '"transcendent":[["alloy",3,40],["crystal",3,30],["void",3,20],["cube",3,15]]')
+# Medusara keeps her model; her attacks no longer melt her: the serpent zone fades in above the brow instead of a hard cut across the face,
+# and the serpents' lunge and storm thrash turn about a third as far (a 25-degree swing smeared the crown down over her face)
+rep('(1 - rigS(a1 - .2, a1 + .2, a)) * (y > 15 || x > 30 ? 1 : 0); },', '(1 - rigS(a1 - .2, a1 + .2, a)) * Math.max(rigS(12, 22, y), rigS(28, 36, Math.abs(x))); },')
+rep('return { e: [Math.sin(t * .0006 + ph) * .05 + lu * .28 + th * Math.sin(t * .006 + ph) * .1, Math.sin(t * .00045 + ph * 1.7) * .04, side * (Math.sin(t * .0005 + ph * 2.3) * .05 + th * Math.sin(t * .005 + ph) * .08)] }; },',
+    'return { e: [Math.sin(t * .0006 + ph) * .03 + lu * .1 + th * Math.sin(t * .003 + ph) * .035, Math.sin(t * .00045 + ph * 1.7) * .025, side * (Math.sin(t * .0005 + ph * 2.3) * .03 + th * Math.sin(t * .0025 + ph) * .03)] }; },')
+# and the Pentarch, Vaelthar, Khezaroth, the Kraken and the Leviathan back on their code-built bodies too (owner)
+# the Boss Lab's Anima entries were generic monster waves against the 20-million-ship test fleet (over in two seconds, nothing like
+# Anima's battles): they leave the stress list, and the Anima lab row gets every one of his fights, played for real with your own fleet
+rep('  try { for (const m of Object.keys(AN_SG || {})) if (AL[m] && !has(m)) wave("✧", `Anima · ${(MON[m] && MON[m].sp) || m}`, { [m]: 1 }, m);',
+    '  try { if (0) for (const m of Object.keys(AN_SG || {})) if (AL[m] && !has(m)) wave("✧", `Anima · ${(MON[m] && MON[m].sp) || m}`, { [m]: 1 }, m);')
+rep('for (const m of ["anexec", "anwyrm", "ansent", "anfrac", "ancdrea"]) if (AL[m] && !has(m)) wave(', 'for (const m of []) if (AL[m] && !has(m)) wave(')
+rep('b("anPrev", "0", "Off") + b("anOpen", "", "Page")); }', 'b("anPrev", "0", "Off") + b("anOpen", "", "Page")) + anLabFights(row, b); }\n' + R("p923_an.js").rstrip("\n"))
+# the Matriarch's old body faces the way it did before v914 turned her for the Meshy model
+rep("matriarch: 0, tyrant: -.75,", "matriarch: .85, tyrant: -.75,")
 open(p, "w", encoding="utf-8").write(s); print("ok")
