@@ -69,6 +69,42 @@ elif K == 'destroyer':  # the lance: a long crystal cylinder, a spiked gold whee
     for i in range(8): M.add(f'sp{i}', lambda p, i=i: spike(p, (-2.6 + i * .6, .55, 0), (-2.7 + i * .6, 1.0 + .2 * (i % 2), 0), .06), GOLDP)
     M.add('stern', lambda p: cyl(p, (-3.25, 0, 0), 'x', .66, .14), TRIM)
     for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-3.45, np.sin(a) * .32, np.cos(a) * .32), (.14, .13, .13)), ENG)
+elif K == 'dreadnought':  # the flagship (tools/art_src/an/ancdrea.webp): a long layered battleship of deep blue crystal decks with rows
+    # of lit windows, a three-pronged prow of great gold blades, a colossal spiked gold wheel standing round its middle with a glowing
+    # violet core in its hub, a second smaller wheel over the stern, gold-crowned towers and spires along its back, crystal icicles
+    # hanging under it, chains looped all along
+    M = Model((-4.7, -2.3, -2.3), (4.9, 2.8, 2.3), vox)
+    WIN = mat((.01, .025, .1), .12, .3, e=(.02, .06, .26), v=(.3, .65, 1.4))
+    for j, (y, r0, r1, x0, x1) in enumerate(((-.35, .62, .5, -4.1, 1.7), (.3, .55, .42, -3.9, 1.3), (.85, .4, .3, -3.4, .5))):  # three stacked decks
+        M.add(f'dk{j}', lambda p, y=y, r0=r0, r1=r1, x0=x0, x1=x1: rcone(p, (x0, y, 0), (x1, y, 0), r0, r1), CRYS)
+        M.add(f'dkg{j}', lambda p, y=y, r0=r0, x0=x0, x1=x1: tube_d(p, [(x0, y + r0 * .8, 0), (x1, y + r0 * .65, 0)], .04, .03), GOLD)
+        for i in range(int((x1 - x0) / .3)):
+            x = x0 + .2 + i * .3
+            for s in (1, -1): M.add(f'w{j}{i}{s}', lambda p, x=x, y=y, r0=r0, s=s: ell(p, (x, y, r0 * .93 * s), (.07, .07, .04)), EMBER if (i + j) % 4 == 0 else SPIRIT)
+    plates(M, 'pl', 1.4, -3.8, .62, 9, (-.5,), 1.1)
+    for k, (dy, L_, w) in enumerate(((.25, 3.2, .5), (-.55, 2.8, .45), (-1.1, 2.0, .3))):  # the three prongs of the prow
+        M.add(f'prong{k}', lambda p, dy=dy, L_=L_, w=w: blade_d(p, (1.4, dy, 0), (1, -.08 * (k - .5), 0), L_, w, .14, (0, 1, 0), .05 * (k - 1)), GOLDP)
+        M.add(f'prongd{k}', lambda p, dy=dy, L_=L_, w=w: blade_d(p, (1.3, dy, 0), (1, -.08 * (k - .5), 0), L_ * .8, w * .7, .2, (0, 1, 0), 0), TRIM)
+    claws(M, 'cl', 2.4, .2, 3, .9, .09, .55, 1)
+    wheel(M, 'wh', (-.6, .25, 0), 1.5, 16)
+    glyph_ring(M, 'gw', (-.55, .25, 0), 'x', 1.15, .04, 24)
+    for i in range(12):  # the spokes, and the core in the hub
+        a = i / 12 * 2 * np.pi; M.add(f'spk{i}', lambda p, a=a: cap(p, (-.6, .25 + np.sin(a) * .5, np.cos(a) * .5), (-.6, .25 + np.sin(a) * 1.45, np.cos(a) * 1.45), .03), GOLDP)
+    M.add('core', lambda p: ring(p, (-.4, .25, 0), 'x', .45, .08, .2), mat((.04, .01, .12), .1, .2, e=(.12, .03, .4)))
+    M.add('corec', lambda p: sphere(p, (-.4, .25, 0), .22), EMBER)
+    wheel(M, 'wh2', (-3.0, 1.4, 0), .7, 10, .05)
+    for i in range(14):  # towers and spires along the back
+        x = 1.1 - i * .36; h = .5 + .7 * ((i * 5) % 4) / 3
+        if abs(x + .6) < .35: continue
+        M.add(f'tw{i}', lambda p, x=x: cyl(p, (x, 1.25, 0), 'y', .1, .15), TRIM)
+        M.add(f'sp{i}', lambda p, x=x, h=h: spike(p, (x, 1.35, 0), (x, 1.35 + h, 0), .09), GOLDP)
+        if i % 3 == 0: M.add(f'dish{i}', lambda p, x=x: blade_d(p, (x, 1.45, -.5), (0, 0, 1), 1.0, .2, .03, (0, 1, 0), 0), GOLDP)
+    for i in range(10): M.add(f'ici{i}', lambda p, i=i: spike(p, (1.0 - i * .45, -.9, .25 * np.sin(i * 2)), (.95 - i * .45, -1.6 - .5 * (i % 3 == 0), .25 * np.sin(i * 2)), .1), CRYS)
+    for i in range(3): M.add(f'kl{i}', lambda p, i=i: spike(p, (-.2 - i * .9, -.8, 0), (-.4 - i * .9, -2.1 + i * .3, 0), .14), GOLDP)
+    wrap_chain(M, 'wc', 1.4, -3.0, .72, 1.5, .1)
+    chain(M, 'hang', [(-1.6, -.6, .4), (-2.0, -1.6, .8), (-2.6, -1.9, .4)], .1)
+    M.add('stern', lambda p: cyl(p, (-4.2, -.05, 0), 'x', .7, .14), TRIM)
+    for k in range(4): a = k / 4 * 2 * np.pi; M.add(f'eng{k}', lambda p, a=a: ell(p, (-4.4, -.05 + np.sin(a) * .35, np.cos(a) * .35), (.12, .15, .15)), ENG)
 elif K == 'frigate':  # the harpoon (tools/art_src/an/ancfrig.webp): a long dark hull, an arrowhead prow with gold mandibles, a row of
     # great hooked gold fins rising along its back, violet crystal blades hanging under it, a band of lit ghost-windows along its flank,
     # chains looped round it, two gold rings over the stern
