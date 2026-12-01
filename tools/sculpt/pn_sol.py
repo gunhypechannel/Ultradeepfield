@@ -5,7 +5,8 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 M = Model((-3.8, -3.9, -3.8), (3.8, 3.9, 3.8), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
 CORE = mat((1, .85, .55), .3, 0, e=(1.1, .8, .4)); PLASMA = mat((.8, .25, .04), .5, 0, e=(.95, .3, .03)); PLASMA2 = mat((.6, .12, .02), .6, 0, e=(.75, .16, .02))
-BRONZE = mat((.42, .28, .14), .32, .9, v=(1, .55, .15)); GUN = mat((.16, .16, .18), .3, .9); GLOW = mat((1, .6, .2), .3, 0, e=(.9, .45, .1))
+# v939 the cage in polished gold and vibranium (dark violet-silver metal with violet energy running through it), owner's request
+BRONZE = mat((.78, .56, .2), .12, 1, v=(1, .7, .25)); GUN = mat((.2, .17, .28), .16, 1, v=(.6, .3, 1)); GLOW = mat((1, .6, .2), .3, 0, e=(.9, .45, .1))
 M.add('core', lambda p: sphere(p, (0, 0, 0), 1.25), CORE)
 M.add('plasma', lambda p: sphere(p, (0, 0, 0), 1.45) - np.maximum(noise3(p, 2.2, 3), 0) * .55, PLASMA)
 M.add('plasma2', lambda p: np.maximum(sphere(p, (0, 0, 0), 1.95) - np.maximum(noise3(p, 3.1, 5), 0) * .9, .06 - np.abs(noise3(p * 1.3, 2.6, 6)) * .5), PLASMA2)
