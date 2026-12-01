@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 946;
+const GAME_V = 947;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -32915,7 +32915,7 @@ function epicDraw(ctx, b, scr, T, W, H, d, lo, t) { const k = epicKey(b); if (!k
     ctx.globalCompositeOperation = "source-over"; txt(sub, H * .4 - 26 * d, 11, a * .9, C(1), "rgba(" + P.col + ",1)"); txt(name.toUpperCase(), H * .4 + 8 * d, name.length > 18 ? 20 : 26, a, C(1)); }
   /* 2. the turning points */
   const TP = an ? [["THE CHAINS STRAIN", "His prison groans under the weight of him"], ["HE BREAKS FREE", "Every chain shatters at once"]] : [["IT GROWS ENRAGED", "The Titan's power surges"], ["THE LAST STAND", "It throws everything it has left"]];
-  [.36, .68].forEach((f, j) => { const t0 = end * f, e = T - t0; if (e < 0 || e > 2.6) return; if (E.ph < j + 1) { E.ph = j + 1; b.shake = Math.max(b.shake || 0, (16 + j * 8) * d); b.flash = Math.max(b.flash || 0, .35 + j * .2); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.4, 0); } catch (x) {} }
+  [.36, .68].forEach((f, j) => { const t0 = j ? Math.max(end * f, end * .36 + 2.8) : end * f, e = T - t0; /* v947 never on top of the first */ if (e < 0 || e > 2.6) return; if (E.ph < j + 1) { E.ph = j + 1; b.shake = Math.max(b.shake || 0, (16 + j * 8) * d); b.flash = Math.max(b.flash || 0, .35 + j * .2); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.4, 0); } catch (x) {} }
     const a = Math.min(1, e / .25, (2.6 - e) / .6); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .35 * a * (1 - e / 2.6); ctx.fillStyle = C(1); ctx.fillRect(0, H * .44, W, 3 * d);
     if (an && j === 1) for (let i = 0; i < 40; i++) { const rs = Math.sin(i * 12.9898) * 43758.5453 % 1, a2 = i / 40 * TAU, dist = e * (120 + 200 * Math.abs(rs)) * d, x = W / 2 + Math.cos(a2) * dist, y = H * .3 + Math.sin(a2) * dist * .7; ctx.globalAlpha = a * (1 - e / 2.6); ctx.strokeStyle = "rgba(255,200,96,1)"; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.ellipse(x, y, 7 * d, 4 * d, a2 + e * 3, 0, TAU); ctx.stroke(); }
     ctx.globalCompositeOperation = "source-over"; txt(TP[j][0], H * .44 - 4 * d, 22, a, C(1)); txt(TP[j][1], H * .44 + 16 * d, 11, a * .85, C(1), "rgba(" + P.col + ",1)"); });
@@ -34501,7 +34501,7 @@ function drawBattle(t) {
      slides). AUTO lets the director punch in on capital-ship kills and shield collapses, then ease back to the tactical view; FREE is
      the player's own pan and zoom (drag, pinch, wheel); the overview button returns to the full tactical view */
   const vw = b.vw || (b.vw = { s: 1, x: .5, y: .5, ts: 1, tx: .5, ty: .5, mode: "auto" });
-  if (vw.mode === "auto") { if (b.cine) try { cineDirect(b, t, T, W, H); } catch (e) {} /* v678 the director */ const fo = b.focus && t < b.focus.until ? b.focus : null; vw.ts = fo ? fo.s : 1; vw.tx = fo ? fo.x : .5; vw.ty = fo ? fo.y : .5; }
+  if (vw.mode === "auto") { if (b.cine) try { cineDirect(b, t, T, W, H); } catch (e) {} /* v678 the director */ const fo = b.focus && t < b.focus.until ? b.focus : null; vw.ts = fo ? fo.s : 1; vw.tx = fo ? fo.x : .5; vw.ty = fo ? fo.y : .5; if (b.pnTF == null) b.pnTF = !!(b.Q || []).some(q => q && q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]); if (b.pnTF) { vw.ts = 1; vw.tx = .5; vw.ty = .5; } /* v947 a Titan fight holds the wide shot */ }
   { const ke = reduced ? 1 : Math.min(1, real / (vw.mode === "auto" ? (b.cine ? 950 : 520) : 70)); vw.s += (vw.ts - vw.s) * ke; vw.x += (vw.tx - vw.x) * ke; vw.y += (vw.ty - vw.y) * ke; }
   const vs = vw.s, vtx = clamp(W / 2 - vs * vw.x * W, W * (1 - vs), 0), vty = clamp(H / 2 - vs * vw.y * H, H * (1 - vs), 0);
   /* v87 positional sound: the camera is the listener. Events in view play full and panned to their place; zooming in brings them
