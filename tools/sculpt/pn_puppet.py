@@ -1,0 +1,63 @@
+# The Firstborn Titans as sculpted puppets (v936): each Titan's sculpt (tools/sculpt/pn_*.py) is cut into jointed pieces by its rig in
+# pup_rigs.py, every piece baked as its own closed sculpt (so a joint that turns never tears), and all of them packed into one file:
+#   python3 pn_puppet.py <rig> <workdir> <out.pup>        e.g. python3 pn_puppet.py ves /tmp/pup docs/art/pn/p/ves.pup
+# A rig piece: (name, parent, pivot, match[, clip]) - match(part_name, centre) says which sculpt parts belong to it; clip (dir, lo, hi)
+# keeps only the slab lo <= p.dir <= hi of them (a little overlap is added, so cut pieces still close over each other as they bend).
+# File (little-endian): 'PUP1', u32 header length, header JSON {pieces: [{n, p, v, o, l, go, gl}]}, padded to 4, then CNT2 blobs.
+import sys, os, json, runpy, subprocess, numpy as np
+D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
+import sdf, pn_lib
+from pup_rigs import RIGS
+rig, work, out = sys.argv[1], sys.argv[2], sys.argv[3]; R = RIGS[rig]
+CAP = {}
+def cap(self, path, paint_=None): CAP['M'] = self
+saved = pn_lib.Model.bake; pn_lib.Model.bake = cap
+argv0 = sys.argv; sys.argv = [os.path.join(D, R['script']), '/tmp/x', str(R.get('vox', .045))] + R.get('args', []); runpy.run_path(sys.argv[0], run_name='__main__'); sys.argv = argv0
+pn_lib.Model.bake = saved; M = CAP['M']
+st = .12; cx = [np.arange(M.lo[i], M.hi[i] + st, st, dtype=np.float32) for i in range(3)]; CP = np.stack(np.meshgrid(*cx, indexing='ij'), -1)
+def box(f):
+    d = f(CP); m = d < st
+    if not m.any(): return None
+    pts = CP[m]; return pts.min(0), pts.max(0)
+pieces = R['pieces']; names = [p[0] for p in pieces]; parts = {n: [] for n in names}; root = names[0]
+for (pn, f, m, k) in M.parts:
+    b = box(f)
+    if b is None: continue
+    c = (b[0] + b[1]) / 2; hit = []
+    for P in pieces:
+        if P[3] and P[3](pn, c): hit.append(P)
+    if not hit: parts[root].append((pn, f, m, k)); continue
+    clipped = [P for P in hit if len(P) > 4 and P[4]]
+    if not clipped: parts[hit[0][0]].append((pn, f, m, k)); continue
+    for P in clipped:
+        dv, lo, hi = P[4]; dv = np.array(dv, np.float32); dv /= np.linalg.norm(dv); ov = .07
+        g = lambda p, f=f, dv=dv, lo=lo - ov, hi=hi + ov: np.maximum(f(p), np.maximum(lo - p @ dv, p @ dv - hi))
+        if box(g) is not None: parts[P[0]].append((pn + '@' + P[0], g, m, k))
+os.makedirs(work, exist_ok=True); raw = {}; ctr = {}
+for P in pieces:
+    nm = P[0]; L = parts[nm]
+    if not L: continue
+    lo = np.full(3, 1e9, np.float32); hi = np.full(3, -1e9, np.float32)
+    for (_, f, _, _) in L:
+        b = box(f)
+        if b is not None: lo = np.minimum(lo, b[0]); hi = np.maximum(hi, b[1])
+    S = pn_lib.Model(lo - .2, hi + .2, M.vox)
+    for (n, f, m, k) in L: S.parts.append((n, f, m, k))  # already armoured where the material asks (the Titan's own Model.add did it)
+    S.bake(f'{work}/{nm}', pn_lib.paint(S)); raw[nm] = os.path.getsize(f'{work}/{nm}/F.bin') // 12; ctr[nm] = (lo + hi) / 2
+tot = sum(raw.values()); TB, GB = R.get('tris', 30000), R.get('gtris', 4000); hdr = []; blobs = []; off = 0
+def pack(d, n):
+    o = d + '.cnt'; subprocess.run(['node', os.path.join(D, 'pack.js'), d, str(int(n)), o, '.04'], check=True, capture_output=True); b = open(o, 'rb').read(); b += b'\0' * ((-len(b)) % 4); return b
+for P in pieces:
+    nm, par, piv = P[0], P[1], P[2]
+    if piv is None: piv = ctr.get(nm, (0, 0, 0))
+    e = {'n': nm, 'p': par, 'v': [round(float(x), 4) for x in piv]}
+    if nm in raw:
+        b = pack(f'{work}/{nm}', max(300, TB * raw[nm] / tot)); e['o'] = off; e['l'] = len(b); blobs.append(b); off += len(b)
+        if os.path.exists(f'{work}/{nm}_g/F.bin'):
+            b = pack(f'{work}/{nm}_g', max(120, GB * raw[nm] / tot)); e['go'] = off; e['gl'] = len(b); blobs.append(b); off += len(b)
+    if len(P) > 5: e['x'] = P[5]
+    hdr.append(e)
+h = json.dumps({'pieces': hdr}, separators=(',', ':')).encode(); h += b' ' * ((-len(h)) % 4)
+os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+with open(out, 'wb') as fo: fo.write(b'PUP1'); fo.write(len(h).to_bytes(4, 'little')); fo.write(h); [fo.write(b) for b in blobs]
+print(out, len(hdr), 'pieces', os.path.getsize(out), 'bytes')
