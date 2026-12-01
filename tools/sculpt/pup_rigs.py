@@ -27,7 +27,7 @@ def ves():
     for i in range(12):
         x0 = .7 - (i // 4) * .55 - (i % 4) * .08; z0 = ((i % 4) - 1.5) * .38; pt = lambda k: (x0 - k * .42, -.35 - k * .27 - .014 * k * k, z0 * (1 + .22 * k) + .15 * np.sin(k * .9 + i))
         L += [P(f's{i}a', 'body', pt(0), rx(rf'st{i}_[012]')), P(f's{i}b', f's{i}a', pt(3), rx(rf'st{i}_[34]')), P(f's{i}c', f's{i}b', pt(5), rx(rf'st{i}_[56]|sk{i}_\d'))]
-    return {'script': 'pn_ves.py', 'pieces': L, 'vox': .02, 'tris': 150000, 'gtris': 8000, 'apaint': 1}
+    return {'script': 'pn_ves.py', 'pieces': L, 'vox': .02, 'tris': 150000, 'gtris': 8000}
 RIGS['ves'] = ves()
 
 # ---- Quetzalcoatl: the coil as eight spine joints from the tail up, the neck and head, the jaw, each wing a fan of nine feather joints

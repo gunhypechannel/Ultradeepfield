@@ -7,9 +7,9 @@ import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 M = Model((-5.6, -3.3, -5.7), (5.2, 3.1, 5.7), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
-CHROME = mat((.4, .4, .5), .09, 1, v=(.7, .5, 1), a=(.3, .015))
-MEM = mat((.09, .025, .3), .1, .15, e=(.13, .03, .46), v=(.8, .55, 1)); MEM['g'] = 1
-STREAM = mat((.3, .18, .62), .12, .5, e=(.2, .08, .5), v=(.85, .65, 1))
+CHROME = mat((.42, .42, .5), .07, 1)   # v945 polished smooth: no plate seams, no painted veins (they read as grain)
+MEM = mat((.09, .025, .3), .1, .15, e=(.13, .03, .46))   # v945 its nebula, stars and veins are drawn per pixel (p945); MEM['g'] = 1
+STREAM = mat((.2, .1, .5), .1, .2, e=(.17, .06, .48))
 SOCK = mat((.3, .12, .75), .08, 0, e=(.42, .14, 1.0)); HEART = mat((1, .85, 1), .2, 0, e=(1.0, .55, 1.4)); EYE = mat((1, .85, 1), .2, 0, e=(.8, .5, 1.2))
 # --- the body, neck and head
 M.add('body', lambda p: ell(p, (0, 0, 0), (2.3, .46, .78)), CHROME)
@@ -89,5 +89,4 @@ for i in range(12):
     x0 = .7 - (i // 4) * .55 - (i % 4) * .08; z0 = ((i % 4) - 1.5) * .38; pts = []
     for k in range(8): pts.append((x0 - k * .42, -.35 - k * .27 - .014 * k * k, z0 * (1 + .22 * k) + .15 * np.sin(k * .9 + i)))
     tube(M, f'st{i}_', pts, .075, .02, STREAM); e = np.array(pts[-1]); horn(M, f'sk{i}_', tuple(e), (-.18, -.12, .02), (.1, -.2, 0), .025, CHROME, 5)
-from an_lib import apaint
-M.bake(sys.argv[1], apaint(M))
+M.bake(sys.argv[1], paint(M))
