@@ -48,7 +48,7 @@ for P in pieces:
     S.bake(f'{work}/{nm}', pn_lib.paint(S)); raw[nm] = os.path.getsize(f'{work}/{nm}/F.bin') // 12; ctr[nm] = (lo + hi) / 2
 tot = sum(raw.values()); TB, GB = R.get('tris', 30000), R.get('gtris', 4000); hdr = []; blobs = []; off = 0
 def pack(d, n):
-    o = d + '.cnt'; subprocess.run(['node', os.path.join(D, 'pack.js'), d, str(int(n)), o, '.04'], check=True, capture_output=True); b = open(o, 'rb').read(); b += b'\0' * ((-len(b)) % 4); return b
+    o = d + '.cnt'; subprocess.run(['node', os.path.join(D, 'pack.js'), d, str(int(n)), o, str(R.get('err', .04))], check=True, capture_output=True); b = open(o, 'rb').read(); b += b'\0' * ((-len(b)) % 4); return b
 for P in pieces:
     nm, par, piv = P[0], P[1], P[2]
     if piv is None: piv = ctr.get(nm, (0, 0, 0))
