@@ -64,7 +64,7 @@ const PN_ANIM = {
     for (let i = 0; i < 6; i++) ppR(J["s" + i], .08 * Math.sin(s * .9 + i * 1.3), 0, .11 * Math.sin(s * 1.2 + i) - st * .2);
     ppR(J.tnR, 0, .2 * Math.sin(s * 1.1), .1 * Math.sin(s * 1.3)); ppR(J.tnL, 0, -.2 * Math.sin(s * 1.1 + 1), .1 * Math.sin(s * 1.3 + 1)); },
   tha(J, s, a, k) { const { wu, st } = a; if (J.body) { ppP(J.body, 0, .16 * Math.sin(s * 1.1 - 1.6) + wu * .2, 0); ppR(J.body, .03 * Math.sin(s * .5), .1 * Math.sin(s * .3), .03 * Math.sin(s * .7) - st * .08); }
-    const AM = [.1, .16, .22], WU = [.35, .22, .12], ST = [.25, .45, .55];
+    const AM = [.1, .16, .22], WU = [.35, .22, .12], ST = [.14, .26, .3];
     for (let i = 0; i < 6; i++) { const an = pnPX(k, "a" + i + "a"); if (an == null) continue; const ax = [-Math.sin(an), 0, Math.cos(an)];
       ["a", "b", "c"].forEach((c, n) => pnAx(J["a" + i + c], ax, AM[n] * Math.sin(s * 1.1 - n * .8 - i * .25) + wu * WU[n] - st * ST[n])); }
     for (const [n, sg] of [["R", 1], ["L", -1]]) for (let j = 0; j < 3; j++) ppR(J["wg" + n + j], -sg * (.14 * Math.sin(s * 1.1 - j * .35 + .7) + wu * .3 - st * .25), 0, 0);
