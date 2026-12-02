@@ -178,13 +178,13 @@ def ifx(form):
     L = [P('torso', None, (0, .3, 0))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
-        L += [P('th' + n, 'torso', (0, -.9, .7 * s), rx(rf'lg{S}0|kn{S}|lg{S}9[0-3]')), P('sn' + n, 'th' + n, (.45, -2.0, .9 * s), rx(rf'lg{S}1|ft{S}|tc{S}\d\d|lg{S}9[4-6]')),
-              P('au' + n, 'torso', (0, 1.4, 1.7 * s), rx(rf'ar{S}0|ar{S}9[0-4]')), P('af' + n, 'au' + n, (.35, .3, 2.25 * s), rx(rf'ar{S}1|af{S}\d|hd{S}|ar{S}9[5-8]'))]
+        L += [P('th' + n, 'torso', (0, -.9, .8 * s), rx(rf'lg{S}0|kn{S}|lg{S}9[0-3]')), P('sn' + n, 'th' + n, (.5, -2.0, 1.05 * s), rx(rf'lg{S}1|ft{S}|tc{S}\d\d|lg{S}9[4-6]')),
+              P('au' + n, 'torso', (0, 1.9, 1.9 * s), rx(rf'ar{S}0|ar{S}9[0-4]')), P('af' + n, 'au' + n, (.6, .9, 3.1 * s), rx(rf'ar{S}1|af{S}\d|hd{S}|ar{S}9[5-8]'))]
         for j in range(4):
-            a = (j - 1.5) * .3; L.append(P(f'c{n}{j}', 'af' + n, (1.5, -.95, 2.15 * s + np.sin(a) * .25), rx(rf'cl{S}{j}\d')))
+            a = (j - 1.5) * .3; L.append(P(f'c{n}{j}', 'af' + n, (1.6, -.25 + (j - 1.5) * .24, 2.6 * s), rx(rf'cl{S}{j}\d')))
     for i in range(9):
-        a = (i - 4) / 4 * 1.6; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .75 - .1, -.75, np.sin(a) * 1.15), rx(f'sk{i}'), None, round(a, 4)))
-    L += [P('head', 'torso', (.25, 1.75, 0), rx(r'head|brw-?1|ey-?1|hn-?1\d|h2-?1\d|cn\d+')), P('jaw', 'head', (.55, 1.88, 0), rx(r'jaw|fg-?1\d')),
-          P('ring', 'torso', (-1.5, 1.9, 0), rx(r'ring|rt\d+'))]
+        a = (i - 4) / 4 * 1.6; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .8 - .1, -.75, np.sin(a) * 1.25), rx(f'sk{i}'), None, round(a, 4)))
+    L += [P('head', 'torso', (.6, 1.2, 0), rx(r'head|brw-?1|ey-?1|hn-?1\d|h2-?1\d|cn\d+')), P('jaw', 'head', (1.05, .95, 0), rx(r'jaw|fg-?1\d')),
+          P('ring', 'torso', (-1.7, 2.1, 0), rx(r'ring|rt\d+'))]
     return {'script': 'pn_ifx.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['ifx_r'] = ifx('r'); RIGS['ifx_f'] = ifx('f')
