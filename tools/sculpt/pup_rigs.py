@@ -96,17 +96,17 @@ def xer():  # v953 re-sculpt: core (orb, crown, body, great stalactite, floating
 RIGS['xer'] = xer()
 
 # ---- Thalassor: the body, head, halos, six crescent wing-blades, and six arms in three joints each down to the emitters
-def tha():
-    L = [P('body', None, (0, 0, 0)), P('head', 'body', (.1, 1.6, 0), rx('head|eye')), P('halo', 'body', (0, 3.1, 0), rx(r'halo\d'))]
+def tha():  # v954 re-sculpt: body (keel, stinger, fins, frame centre), head (dome, collar, crown of spikes, beak), halo (rings and falling light), per side the horn, turbine and frame arm flexing together from the shoulder, six arms in three joints down to the nozzles and streams
+    L = [P('body', None, (0, 0, 0)), P('head', 'body', (.1, 1.6, 0), rx(r'head|eye\d?|eyes\d|eyeb')), P('halo', 'body', (0, 3.2, 0), rx(r'halo[01]|halo2\d'))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'
-        for j in range(3): L.append(P(f'wg{"R" if s > 0 else "L"}{j}', 'body', (-.2, 1.9 - j * .2, .6 * s), rx(rf'wg{S}{j}'), None, j))
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
+        L += [P(f'wg{n}0', 'body', (0, 1.3, .4 * s), rx(rf'wg{S}0|wp{S}\d+'), None, 0), P(f'wg{n}1', 'body', (0, 1.3, .4 * s), rx(rf'wg{S}1|td{S}|tr{S}'), None, 1), P(f'wg{n}2', 'body', (0, 1.3, .4 * s), rx(rf'wg{S}2|wd{S}'), None, 2)]
     for i in range(6):
-        a = i / 6 * TAU + .26; d = np.array([np.cos(a), 0, np.sin(a)]); pts = [np.array([0, .6, 0]) + d * .7]; p0 = pts[0]
-        for t in range(6): p0 = p0 + d * (.6 - t * .05) + np.array([0, .3 - t * .3, 0]); pts.append(p0)
-        L += [P(f'a{i}a', 'body', pts[0], rx(rf'ar{i}[01]|fn{i}1'), None, round(a, 4)), P(f'a{i}b', f'a{i}a', pts[2], rx(rf'ar{i}[23]|jt{i}2|fn{i}3'), None, round(a, 4)),
-              P(f'a{i}c', f'a{i}b', pts[4], rx(rf'ar{i}[45]|jt{i}4|em{i}|eg{i}|bm{i}'), None, round(a, 4))]
-    return {'script': 'pn_tha.py', 'pieces': L}
+        a = [.85, 1.57, 2.29, -.85, -1.57, -2.29][i]; d = np.array([np.cos(a) * .8, 0, np.sin(a)]); pts = [np.array([0, .9, 0]) + d * .9]; p0 = pts[0]
+        for t in range(6): p0 = p0 + d * (.62 - t * .04) + np.array([0, .28 - t * .3, 0]); pts.append(p0)
+        L += [P(f'a{i}a', 'body', pts[0], rx(rf'ar{i}[01]|fn{i}1|co{i}1'), None, round(a, 4)), P(f'a{i}b', f'a{i}a', pts[2], rx(rf'ar{i}[23]|jt{i}2|fn{i}3|co{i}[23]'), None, round(a, 4)),
+              P(f'a{i}c', f'a{i}b', pts[4], rx(rf'ar{i}[45]|jt{i}4|em{i}|eg{i}|bm{i}|co{i}[45]'), None, round(a, 4))]
+    return {'script': 'pn_tha.py', 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['tha'] = tha()
 
 # ---- Aurelion, the Bastion: the keep, its two great walls, the halos, eight gun platforms on an orbit
