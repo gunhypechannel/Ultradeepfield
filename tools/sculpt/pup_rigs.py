@@ -121,16 +121,16 @@ def aur():
 RIGS['aur'] = aur()
 
 # ---- the Ascended Bastion: torso, head, halos, shoulder blades, sword-arms at shoulder and elbow, legs at hip and knee, orbiting plates
-def aurs():
-    L = [P('torso', None, (0, -.2, 0)), P('head', 'torso', (0, 1.55, 0), rx('head|visor')), P('halo', 'torso', (0, 3.25, 0), rx(r'halo\d'))]
+def aurs():  # v956 re-sculpt: torso (body, eye-core, rear legs), head (spire, visor, crest), halo; per side shoulder plates, upper arm and blade forearm, thigh and shin with foot; 14 orbiting spire-orbs and rocks
+    L = [P('torso', None, (0, -.2, 0)), P('head', 'torso', (0, 3.2, 0), rx(r'head-?1?|visor')), P('halo', 'torso', (0, 4.2, 0), rx(r'halo\d'))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
-        L += [P('ua' + n, 'torso', (.1, .6, 1.4 * s), rx(rf'(ar|ae){S}'), ((0, 1, 0), -.6, 1.6)), P('sh' + n, 'ua' + n, (0, 1.0, .7 * s), rx(rf'sh{S}\d')),
-              P('fa' + n, 'ua' + n, (.34, -.6, 1.76 * s), rx(rf'(ar|ae){S}'), ((0, 1, 0), -2.8, -.6)),
-              P('th' + n, 'torso', (0, -1.4, .45 * s), rx(rf'(lg|lgg|ft){S}'), ((0, 1, 0), -2.5, -1.1)), P('sn' + n, 'th' + n, (.11, -2.5, 1.06 * s), rx(rf'(lg|lgg|ft){S}'), ((0, 1, 0), -4.2, -2.5))]
+        L += [P('ua' + n, 'torso', (0, 1.7, 1.05 * s), rx(rf'ar{S}u\d+g?\d*')), P('sh' + n, 'torso', (0, 2.2, 1.1 * s), rx(rf'sh{S}\d')),
+              P('fa' + n, 'ua' + n, (.1, .3, 3.0 * s), rx(rf'ar{S}f\d')),
+              P('th' + n, 'torso', (0, -.9, .6 * s), rx(rf'lg{S}t\d+g?\d*')), P('sn' + n, 'th' + n, (.15, -2.5, 2.2 * s), rx(rf'lg{S}s\d+g?\d*|ft{S}'))]
     L.append(P('orbit', 'torso', (0, 0, 0)))
     for i in range(14): L.append(P(f'pl{i}', 'orbit', None, rx(f'pl{i}')))
-    return {'script': 'pn_aurs.py', 'pieces': L, 'vox': .04}
+    return {'script': 'pn_aurs.py', 'pieces': L, 'vox': .026, 'tris': 170000, 'gtris': 8000, 'err': .03}
 RIGS['aurs'] = aurs()
 
 # ---- Shivara, the Arbiter (four legs): body and shrine, legs at hip and knee, the caparison plates, head, ears, a four-joint trunk, halos, tail
