@@ -9,13 +9,13 @@ import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 F = len(sys.argv) > 3 and sys.argv[3] == 'f'
-M = Model((-4.6, -4.4, -2.2), (4.8, 4.6, 2.2), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
+M = Model((-4.6, -4.4, -3.2), (5.0, 6.0, 2.4), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
 if F:
     SCALE = mat((.16, .15, .16), .28, .9); FEATH = mat((.8, .3, .06), .3, .1, e=(.26, .07, .012)); FEATH2 = mat((.4, .18, .7), .3, .1, e=(.12, .04, .24))
-    EYE = mat((1, .5, .1), .2, 0, e=(1.6, .5, .05)); BOLT = mat((.6, .4, 1), .2, 0, e=(.7, .45, 1.4)); BELLY = mat((.3, .26, .24), .3, .8); TRIM = mat((.5, .32, .14), .25, 1)
+    MOUTH = mat((.6, .3, 1), .2, 0, e=(.35, .15, .6)); EYE = mat((1, .5, .1), .2, 0, e=(1.6, .5, .05)); BOLT = mat((.6, .4, 1), .2, 0, e=(.7, .45, 1.4)); BELLY = mat((.3, .26, .24), .3, .8); TRIM = mat((.5, .32, .14), .25, 1)
 else:
     SCALE = mat((.3, .33, .38), .25, .95); FEATH = mat((.1, .13, .42), .3, .1, e=(.015, .02, .09)); FEATH2 = mat((.06, .26, .42), .3, .1, e=(.006, .05, .1))
-    EYE = mat((.7, .95, 1), .2, 0, e=(.6, 1.1, 1.6)); BOLT = mat((.6, .85, 1), .2, 0, e=(.5, .8, 1.5)); BELLY = mat((.6, .62, .68), .3, .8); TRIM = mat((.55, .5, .6), .22, 1)
+    MOUTH = mat((.6, .85, 1), .2, 0, e=(.2, .4, .7)); EYE = mat((.7, .95, 1), .2, 0, e=(.6, 1.1, 1.6)); BOLT = mat((.6, .85, 1), .2, 0, e=(.5, .8, 1.5)); BELLY = mat((.6, .62, .68), .3, .8); TRIM = mat((.55, .5, .6), .22, 1)
 # --- the body: great S-curves rising, facing the viewer (x across, y up, a little depth in z)
 P = []
 for t in np.linspace(0, 1, 30):
@@ -37,22 +37,42 @@ for i in range(3, n - 2):  # fringes of crystal feathers standing out along both
         M.add(f'f{i}{sg}', lambda p, b=tuple(a + side * sg * rad(i) * .75), d=tuple(dd), L=L, i=i: blade_d(p, b, d, L, .13 + L * .07, .03, (0, 0, 1), .2), FEATH if (i + (sg > 0)) % 2 else FEATH2)
     if i % 2 == 0: M.add(f'pl{i}', lambda p, b=tuple(a + np.array((0, 0, rad(i) * .85))), d=tuple(-tg * .5 + np.array((0, 0, .8))), L=.35 + rad(i): spike(p, b, tuple(np.array(b) + np.array(d) * L), .06), TRIM)
 H = P[-1]
-# --- the head: long skull, open fanged jaws, a crest of crystal plumes swept back, horns
-M.add('skull', lambda p: smin(ell(p, tuple(H + np.array((.3, .12, 0))), (.62, .32, .34)), ell(p, tuple(H + np.array((-.1, .2, 0))), (.4, .3, .36)), .15), SCALE)
-M.add('snout', lambda p: rcone(p, tuple(H + np.array((.55, .12, 0))), tuple(H + np.array((1.35, .02, 0))), .26, .1), SCALE)
-M.add('jaw', lambda p: rcone(p, tuple(H + np.array((.35, -.12, 0))), tuple(H + np.array((1.2, -.5, 0))), .19, .07), BELLY)
+# --- the head (v963, after the paintings' profile): a long wedge of a skull, a muzzle tapering to a hooked nose with flared nostrils, a
+# heavy brow over slanted burning eyes, jaws open on rows of fangs (the front pair long) with light in the throat, swept-back horns,
+# cheek frills, and a mane of crystal spikes fanning back from the crown and down the nape
+hv = lambda *v: tuple(H + np.array(v))
+HEAD0 = len(M.parts)   # v963 the head is built at its old size, then grown by HS about the neck (the paintings give it a bigger head)
+def muzzle(p):
+    q = p - H; x = q[..., 0]; t = np.clip((x - .2) / 1.25, 0, 1)
+    return np.maximum(ell(p, hv(.75, .12, 0), (.78, .23, .3)), np.abs(q[..., 2]) - (.3 - .17 * t)) * .9
+M.add('skull', lambda p: smin(smin(ell(p, hv(-.02, .2, 0), (.52, .38, .4)), muzzle(p), .14), ell(p, hv(.3, .32, 0), (.32, .14, .28)), .1), SCALE)
+M.add('snout', lambda p: np.minimum(blade_d(p, hv(.1, .4, 0), (1, -.22, 0), 1.35, .08, .07, (0, 1, 0), .05), np.minimum(sphere(p, hv(1.42, .14, .1), .07), sphere(p, hv(1.42, .14, -.1), .07))), TRIM)   # the nose ridge and nostrils
+M.add('jaw', lambda p: np.maximum(smin(rcone(p, hv(.12, -.08, 0), hv(1.12, -.72, 0), .2, .08), ell(p, hv(.15, -.05, 0), (.3, .2, .3)), .1), np.abs((p - H)[..., 2]) - .27), BELLY)
+M.add('mo', lambda p: ell(p, hv(.5, -.2, 0), (.38, .1, .15)), MOUTH)                     # the light in its throat
 for s in (1, -1):
-    M.add(f'ey{s}', lambda p, s=s: ell(p, tuple(H + np.array((.62, .28, .22 * s))), (.1, .05, .05)), EYE)
-    for j in range(5): M.add(f'th{s}{j}', lambda p, s=s, j=j: spike(p, tuple(H + np.array((.72 + j * .13, -.02, .1 * s))), tuple(H + np.array((.74 + j * .13, -.25, .1 * s))), .035), BELLY)
-    horn(M, f'hn{s}', tuple(H + np.array((0, .35, .2 * s))), (-.3, .25, .1 * s), (-.35, -.05, .06 * s), .09, TRIM, 6)
-    for j in range(9):  # the crest of crystal plumes, swept back and up
-        M.add(f'cr{s}{j}', lambda p, s=s, j=j: blade_d(p, tuple(H + np.array((.15 - j * .07, .28, .08 * s))), (-1, .45 + j * .14, (.12 + j * .05) * s), 1.0 + j * .14, .16, .03, (0, 0, s), .15), FEATH2 if j % 2 else FEATH)
-# --- the wings: great fans of crystal feathers spread left and right from the shoulders
-W0 = P[-7] + np.array((0, .2, 0))
+    M.add(f'ey{s}', lambda p, s=s: ell(p, hv(.44, .3, .3 * s), (.16, .055, .07)), EYE)
+    M.add(f'br{s}', lambda p, s=s: blade_d(p, hv(.62, .4, .2 * s), (-1, .32, .32 * s), .95, .12, .05, (0, 1, 0), -.1), TRIM)       # the brow, swept back
+    for j in range(7):
+        L = .1 + (.24 if j == 6 else .03 * j); x = .42 + j * .15
+        M.add(f'th{s}{j}', lambda p, s=s, x=x, L=L: spike(p, hv(x, .0, .17 * s * (1 - (x - .4) * .45)), hv(x + .02, -L, .17 * s * (1 - (x - .4) * .45)), .035 + L * .08), BELLY)
+        M.add(f'jt{s}{j}', lambda p, s=s, j=j: spike(p, hv(.3 + j * .13, -.13 - j * .085, .15 * s * (1 - j * .08)), hv(.32 + j * .13, -.0 - j * .085 + (.12 if j == 6 else 0), .15 * s * (1 - j * .08)), .03), BELLY)
+    horn(M, f'hn{s}', hv(-.05, .4, .24 * s), (-.33, .28, .12 * s), (-.42, .02, .05 * s), .11, TRIM, 7)
+    for j in range(3):  # cheek frills off the jaw hinge
+        M.add(f'ck{s}{j}', lambda p, s=s, j=j: blade_d(p, hv(-.05, -.05 - j * .1, .3 * s), (-1, -.15 - j * .25, (.45 + j * .1) * s), .7 - j * .12, .1, .03, (0, 0, s), .1), FEATH if j % 2 else FEATH2)
+    for j in range(13):  # the mane: crystal spikes fanning from straight up, back, to down the nape
+        a = .25 + j / 12 * 1.75; d = (-np.sin(a), np.cos(a), (.18 + .2 * (j % 3)) * s); b = hv(-.1 - j * .06, .38 - j * .045, (.12 + .04 * (j % 3)) * s)
+        M.add(f'cr{s}{j}', lambda p, s=s, j=j, d=d, b=b: blade_d(p, b, d, 1.05 + .35 * np.sin(np.pi * j / 12), .14, .035, (0, 0, s), .12), FEATH2 if j % 2 else FEATH)
+HS = 1.4
+for i in range(HEAD0, len(M.parts)):
+    nm, fn, mt, kk = M.parts[i]; M.parts[i] = (nm, (lambda fn: lambda p: fn(H + (p - H) / HS) * HS)(fn), mt, kk)
+# --- the wings (v963 set behind the body, so they never pass through its neck or coils as they beat): great fans of crystal feathers spread
+# left and right from the shoulders, each on an arm of scale reaching back from the spine
+W0 = P[-7] + np.array((0, .2, 0)); WZ = -.95
 for s in (1, -1):
+    M.add(f'wa{s}', lambda p, s=s: rcone(p, tuple(W0 + np.array((0, 0, -.1))), tuple(W0 + np.array((.3 * s, 0, WZ))), .3, .17), SCALE)
     for j in range(9):
-        ang = j / 8 * 1.5; d = (s * (.95 + np.sin(ang) * .4), np.cos(ang) * 1.0 + .1, -.15)
-        M.add(f'w{s}{j}', lambda p, d=d, s=s, j=j: blade_d(p, tuple(W0 + np.array((.3 * s, 0, 0))), d, 3.0 - abs(j - 3) * .2, .38, .04, (0, 0, 1), .15), FEATH if j % 2 else FEATH2)
+        ang = j / 8 * 1.5; d = (s * (.95 + np.sin(ang) * .4), np.cos(ang) * 1.0 + .1, -.38)
+        M.add(f'w{s}{j}', lambda p, d=d, s=s, j=j: blade_d(p, tuple(W0 + np.array((.3 * s, 0, WZ))), d, 3.0 - abs(j - 3) * .2, .38, .04, (0, 0, 1), .15), FEATH if j % 2 else FEATH2)
 # --- the orb held in its coils, arcs of light behind
 M.add('orb', lambda p: sphere(p, (.35, .55, .9), .45), BOLT)
 M.add('rg', lambda p: np.maximum(torus(p, (0, .9, -1.3), 'z', 3.4, .05), -(np.sin(np.arctan2(p[..., 1] - .9, p[..., 0]) * 3) - .2)), BOLT)

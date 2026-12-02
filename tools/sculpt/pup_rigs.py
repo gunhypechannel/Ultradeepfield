@@ -45,11 +45,11 @@ def qtz(form):
         return m
     G = list(range(31)); seg = lambda i: min(i, 30)
     L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[k], mk(k)) for k in range(1, 31)]
-    L += [P('head', 's30', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d+|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw')),
-          P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d'))]
+    L += [P('head', 's30', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d')),
+          P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d+')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d+'))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, 0))
-        L.append(P('wg' + n, 's25', piv))
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
+        L.append(P('wg' + n, 's25', piv, rx(rf'wa{S}')))
         for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}'), None, j))
     return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
