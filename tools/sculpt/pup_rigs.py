@@ -34,13 +34,13 @@ RIGS['ves'] = ves()
 def qtz(form):
     Pt = []  # v960 the S-curve path of pn_qtz.py
     for t in np.linspace(0, 1, 30):
-        a = t * 2.6 * np.pi; A = 2.5 * (1 - .35 * t); Pt.append(np.array((np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t))))
+        a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); Pt.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t))))   # v965
     Pt += [Pt[-1] + np.array((.5, .55, -Pt[-1][2] * .4)), Pt[-1] + np.array((1.15, .7, -Pt[-1][2] * .8))]
     H = Pt[-1]; W0 = Pt[-7] + np.array((0, .2, 0)); G = [0, 4, 8, 12, 16, 20, 24, 28]
     seg = lambda i: max(k for k, g in enumerate(G) if g <= i)
     def mk(k):
         def m(n, c):
-            r = re.fullmatch(r'b(\d+)', n) or re.fullmatch(r'pl(\d+)', n) or re.fullmatch(r'f(\d+)(-?1)', n)
+            r = re.fullmatch(r'(?:b|sc|sg)(\d+)', n) or re.fullmatch(r'pl(\d+)', n) or re.fullmatch(r'f(\d+)(-?1)', n)
             return bool(r) and seg(int(r.group(1))) == k
         return m
     G = list(range(31)); seg = lambda i: min(i, 30)
@@ -50,7 +50,7 @@ def qtz(form):
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
         L.append(P('wg' + n, 's25', piv, rx(rf'wa{S}')))
-        for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}'), None, j))
+        for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}[bc]?'), None, j))
     return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 

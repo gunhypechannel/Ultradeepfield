@@ -19,17 +19,33 @@ else:
 # --- the body: great S-curves rising, facing the viewer (x across, y up, a little depth in z)
 P = []
 for t in np.linspace(0, 1, 30):
-    a = t * 2.6 * np.pi; A = 2.5 * (1 - .35 * t); P.append(np.array((np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t)), f32))
+    a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); P.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t)), f32))   # v965 a fuller S: three bends, the head rising at the top right
 P += [P[-1] + np.array((.5, .55, -P[-1][2] * .4), f32), P[-1] + np.array((1.15, .7, -P[-1][2] * .8), f32)]
 n = len(P); rad = lambda i: .08 + .5 * min(1, i / (n * .62))
 def seg(i):  # a body segment with a ring of scale plate at its joint (a crisp ridge)
     a = P[i]; b = P[i + 1]; r0 = rad(i); r1 = rad(i + 1); d = (b - a) / np.linalg.norm(b - a)
     def f(p):
         body = rcone(p, tuple(a), tuple(b), r0, r1); q = p - a; t = q @ d; rr = np.linalg.norm(q - t[..., None] * d, axis=-1)
-        band = np.maximum(rr - r0 * 1.1, np.abs(t - .08) - .07)
-        return np.minimum(body, band)
+        return body
     return f
 for i in range(n - 1): M.add(f'b{i}', seg(i), SCALE)
+# v965 scales, as painted: rows of overlapping leaf-shaped plates along its length, each lying back toward the tail, a gold edge showing
+# under every one (the old ring bands read as a segmented tube)
+def plates(i, edge):
+    a = P[i]; b = P[i + 1]; tg = (b - a) / np.linalg.norm(b - a); sl = np.linalg.norm(b - a); side = np.cross(tg, (0, 0, 1)); side /= np.linalg.norm(side) + 1e-6
+    fr = np.cross(side, tg); fr = fr if fr[2] >= 0 else -fr; r = rad(i); L = []
+    for row in (0, .5):
+        c = a + (b - a) * row
+        for m in range(7):
+            th = -1.65 + (m + row) * .55; nn = fr * np.cos(th) + side * np.sin(th); base = c + nn * r * (.9 if not edge else .87) + tg * sl * .35
+            L.append((tuple(base), tuple(-tg * .95 + nn * .28), sl * (1.0 if not edge else 1.06), r * (.4 if not edge else .45), .035 if not edge else .02, tuple(nn)))
+    def f(p):
+        d = None
+        for (bs, dd, ll, ww, tt, uu) in L:
+            e = blade_d(p, bs, dd, ll, ww, tt, uu, -.04); d = e if d is None else np.minimum(d, e)
+        return d
+    return f
+for i in range(1, n - 2): M.add(f'sc{i}', plates(i, 0), SCALE); M.add(f'sg{i}', plates(i, 1), TRIM)
 for i in range(3, n - 2):  # fringes of crystal feathers standing out along both edges (in the picture's plane), spines on the ridge
     a = P[i]; tg = P[i + 1] - P[i - 1]; tg /= np.linalg.norm(tg); side = np.cross(tg, (0, 0, 1)); side /= np.linalg.norm(side) + 1e-6; L = .6 + 1.2 * min(1, i / n * 1.3)
     for sg in (1, -1):
@@ -73,16 +89,32 @@ for s in (1, -1):
     for j in range(9):
         ang = j / 8 * 1.5; d = (s * (.95 + np.sin(ang) * .4), np.cos(ang) * 1.0 + .1, -.38)
         M.add(f'w{s}{j}', lambda p, d=d, s=s, j=j: blade_d(p, tuple(W0 + np.array((.3 * s, 0, WZ))), d, 3.0 - abs(j - 3) * .2, .38, .04, (0, 0, 1), .15), FEATH if j % 2 else FEATH2)
+        # v965 three tiers, as painted: shorter secondaries over the primaries, and silver coverts at the root
+        dn = np.array(d) / np.linalg.norm(d); r2 = W0 + np.array((.3 * s, 0, WZ)) + dn * .25 + np.array((0, 0, .07))
+        M.add(f'w{s}{j}b', lambda p, d=d, r2=tuple(r2), j=j: blade_d(p, r2, d, (3.0 - abs(j - 3) * .2) * .62, .32, .035, (0, 0, 1), .12), FEATH2 if j % 2 else FEATH)
+        M.add(f'w{s}{j}c', lambda p, d=d, r2=tuple(r2 + np.array((0, 0, .06))), j=j: blade_d(p, r2, d, (3.0 - abs(j - 3) * .2) * .3, .24, .04, (0, 0, 1), .08), TRIM)
 # --- the orb held in its coils, arcs of light behind
-M.add('orb', lambda p: sphere(p, (.35, .55, .9), .45), BOLT)
+def gear(c, R, w, gaps, seed):
+    def f(p):
+        q = p - np.array(c); r = np.sqrt(q[..., 0] ** 2 + q[..., 1] ** 2); an = np.arctan2(q[..., 1], q[..., 0]); teeth = .06 * (np.sin(an * 40) > 0)
+        return np.maximum(np.maximum(np.abs(r - R) - w - teeth, np.abs(q[..., 2]) - .1), -(np.sin(an * gaps + seed) - .4) * .3)
+    return f
+OC = (-.9, 1.6, .35)   # v965 the orb sits in the upper bend of its coils
+if not F:  # the Radiant Storm holds a spiral galaxy: a blazing core, three arms of light winding out, a fine silver ring
+    def galaxy(p):
+        d = sphere(p, OC, .26)
+        for k in range(3):
+            pts = [(OC[0] + np.cos(ph + k * 2.094) * .16 * np.exp(.5 * ph), OC[1] + np.sin(ph + k * 2.094) * .16 * np.exp(.5 * ph), OC[2] + .02) for ph in np.linspace(0, 3.0, 9)]
+            d = np.minimum(d, tube_d(p, pts, .06, .012))
+        return d
+    M.add('orb', galaxy, BOLT); M.add('orbR', lambda p: torus(p, OC, 'z', .82, .025), TRIM)
+else:  # the Abyssal Tempest holds a void eye: a black sphere with a violet iris and slit, in a broken bronze gear
+    M.add('orb', lambda p: sphere(p, OC, .34), mat((.02, .0, .03), .2, .3, e=(.03, .0, .06)))
+    M.add('orbI', lambda p: np.minimum(torus(p, (OC[0], OC[1], OC[2] + .26), 'z', .2, .035), ell(p, (OC[0], OC[1], OC[2] + .3), (.03, .17, .03))), BOLT)
+    M.add('orbR', gear(OC, .72, .07, 3, 1.3), TRIM)
 M.add('rg', lambda p: np.maximum(torus(p, (0, .9, -1.3), 'z', 3.4, .05), -(np.sin(np.arctan2(p[..., 1] - .9, p[..., 0]) * 3) - .2)), BOLT)
 M.add('rg2', lambda p: np.maximum(torus(p, (0, 1.8, -1.0), 'z', 2.2, .035), -(np.sin(np.arctan2(p[..., 1] - 1.8, p[..., 0]) * 2 + 1) - .3)), BOLT)
 if F:  # broken bronze gear-rings and crystal shards floating round it
-    def gear(c, R, w, gaps, seed):
-        def f(p):
-            q = p - np.array(c); r = np.sqrt(q[..., 0] ** 2 + q[..., 1] ** 2); an = np.arctan2(q[..., 1], q[..., 0]); teeth = .06 * (np.sin(an * 40) > 0)
-            return np.maximum(np.maximum(np.abs(r - R) - w - teeth, np.abs(q[..., 2]) - .1), -(np.sin(an * gaps + seed) - .4) * .3)
-        return f
     M.add('gr0', gear((-2.4, 2.6, -1.4), 1.4, .14, 2, .5), TRIM); M.add('gr1', gear((2.6, .2, -1.6), 1.0, .1, 3, 2.), TRIM)
     rng = np.random.default_rng(9)
     for k in range(7):
