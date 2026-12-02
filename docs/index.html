@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 969;
+const GAME_V = 970;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -32946,7 +32946,7 @@ function epicDraw(ctx, b, scr, T, W, H, d, lo, t) { const k = epicKey(b); if (!k
     ctx.globalCompositeOperation = "source-over"; txt(sub, H * .4 - 26 * d, 11, a * .9, C(1), "rgba(" + P.col + ",1)"); txt(name.toUpperCase(), H * .4 + 8 * d, name.length > 18 ? 20 : 26, a, C(1)); }
   /* 2. the turning points */
   const TP = an ? [["THE CHAINS STRAIN", "His prison groans under the weight of him"], ["HE BREAKS FREE", "Every chain shatters at once"]] : [["IT GROWS ENRAGED", "The Titan's power surges"], ["THE LAST STAND", "It throws everything it has left"]];
-  [.36, .68].forEach((f, j) => { const t0 = j ? Math.max(end * f, end * .36 + 2.8) : end * f, e = T - t0; /* v947 never on top of the first */ if (e < 0 || e > 2.6) return; if (E.ph < j + 1) { E.ph = j + 1; b.shake = Math.max(b.shake || 0, (16 + j * 8) * d); b.flash = Math.max(b.flash || 0, .35 + j * .2); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.4, 0); } catch (x) {} }
+  [.36, .68].forEach((f, j) => { const t0 = j ? Math.max(end * f, end * .36 + 2.8) : end * f, e = T - t0; /* v947 never on top of the first */ if (e < 0 || e > 2.6) return; if (E.ph < j + 1) { E.ph = j + 1; try { if (!an) pnTpSay(b, j); } catch (x) {} b.shake = Math.max(b.shake || 0, (16 + j * 8) * d); b.flash = Math.max(b.flash || 0, .35 + j * .2); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.4, 0); } catch (x) {} }
     const a = Math.min(1, e / .25, (2.6 - e) / .6); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .35 * a * (1 - e / 2.6); ctx.fillStyle = C(1); ctx.fillRect(0, H * .44, W, 3 * d);
     if (an && j === 1) for (let i = 0; i < 40; i++) { const rs = Math.sin(i * 12.9898) * 43758.5453 % 1, a2 = i / 40 * TAU, dist = e * (120 + 200 * Math.abs(rs)) * d, x = W / 2 + Math.cos(a2) * dist, y = H * .3 + Math.sin(a2) * dist * .7; ctx.globalAlpha = a * (1 - e / 2.6); ctx.strokeStyle = "rgba(255,200,96,1)"; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.ellipse(x, y, 7 * d, 4 * d, a2 + e * 3, 0, TAU); ctx.stroke(); }
     ctx.globalCompositeOperation = "source-over"; txt(TP[j][0], H * .44 - 4 * d, 22, a, C(1)); txt(TP[j][1], H * .44 + 16 * d, 11, a * .85, C(1), "rgba(" + P.col + ",1)"); });
@@ -34021,6 +34021,48 @@ function pnRimDraw(b) {
         ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalCompositeOperation = "lighter";
         for (const [x, y, s] of b.pnRim) { const rr = Math.max(15, 52 * s), dx = tx - x, dy = ty - y, dl = Math.hypot(dx, dy) || 1; ctx.globalAlpha = .42; ctx.drawImage(sp, x + dx / dl * rr * .35 - rr, y + dy / dl * rr * .35 - rr, rr * 2, rr * 2); }
         ctx.restore(); } } catch (e) {} }
+/* ---------- v970 the Titans' fights given a voice (owner: "All of the titans lore is built in? All voiced?", then "Build it all and make it
+   fit logically") ----------
+   The Advisor opens every Titan fight with a line of its own (two for each form, from its lore and how it is beaten), and she reacts to the
+   fight's two turning points, "It grows enraged" and "The last stand", in that Titan's terms. The two fights that open with a
+   transformation (the Eclipse Arbiter's, the Abyssal Tempest's) open on her watching it happen. */
+Object.assign(AWE, {
+  pn_sol: ["There it is, Commander. A thinking star in a broken cage. Don't look straight at it.", "Every anchor still standing feeds its shields. Hit it hard while the cage still holds."],
+  pn_ves: ["Vespera. The Architects learned to fold space by watching her swim. Now she's watching us.", "She'll slip into a rift the moment she's hurt. Keep firing. Don't let her breathe."],
+  pn_nex: ["Nexaris. Ten thousand years of growing, and it never learned to stop.", "Every root it's sunk is healing it. We have to burn faster than it can grow."],
+  pn_xer: ["Xerathis. Look at it too long and the walls between worlds start to thin.", "Every petal bends this fight a different way. Trust your instruments, Commander, not your eyes."],
+  pn_aur: ["The Eternal Bastion. A thousand guns, and not one of them has ever slept.", "Its shield holds while the spires stand. This is a siege, Commander. Grind it down."],
+  pn_aurs: ["The Bastion is on its feet, Commander, and the Eternal Core is burning in its chest.", "A fortress that walks. Aim for the core. It's the one thing it can't wall off."],
+  pn_shv: ["Shivara is judging us, Commander. Let's give it a verdict it won't forget.", "Its relics are shielding it. Strike between its judgments, not during them."],
+  pn_shvf: ["It's rearing up, Commander. The ivory's cracking. Here comes the eclipse.", "The Arbiter has fallen. Whatever comes out of that fire, it isn't judging anymore."],
+  pn_qtz: ["Quetzalcoatl. The storm round it is alive, Commander, and it knows we're here.", "Lightning is arcing off every scale. Keep the fleet spread out."],
+  pn_qtzf: ["Something's wrong with the storm, Commander. The lightning is turning violet.", "It's corrupting right in front of us. The Radiant Storm is gone."],
+  pn_tha: ["The Worldforger. It made oceans, Commander. It can unmake a fleet.", "Its collectors are drinking a whole planet to keep it running. Starve it."],
+  pn_ifx: ["The Celestial Flame. It looks holy, Commander. Don't let it fool you.", "Its pyres hold up that shield. Put them out, and the light goes with them."],
+  pn_ifxf: ["The Infernal Sovereign. The heat in this zone climbs every hour, Commander.", "Look at those claws. Keep the fleet out of its reach."] });
+/* her reactions to the turning points: [it grows enraged, the last stand] */
+const PN_TP_SAY = {
+  pn_sol: ["The cage is buckling! Solarion's burning hotter. Keep the pressure on!", "It's throwing its whole fire at us. Hold the line, Commander. It's almost spent."],
+  pn_ves: ["She's tearing the veil wider! Watch your flanks, Commander. She can come from anywhere.", "She's got nowhere left to swim. Finish her!"],
+  pn_nex: ["It's pulling the life out of the dead worlds round it! Hit it before it heals!", "The Worldroot is tearing itself up by the roots. One more push, Commander!"],
+  pn_xer: ["The bloom is opening wider! Reality's starting to slip. Hold formation!", "Its heart is flickering between realities. Hit it now, while it's here!"],
+  pn_aur: ["Every battery on the walls just opened up! Keep your ships moving!", "The walls are cracking, Commander. Something inside is waking up."],
+  pn_aurs: ["It's tearing its own walls off and throwing them at us!", "The core is exposed and failing. Bring it down, Commander!"],
+  pn_shv: ["Its halos are burning brighter! The judgment's coming. Brace!", "It's weighing everything it has left against us. Don't give it the chance."],
+  pn_shvf: ["Its relics are driving it harder! Break them, Commander. Break them now!", "The eclipse is guttering. Four arms, no mercy, and nothing left to lose. End it!"],
+  pn_qtz: ["The whole sky is charging! Thunder Crown incoming. Brace your shields!", "Its Stormheart is flickering. Hit it before the lightning finds us!"],
+  pn_qtzf: ["The corrupted conductors are feeding it! Every one we haven't charged makes it stronger!", "It's tearing the storm apart to stay alive. Finish it, Commander!"],
+  pn_tha: ["It's pulling harder on the world below! Its repairs are speeding up!", "The forge is overheating, Commander. Push now and it breaks."],
+  pn_ifx: ["The flame is burning white-hot! Pull the small ships back!", "Something dark is moving under that light, Commander. Finish it before it surfaces."],
+  pn_ifxf: ["Its furnaces are roaring! Every degree makes it hit harder!", "It's burning itself down to the core to take us with it. Hold, Commander. Hold!"] };
+function pnTitanK(b) { const q = b && b.Q && b.Q.find(q => q && q.side === "d" && q.role === "station" && PN_M[q.k] && PN_M[q.k] !== "esc"); return q ? q.k : null; }
+function pnTpSay(b, j) { const k = pnTitanK(b); if (!k || !PN_TP_SAY[k]) return; const f = "pnTp" + j; if (b[f]) return; b[f] = 1; setTimeout(() => { try { sbSay(PN_TP_SAY[k][j]); } catch (e) {} }, 600); }
+/* a Titan's opener is always its own (the shared openers are written for any boss), alternating between its two */
+{ const a0 = awePick; awePick = k => { if (!/^pn_/.test(k) || !AWE[k] || !AWE[k].length) return a0(k); let i = 0; try { i = (+localStorage.getItem("udf_awe_" + k) || 0) % AWE[k].length; localStorage.setItem("udf_awe_" + k, String(i + 1)); } catch (e) {} return AWE[k][i]; }; }
+{ const k0 = bVoiceKey; bVoiceKey = b => { const k = pnTitanK(b); return k && AWE[k] ? k : k0(b); }; }
+/* the remastered Quetzalcoatl, described as he now looks */
+try { const D = PN_BY.qtz; D.forms[0].d = "A feathered serpent of silver scales and blue-violet crystal feathers, coiled in living lightning round a spiral galaxy. Ancient conductors round it can turn its storm on itself.";
+  D.forms[1].d = "The serpent has darkened: steel scales split with molten light, ember and violet feathers, violet lightning, broken bronze gears and a void eye in its coils. Every conductor not charged now feeds its storm."; } catch (e) {}
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
