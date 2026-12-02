@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 966;
+const GAME_V = 967;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33911,7 +33911,7 @@ function pnStage(b, scr, W, H) { if (!b.pnTF || !b.Q) return; const Q = b.Q, ti 
     scr[i] = Object.assign({}, p, { x: g ? W * (.5 + .3 * (clamp(u, 0, 1) - .5)) : W * (.08 + .84 * clamp(u, -.05, 1.05)), y: H * (g ? .79 : .6 + .17 * clamp(v, -.05, 1.05)), s: (p.s || 1) * (g ? .3 : .58) }); } }
 /* the haze between the layers, in the Titan's colour, drawn just after the Titan (before the fleet) */
 { const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
-    try { if (b && b.pnTF && q && TT[q.k] && !b.lowFx) { const c = TT[q.k].ac, m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, W = ctx.canvas.width / sx, H = ctx.canvas.height / sx, col = `${Math.round(c[0] * 120)},${Math.round(c[1] * 120)},${Math.round(c[2] * 160)}`;
+    try { if (b && b.pnTF && q && (TT[q.k] || MON[q.k]) && !b.lowFx) { const c = TT[q.k] ? TT[q.k].ac : MON[q.k].rgb.split(",").map(v => v / 255), /* v967 */ m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, W = ctx.canvas.width / sx, H = ctx.canvas.height / sx, col = `${Math.round(c[0] * 120)},${Math.round(c[1] * 120)},${Math.round(c[2] * 160)}`;
         const g = ctx.createLinearGradient(0, H * .44, 0, H * .72); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.55, `rgba(${col},.2)`); g.addColorStop(1, `rgba(${col},0)`); ctx.save(); ctx.fillStyle = g; ctx.fillRect(-W, H * .44, W * 3, H * .28); ctx.restore(); } } catch (e) {}
     return r; }; }
 
@@ -34005,6 +34005,22 @@ function qtzLights(c) { const S = PNR.sc; if (!S) return; let L = PNR.qtzL;
         bolt(P, C[0], sp * 2.6, e); gl(C[2], p1[0], p1[1], L * .09 * e, e * .8); gl(C[0], p1[0], p1[1], L * .22, e * .45); }
       ctx.restore(); } catch (e) {}
     return r; }; }
+/* ---------- v967 the Titan scene, finished (from the cinematic-scene ideas the owner approved: "Build it all") ----------
+   Two touches on v959's staging. A slow parallax: the Titan in the background and the fleet in the foreground drift very gently in
+   opposite directions (a minute-long sway), so the two layers read at different depths. And the fleet is lit by the Titan: each ship in the
+   battle line carries a soft glow of the Titan's own colour on the side facing it, as if backlit by the colossus above. */
+{ const g0 = pnStage; pnStage = function (b, scr, W, H) { g0(b, scr, W, H); if (!b || !b.pnTF || !b.Q) return;
+    try { const Q = b.Q, ti = Q.findIndex(q => q && q.role === "station" && PN_M[q.k]); if (ti < 0) return; const ph = performance.now() * .00011, sw = Math.sin(ph), sv = Math.cos(ph * .7);
+      if (scr[ti]) scr[ti] = Object.assign({}, scr[ti], { x: scr[ti].x + sw * W * .025, y: scr[ti].y + sv * H * .006 });
+      const R = []; Q.forEach((q, i) => { if (!q || q.side !== "a" || !scr[i]) return; scr[i] = Object.assign({}, scr[i], { x: scr[i].x - sw * W * .01 }); if (R.length < 70) R.push([scr[i].x, scr[i].y, scr[i].s || .58]); });
+      b.pnRim = R; b.pnTi = scr[ti] ? [scr[ti].x, scr[ti].y] : null; } catch (e) {} }; }
+/* drawn over the finished battle frame (the Titan's own picture is composited and masked on its own, so its draw cannot reach the fleet) */
+function pnRimDraw(b) {
+    try { if (b && b.pnTF && !b.lowFx && !b.ending && b.pnRim && b.pnRim.length && b.Q) { const q = b.Q.find(q => q && q.role === "station" && PN_M[q.k]); if (!q || !(TT[q.k] || MON[q.k])) return;
+        const cv = $("#bcv"), ctx = cv && cv.getContext("2d"); if (!ctx) return; const k = cv.width / (cv.clientWidth || cv.width), c = TT[q.k] ? TT[q.k].ac : MON[q.k].rgb.split(",").map(v => v / 255), sp = glowSprite(`rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},1)`), tx = b.pnTi ? b.pnTi[0] : 0, ty = b.pnTi ? b.pnTi[1] : 0;
+        ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalCompositeOperation = "lighter";
+        for (const [x, y, s] of b.pnRim) { const rr = Math.max(15, 52 * s), dx = tx - x, dy = ty - y, dl = Math.hypot(dx, dy) || 1; ctx.globalAlpha = .42; ctx.drawImage(sp, x + dx / dl * rr * .35 - rr, y + dy / dl * rr * .35 - rr, rr * 2, rr * 2); }
+        ctx.restore(); } } catch (e) {} }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
@@ -35273,6 +35289,7 @@ function drawBattle(t) {
   if (t - b.hudAt > 140) { b.hudAt = t; battleHUD(b, pos); }
   if (!b.done && !b.ending && T >= b.end && b.intro <= 0) { b.hold += real; if ((b.hold > 900 && !(b.hold < 4500 && (b.pend.length || b.fx.some(f => f.last && !f.hit && f.v && f.v.dead > 0)))) || b.paused) { /* v235: let the killing shot land and the last ship blow up before the ending */ settleBattle(b); battleHUD(b, Q.map((q, i) => bPos(b, i, b.end))); endingStart(b, t, W, H, d); } }
   if (b.ending) { endingFx(ctx, W, H, d, t, b); if (!b.done && t - b.ending > 2900) finishBattle(); }
+  try { pnRimDraw(b); } catch (e) {} /* v967 */
   if (b.glOn && b.gl) bglFlush(b); /* v732 */
 }
 /* the battle plays at 75% of real simulation speed, so the fight is easier to follow */
