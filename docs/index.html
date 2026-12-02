@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 970;
+const GAME_V = 971;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33862,7 +33862,7 @@ function pnFit(k, o, cam) { o.updateMatrixWorld(true); cam.updateMatrixWorld(tru
 { const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F = q && PN_FILL[q.k]; if (!F || !(Math.max(F.fx, F.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);
     try { const m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, Wd = ctx.canvas.width / sx, Hd = ctx.canvas.height / sx, z = typeof MBF_Z !== "undefined" ? MBF_Z : 1, k = q.k === "pn_ves" ? .84 : 1;
       /* the picture is 2L wide and L tall; the Titan fills fx of its half-width and fy of its half-height */
-      const Lw = Wd * .92 / (2 * F.fx), Lh = Hd * (q.k === "pn_shvf" ? .52 : .38) / F.fy; /* v959; v962 the Eclipse Arbiter looms larger */ Lr = Math.min(Lw, Lh) / (z * k); if (q.k === "pn_ves") cx -= Lr * .1; /* her v944 sideways shift is no longer needed: she is centred and whole */ } catch (e) {}
+      const Lw = Wd * .92 / (2 * F.fx), Lh = Hd * (q.k === "pn_shvf" ? .52 : q.k === "pn_ves" ? .46 : .38) / F.fy; /* v971 Vespera steady at her larger size */ /* v959; v962 the Eclipse Arbiter looms larger */ Lr = Math.min(Lw, Lh) / (z * k); if (q.k === "pn_ves") cx -= Lr * .1; /* her v944 sideways shift is no longer needed: she is centred and whole */ } catch (e) {}
     return s0(ctx, b, q, i, cx, cy, Lr, T, real); }; }
 
 /* ---------- v958 every Titan crisp like the Void Warden (owner: "How do we make them all look like sharper cleaner finished texture like
@@ -34063,6 +34063,16 @@ function pnTpSay(b, j) { const k = pnTitanK(b); if (!k || !PN_TP_SAY[k]) return;
 /* the remastered Quetzalcoatl, described as he now looks */
 try { const D = PN_BY.qtz; D.forms[0].d = "A feathered serpent of silver scales and blue-violet crystal feathers, coiled in living lightning round a spiral galaxy. Ancient conductors round it can turn its storm on itself.";
   D.forms[1].d = "The serpent has darkened: steel scales split with molten light, ember and violet feathers, violet lightning, broken bronze gears and a void eye in its coils. Every conductor not charged now feeds its storm."; } catch (e) {}
+/* ---------- v971 Vespera holds one size (owner: "vespera swells and shrinks he needs to stay the same size", "the bigger size") ----------
+   The v957 framing pulled the camera back whenever her wings beat up past the edge of her picture, and let it come forward again on the
+   down stroke, so she swelled and shrank with every wingbeat. Now her framing remembers the furthest it ever had to pull back and stays
+   there, and her picture keeps the largest measure it has seen, so she is drawn at one steady size; and that size is set larger, so she
+   stays as big as she used to look at her largest. */
+{ const f0 = pnFit; pnFit = (k, o, cam) => { if (k !== "pn_ves") return f0(k, o, cam);
+    o.updateMatrixWorld(true); const ctr = new TH.Box3().setFromObject(o).getCenter(new TH.Vector3()), d0 = cam.position.distanceTo(ctr) || 1, K = PNR.vesK || 1.12;
+    cam.position.sub(ctr).multiplyScalar(K).add(ctr); cam.updateMatrixWorld(true); const prev = PN_FILL[k];
+    f0(k, o, cam); PNR.vesK = Math.max(K, cam.position.distanceTo(ctr) / d0);
+    const E = PN_FILL[k]; if (prev && E) PN_FILL[k] = { fx: Math.max(prev.fx, E.fx), fy: Math.max(prev.fy, E.fy) }; }; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
