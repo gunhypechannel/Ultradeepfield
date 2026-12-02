@@ -134,23 +134,23 @@ def aurs():  # v956 re-sculpt: torso (body, eye-core, rear legs), head (spire, v
 RIGS['aurs'] = aurs()
 
 # ---- Shivara, the Arbiter (four legs): body and shrine, legs at hip and knee, the caparison plates, head, ears, a four-joint trunk, halos, tail
-def shv_r():
+def shv_r():   # v961 face on: the front legs wide, the hind legs between them
     L = [P('body', None, (0, .45, 0))]
     for sx in (1, -1):
         for sz in (1, -1):
             X = '1' if sx > 0 else '-1'; Z = '1' if sz > 0 else '-1'; n = f'{"F" if sx > 0 else "B"}{"R" if sz > 0 else "L"}'
-            m = rx(rf'(lg|ft){X}{Z}|lb{X}{Z}\d')
-            L += [P('u' + n, 'body', (1.35 * sx, -.45, .78 * sz), m, ((0, 1, 0), -2.0, -.2)), P('d' + n, 'u' + n, (1.35 * sx, -2.0, .78 * sz), m, ((0, 1, 0), -3.25, -2.0)),
-                  P('f' + n, 'd' + n, (1.35 * sx, -3.3, .78 * sz), m, ((0, 1, 0), -4.2, -3.25))]
+            m = rx(rf'(lg|ft){X}{Z}|lb{X}{Z}\d'); lx, lz = (1.25, 1.45 * sz) if sx > 0 else (-1.35, 1.0 * sz)
+            L += [P('u' + n, 'body', (lx, -.45, lz), m, ((0, 1, 0), -2.0, -.2)), P('d' + n, 'u' + n, (lx, -2.0, lz), m, ((0, 1, 0), -4.3, -2.0)),
+                  P('f' + n, 'd' + n, (lx, -4.35, lz), m, ((0, 1, 0), -5.5, -4.3))]
     for sz in (1, -1):
         Z = '1' if sz > 0 else '-1'
-        for i in range(7): L.append(P(f'cp{"R" if sz > 0 else "L"}{i}', 'body', (-1.7 + i * .55, .2, 1.05 * sz), rx(rf'cp{Z}{i}')))
-    L += [P('head', 'body', (1.95, 1.15, 0), rx(r'head|fore|gem|eye-?1|brow-?1|cr\d|circ|tk-?1\d'))]
+        for i in range(7): L.append(P(f'cp{"R" if sz > 0 else "L"}{i}', 'body', (1.95 - (i * .2) ** 2 * .5, .1, sz * (.3 + i * .2)), rx(rf'cp{Z}{i}')))
+    L += [P('head', 'body', (1.8, 1.3, 0), rx(r'head|fore|gem|eye-?1|brow-?1|cr\d+|circ|tk-?1\d|tq-?1\d'))]
     for sz in (1, -1):
-        Z = '1' if sz > 0 else '-1'; L.append(P('ear' + ('R' if sz > 0 else 'L'), 'head', (2.45, 1.35, 1.0 * sz), rx(rf'(ear|eg){Z}|er{Z}\d')))
-    L += [P('k0', 'head', (3.3, 1.3, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (3.5, .6, 0), rx(r'trunk1|tr[12]')), P('k2', 'k1', (3.55, -.4, 0), rx(r'trunk2|tr[34]')),
-          P('k3', 'k2', (3.45, -1.5, 0), rx(r'trunk[345]|tr5')), P('halo', 'body', (.3, 3.3, 0), rx(r'halo\d|ht\d|orb')), P('tail', 'body', (-2.2, .6, 0), rx('tail'))]
-    return {'script': 'pn_shv.py', 'args': ['r'], 'pieces': L}
+        Z = '1' if sz > 0 else '-1'; L.append(P('ear' + ('R' if sz > 0 else 'L'), 'head', (1.65, 1.9, .85 * sz), rx(rf'(ear|eg){Z}|er{Z}\d')))
+    L += [P('k0', 'head', (2.85, 1.35, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (3.08, .55, 0), rx(r'trunk1|tr[12]')), P('k2', 'k1', (3.12, -.45, 0), rx(r'trunk2|tr[34]')),
+          P('k3', 'k2', (3.08, -1.45, 0), rx(r'trunk[345]|tr5')), P('halo', 'body', (.6, 4.2, 0), rx(r'halo\d|ht\d|orb')), P('tail', 'body', (-2.2, .6, 0), rx('tail'))]
+    return {'script': 'pn_shv.py', 'args': ['r'], 'pieces': L, 'vox': .03, 'tris': 140000, 'gtris': 8000, 'err': .03}
 RIGS['shv_r'] = shv_r()
 
 # ---- Shivara, the Avatar (upright): torso, legs, skirt plates, four arms at shoulder and elbow with their weapons, head, ears, trunk, halo
@@ -159,7 +159,7 @@ def shv_f():
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(leg|foot){S}|lb{S}\d')
         L += [P('th' + n, 'torso', (0, -.9, .62 * s), m, ((0, 1, 0), -2.2, -.7)), P('sn' + n, 'th' + n, (0, -2.2, .62 * s), m, ((0, 1, 0), -4.2, -2.2)),
-              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim[EC]?' if s < 0 else ''))),
+              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim[EC]?' if s < 0 else '|fho'))),
               P('uu' + n, 'torso', (-.1, 1.3, 1.05 * s), rx(rf'au{S}0')), P('uf' + n, 'uu' + n, (-.2, 2.05, 1.95 * s), rx(rf'au{S}1|(bru|hu){S}' + (r'|trident|tp\d|chak|chakG' if s > 0 else '|vorb|vorbR|orb')))]
     for i in range(11):
         a = (i - 5) / 5 * 1.5; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .72, -.6, np.sin(a) * 1.0), rx(f'sk{i}'), None, round(a, 4)))
