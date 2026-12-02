@@ -179,13 +179,14 @@ def ifx(form):
     L = [P('torso', None, (0, .3, 0))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
-        L += [P('th' + n, 'torso', (0, -.9, .8 * s), rx(rf'lg{S}0|kn{S}|lg{S}9[0-3]')), P('sn' + n, 'th' + n, (.5, -2.0, 1.05 * s), rx(rf'lg{S}1|ft{S}|tc{S}\d\d|lg{S}9[4-6]')),
+        Hp, Kn, An = IA.leg(s)   # v972 the long legs (ifx_arm.py)
+        L += [P('th' + n, 'torso', tuple(Hp), rx(rf'lg{S}0|lgc{S}|kn{S}|lg{S}9[0-3]')), P('sn' + n, 'th' + n, tuple(Kn), rx(rf'lg{S}1|lgk{S}|ft{S}|tc{S}\d\d|lg{S}9[4-6]')),
               P('au' + n, 'torso', tuple(IA.arm(s)[0]), rx(rf'ar{S}0|ar{S}9[0-4]')), P('af' + n, 'au' + n, tuple(IA.arm(s)[1]), rx(rf'ar{S}1|af{S}\d|hd{S}|hdk{S}|hdt{S}|ar{S}9[5-8]'))]
         for j in range(4):
             a = (j - 1.5) * .3; L.append(P(f'c{n}{j}', 'af' + n, tuple(IA.fingers(s)[j][0]), rx(rf'cl{S}{j}\d')))   # v969 at each knuckle (ifx_arm.py)
     for i in range(9):
         a = (i - 4) / 4 * 1.6; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .8 - .1, -.75, np.sin(a) * 1.25), rx(f'sk{i}'), None, round(a, 4)))
-    L += [P('head', 'torso', (.81, 1.75, 0), rx(r'head|mo|brw-?1|ey-?1|hn-?1\d|h2-?1\d|cn\d+')), P('jaw', 'head', (1.49, 1.28, 0), rx(r'jaw|fg-?1\d+')),
-          P('ring', 'torso', (-1.7, 2.1, 0), rx(r'ring|rt\d+'))]
+    L += [P('head', 'torso', tuple(IA.head_w((.55, 1.3, 0))), rx(r'head|mo|brw-?1|ey-?1|hn-?1\d+|h2-?1\d+|h3-?1\d+|cn\d+')), P('jaw', 'head', tuple(IA.head_w((1.052, .952, 0))), rx(r'jaw|fg-?1\d+')),
+          P('ring', 'torso', IA.RING, rx(r'ring|rt\d+'))]
     return {'script': 'pn_ifx.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['ifx_r'] = ifx('r'); RIGS['ifx_f'] = ifx('f')
