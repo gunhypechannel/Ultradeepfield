@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 951;
+const GAME_V = 952;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33817,6 +33817,20 @@ function ttStage(T, b) { const end = (b && b.end) || 30; return clamp((T - end *
     const Ls = []; PNR.sc.traverse(l => { if (l.isDirectionalLight || l.isAmbientLight) { Ls.push([l, l.intensity, l.color.getHex()]); l.intensity *= l.isAmbientLight ? 1 : .55; l.color.lerp(new TH.Color().setRGB(C.ac[0], C.ac[1], C.ac[2]), .25); } });
     const ex = r.toneMappingExposure; r.toneMappingExposure = 1.2 * (C.ex || 1);
     try { return l0(k, t, T, b); } finally { for (const [l, i, c] of Ls) { l.intensity = i; l.color.setHex(c); } r.toneMappingExposure = ex; TTU.rim.value = 0; TTU.stg.value = 0; if (E) { m.envMap = null; m.envMapIntensity = .8; } } }; }
+
+/* ---------- v952 motes of each Titan's light rising round it (owner: "Refine them and remaster them even more, what other unique elements
+   can we take from their art ... BUILD IT ALL"): every painting has sparks of its colour drifting in the air round the Titan (Nexaris's
+   spores, Xerathis's violet embers, Ifryx's cinders). Live only, slow, thickening with each stage. */
+const TT_SP = new WeakMap();
+function ttSpores(o, k, s, st) { const C = TT[k]; if (!C || !PNR.sc) return; let X = TT_SP.get(o);
+  if (!X) { const N = 110, g = new TH.BufferGeometry(); g.setAttribute("position", new TH.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute("color", new TH.BufferAttribute(new Float32Array(N * 3), 3));
+    X = { p: new TH.Points(g, new TH.PointsMaterial({ size: .3, map: glowTex("255,255,255", 1), vertexColors: true, transparent: true, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })), N, S: [] };
+    X.p.frustumCulled = false; for (let i = 0; i < N; i++) X.S.push([((i * 47) % 101) / 101 * 6.283, 1.2 + ((i * 29) % 37) / 37 * 4, ((i * 13) % 17) / 17, .05 + ((i * 7) % 11) / 11 * .08]); TT_SP.set(o, X); }
+  if (TT_SP.cur && TT_SP.cur !== X.p && TT_SP.cur.parent) TT_SP.cur.parent.remove(TT_SP.cur); TT_SP.cur = X.p; /* only the Titan on screen */ if (X.p.parent !== PNR.sc) PNR.sc.add(X.p); const P = X.p.geometry.attributes.position.array, Co = X.p.geometry.attributes.color.array, c = C.ac, n = Math.round(X.N * (.45 + st * .275));
+  for (let i = 0; i < X.N; i++) { const [a0, r, ph, sp] = X.S[i], u = ((s * sp * .35 + ph) % 1 + 1) % 1, an = a0 + s * sp * .4, l = i < n ? Math.sin(Math.PI * u) * (.55 + .45 * Math.sin(s * 3 + i)) : 0;
+    P.set([Math.cos(an) * r, -3.8 + u * 8, Math.sin(an) * r], i * 3); Co.set([c[0] * l * 1.8, c[1] * l * 1.8, c[2] * l * 1.8], i * 3); }
+  X.p.position.copy(o.position); X.p.scale.copy(o.scale); X.p.geometry.attributes.position.needsUpdate = true; X.p.geometry.attributes.color.needsUpdate = true; }
+{ const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const c = l0(k, t, T, b); try { if (!TT[k] && TT_SP.cur && TT_SP.cur.parent) TT_SP.cur.parent.remove(TT_SP.cur); if (c && TT[k] && PNR.o) ttSpores(PNR.o, k, performance.now() / 1000, b && b.end ? ttStage(T, b) : 0); } catch (e) {} return c; }; }
 
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
