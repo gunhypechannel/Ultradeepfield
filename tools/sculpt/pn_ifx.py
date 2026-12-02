@@ -9,10 +9,10 @@ from pn_lib import *
 F = len(sys.argv) > 3 and sys.argv[3] == 'f'
 M = Model((-2.8, -3.95, -3.8), (2.6, 3.95, 3.8), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
 if F:
-    BODY = mat((.04, .028, .025), .3, .6, v=(1, .16, .02), a=(.5, .035)); PLATE = mat((.07, .045, .035), .25, .7, v=(1, .2, .03)); HORN = mat((.06, .04, .035), .3, .5, v=(1, .25, .04))
+    BODY = mat((.03, .022, .02), .3, .6, e=(.05, .008, .002)); PLATE = mat((.05, .035, .03), .25, .7, e=(.04, .006, .001)); HORN = mat((.05, .035, .03), .3, .55)   # v958 obsidian, its lava drawn per pixel
     CORE = mat((1, .35, .1), .2, 0, e=(1.4, .3, .05)); GLOW = mat((1, .25, .05), .2, 0, e=(1.3, .18, .03))
 else:
-    BODY = mat((.42, .35, .23), .35, .45, v=(1, .85, .45), a=(.5, .035)); PLATE = mat((.55, .45, .25), .25, .8, v=(1, .9, .55)); HORN = mat((.5, .4, .22), .3, .7, v=(1, .92, .6))
+    BODY = mat((.28, .22, .14), .35, .5, e=(.05, .038, .012)); PLATE = mat((.4, .31, .16), .25, .85, e=(.04, .03, .01)); HORN = mat((.36, .28, .15), .3, .75)   # v958 ivory-gold, its fire drawn per pixel
     CORE = mat((1, .95, .8), .2, 0, e=(1.2, 1.0, .6)); GLOW = mat((1, .88, .5), .2, 0, e=(1.1, .85, .4))
 for s in (1, -1):  # legs: thick, plated, spiked at the knee
     tube(M, f'lg{s}', [(0, -.9, .7 * s), (.45, -2.0, .9 * s), (.1, -3.3, 1.0 * s)], .55, .38, BODY)
@@ -38,7 +38,17 @@ for s in (1, -1):
     M.add(f'hd{s}', lambda p, s=s: ell(p, (1.2, -.85, 2.15 * s), (.4, .32, .36)), BODY)
     for j in range(4):  # claws
         a = (j - 1.5) * .3
-        horn(M, f'cl{s}{j}', (1.5, -.95, 2.15 * s + np.sin(a) * .25), (.3, -.25, np.sin(a) * .12), (-.25, -.4, 0), .1, GLOW if j == 0 else HORN, 5)
+        horn(M, f'cl{s}{j}', (1.5, -.95, 2.15 * s + np.sin(a) * .3), (.38, -.2, np.sin(a) * .14), (-.3, -.5, 0), .15, HORN, 7)
+rng = np.random.default_rng(17)
+def studs(nm, pts, r, n, L=.18, mat_=None):
+    P = np.array(pts, float)
+    for i in range(n):
+        t = rng.uniform(0, len(P) - 1.001); j = int(t); c = P[j] + (P[j + 1] - P[j]) * (t - j); a = rng.uniform(0, 2 * np.pi); d = np.array((np.cos(a) * .6 + .2, np.sin(a) * .8 + .3, np.sin(a * 1.7)))
+        d /= np.linalg.norm(d); M.add(f'{nm}{i}', lambda p, b=tuple(c + d * r * .8), t2=tuple(c + d * (r + L)): spike(p, b, t2, .055), mat_ or HORN)
+for s in (1, -1):
+    studs(f'ar{s}9', [(0, 1.4, 1.7 * s), (.35, .3, 2.25 * s), (1.0, -.55, 2.15 * s)], .45, 9)
+    studs(f'lg{s}9', [(0, -.9, .7 * s), (.45, -2.0, .9 * s), (.1, -3.3, 1.0 * s)], .5, 7)
+studs('bk', [(-.6, 1.6, 0), (-.8, .4, 0), (-.6, -.6, 0)], .6, 14, .3)
 M.add('neck', lambda p: rcone(p, (0, 1.4, 0), (.45, 2.0, 0), .5, .38), BODY)
 M.add('head', lambda p: ell(p, (.55, 2.1, 0), (.55, .45, .45)), BODY)
 M.add('jaw', lambda p: ell(p, (.85, 1.8, 0), (.4, .2, .34)), BODY)
@@ -47,12 +57,12 @@ for j in range(5):
 for s in (1, -1):
     M.add(f'brw{s}', lambda p, s=s: blade_d(p, (.85, 2.3, .05 * s), (.15, .12, s), .6, .16, .07, (0, 1, 0), -.1), HORN)
     M.add(f'ey{s}', lambda p, s=s: ell(p, (1.02, 2.17, .2 * s), (.04, .035, .12)), GLOW)
-    horn(M, f'hn{s}', (.45, 2.4, .35 * s), (-.1, .3, .55 * s), (.25, .35, -.25 * s), .26, HORN, 9)   # the great horns: out, up, curling forward
+    horn(M, f'hn{s}', (.45, 2.4, .35 * s), (-.1, .28, .62 * s), (.1, .42, -.3 * s), .34, HORN, 12)   # the great horns: out, up, curling forward
     horn(M, f'h2{s}', (.2, 2.45, .2 * s), (-.35, .3, .15 * s), (-.25, -.1, .1 * s), .13, HORN, 6)
 for i in range(11):  # the crown of thorns
     a = (i - 5) * .2; M.add(f'cn{i}', lambda p, a=a: blade_d(p, (.35, 2.5, np.sin(a) * .35), (-.2, 1, np.sin(a) * .9), .75 + np.cos(a * 2) * .35, .08, .035, (1, 0, 0), 0), GLOW if i % 2 else HORN)
-M.add('ring', lambda p: np.maximum(ring(p, (-1.5, 1.9, 0), 'x', 2.6, .07, .12), -p[..., 1] + .2), HORN)
+M.add('ring', lambda p: np.maximum(ring(p, (-1.5, 1.9, 0), 'x', 2.7, .12, .2), -p[..., 1] + .2), HORN)
 for i in range(13):
-    a = .1 + i * .24; c = (-1.5, 1.9 + np.sin(a) * 2.6, np.cos(a) * 2.6)
-    M.add(f'rt{i}', lambda p, c=c, a=a: spike(p, c, (c[0], c[1] + np.sin(a) * .7, c[2] + np.cos(a) * .7), .09), GLOW if i % 3 == 0 else HORN)
+    a = .1 + i * .24; c = (-1.5, 1.9 + np.sin(a) * 2.7, np.cos(a) * 2.7)
+    M.add(f'rt{i}', lambda p, c=c, a=a: spike(p, c, (c[0], c[1] + np.sin(a) * 1.0, c[2] + np.cos(a) * 1.0), .14), GLOW if i % 3 == 0 else HORN)
 M.bake(sys.argv[1], paint(M))
