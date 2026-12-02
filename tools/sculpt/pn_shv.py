@@ -7,10 +7,10 @@ import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 F = len(sys.argv) > 3 and sys.argv[3] == 'f'
-M = Model((-2.6, -3.95, -3.2), (2.9, 3.95, 3.2), float(sys.argv[2]) if len(sys.argv) > 2 else .04) if F else Model((-2.8, -5.25, -4.2), (4.0, 5.2, 4.2), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
+M = Model((-2.6, -3.95, -3.5), (2.9, 5.45, 3.5), float(sys.argv[2]) if len(sys.argv) > 2 else .04) if F else Model((-2.8, -5.25, -4.2), (4.0, 5.2, 4.2), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
 if F:
     BODY = mat((.045, .035, .04), .25, .7, v=(1, .3, .08), a=(.42, .03)); GOLD = mat((.28, .15, .08), .28, .9, v=(1, .25, .4)); GLOW = mat((1, .35, .2), .2, 0, e=(1.2, .3, .12))
-    VIO = mat((.6, .2, 1), .2, 0, e=(.7, .15, 1.0)); TUSK = mat((.16, .1, .06), .3, .6, v=(1, .3, .1)); EYE = mat((1, .3, .1), .2, 0, e=(1.3, .25, .05))
+    VIO = mat((.6, .2, 1), .2, 0, e=(.7, .15, 1.0)); TUSK = mat((.16, .1, .06), .3, .6, v=(1, .3, .1)); EYE = mat((1, .25, .05), .2, 0, e=(2.4, .35, .04))
 else:
     BODY = mat((.29, .27, .235), .38, .22, v=(.45, .8, 1), a=(.38, .025)); GOLD = mat((.6, .44, .18), .25, 1); GLOW = mat((.55, .85, 1), .2, 0, e=(.35, .75, 1.2))
     VIO = GLOW; TUSK = mat((.42, .39, .33), .32, .1); EYE = mat((.6, .9, 1), .2, 0, e=(.4, .85, 1.3))
@@ -92,7 +92,7 @@ def biped():
     for s in (1, -1):
         for j in range(3):  # layered pauldrons, each a blade plate curling out and down, spiked
             M.add(f'pd{s}{j}', lambda p, s=s, j=j: blade_d(p, (-.1 + j * .12, 1.55 - j * .22, (.75 + j * .1) * s), (.1, -.35, s), 1.0 + j * .15, .5 - j * .08, .1, (0, 1, 0), .25), GOLD if j == 1 else BODY)
-            M.add(f'ps{s}{j}', lambda p, s=s, j=j: spike(p, (-.15 + j * .25, 1.55, 1.0 * s), (-.3 + j * .3, 2.3 - j * .15, 1.35 * s), .1), GOLD)
+            M.add(f'ps{s}{j}', lambda p, s=s, j=j: spike(p, (-.15 + j * .25, 1.55, 1.0 * s), ((-.3 + j * .3, 2.3 - j * .15, 1.35 * s) if not F else (-.45 + j * .3, 3.0 - j * .25, 1.85 * s)), .1 if not F else .17), GOLD)   # v962 fallen: great spikes off the shoulders
         tube(M, f'al{s}', [(0, 1.0, 1.25 * s), (.35, -.1, 1.6 * s), (.9, -.75, 1.4 * s)], .38, .27, BODY)
         M.add(f'brl{s}', lambda p, s=s: ring(p, (.62, -.45, 1.5 * s), 'x', .23, .15, .05), GOLD)
         M.add(f'hl{s}', lambda p, s=s: ell(p, (1.0, -.85, 1.35 * s), (.22, .18, .2)), BODY)
@@ -104,11 +104,12 @@ def biped():
         M.add(f'eg{s}', lambda p, s=s: np.maximum(ell(p, (-.18, 1.85, 1.2 * s), (.07, 1.05, .95)), -ell(p, (-.18, 1.85, 1.2 * s), (.2, .9, .8))), GOLD)
         for j in range(4): M.add(f'er{s}{j}', lambda p, s=s, j=j: cap(p, (-.08, 1.85, .5 * s), (-.08, 1.85 + np.cos(j * .7 - 1) * .85, (.5 + np.sin(j * .7 - 1 + 1.6) * .8) * s), .03), GLOW)
         horn(M, f'tk{s}', (1.05, 1.45, .35 * s), (.32, -.5, .32 * s), (.08, .55, .32 * s), .21, TUSK, 6)        # v961 the tusks, as painted: down, out, sweeping up
-        M.add(f'eye{s}', lambda p, s=s: ell(p, (1.05, 2.12, .32 * s), (.05, .04, .12)), EYE)
-        M.add(f'brow{s}', lambda p, s=s: blade_d(p, (.95, 2.3, .05 * s), (.05, -.1, s), .55, .14, .05, (0, 1, 0), 0), GOLD)
+        M.add(f'eye{s}', lambda p, s=s: ell(p, (1.05, 2.12, .32 * s), (.05, .04, .12) if not F else (.08, .055, .15)), EYE)
+        M.add(f'brow{s}', lambda p, s=s: blade_d(p, (.95, 2.3, .05 * s), (.05, -.1 if not F else -.38, s), .55 if not F else .65, .14, .05 if not F else .07, (0, 1, 0), 0), GOLD)
     if F:
         # v961 as painted: the open lower hand holds a ball of fire toward the fleet, a crimson tabard falls from the belt
         M.add('fho', lambda p: sphere(p, (1.35, -.75, 1.3), .3), GLOW)
+        for s in (1, -1): horn(M, f'hn{s}', (.15, 2.55, .5 * s), (-.15, .3, .38 * s), (-.3, .35, -.05 * s), .17, TUSK, 7)   # v962 swept-back horns
         M.add('tab', lambda p: np.maximum(blade_d(p, (.95, -.35, 0), (.12, -1, 0), 2.5, .5, .05, (1, 0, 0), -.05), -p[..., 1] - 2.8), mat((.22, .015, .02), .6, .1, e=(.04, 0, .005), v=(1, .32, .05)))
         M.add('trident', lambda p: cap(p, (.15, -1.2, 2.15), (.15, 3.7, 2.15), .055), GOLD)
         for j in range(3): M.add(f'tp{j}', lambda p, j=j: blade_d(p, (.15, 3.35, 2.15 + (j - 1) * .12), (0, 1, (j - 1) * .35), .7 - abs(j - 1) * .15, .12, .04, (1, 0, 0), 0), GLOW)
@@ -137,6 +138,6 @@ def biped():
     M.add('circ', lambda p: ring(p, (.35, 2.65, 0), 'y', .55, .08, .07), GOLD)
     for k in range(3):
         R = 1.3 + k * .45; M.add(f'halo{k}', lambda p, k=k, R=R: ring(p, (-.7 - k * .1, 2.25, 0), 'x', R, .035, .05), GLOW if k == 1 else GOLD)
-        for j in range(12 if k == 2 else 0): M.add(f'ht{k}{j}', lambda p, R=R, j=j: spike(p, (-.9, 2.25 + np.sin(j / 12 * 6.283) * R, np.cos(j / 12 * 6.283) * R), (-.9, 2.25 + np.sin(j / 12 * 6.283) * (R + .35), np.cos(j / 12 * 6.283) * (R + .35)), .06), GOLD)
+        for j in range(12 if k == 2 else 0): M.add(f'ht{k}{j}', lambda p, R=R, j=j: spike(p, (-.9, 2.25 + np.sin(j / 12 * 6.283) * R, np.cos(j / 12 * 6.283) * R), (-.9, 2.25 + np.sin(j / 12 * 6.283) * (R + (.35 if not F else .8)), np.cos(j / 12 * 6.283) * (R + (.35 if not F else .8))), .06 if not F else .1), GLOW if F and j % 2 else GOLD)
 (biped if F else quad)()
 M.bake(sys.argv[1], paint(M))

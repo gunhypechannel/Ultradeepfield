@@ -163,7 +163,7 @@ def shv_f():
               P('uu' + n, 'torso', (-.1, 1.3, 1.05 * s), rx(rf'au{S}0')), P('uf' + n, 'uu' + n, (-.2, 2.05, 1.95 * s), rx(rf'au{S}1|(bru|hu){S}' + (r'|trident|tp\d|chak|chakG' if s > 0 else '|vorb|vorbR|orb')))]
     for i in range(11):
         a = (i - 5) / 5 * 1.5; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .72, -.6, np.sin(a) * 1.0), rx(f'sk{i}'), None, round(a, 4)))
-    L.append(P('head', 'torso', (.3, 1.6, 0), rx(r'head|fore|eye-?1|brow-?1|cr\d|circ|tk-?1\d')))
+    L.append(P('head', 'torso', (.3, 1.6, 0), rx(r'head|fore|eye-?1|brow-?1|cr\d|circ|tk-?1\d|hn-?1\d')))
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; L.append(P('ear' + ('R' if s > 0 else 'L'), 'head', (-.1, 1.85, .45 * s), rx(rf'(ear|eg){S}|er{S}\d')))
     L += [P('k0', 'head', (1.05, 1.75, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (1.3, 1.1, 0), rx(r'trunk[12]|tr[1-4]')), P('k2', 'k1', (1.2, -.4, 0), rx(r'trunk[3-5]')),
