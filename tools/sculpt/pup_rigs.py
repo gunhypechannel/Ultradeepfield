@@ -79,17 +79,20 @@ def nex():  # v951 re-sculpt: world (planet, roots, mushrooms), braided trunk wi
 RIGS['nex'] = nex()
 
 # ---- Xerathis: the singularity, its halo, eight outer and eight inner petals hinged at the heart, six hanging shards, two tendrils
-def xer():
-    L = [P('core', None, (0, 0, 0)), P('halo', 'core', (.45, 0, 0), rx(r'halo2?'))]
-    for i in range(8):
-        a = i / 8 * TAU; L.append(P(f'po{i}', 'core', (0, np.cos(a) * .8, np.sin(a) * .8), rx(f'po{i}'), None, round(a, 4)))
-    for i in range(8):
-        a = (i + .5) / 8 * TAU; L.append(P(f'pi{i}', 'core', (0, np.cos(a) * .5, np.sin(a) * .5), rx(f'pi{i}'), None, round(a, 4)))
+def xer():  # v953 re-sculpt: core (orb, crown, body, great stalactite, floating shards), the gem and bezel spinning, 8 scythes and 8 lotus petals flexing, 6 hanging crystals swinging, 2 orbiting bands
+    OC = np.array((0, .7, 0)); L = [P('core', None, (0, 0, 0)), P('halo', 'core', (.85, .7, 0), rx(r'halo2?|hz\d'))]
+    for s_ in (1, -1):
+        S = '%d' % s_
+        for k in range(4):
+            ang = .45 - k * .35; b = OC + np.array((-.2, .3 - k * .25, .75 * s_)); dy, dz = np.sin(ang), np.cos(ang) * 1.3 * s_
+            L.append(P(f'po{k + (0 if s_ > 0 else 4)}', 'core', tuple(b), rx(rf'po{S}{k}_\d'), None, round(float(np.arctan2(dz, dy)), 4)))
+        for k in range(4):
+            ang = .9 + k * .28; b = OC + np.array((-.5, .2, .55 * s_)); dy, dz = np.sin(ang), np.cos(ang) * s_
+            L.append(P(f'pi{k + (0 if s_ > 0 else 4)}', 'core', tuple(b), rx(rf'pi{S}{k}_\d'), None, round(float(np.arctan2(dz, dy)), 4)))
     for i in range(6):
-        z = (i - 2.5) * .55; L.append(P(f's{i}', 'core', (0, -1.0, z * .6), rx(f'(th|sh){i}')))
-    for s in (1, -1):
-        S = '1' if s > 0 else '-1'; L.append(P('tn' + ('R' if s > 0 else 'L'), 'core', (-.4, -.5, .5 * s), rx(rf'tn{S}\d')))
-    return {'script': 'pn_xer.py', 'pieces': L, 'vox': .035}
+        a = i / 6 * TAU + .3; L.append(P(f's{i}', 'core', (np.cos(a) * .55, -1.5, np.sin(a) * .7), rx(f'(th|sh){i}')))
+    L.append(P('tnR', 'core', (0, -2.2, 0), rx(r'tn1\d'))); L.append(P('tnL', 'core', (0, -3.1, 0), rx(r'tn-1\d')))
+    return {'script': 'pn_xer.py', 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['xer'] = xer()
 
 # ---- Thalassor: the body, head, halos, six crescent wing-blades, and six arms in three joints each down to the emitters
