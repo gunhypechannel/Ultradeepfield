@@ -8446,7 +8446,7 @@ function pnState(T) { T = T || now(); const sec = Math.floor(T / 1000), src = pn
   for (const D of PN_DEF) { const aw = on && pnAct(D, T, E) /* v906 */, t = pnTi(st, D.k, T), F = D.forms[t.f || 0], C = F.comp;
     const cs = C ? Array.from({ length: C.c }, (_, j) => { const c = pnCi(t, D, j), down = C.role === "conductor" ? false : pnCDown(c, D, T), chg = C.role === "conductor" && c.ch && T < c.ch + C.ch; return { hp: down ? 0 : (c.dead ? C.hp : c.hp), live: aw && !t.dead && !down, down, chg, dead: c.dead, ch: c.ch }; }) : [];
     const clive = cs.filter(c => c.live).length, cdown = cs.length - clive, charged = cs.filter(c => c.chg).length;
-    let hp = t.hp; if (aw && !t.dead && C && (C.role === "regen" || C.role === "drain") && clive) hp = Math.min(D.hp, hp + Math.floor((T - (t.rt || T)) * clive / C.k)); /* Neural Regeneration, the collectors' repairs */
+    let hp = t.hp; if (aw && !t.dead && t.rt && T - t.rt > 36e5) hp = Math.min(D.hp, hp + Math.floor((T - t.rt - 36e5) / 36e5)); /* v974 it recovers when left alone */ if (aw && !t.dead && C && (C.role === "regen" || C.role === "drain") && clive) hp = Math.min(D.hp, hp + Math.floor((T - (t.rt || T)) * clive / C.k)); /* Neural Regeneration, the collectors' repairs */
     let heat = 0; if (C && C.role === "heat") heat = clive ? Math.min(10, (t.heat || 0) + Math.floor((T - (t.ht || t.fT || T)) * clive / (8 * PN_H))) : 0; /* the furnaces' heat climbs */
     const s = { D, F, fi: t.f || 0, r: t.r, aw, live: aw && !t.dead, dead: t.dead, hp, max: D.hp, cs, clive, cdown, charged, heat, hit: t.hit, fT: t.fT, rest: t.dead ? t.dead + PN_REST : 0 };
     s.ph = hp / D.hp > .66 ? 1 : hp / D.hp > .33 ? 2 : 3;
@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 973;
+const GAME_V = 974;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -12870,7 +12870,7 @@ G.wb = null; let WBN = null, WBN_SRC = undefined;
 function wbNorm(d, c, T = now()) { const c2 = wbCyc2(T), o = d && typeof d === "object" ? d : {}, s1 = o.cyc === c, s2 = o.cyc2 === c2; // v388: the Monday bosses and the Wednesday titans reset on their own days
   for (const f of ["hp", "dmg", "dead", "last", "hit"]) { o[f] = o[f] && typeof o[f] === "object" ? o[f] : {}; for (const k in WB) if (wbG2(k) ? !s2 : !s1) delete o[f][k]; }
   o.shed = s2 && Array.isArray(o.shed) ? o.shed.filter(k => WB_EL.includes(k)) : []; o.wing = s2 && o.wing && typeof o.wing === "object" ? o.wing : {}; o.cyc = c; o.cyc2 = c2; o.ledger = o.ledger && typeof o.ledger === "object" ? o.ledger : {}; o.scar = Array.isArray(o.scar) ? o.scar.filter(s => s && now() - s.at < WB_SCAR_MS).slice(-80) : [];
-  for (const k in WB) { o.hp[k] = o.hp[k] == null ? WB_SEG : clamp(Math.round(+o.hp[k] || 0), 0, WB_SEG); } return o; }
+  for (const k in WB) { o.hp[k] = o.hp[k] == null ? WB_SEG : clamp(Math.round(+o.hp[k] || 0), 0, WB_SEG); } o.rg = o.rg && typeof o.rg === "object" ? o.rg : {}; /* v974 it recovers when left alone */ for (const k in WB) { const h = +o.hit[k] || 0; if (!h || !(o.hp[k] > 0) || o.hp[k] >= WB_SEG) continue; const st = Math.max(h + 36e5, +o.rg[k] || 0), n = Math.floor((T - st) / 36e5); if (n > 0) { o.hp[k] = Math.min(WB_SEG, o.hp[k] + n); o.rg[k] = st + n * 36e5; } } return o; }
 function wbState(T = now()) { if (G.convSim) return G.convSim.st; const src = G.mode === "online" ? G.wb : ((S && S.ldb) || {})["event/wboss"] || null, c = wbCyc(T);
   if (!WBN || WBN.cyc !== c || WBN.cyc2 !== wbCyc2(T) || WBN_SRC !== src) { WBN = wbNorm(src ? jcopy(src) : null, c, T); WBN_SRC = src; } return WBN; }
 let INFC = null, WB_INF = null; // v390: the worlds round the Brood Matriarch's nest, infected green while she lives
@@ -34271,6 +34271,31 @@ function tshTP(b) { const end = b.end || 20; return [end * .36, Math.max(end * .
         if (!S.br) { S.br = 1; b.shake = Math.max(b.shake || 0, 16); try { SFX.shield && SFX.shield(0); SFX.blast && SFX.blast(1.4, 0); } catch (x) {} } }
       ctx.restore(); } catch (e) {}
     return r; }; }
+/* ---------- v974 the great bosses scale to the server (owner: "what kind of clever plan do we have for scaling bosses against server. the
+   bosses dont always have to die, only with enough heavy fleets in the server hitting multiple times" ... "this should be the case for all
+   titans, bosses, super bosses" ... "build it all") ----------
+   1. The server's strength: the commanders seen in the last three days. A small server counts as 1; a crowded one makes every boss
+      tougher (the square root of commanders per 8, up to 2.5): each attack takes that much less of it.
+   2. No one fleet carries it: each commander's own attacks on the same boss count for less the more of them they make this cycle
+      (the 7th hits half as hard as the 1st), so a boss falls to many heavy fleets, not one.
+   3. It recovers when left alone: an hour after its last hit, a world boss or a Titan heals a section an hour (never past full, never
+      once it has fallen), so it only falls under sustained pressure. A boss that is not brought down simply survives its cycle.
+   The stress test keeps the server factor but not the personal one (it stands for one attack among many). */
+const SRV_ACT = 3 * 864e5, SRV_REG0 = 36e5, SRV_REGI = 36e5;
+function srvK() { const T = now(); let n = 0; for (const u in (G.players || {})) { const p = G.players[u]; if (p && +p.last && T - p.last < SRV_ACT) n++; } return clamp(Math.sqrt(Math.max(1, n) / 8), 1, 2.5); }
+function srvMine(key, cyc) { if (G.stress && G.stress.busy) return 0; const M = S.bossN || (S.bossN = {}), e = M[key]; return e && e.c === cyc ? e.n : 0; }
+function srvCount(key, cyc) { if (G.stress && G.stress.busy) return; const M = S.bossN || (S.bossN = {}), e = M[key]; M[key] = { c: cyc, n: (e && e.c === cyc ? e.n : 0) + 1 }; try { dirty(); } catch (x) {} }
+const srvFall = n => 1 / (1 + n / 6);
+function srvShare(key, cyc) { return srvFall(srvMine(key, cyc)) / srvK(); }
+/* world bosses and super bosses: the share one attack aims at is scaled (never under one segment, as before) */
+{ const f0 = wbFightRise; wbFightRise = function (mkA, mkD, k, n0) { if (typeof PN_FX !== "undefined" && PN_FX[k] && BMV[k] && n0 === 1) return f0(mkA, mkD, k, n0);
+    const key = Object.keys(WB).find(x => WB[x].k === k) || k, cyc = wbCyc ? (wbG2(key) ? wbCyc2(now()) : wbCyc(now())) : 0, m = srvShare(key, cyc), S0 = WB_SH.slice();
+    WB_SH[0] *= m; WB_SH[1] *= m; WB_SH[2] *= m; try { return f0(mkA, mkD, k, n0); } finally { WB_SH[0] = S0[0]; WB_SH[1] = S0[1]; WB_SH[2] = S0[2]; srvCount(key, cyc); } }; }
+{ const f0 = sbFightRise; sbFightRise = function (mkA, mkD, n0, cap, m) { const key = "sb_" + mkD.k, cyc = typeof sbCycNow === "function" ? sbCycNow(mkD.k) : Math.floor(now() / (7 * 864e5));
+    try { return f0(mkA, mkD, n0, cap, (m || 1) * srvShare(key, cyc)); } finally { srvCount(key, cyc); } }; }
+/* the Titans: a win breaks its sections scaled the same way, the remainder carried over on the Titan itself (t.part) */
+let PN_DD = 1, PN_PART = 0;
+function pnSrvDmg(t, dmg, k) { const cyc = t.r || 0, sh = srvShare("pn_" + k, cyc); srvCount("pn_" + k, cyc); const v = (+t.part || 0) + dmg * sh, n = Math.floor(v + 1e-6); t.part = Math.round((v - n) * 1000) / 1000; PN_DD = n; PN_PART = t.part; return n; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
@@ -38552,11 +38577,11 @@ function pnWin(x, rep, T) { const D = PN_BY[x.pnk], M = pnS(), L = pnLoot(x), dm
       if (C.role === "conductor") { c.hp = Math.max(0, (c.hp == null ? C.hp : c.hp) - 1); if (c.hp <= 0) { c.ch = T2; c.hp = C.hp; return "charged"; } return "chit"; }
       if (c.dead) return "gone"; c.hp = Math.max(0, c.hp - 1); t.hit[G.me] = (t.hit[G.me] || 0) + 1; if (c.hp <= 0) { c.dead = T2; return "cfell"; } return "chit"; }
     if (s.sealed) return "sealed";
-    t.hp = Math.max(0, t.hp - dmg); t.hit[G.me] = (t.hit[G.me] || 0) + dmg;
+    const dd = pnSrvDmg(t, dmg, D.k); t.hp = Math.max(0, t.hp - dd); t.hit[G.me] = (t.hit[G.me] || 0) + dmg; /* v974 */
     if (t.hp <= 0) { t.dead = T2; return "fell"; }
     if (D.forms.length > 1 && !t.f && t.hp <= D.hp * (D.tr || .5)) { t.f = 1; t.fT = T2; t.ht = T2; t.heat = 0; t.c = {}; return "turn"; } return "hit"; })
     .then(r => { if (r == null) return; const s = pnState(now()).t[D.k], nm = x.name;
-      if (r === "hit") note(`${nm}: ${dmg > 1 ? dmg + " sections" : "a section"} broken. ${s.hp}/${s.max} left.`, "win");
+      if (r === "hit") note(PN_DD < 1 ? `${nm}: its armour holds, ${Math.round(PN_PART * 100)}% of the way through a section. ${s.hp}/${s.max} left.` : `${nm}: ${PN_DD > 1 ? PN_DD + " sections" : "a section"} broken. ${s.hp}/${s.max} left.`, "win");
       else if (r === "chit") note(`${nm}: ${x.pnc && s.F.comp && s.F.comp.role === "conductor" ? "charging" : "a section broken"}. ${(s.cs[x.cj] || {}).hp || 0} to go.`, "win");
       else if (r === "charged") note(`${nm} is charged for ${Math.round(s.F.comp.ch / PN_H)} hours. ${s.charged} conductor${s.charged > 1 ? "s" : ""} charged now.`, "win");
       else if (r === "cfell") note(`${nm} is down. ${s.clive} ${s.F.comp.n.toLowerCase()}${s.clive === 1 ? "" : "s"} left standing.`, "win");
