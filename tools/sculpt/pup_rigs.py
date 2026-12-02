@@ -69,13 +69,13 @@ RIGS['sol'] = sol()
 
 # ---- Nexaris: the world and its roots, the trunk, the heart in its cage, sixteen branches and sixteen hanging twigs
 def nex():  # v951 re-sculpt: world (planet, roots, mushrooms), braided trunk with the heart's claws and the side loops, ten limbs with their foliage, pods swinging on threads
-    L = [P('world', None, (0, -2.35, 0)), P('trunk', 'world', (0, -.1, 0), rx(r'trunk|hk\d_\d+|lp-?1')), P('heart', 'trunk', (.45, 2.0, 0), rx('heart'))]
+    L = [P('world', None, (0, -2.35, 0)), P('trunk', 'world', (0, -.1, 0), rx(r'trunk|hk\d_\d+|(lp|lw|lh)-?1|(lx|lt|lg)-?1\d|cw\d|cb\d_\d')), P('heart', 'trunk', (.45, 2.0, 0), rx('heart'))]
     for i in range(10):
         a = i / 10 * TAU + .3; y0 = 2.55 + .15 * (i % 3); L0 = 3.5 + .6 * ((i * 7) % 3) / 2
-        L.append(P(f'b{i}', 'trunk', (np.cos(a) * .3, y0, np.sin(a) * .3), lambda n, c, i=i: bool(re.fullmatch(rf'br{i}_\d+|bf{i}\d_\d+|lf{i}_\d', n)), None, round(a, 4)))
+        L.append(P(f'b{i}', 'trunk', (np.cos(a) * .3, y0, np.sin(a) * .3), lambda n, c, i=i: bool(re.fullmatch(rf'br{i}\d_\d+|bt{i}_\d+|dr{i}_\d|bf{i}\d_\d+|lf{i}_\d|lv{i}_\d\d|tg{i}_\d_\d', n)), None, round(a, 4)))
         t = np.linspace(.12, 1, 7)[2]; r = L0 * t; p3 = (np.cos(a + .25 * t) * r, y0 + 1.25 * np.sin(np.pi * t * .8) - .35 * t * t - .1, np.sin(a + .25 * t) * r)
         L.append(P(f't{i}', f'b{i}', p3, lambda n, c, i=i: bool(re.fullmatch(rf'(pt|pd|pc){i}_\d', n)), None, round(a, 4)))
-    return {'script': 'pn_nex.py', 'pieces': L, 'vox': .026, 'tris': 150000, 'gtris': 8000, 'err': .04}
+    return {'script': 'pn_nex.py', 'pieces': L, 'vox': .026, 'tris': 170000, 'gtris': 8000, 'err': .028}
 RIGS['nex'] = nex()
 
 # ---- Xerathis: the singularity, its halo, eight outer and eight inner petals hinged at the heart, six hanging shards, two tendrils
