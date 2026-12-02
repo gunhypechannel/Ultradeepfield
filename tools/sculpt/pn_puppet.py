@@ -35,6 +35,7 @@ for (pn, f, m, k) in M.parts:
         dv, lo, hi = P[4]; dv = np.array(dv, np.float32); dv /= np.linalg.norm(dv); ov = .07
         g = lambda p, f=f, dv=dv, lo=lo - ov, hi=hi + ov: np.maximum(f(p), np.maximum(lo - p @ dv, p @ dv - hi))
         if box(g) is not None: parts[P[0]].append((pn + '@' + P[0], g, m, k))
+import shutil; shutil.rmtree(work, ignore_errors=True)  # v978 a fresh folder every build: leftover pieces from an older rig were being packed in
 os.makedirs(work, exist_ok=True); raw = {}; ctr = {}
 for P in pieces:
     nm = P[0]; L = parts[nm]
