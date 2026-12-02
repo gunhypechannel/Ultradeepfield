@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 949;
+const GAME_V = 950;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -25445,9 +25445,9 @@ function vQuests() {
       return r.length ? `<section class="qready"><b>Ready to claim</b><div>${r.join("")}</div></section>` : ""; })()}
     ${d1HTML()}${chronHTML()}${S.retGift ? `<article class="card quest${S.retGift.at <= T ? " done hi" : ""}"><header>📦 Fleet Command supply convoy</header><p>${S.retGift.at <= T ? "The convoy has landed. Your supplies are waiting." : "On its way from Fleet Command for finishing the Academy."}</p>
       <div class="rw"><span class="cost">${costHTML(S.retGift.rw)} <span class="shard">◆${S.retGift.rw.shards}</span></span>${S.retGift.at <= T ? `<button class="btn amber" data-act="retClaim">Claim</button>` : `<span class="note">Lands in <span data-end="${S.retGift.at}">${ftime(S.retGift.at - T)}</span></span>`}</div></article>` : ""}
-    ${st ? `<h2 class="sec">${tutCount()}</h2><article class="card quest${td ? " done hi" : ""}"><header>${esc(st.t)}</header><p>${esc(st.say)}</p>
+    ${st ? `<h2 class="sec">${tutCount()}</h2><article class="card quest${td ? " done hi" : ""}"><header>${esc(st.t)}</header><p>${esc(st.say)}</p>${tutExtra(td)}
       <div class="rw"><span class="cost">${costHTML(st.rw || {})}${st.rw && st.rw.shards ? ` <span class="shard">◆${st.rw.shards}</span>` : ""}</span>${td ? `<button class="btn amber" data-act="tutClaim">Collect</button>` : `<button class="btn ghost" data-act="tutShow">Show me</button>`}</div></article>` : ""}
-    <h2 class="sec">Quests · Chapter ${S.chapter} · ${CHAPTERS[S.chapter]}</h2>
+    ${tutPausedHTML()}<h2 class="sec">Quests · Chapter ${S.chapter} · ${CHAPTERS[S.chapter]}</h2>
     <article class="card quest${ok ? " done hi" : ""}"><header>Directive ${S.quest + 1}</header><p>${esc(q.t)}</p><div class="rw"><span class="cost">${qrw}</span>${ok ? `<button class="btn amber" data-act="claim">Claim reward</button>` : `<button class="btn ghost" data-act="go">Go there</button>`}</div></article>
     <h2 class="sec">Void Pass rewards</h2>${vpTracker(T)} <!-- v597 (was the Fleet Path) -->
     <h2 class="sec" data-ev="qdaily">Daily missions</h2>
@@ -29423,7 +29423,9 @@ function tutBoostTopUp() { if (!acadOn()) return; const T = now(), w = freeWin()
   if (S.rq && S.rq.e - T > w) need += Math.ceil((S.rq.e - T - w) / 300000);
   if (S.sq && S.sq[0]) { const rem = sqEnd(S.sq[0]) - T; if (rem > 60000) need += Math.ceil((rem - 60000) / 300000); }
   if (need > (S.boosts || 0)) { const add = need - (S.boosts || 0); S.boosts = need; S.tutBoostGiven = (S.tutBoostGiven || 0) + add; dirty(); note(`Fleet Command sent ${add} ⚡ speed-up${add > 1 ? "s" : ""} for the Academy. Tap −5m to use them.`, "win"); } } // v335
-function tutTrack() { if (!S || !S.tut) return; const k = tutKey(S.tut.i); S.tutT = S.tutT || {}; if (!S.tutT[k]) { S.tutT[k] = now(); dirty(); } }
+function tutTrack() { if (!S || !S.tut) return; const k = tutKey(S.tut.i); S.tutT = S.tutT || {}; if (!S.tutT[k]) { S.tutT[k] = now(); dirty(); }
+  const t = performance.now(), dt = Math.min(2000, t - (G.tutAT || t)), st = TUT[S.tut.i]; G.tutAT = t; /* v949: seconds of play on this step, for "Move on" */
+  if (st && tutOn() && !document.hidden && t - (G.lastIn || -1e9) < 60000 && !st.ok(S) && !tutWaiting()) { S.tutA = S.tutA || {}; const a = S.tutA[k] || 0, b = a + dt / 1000; S.tutA[k] = Math.round(b * 10) / 10; if (Math.floor(b / 30) !== Math.floor(a / 30)) dirty(); } }
 /* v319: how many of ship k the Academy step or fleet-path step still wants, so the Shipyard's amount starts there (it started at 1, and
    "Tap Build to make 3" was a stumbling block for young players) */
 const tutQty = (k, n) => { const st = tutOn() ? TUT[S.tut.i] : null, m = st && /^Build (\d+) /.exec(st.t), sp = shipStep();
@@ -29579,6 +29581,7 @@ function advPick() { // what the Advisor shows: a finished task first, then the 
   const st = tutOn() ? TUT[S.tut.i] : null, sp = shipStep(), main = st ? "tut" : "dir";
   if (st && st.ok(S)) return "tut";
   if (st && S.tut.i < TUT_BASICS) return "tut";
+  if (st && G.misGd === S.tut.i) return "tut"; /* v949: the mission you asked to be shown */
   if (sp && sp.ok()) return "ship";
   if (!st && quest().ok(S)) return "dir";
   return sp && S.advHop && !spBlocked(sp) && st !== TUT[TUT.length - 1] ? "ship" : main; /* v235: a fleet step you cannot pay for yet yields to a task you can do now; the last Academy step keeps its resources for the flagship */
@@ -29632,7 +29635,7 @@ function guideVisible(el) {
   const cy = r.top + r.height / 2; if (top.closest("#dock") || cy > innerHeight - 160 || cy < 130) return 2; return 0; // tucked under the dock or top bar: scroll it into view
 }
 function guidePick() {
-  const st = !G.cubeDemo && !(G3 && (G3.cam.siege || G3.cam.cine)) && G.ready && !battle && !advLines && !$("#adv") && !$("#celeb") && !$("#authw") && !(sheet && sheet.type === "faction") && !guideSnz() ? (m => m === "tut" ? (acadOn() || window.__botGuide ? TUT[S.tut.i] : null) : m === "ship" ? shipStep() : null)(advPick()) : null;
+  const st = !G.cubeDemo && !(G3 && (G3.cam.siege || G3.cam.cine)) && G.ready && !battle && !advLines && !$("#adv") && !$("#celeb") && !$("#authw") && !(sheet && sheet.type === "faction") && !guideSnz() ? (m => m === "tut" ? (acadOn() || window.__botGuide || G.misGd === S.tut.i ? TUT[S.tut.i] : null) /* v949 */ : m === "ship" ? shipStep() : null)(advPick()) : null;
   if (!(st && st.fm && !st.ok(S))) { const m = $("#tutfm"); if (m) m.remove(); } if (!st) return null;
   const path = st.ok(S) ? [['#coach [data-act="tutClaim"], #coach [data-act="shipClaim"], #coach .cpill', "Collect your reward"]] : st.path ? st.path() : [SHOWME];
   { const sq = path.find(q => q && /article\.bn\[data-kind="s"\]/.test(q[0])), all = sq && !document.querySelector(sq[0]) && !sheet && $('[data-act="scls"][data-v="all"]:not(.on)'), v = all && guideVisible(all); if (v) return { el: all, label: "Tap All to see every ship", v }; } // v325
@@ -29677,6 +29680,33 @@ function guideFrame() {
 }
 requestAnimationFrame(guideFrame);
 function tutSpot() {} // v81: the persistent guide replaced the old 7-second ring
+/* v949: the Academy's safety net (owner: "if something got skipped accidentally it would auto recommend the next progression task so
+   players were always moving forward"). (1) Skipping the Academy only pauses it: the Quests tab and the Advisor offer Resume Academy.
+   (2) While the current step waits (a build, research, ships or a fleet in flight), the Advisor suggests the next directive or fleet-path
+   step to do meanwhile. (3) A step a player is stuck on (Show me tapped 4+ times, or 10 minutes of play on it without a wait) can be
+   passed: "Move on to the next step" (no reward for that one; recorded in S.tutSk for the daily check). */
+const TUT_NOPASS = new Set(["research-astrophysics-lv-2", "dock", "commission-your-flagship"]);
+function tutWaiting() { const st = TUT[S.tut.i]; if (!st || st.ok(S)) return false;
+  if (GUIDE_WAIT.test(GD.label || "") || /^Not enough resources/.test(GD.label || "")) return true;
+  const g = st.go || {}, ships = !!st.fast || g.s === "ships";
+  if (ships && S.sq && S.sq.length) return true; if (!ships && g.v === "build" && S.bq) return true; if (g.v === "lab" && S.rq) return true;
+  if ((st.fly || st.hive || st.find || st.fm) && S.fleets.some(f => f.phase === "out" || f.phase === "back")) return true;
+  return false; }
+function tutAlt() { if (!tutOn() || S.tut.i < TUT_BASICS || !tutWaiting()) return null;
+  const q = quest(), flying = S.fleets.some(f => f.phase === "out" || f.phase === "back"), g = (q && q.go) || "";
+  if (q && !q.ok(S) && !(q.hive && flying) && !(/^build/.test(g) && S.bq) && !(g === "lab" && S.rq) && !(g === "fleet" && S.sq && S.sq.length)) return { k: "Directive", t: q.t, act: "go" };
+  const sp = shipStep(); if (sp && !sp.ok() && !spBlocked(sp)) return { k: "Fleet path", t: sp.need ? `${sp.need.n} Lv.${sp.need.l}` : sp.t, act: "shipShow" };
+  return null; }
+function tutPassable() { const st = tutOn() ? TUT[S.tut.i] : null; if (!st || st.ok(S) || TUT_NOPASS.has(st.id) || (S.tutEconBack && st.id === "econ-radar") || tutWaiting()) return false;
+  return ((S.tutH || {})[st.id] || 0) >= 4 || ((S.tutA || {})[st.id] || 0) >= 600; }
+function tutExtra(done) { if (done || !S || !S.tut) return ""; const a = tutAlt(), p = tutPassable();
+  return (a ? `<div class="cneed tutalt">⏳ While you wait · ${esc(a.k)}: <b>${esc(a.t)}</b> <button class="btn ghost sm" data-act="${a.act}">Go ›</button></div>` : "")
+    + (p ? `<div class="cneed tutpass">Stuck on this one? <button class="btn ghost sm" data-act="tutPass">Move on to the next step ›</button></div>` : ""); }
+const tutPillTag = () => tutPassable() ? "STUCK? TAP FOR HELP" : tutAlt() ? "⏳ WAITING · MORE TO DO" : "";
+const tutPaused = () => !!(S && S.tut && S.tut.off && S.tut.i < TUT.length);
+function tutPausedHTML() { if (!tutPaused()) return ""; const st = TUT[S.tut.i], acad = S.tut.i <= ACAD_END;
+  return `<h2 class="sec">${acad ? "Flight Academy" : "Missions"} · paused</h2><article class="card quest hi"><header>🎓 ${acad ? `Step ${S.tut.i + 1} of ${ACAD_END + 1}` : `Mission ${S.tut.i - ACAD_END} of ${MIS_N}`}: ${esc(st.t)}</header><p>You skipped the ${acad ? "Academy" : "missions"}. ${acad ? "Its steps, rewards and free speed-ups" : "The missions and their rewards"} are still waiting: pick up where you left off.</p>
+    <div class="rw"><span class="cost">${costHTML(st.rw || {})}${st.rw && st.rw.shards ? ` <span class="shard">◆${st.rw.shards}</span>` : ""}</span><button class="btn amber" data-act="tutResume">Resume</button></div></article>`; }
 function tutClaim() {
   const st = TUT[S.tut.i]; if (!st || !st.ok(S)) return; const rw = st.rw || {};
   for (const k of ["m", "c", "g"]) if (rw[k]) S.res[k] += rw[k]; if (rw.shards) S.shards = (S.shards || 0) + rw.shards;
@@ -29731,7 +29761,7 @@ function coachRender(force) {
     const html = open ? `<div class="cbox path ship${done ? " done" : ""}"><div class="chd"><img class="cav" src="${ADV_BUST}" alt="${ADV}"><div class="cti"><small>ADVISOR · FLEET PATH · HULL ${sp.i + 1} OF ${SHIP_PATH.length}</small><b>${esc(sp.t)}</b></div><button class="cx" data-act="pathMin" aria-label="Hide the Advisor for 5 minutes">✕</button></div>
       <p>${done ? "Fine ships, Commander. Claim it and I'll show you the next hull." : esc(sp.say)}</p>${!done && sp.need ? `<div class="cneed">Next step: <b>${esc(sp.need.n)} Lv.${sp.need.l}</b> <small>(you have Lv.${sp.need.cur})</small></div>` : ""}${!done ? roadHTML(sp.k, sp.need && sp.need.k) : ""}
       <div class="cbar"><i style="width:${sp.i / SHIP_PATH.length * 100}%"></i></div><div class="clv">Reward ${fmt(rwt)} res · ◆${sp.rw.shards}</div>
-      <div class="cbt">${done ? `<button class="btn amber" data-act="shipClaim">Claim reward</button>` : `<button class="btn" data-act="shipShow">Show me</button>`}${hop}<button class="btn ghost sm" data-act="pathFold">Later</button></div></div>`
+      <div class="cbt">${done ? `<button class="btn amber" data-act="shipClaim">Claim reward</button>` : `<button class="btn" data-act="shipShow">Show me</button>`}${hop}${tutPaused() ? `<button class="btn ghost sm" data-act="tutResume">🎓 Resume Academy</button>` : ""}<button class="btn ghost sm" data-act="pathFold">Later</button></div></div>`
       : `<button class="cpill${done ? " done" : ""}" data-act="${done ? "shipClaim" : "pathOpen"}" aria-label="${done ? "Claim the fleet path reward" : "Open the Advisor"}"><img class="cav" src="${ADV_BUST}" alt=""><span>${done ? "★" : "⛭"}</span><b class="cpt"><small>${done ? "HULL READY" : "FLEET PATH"}</small>${done ? "Claim reward ▸" : esc(sp.need ? `${sp.need.n} Lv.${sp.need.l} → ${sp.d.n}` : sp.t)}</b></button><button class="cpx" data-act="pathMin" aria-label="Hide the Advisor for 5 minutes">✕</button>`;
     if (!w) { w = document.createElement("div"); w.id = "coach"; $("#app").appendChild(w); force = true; } w.style.display = sheet || view === "quests" ? "none" : "";
     if (force || html !== coachHtml) { coachHtml = html; w.innerHTML = html; const c = w.querySelector(".cav"); if (c) try { drawAdvisor(c, 0); } catch (e) {} }
@@ -29740,7 +29770,7 @@ function coachRender(force) {
     const html = open ? `<div class="cbox path${done ? " done" : ""}"><div class="chd"><img class="cav" src="${ADV_BUST}" alt="${ADV}"><div class="cti"><small>ADVISOR · CHAPTER ${S.chapter} · ${esc(CHAPTERS[S.chapter].toUpperCase())} · DIRECTIVE ${S.quest + 1}</small><b>${esc(q.t)}</b></div><button class="cx" data-act="pathMin" aria-label="Hide the Advisor for 5 minutes">✕</button></div>
       <p>${done ? "Directive complete, Commander. Claim it and I'll brief you on the next one." : esc(pathHint(q))}</p>
       <div class="clv">Reward ${fmt(rwt)} res${q.rw.boost ? ` · ⚡${q.rw.boost}` : ""} · ◆1</div>
-      <div class="cbt">${done ? `<button class="btn amber" data-act="claim">Claim reward</button>` : `<button class="btn" data-act="go">Take me there</button>`}${hop}<button class="btn ghost sm" data-act="pathFold">Later</button></div></div>`
+      <div class="cbt">${done ? `<button class="btn amber" data-act="claim">Claim reward</button>` : `<button class="btn" data-act="go">Take me there</button>`}${hop}${tutPaused() ? `<button class="btn ghost sm" data-act="tutResume">🎓 Resume Academy</button>` : ""}<button class="btn ghost sm" data-act="pathFold">Later</button></div></div>`
       : `<button class="cpill${done ? " done" : ""}" data-act="${done ? "claim" : "pathOpen"}" aria-label="${done ? "Claim the directive reward" : "Open the Advisor"}"><img class="cav" src="${ADV_BUST}" alt=""><span>${done ? "★" : S.quest + 1}</span><b class="cpt"><small>${done ? "DIRECTIVE DONE" : "NEXT ON YOUR PATH"}</small>${done ? "Claim reward ▸" : esc(q.t)}</b></button><button class="cpx" data-act="pathMin" aria-label="Hide the Advisor for 5 minutes">✕</button>`;
     if (!w) { w = document.createElement("div"); w.id = "coach"; $("#app").appendChild(w); force = true; } w.style.display = sheet || view === "quests" ? "none" : "";
     if (force || html !== coachHtml) { coachHtml = html; w.innerHTML = html; const c = w.querySelector(".cav"); if (c) try { drawAdvisor(c, 0); } catch (e) {} }
@@ -29749,8 +29779,8 @@ function coachRender(force) {
   const html = open ? `<div class="cbox${done ? " done" : ""}"><div class="chd"><img class="cav" src="${ADV_BUST}" alt="${ADV}"><div class="cti"><small>ADVISOR · ${esc(tutCount().toUpperCase())}</small><b>${esc(st.t)}</b></div><button class="cx" data-act="tutMin" aria-label="Hide the Academy for 5 minutes">✕</button></div>
       <p>${done ? "Done! Collect your reward." : esc(st.say)}</p>
       <div class="cbar"><i style="width:${Math.min(100, acadOn() ? S.tut.i / (ACAD_END + 1) * 100 : (S.tut.i - ACAD_END - 1) / MIS_N * 100)}%"></i></div><div class="clv">Commander Lv.${lv} · reward ${fmt((st.rw.m || 0) + (st.rw.c || 0) + (st.rw.g || 0))} res${st.rw.shards ? ` · ◆${st.rw.shards}` : ""}</div>
-      <div class="cbt">${done ? `<button class="btn amber" data-act="tutClaim">Collect reward</button>` : `<button class="btn" data-act="tutShow">Show me</button>`}${hop}<button class="btn ghost sm" data-act="tutMin">Hide 5 min</button><button class="btn ghost sm" data-act="tutSkip">Skip tutorial</button></div></div>`
-    : `<button class="cpill${done ? " done" : ""}" data-act="${done ? "tutClaim" : acadOn() ? "tutOpen" : "tutShow"}" aria-label="${done ? "Collect the reward" : acadOn() ? "Open the Flight Academy" : "Take me to this mission"}"><img class="cav" src="${ADV_BUST}" alt=""><span>${done ? "★" : acadOn() ? `${S.tut.i + 1}/${ACAD_END + 1}` : `M${S.tut.i - ACAD_END}`}</span><b class="cpt"><small>${done ? "STEP DONE" : acadOn() ? "NEXT TASK" : "MISSION"}</small>${done ? "Collect reward ▸" : esc(st.t)}</b></button><button class="cpx" data-act="tutMin" aria-label="Hide the Academy for 5 minutes">✕</button>`;
+      ${tutExtra(done)}<div class="cbt">${done ? `<button class="btn amber" data-act="tutClaim">Collect reward</button>` : `<button class="btn" data-act="tutShow">Show me</button>`}${hop}<button class="btn ghost sm" data-act="tutMin">Hide 5 min</button><button class="btn ghost sm" data-act="tutSkip">Skip for now</button></div></div>`
+    : `<button class="cpill${done ? " done" : ""}" data-act="${done ? "tutClaim" : acadOn() || tutPillTag() ? "tutOpen" : "tutShow"}" aria-label="${done ? "Collect the reward" : acadOn() ? "Open the Flight Academy" : "Take me to this mission"}"><img class="cav" src="${ADV_BUST}" alt=""><span>${done ? "★" : acadOn() ? `${S.tut.i + 1}/${ACAD_END + 1}` : `M${S.tut.i - ACAD_END}`}</span><b class="cpt"><small>${done ? "STEP DONE" : tutPillTag() || (acadOn() ? "NEXT TASK" : "MISSION")}</small>${done ? "Collect reward ▸" : esc(st.t)}</b></button><button class="cpx" data-act="tutMin" aria-label="Hide the Academy for 5 minutes">✕</button>`;
   if (!w) { w = document.createElement("div"); w.id = "coach"; $("#app").appendChild(w); force = true; } w.style.display = sheet || view === "quests" ? "none" : ""; /* v123: the Quests tab shows the same step in full */
   if (force || html !== coachHtml) { coachHtml = html; w.innerHTML = html; const c = w.querySelector(".cav"); if (c) try { drawAdvisor(c, 0); } catch (e) {} }
   try { tutTrack(); } catch (e) {} try { tutBoostTopUp(); } catch (e) {} try { const h = $("#advh"); if (h && h.classList.contains("on")) { if ($("#adv") || battle || $("#celeb")) { h.classList.remove("on"); document.body.classList.remove("advtalk"); } else advHoloPlace(); } } catch (e) {}
@@ -33675,7 +33705,7 @@ function pnHdrRender(r, sc, cam, R0) { const v = r.getDrawingBufferSize(new TH.V
   PHDR.bright.uniforms.px.value.set(1 / W, 1 / H); PHDR.bright.uniforms.ex.value = ex; pass(PHDR.bright, PHDR.A.texture, PHDR.B);
   for (let i = 0; i < 2; i++) { PHDR.blur.uniforms.px.value.set((1 + i) / w, 0); pass(PHDR.blur, PHDR.B.texture, PHDR.C); PHDR.blur.uniforms.px.value.set(0, (1 + i) / h); pass(PHDR.blur, PHDR.C.texture, PHDR.B); }
   const c = PHDR.comp.uniforms; c.tB.value = PHDR.B.texture; c.px.value.set(1 / W, 1 / H); c.ex.value = ex; c.bk.value = PHDR.bk || .6; r.setRenderTarget(null); r.clear(); pass(PHDR.comp, PHDR.A.texture, null); }
-{ const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const r = PNR.r, on = /^pn_/.test(k) && k !== "pn_sol"; /* v949 every Titan but Solarion (his star, gems and sprites were tuned for the plain picture) */ if (!r || !on || !pnHdrInit(r)) return l0(k, t, T, b);
+{ const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const r = PNR.r, on = /^pn_/.test(k) && k !== "pn_sol"; /* v950 every Titan but Solarion (his star, gems and sprites were tuned for the plain picture) */ if (!r || !on || !pnHdrInit(r)) return l0(k, t, T, b);
     const R0 = r.render; r.render = function (sc, cam) { if (sc === PNR.sc) { r.render = R0; try { pnHdrRender(r, sc, cam, (s, c) => R0.call(r, s, c)); } catch (e) { r.setRenderTarget(null); R0.call(r, sc, cam); } return; } return R0.call(r, sc, cam); };
     try { return l0(k, t, T, b); } finally { r.render = R0; } }; }
 /* ---------- v946 Vespera, lit from within (owner: "What can we do to make his body glow more brilliant, any suggestions on what other
@@ -33727,7 +33757,7 @@ function vesEnv(r) { if (vesEnv.r === r && vesEnv.E) return vesEnv.E; try { cons
     try { return l0(k, t, T, b); } finally { pnPupPose = p0; VES_G.on.value = 0; VES_G.bl.value = 0; VES_G.rim.value = .5; if (E) ms.forEach(m => { m.envMap = null; m.envMapIntensity = m === ms[0] ? .95 : .55; }); } }; }
 /* held a little lower in her fight, so the camera's close moves don't crop her crest */
 { const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => s0(ctx, b, q, i, cx, q && q.k === "pn_ves" ? cy + Lr * .07 : cy, Lr, T, real); }
-/* ---------- v949 every Titan drawn the way Solarion and Vespera are: HDR, crisp per-pixel detail, its own light, three stages (owner:
+/* ---------- v950 every Titan drawn the way Solarion and Vespera are: HDR, crisp per-pixel detail, its own light, three stages (owner:
    "Using all the new lessons and techniques of building solarion and vespara can we remaster each of the other titans similarly? They
    should have 3 stages, be even more faithful and accurate to their reference arts and have popping details and HDR") ----------
    The shared engine. Each Titan gets: its own copy of the sculpt material with per-pixel detail (its glowing parts carry a living
@@ -36403,7 +36433,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   },
   find: d => { G.find = d.r; if (view !== "galaxy") { view = "galaxy"; render(); } else mapOverlay(); openSheet({ type: "find" }); },
   findClear: () => { G.find = null; closeSheet(); mapOverlay(); },
-  tutShow: () => { S.tut.open = 0; S.tut.snz = 0; dirty(); coachRender(true); tutShow(); },
+  tutShow: () => { S.tut.open = 0; S.tut.snz = 0; if (!acadOn()) G.misGd = S.tut.i; /* v949: the hand for this mission */ dirty(); coachRender(true); tutShow(); },
   tutClaim: () => tutClaim(),
   tutMin: () => { S.tut.open = 0; if (!tutOn()) S.tut.snz = now() + TUT_SNOOZE; dirty(); coachRender(true); toast(tutOn() ? "Academy folded. Your next step stays marked on screen." : "Academy hidden. It'll pop back up in 5 minutes, or open it any time from the Quests tab."); }, // v329
   shipShow: () => shipShow(),
@@ -36414,7 +36444,9 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   pathFold: () => { S.pathOpen = 0; dirty(); coachRender(true); },
   pathMin: () => { S.pathOpen = 0; if (!tutOn()) S.pathSnz = now() + TUT_SNOOZE; dirty(); coachRender(true); toast("Advisor hidden for 5 minutes. Your next directive is always on the Quests tab."); },
   tutOpen: () => { S.tut.open = 1; S.tut.snz = 0; dirty(); coachRender(true); },
-  tutSkip: () => { if (!confirm("Skip the Flight Academy? You can't restart it.")) return; S.tut.off = 1; dirty(); coachRender(true); toast("Academy skipped. The Advisor and your quests on the Quests tab still guide you."); },
+  tutResume: () => { if (!tutPaused()) return; delete S.tut.off; S.tut.open = 1; S.tut.snz = 0; S.advHop = 0; dirty(); if (sheet) closeSheet(); if (view === "quests") { view = "base"; render(); } coachRender(true); toast(`Welcome back to the ${acadOn() ? "Flight Academy" : "missions"}: ${TUT[S.tut.i].t}`, "win"); }, /* v949 */
+  tutPass: () => { const st = TUT[S.tut.i]; if (!tutPassable()) return; if (!confirm(`Move past "${st.t}"? You'll go on to the next step without this one's reward.`)) return; S.tutSk = S.tutSk || {}; S.tutSk[st.id] = now(); S.tut.i++; S.tut.open = 1; dirty(); if (sheet) closeSheet(); coachRender(true); const nx = TUT[S.tut.i]; toast(nx ? `On to the next step: ${nx.t}` : "Academy finished.", "win"); }, /* v949 */
+  tutSkip: () => { if (!confirm("Skip the Flight Academy for now? Your step and its rewards wait for you: resume any time from the Quests tab.")) return; S.tut.off = 1; S.tut.offAt = now(); dirty(); coachRender(true); toast("Academy paused. Resume it any time on the Quests tab. The Advisor's directives still guide you."); }, /* v949: a pause, not the end */
   fleetMap: d => { closeSheet(); if (view !== "galaxy") { view = "galaxy"; render(); } // v98: wait for the map to be ready, then fly to the fleet and follow it
     let tries = 0; const go = () => { if (!G3 || !G3.cam) { if (tries++ < 50) setTimeout(go, 100); return; } const f = S.fleets.find(x => x.id === d.id); if (!f) return toast("That fleet has landed.", "warn");
       G3.cam.follow = null; G3.cam.vel = null; if (G3.cam.followMv) followMvEnd(G3, 1); G3.cam.followFleet = d.id; G3.cam.goal = { dist: Math.min(Math.max(G3.cam.dist, 30), 60) }; fleetHud(true); };

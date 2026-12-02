@@ -1,4 +1,4 @@
-/* ---------- v949 every Titan drawn the way Solarion and Vespera are: HDR, crisp per-pixel detail, its own light, three stages (owner:
+/* ---------- v950 every Titan drawn the way Solarion and Vespera are: HDR, crisp per-pixel detail, its own light, three stages (owner:
    "Using all the new lessons and techniques of building solarion and vespara can we remaster each of the other titans similarly? They
    should have 3 stages, be even more faithful and accurate to their reference arts and have popping details and HDR") ----------
    The shared engine. Each Titan gets: its own copy of the sculpt material with per-pixel detail (its glowing parts carry a living
