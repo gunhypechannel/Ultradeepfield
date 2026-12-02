@@ -1,47 +1,71 @@
-# Quetzalcoatl, the Radiant Storm / the Abyssal Tempest (v897), after the owner's two paintings (tools/art_src/pn/qtz_r.webp, qtz_f.webp):
-# a colossal feathered serpent coiled upward through the storm: armoured scales, a fringe of long feathers down both sides of the body,
-# great feathered wings at its shoulders, a dragon's head with open jaws and a swept crest of plumes, lightning round it.
-# Radiant: gold scales, turquoise and white feathers. Abyssal (argv[3] == 'f'): blackened bronze, black-violet feathers, crimson light.
+# Quetzalcoatl, the Radiant Storm / the Abyssal Tempest (v897; rebuilt in v960 after the owner's two paintings tools/art_src/pn/qtz_r.webp,
+# qtz_f.webp, as they stand): a colossal serpent-dragon rising through the storm in great S-curves facing the viewer: a body of silver
+# scale bands with a ridge of spines, fringes of crystal feathers standing out along both edges, great crystalline feather-wings fanned
+# left and right from its shoulders, a dragon's head with open fanged jaws and a crest of crystal plumes, an orb of energy held in its
+# coils, arcs of light behind it. Radiant: silver scales, violet-blue crystal feathers, cyan light. Abyssal (argv[3] == 'f'): darkened
+# steel, feathers of molten orange, violet fire, broken bronze gear-rings and crystal shards floating round it. Smooth surfaces; its
+# light drawn per pixel (p950) and its edges crisp (p958).
 import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from pn_lib import *
 F = len(sys.argv) > 3 and sys.argv[3] == 'f'
-M = Model((-3.6, -3.9, -3.8), (3.9, 3.9, 3.8), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
-if F: SCALE = mat((.14, .08, .04), .3, .9, v=(1, .35, .08), a=(.2, .02)); FEATH = mat((.06, .03, .08), .35, .3, e=(.2, .04, .1), v=(1, .3, .1)); EYE = mat((1, .2, .1), .2, 0, e=(1.3, .1, .05)); BOLT = mat((1, .25, .3), .2, 0, e=(1.0, .15, .35)); BELLY = mat((.25, .12, .08), .3, .7)
-else: SCALE = mat((.58, .42, .16), .25, 1, v=(.4, 1, 1), a=(.2, .02)); FEATH = mat((.3, .34, .75), .35, .2, e=(.1, .14, .45), v=(.75, .9, 1)); EYE = mat((.7, .9, 1), .2, 0, e=(.5, .8, 1.2)); BOLT = mat((.7, .85, 1), .2, 0, e=(.45, .65, 1.1)); BELLY = mat((.75, .68, .5), .3, .4)
+M = Model((-4.6, -4.4, -2.2), (4.8, 4.6, 2.2), float(sys.argv[2]) if len(sys.argv) > 2 else .045)
+if F:
+    SCALE = mat((.16, .15, .16), .28, .9); FEATH = mat((.8, .3, .06), .3, .1, e=(.26, .07, .012)); FEATH2 = mat((.4, .18, .7), .3, .1, e=(.12, .04, .24))
+    EYE = mat((1, .5, .1), .2, 0, e=(1.6, .5, .05)); BOLT = mat((.6, .4, 1), .2, 0, e=(.7, .45, 1.4)); BELLY = mat((.3, .26, .24), .3, .8); TRIM = mat((.5, .32, .14), .25, 1)
+else:
+    SCALE = mat((.3, .33, .38), .25, .95); FEATH = mat((.1, .13, .42), .3, .1, e=(.015, .02, .09)); FEATH2 = mat((.06, .26, .42), .3, .1, e=(.006, .05, .1))
+    EYE = mat((.7, .95, 1), .2, 0, e=(.6, 1.1, 1.6)); BOLT = mat((.6, .85, 1), .2, 0, e=(.5, .8, 1.5)); BELLY = mat((.6, .62, .68), .3, .8); TRIM = mat((.55, .5, .6), .22, 1)
+# --- the body: great S-curves rising, facing the viewer (x across, y up, a little depth in z)
 P = []
-for t in np.linspace(0, 1, 30):  # the coil: tail at the bottom, rising in two turns to the neck
-    a = t * 3.4 * np.pi; R = 2.0 * (1 - .45 * t); P.append(np.array((np.cos(a) * R * .9, -3.5 + t * 5.2, np.sin(a) * R), f32))
-P += [P[-1] + np.array((.45, .5, -P[-1][2] * .4), f32), P[-1] + np.array((1.1, .85, -P[-1][2] * .75), f32)]
-n = len(P); rad = lambda i: .07 + .45 * min(1, i / (n * .7))
-for i in range(n - 1):
-    M.add(f'b{i}', lambda p, a=tuple(P[i]), b=tuple(P[i + 1]), r0=rad(i), r1=rad(i + 1): rcone(p, a, b, r0, r1), SCALE)
-for i in range(3, n - 2):  # feathers: a fringe down both sides, plumes along the back
-    a = P[i]; tg = P[i + 1] - P[i - 1]; tg /= np.linalg.norm(tg); out = np.array((a[0], 0, a[2])); out /= np.linalg.norm(out) + 1e-6
-    side = np.cross(tg, (0, 1, 0)); side /= np.linalg.norm(side) + 1e-6; L = .5 + 1.0 * min(1, i / n * 1.4)
+for t in np.linspace(0, 1, 30):
+    a = t * 2.6 * np.pi; A = 2.5 * (1 - .35 * t); P.append(np.array((np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t)), f32))
+P += [P[-1] + np.array((.5, .55, -P[-1][2] * .4), f32), P[-1] + np.array((1.15, .7, -P[-1][2] * .8), f32)]
+n = len(P); rad = lambda i: .08 + .5 * min(1, i / (n * .62))
+def seg(i):  # a body segment with a ring of scale plate at its joint (a crisp ridge)
+    a = P[i]; b = P[i + 1]; r0 = rad(i); r1 = rad(i + 1); d = (b - a) / np.linalg.norm(b - a)
+    def f(p):
+        body = rcone(p, tuple(a), tuple(b), r0, r1); q = p - a; t = q @ d; rr = np.linalg.norm(q - t[..., None] * d, axis=-1)
+        band = np.maximum(rr - r0 * 1.1, np.abs(t - .08) - .07)
+        return np.minimum(body, band)
+    return f
+for i in range(n - 1): M.add(f'b{i}', seg(i), SCALE)
+for i in range(3, n - 2):  # fringes of crystal feathers standing out along both edges (in the picture's plane), spines on the ridge
+    a = P[i]; tg = P[i + 1] - P[i - 1]; tg /= np.linalg.norm(tg); side = np.cross(tg, (0, 0, 1)); side /= np.linalg.norm(side) + 1e-6; L = .6 + 1.2 * min(1, i / n * 1.3)
     for sg in (1, -1):
-        dd = side * sg * .8 - tg * .6 + np.array((0, -.15, 0))
-        M.add(f'f{i}{sg}', lambda p, b=tuple(a + side * sg * rad(i) * .7), d=tuple(dd), L=L: blade_d(p, b, d, L, .14 + L * .06, .03, (0, 1, 0), .15), FEATH)
-    if i % 2 == 0: M.add(f'pl{i}', lambda p, b=tuple(a + np.array((0, rad(i) * .8, 0))), d=tuple(-tg * .7 + np.array((0, .7, 0)) + out * .2), L=L * .8: blade_d(p, b, d, L, .12, .03, tuple(out), .2), FEATH)
-H = P[-1]; fwd = np.array((1, .05, 0), f32)
-M.add('skull', lambda p: ell(p, tuple(H + np.array((.25, .12, 0))), (.55, .3, .32)), SCALE)
-M.add('snout', lambda p: rcone(p, tuple(H + np.array((.5, .1, 0))), tuple(H + np.array((1.2, .02, 0))), .24, .1), SCALE)
-M.add('jaw', lambda p: rcone(p, tuple(H + np.array((.35, -.12, 0))), tuple(H + np.array((1.05, -.38, 0))), .18, .07), BELLY)
+        dd = side * sg * .85 - tg * .55
+        M.add(f'f{i}{sg}', lambda p, b=tuple(a + side * sg * rad(i) * .75), d=tuple(dd), L=L, i=i: blade_d(p, b, d, L, .13 + L * .07, .03, (0, 0, 1), .2), FEATH if (i + (sg > 0)) % 2 else FEATH2)
+    if i % 2 == 0: M.add(f'pl{i}', lambda p, b=tuple(a + np.array((0, 0, rad(i) * .85))), d=tuple(-tg * .5 + np.array((0, 0, .8))), L=.35 + rad(i): spike(p, b, tuple(np.array(b) + np.array(d) * L), .06), TRIM)
+H = P[-1]
+# --- the head: long skull, open fanged jaws, a crest of crystal plumes swept back, horns
+M.add('skull', lambda p: smin(ell(p, tuple(H + np.array((.3, .12, 0))), (.62, .32, .34)), ell(p, tuple(H + np.array((-.1, .2, 0))), (.4, .3, .36)), .15), SCALE)
+M.add('snout', lambda p: rcone(p, tuple(H + np.array((.55, .12, 0))), tuple(H + np.array((1.35, .02, 0))), .26, .1), SCALE)
+M.add('jaw', lambda p: rcone(p, tuple(H + np.array((.35, -.12, 0))), tuple(H + np.array((1.2, -.5, 0))), .19, .07), BELLY)
 for s in (1, -1):
-    M.add(f'ey{s}', lambda p, s=s: sphere(p, tuple(H + np.array((.55, .26, .2 * s))), .065), EYE)
-    for j in range(4): M.add(f'th{s}{j}', lambda p, s=s, j=j: spike(p, tuple(H + np.array((.7 + j * .12, -.05, .1 * s))), tuple(H + np.array((.72 + j * .12, -.22, .1 * s))), .03), BELLY)
-    horn(M, f'hn{s}', tuple(H + np.array((0, .3, .18 * s))), (-.25, .2, .12 * s), (-.3, -.05, .08 * s), .08, SCALE, 5)
-    for j in range(7):  # the crest of plumes, swept back and out
-        M.add(f'cr{s}{j}', lambda p, s=s, j=j: blade_d(p, tuple(H + np.array((.1 - j * .06, .25, .1 * s))), (-1, .5 + j * .12, (.25 + j * .12) * s), .9 + j * .12, .14, .03, (0, 0, s), .1), FEATH)
-    W0 = P[-7] + np.array((0, .2, 0))
-    for j in range(9):  # the wings: fans of long feathers
-        ang = j / 8 * 1.5
-        d = (-.4 - .5 * np.sin(ang), np.cos(ang) * .9 + .2, s * (.9 + np.sin(ang) * .5))
-        M.add(f'w{s}{j}', lambda p, d=d, s=s: blade_d(p, tuple(W0 + np.array((0, 0, .3 * s))), d, 2.4 - abs(j - 3) * .18, .3, .04, (1, 0, 0), .1), FEATH)
-M.add('rg', lambda p: ring(p, (0, -.6, 0), 'y', 2.9, .025, .04), BOLT)
-rng = np.random.default_rng(5)
-for k in range(5):  # lightning
-    p0 = np.array([rng.uniform(-2, 2), rng.uniform(-2, 3), rng.uniform(-2, 2)]); pts = [tuple(p0)]
-    for j in range(5): p0 = p0 + rng.normal(0, .45, 3); pts.append(tuple(p0))
-    tube(M, f'lt{k}', pts, .03, .015, BOLT)
+    M.add(f'ey{s}', lambda p, s=s: ell(p, tuple(H + np.array((.62, .28, .22 * s))), (.1, .05, .05)), EYE)
+    for j in range(5): M.add(f'th{s}{j}', lambda p, s=s, j=j: spike(p, tuple(H + np.array((.72 + j * .13, -.02, .1 * s))), tuple(H + np.array((.74 + j * .13, -.25, .1 * s))), .035), BELLY)
+    horn(M, f'hn{s}', tuple(H + np.array((0, .35, .2 * s))), (-.3, .25, .1 * s), (-.35, -.05, .06 * s), .09, TRIM, 6)
+    for j in range(9):  # the crest of crystal plumes, swept back and up
+        M.add(f'cr{s}{j}', lambda p, s=s, j=j: blade_d(p, tuple(H + np.array((.15 - j * .07, .28, .08 * s))), (-1, .45 + j * .14, (.12 + j * .05) * s), 1.0 + j * .14, .16, .03, (0, 0, s), .15), FEATH2 if j % 2 else FEATH)
+# --- the wings: great fans of crystal feathers spread left and right from the shoulders
+W0 = P[-7] + np.array((0, .2, 0))
+for s in (1, -1):
+    for j in range(9):
+        ang = j / 8 * 1.5; d = (s * (.95 + np.sin(ang) * .4), np.cos(ang) * 1.0 + .1, -.15)
+        M.add(f'w{s}{j}', lambda p, d=d, s=s, j=j: blade_d(p, tuple(W0 + np.array((.3 * s, 0, 0))), d, 3.0 - abs(j - 3) * .2, .38, .04, (0, 0, 1), .15), FEATH if j % 2 else FEATH2)
+# --- the orb held in its coils, arcs of light behind
+M.add('orb', lambda p: sphere(p, (.35, .55, .9), .45), BOLT)
+M.add('rg', lambda p: np.maximum(torus(p, (0, .9, -1.3), 'z', 3.4, .05), -(np.sin(np.arctan2(p[..., 1] - .9, p[..., 0]) * 3) - .2)), BOLT)
+M.add('rg2', lambda p: np.maximum(torus(p, (0, 1.8, -1.0), 'z', 2.2, .035), -(np.sin(np.arctan2(p[..., 1] - 1.8, p[..., 0]) * 2 + 1) - .3)), BOLT)
+if F:  # broken bronze gear-rings and crystal shards floating round it
+    def gear(c, R, w, gaps, seed):
+        def f(p):
+            q = p - np.array(c); r = np.sqrt(q[..., 0] ** 2 + q[..., 1] ** 2); an = np.arctan2(q[..., 1], q[..., 0]); teeth = .06 * (np.sin(an * 40) > 0)
+            return np.maximum(np.maximum(np.abs(r - R) - w - teeth, np.abs(q[..., 2]) - .1), -(np.sin(an * gaps + seed) - .4) * .3)
+        return f
+    M.add('gr0', gear((-2.4, 2.6, -1.4), 1.4, .14, 2, .5), TRIM); M.add('gr1', gear((2.6, .2, -1.6), 1.0, .1, 3, 2.), TRIM)
+    rng = np.random.default_rng(9)
+    for k in range(7):
+        c = np.array((rng.uniform(-4.2, 4.4), rng.uniform(-3.8, 3.6), rng.uniform(-1.5, 1.0))); L = rng.uniform(.5, .9)
+        M.add(f'sd{k}', lambda p, c=tuple(c), L=L: rcone(p, (c[0], c[1] + L / 2, c[2]), (c[0], c[1] - L / 2, c[2]), L * .22, .01), FEATH2)
 M.bake(sys.argv[1], paint(M))

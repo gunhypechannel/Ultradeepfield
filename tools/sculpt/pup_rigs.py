@@ -32,10 +32,10 @@ RIGS['ves'] = ves()
 
 # ---- Quetzalcoatl: the coil as eight spine joints from the tail up, the neck and head, the jaw, each wing a fan of nine feather joints
 def qtz(form):
-    Pt = []
+    Pt = []  # v960 the S-curve path of pn_qtz.py
     for t in np.linspace(0, 1, 30):
-        a = t * 3.4 * np.pi; R = 2.0 * (1 - .45 * t); Pt.append(np.array((np.cos(a) * R * .9, -3.5 + t * 5.2, np.sin(a) * R)))
-    Pt += [Pt[-1] + np.array((.45, .5, -Pt[-1][2] * .4)), Pt[-1] + np.array((1.1, .85, -Pt[-1][2] * .75))]
+        a = t * 2.6 * np.pi; A = 2.5 * (1 - .35 * t); Pt.append(np.array((np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t))))
+    Pt += [Pt[-1] + np.array((.5, .55, -Pt[-1][2] * .4)), Pt[-1] + np.array((1.15, .7, -Pt[-1][2] * .8))]
     H = Pt[-1]; W0 = Pt[-7] + np.array((0, .2, 0)); G = [0, 4, 8, 12, 16, 20, 24, 28]
     seg = lambda i: max(k for k, g in enumerate(G) if g <= i)
     def mk(k):
@@ -45,13 +45,13 @@ def qtz(form):
         return m
     G = list(range(31)); seg = lambda i: min(i, 30)
     L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[k], mk(k)) for k in range(1, 31)]
-    L += [P('head', 's30', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw')),
+    L += [P('head', 's30', Pt[30], rx(r'skull|snout|ey-?1|hn-?1\d+|th-?1\d')), P('jaw', 'head', H + np.array((.35, -.12, 0)), rx('jaw')),
           P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d'))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((0, 0, .3 * s))
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, 0))
         L.append(P('wg' + n, 's25', piv))
         for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}'), None, j))
-    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L}
+    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 
 # ---- Solarion (v940): the star is drawn live (gsBody); the cage is five megastructure bands and a broken outer ring, each turning on its own axis
