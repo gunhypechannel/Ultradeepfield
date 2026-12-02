@@ -181,12 +181,15 @@ def ifx(form):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'
         Hp, Kn, An = IA.leg(s)   # v972 the long legs (ifx_arm.py)
         L += [P('th' + n, 'torso', tuple(Hp), rx(rf'lg{S}0|lgc{S}|kn{S}|lg{S}9[0-3]')), P('sn' + n, 'th' + n, tuple(Kn), rx(rf'lg{S}1|lgk{S}|ft{S}|tc{S}\d\d|lg{S}9[4-6]')),
-              P('au' + n, 'torso', tuple(IA.arm(s)[0]), rx(rf'ar{S}0|ar{S}9[0-4]')), P('af' + n, 'au' + n, tuple(IA.arm(s)[1]), rx(rf'ar{S}1|af{S}\d|hd{S}|hdk{S}|hdt{S}|ar{S}9[5-8]'))]
-        for j in range(4):
-            a = (j - 1.5) * .3; L.append(P(f'c{n}{j}', 'af' + n, tuple(IA.fingers(s)[j][0]), rx(rf'cl{S}{j}\d')))   # v969 at each knuckle (ifx_arm.py)
+              P('au' + n, 'torso', tuple(IA.arm(s)[0]), rx(rf'ar{S}0|ar{S}9[0-4]')), P('af' + n, 'au' + n, tuple(IA.arm(s)[1]), rx(rf'ar{S}1|af{S}\d|ar{S}9[5-8]')),
+              P('wr' + n, 'af' + n, tuple(IA.arm(s)[2]), rx(rf'hd{S}|hdk{S}|hdt{S}'))]   # v978 the wrist: the hand bends on its own
+        for j in range(4):   # v978 each finger in two: at the knuckle, and the middle joint carrying the rest and its talon
+            F = IA.fingers(s)[j]; L.append(P(f'c{n}{j}', 'wr' + n, tuple(F[0]), rx(rf'cl{S}{j}0'))); L.append(P(f'd{n}{j}', f'c{n}{j}', tuple(F[1]), rx(rf'cl{S}{j}[1-39]')))
     for i in range(9):
         a = (i - 4) / 4 * 1.6; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .8 - .1, -.75, np.sin(a) * 1.25), rx(f'sk{i}'), None, round(a, 4)))
-    L += [P('head', 'torso', tuple(IA.head_w((.55, 1.3, 0))), rx(r'head|mo|brw-?1|ey-?1|hn-?1\d+|h2-?1\d+|h3-?1\d+|cn\d+')), P('jaw', 'head', tuple(IA.head_w((1.052, .952, 0))), rx(r'jaw|fg-?1\d+')),
+    L += [P('head', 'torso', tuple(IA.head_w((.55, 1.3, 0))), rx(r'head|mo|ey-?1|hn-?1\d+|h2-?1\d+|h3-?1\d+|cn\d+')), P('jaw', 'head', tuple(IA.head_w((1.052, .952, 0))), rx(r'jaw|fg-?1[5-9]')),
+          P('lip', 'head', tuple(IA.head_w((1.3, 1.05, 0))), rx(r'fg-?1[0-4]')),   # v978 the upper fangs ride a lip that snarls
+          P('brR', 'head', tuple(IA.head_w((1.4, 1.5, .05))), rx(r'brw1')), P('brL', 'head', tuple(IA.head_w((1.4, 1.5, -.05))), rx(r'brw-1')),   # v978 the brows furrow
           P('ring', 'torso', IA.RING, rx(r'ring|rt\d+'))]
     return {'script': 'pn_ifx.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['ifx_r'] = ifx('r'); RIGS['ifx_f'] = ifx('f')
