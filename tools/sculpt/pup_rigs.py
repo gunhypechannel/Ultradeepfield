@@ -113,11 +113,11 @@ RIGS['tha'] = tha()
 def aur():
     L = [P('keep', None, (0, 0, 0)), P('halo', 'keep', (0, 3.4, 0), rx(r'halo\d'))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; L.append(P('wall' + ('R' if s > 0 else 'L'), 'keep', (0, .3, 1.1 * s), rx(rf'(wl|wg){S}\d+|(tw|bt){S}\d')))
+        S = '1' if s > 0 else '-1'; L.append(P('wall' + ('R' if s > 0 else 'L'), 'keep', (0, .3, 1.1 * s), rx(rf'(wl|wg|tw|bt){S}\d+')))
     L.append(P('orbit', 'keep', (0, 0, 0)))
     for i in range(8):
-        a = i / 8 * TAU; c = (np.cos(a) * 3.3, -.6 + (i % 3) * .9, np.sin(a) * 3.3); L.append(P(f'pf{i}', 'orbit', c, rx(f'(fp|fg){i}'), None, round(a, 4)))
-    return {'script': 'pn_aur.py', 'pieces': L}
+        a = i / 8 * TAU; c = (np.cos(a) * 3.3 * .55, -.6 + (i % 3) * .9, np.sin(a) * 3.3 * 1.25); L.append(P(f'pf{i}', 'orbit', c, rx(f'(fp|fg){i}'), None, round(a, 4)))
+    return {'script': 'pn_aur.py', 'pieces': L, 'vox': .026, 'tris': 170000, 'gtris': 8000, 'err': .03}  # v955 re-sculpt
 RIGS['aur'] = aur()
 
 # ---- the Ascended Bastion: torso, head, halos, shoulder blades, sword-arms at shoulder and elbow, legs at hip and knee, orbiting plates
