@@ -206,3 +206,35 @@ def ifx(form):
           P('ring', 'torso', IA.RING, rx(r'ring|rt\d+'))]
     return {'script': 'pn_ifx.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
 RIGS['ifx_r'] = ifx('r'); RIGS['ifx_f'] = ifx('f')
+
+# ---- v1004 Nivalor, the Frozen Eternal: torso, head (crown and beard on it), a cloak of crystal in two spans that sways, legs at hip and
+# knee under the robe, arms at shoulder, elbow and wrist, four fingers in two joints each; the orb rides the raised hand
+import niv_body as NB
+def niv(form):
+    L = [P('torso', None, (0, .3, 0)), P('head', 'torso', tuple(NB.NECK), rx(r'head|nose|brw-?1|ey-?1|cb-?1|bd\d|cn\d+|cnb')),
+         P('ck1', 'torso', (-1.0, 2.6, 0), rx(r'ck\d'), ((0, 1, 0), -.8, 3.2)), P('ck2', 'ck1', (-1.4, -.8, 0), rx(r'ck\d'), ((0, 1, 0), -6.5, -.8))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; Hp, Kn, An = NB.leg(s); Sh, El, Wr = NB.arm(s)
+        L += [P('th' + n, 'torso', tuple(Hp), rx(rf'lg{S}0')), P('sn' + n, 'th' + n, tuple(Kn), rx(rf'lg{S}1|kn{S}|ft{S}')),
+              P('au' + n, 'torso', tuple(Sh), rx(rf'ar{S}0|af{S}1')), P('af' + n, 'au' + n, tuple(El), rx(rf'ar{S}1|af{S}0|el{S}')),
+              P('wr' + n, 'af' + n, tuple(Wr), rx(rf'hd{S}|hdt{S}' + (r'|orb|ob\d' if s > 0 else '')))]
+        for j, F in enumerate(NB.fingers(s)):
+            L += [P(f'c{n}{j}', 'wr' + n, tuple(F[0]), rx(rf'cl{S}{j}0')), P(f'd{n}{j}', f'c{n}{j}', tuple(F[1]), rx(rf'cl{S}{j}[129]'))]
+    return {'script': 'pn_niv.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 150000, 'gtris': 8000, 'err': .03}
+RIGS['niv_d'] = niv('d'); RIGS['niv_a'] = niv('a')
+
+# ---- v1004 Vorakh, the Iron Sovereign: the chest (root), the hull that swings below it, the head on its neck, the reactor that spins, the
+# two chest plates that swing open for the overdrive, each canister tower turning on its shoulder, arms at shoulder, elbow and wrist
+import vor_body as VB
+def vor(form):
+    HD = VB.HEAD; HC = np.array((HD[0] - .25, HD[1] - 1.0, 0))
+    L = [P('torso', None, (0, 1.2, 0)), P('hull', 'torso', (.1, -.3, 0), rx(r'hull|hp-?1\d|hl\d|keel')),
+         P('head', 'torso', tuple(HC), rx(r'frame|face|nose|brw-?1|ey-?1|ck-?1|ear-?1|mouth|hair|visor|ant-?1|hb-?1|neck')),
+         P('rx', 'torso', (1.2, 1.3, 0), rx(r'rx|rxr|rxs\d|rxc|rxk'))]
+    for s in (1, -1):
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; Sh, El, Wr, Fc = VB.arm(s)
+        L += [P('cp' + n, 'torso', (1.12, 1.3, 1.15 * s), rx(rf'cp{S}')), P('tw' + n, 'torso', (0, 3.0, 2.15 * s), rx(rf'tw{S}|tws{S}\d|twc{S}|twl{S}|twr{S}|twa{S}|twp{S}')),
+              P('au' + n, 'torso', tuple(Sh), rx(rf'ua{S}|up{S}|sj{S}')), P('af' + n, 'au' + n, tuple(El), rx(rf'el{S}|elg{S}|fa{S}|fl{S}\d|fb{S}|fs{S}')),
+              P('fi' + n, 'af' + n, tuple(Wr), rx(rf'wr{S}|fi{S}|kn{S}\d|fg{S}\d|fy{S}|fr{S}'))]
+    return {'script': 'pn_vor.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 140000, 'gtris': 8000, 'err': .03}
+RIGS['vor_d'] = vor('d'); RIGS['vor_a'] = vor('a')
