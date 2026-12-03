@@ -1,0 +1,40 @@
+/* ---------- v1004 two new Firstborn: NIVALOR, THE FROZEN ETERNAL and VORAKH, THE IRON SOVEREIGN (the owner's briefs and paintings,
+   tools/art_src/pn/new) ----------
+   Each wakes for a season of his own after Ifryx's Judgment, the nine keeping every date they had: Nivalor in the Cryogenic Abyss
+   (Pantheon day 140), Vorakh in the Crucible (day 168). Two forms each, like the four season Titans, with components, telegraphs and an
+   Ascension on the season's last Saturday. */
+PN_DEF.push(
+  { k: "niv", n: "Nivalor", t: "The Frozen Eternal", cls: "Primordial Ice Deity", ang: .77, rf: .9, y: 15, ch: "The Last Winter", zone: "The Cryogenic Abyss", hp: 48, tr: .5, rg: 0, key: "Deep Frost Architect Key",
+    mat: ["Eternal Frost Crystal", "❄", "#9fe6ff"], col: "#9fe6ff", rgb: "159,230,255", el: "water",
+    lore: "Before the Architects finished the five seals they found a dead world where matter, temperature and even time behaved differently, and beneath its ice something ancient. They did not make Nivalor. They found him, studied him, and bound him to guard the Deep Frost Seal. He does not understand why younger races attack him. He only knows the prison must stay frozen.",
+    forms: [{ m: "pn_niv", n: "Nivalor, the Dormant Frost", art: "niv_d", d: "Sealed to the chest in a glacier older than the Architects, his core a dim blue ember. Even asleep he freezes everything near him. His Frost Pylons hold the ice around him.", col: "#9fe6ff", rgb: "159,230,255",
+      st: { atk: 5000, sh: 21000, hull: 540000, val: 1000000 }, esc: { pnrime: 10, pnwisp: 4 },
+      comp: { m: "pnc_niv", n: "Frost Pylon", nm: ["Pylon of the First Snow", "Pylon of the Long Night", "Pylon of the Still Sea", "Pylon of the Deep Seal"], c: 4, hp: 3, role: "shield", k: .35, d: "An Architect pylon that keeps the Deep Frost Seal cold. Each one standing thickens the glacier that armours him." },
+      tel: [{ n: "Eternal Blizzard", P: 6 * PN_H, D: 45 * 6e4, o: 0, eff: { yatk: .8, ysh: .85 }, d: "A storm of ice swallows the field. Your guns can barely see." },
+        { n: "Glacial Rupture", P: 5 * PN_H, D: 40 * 6e4, o: 2.5 * PN_H, eff: { atk: 1.45 }, d: "Crystal erupts from the ice under your fleet." },
+        { n: "Heart of the Last Winter", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.cdown >= 3, d: "Three pylons down: the glacier cracks open on his core. Two sections a win." }],
+      mech: ["Eternal Blizzard", "Glacial Rupture", "Frost Pylons", "Glacial Carapace", "Heart of the Last Winter", "Diamond Dust"] },
+    { m: "pn_niva", n: "Nivalor, the Frozen Eternal", art: "niv_a", d: "The glacier has shattered. Crowned in ice, his core blazing blue-white, he holds a winter in his hand. His Cryo Monoliths drive the cold deeper every few hours.", col: "#bfe8ff", rgb: "191,232,255",
+      st: { atk: 6600, sh: 17000, hull: 520000, val: 1000000 }, esc: { pnrime: 12, pnshard: 4 },
+      comp: { m: "pnc_niva", n: "Cryo Monolith", nm: ["Monolith of Silence", "Monolith of Crystal", "Monolith of the Abyss", "Monolith of the Last Winter"], c: 4, hp: 3, role: "cold", k: .05, d: "A monolith of black ice that drinks the heat out of the zone. While any stand, the cold deepens every few hours, and every degree freezes your guns. Break them all to thaw the field and bare his core." },
+      tel: [{ n: "Absolute Zero", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.45, ysh: .85 }, d: "His core releases a wave of absolute cold across the field." },
+        { n: "Frozen Dominion", P: 7 * PN_H, D: 45 * 6e4, o: 3 * PN_H, eff: { hull: 1.25, yatk: .85 }, d: "He draws the whole zone's cold into himself; the ice grows round him." },
+        { n: "The Thaw", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every monolith broken: the cold breaks and his core is bare." }],
+      mech: ["Absolute Zero", "Frozen Dominion", "Cryo Monoliths", "Absolute Cold", "The Thaw", "Diamond Dust: The Last Winter"] }] },
+  { k: "vor", n: "Vorakh", t: "The Iron Sovereign", cls: "Architect War Intelligence", ang: 2.23, rf: .4, y: 13, ch: "The World Engine", zone: "The Crucible", hp: 52, tr: .5, rg: 0, key: "Crucible Architect Key",
+    mat: ["Sovereign Iron", "⚙", "#ffc83a"], col: "#ffc83a", rgb: "255,200,58", el: "earth",
+    lore: "Before the Great Exodus the Architects built a mind to command their armies and run their planetary foundries. When the last Eclipse began it was ordered to hold an Architect stronghold. The battle destroyed its body; its consciousness survived, and from the wreckage it built itself a new one, and kept building for millions of years. The human face is what is left of what it was. It remembers the Architects. It remembers the war. And it has decided we are not worthy of what they left behind.",
+    forms: [{ m: "pn_vor", n: "Vorakh, the Dormant Engine", art: "vor_d", d: "Hanging in the dark of his foundry, his reactors banked low, steam leaking from every joint. His Reactor Pylons keep him armoured while he wakes.", col: "#ffc83a", rgb: "255,200,58",
+      st: { atk: 5200, sh: 20000, hull: 600000, val: 1000000 }, esc: { pndrone: 10, pnflare: 4 },
+      comp: { m: "pnc_vor", n: "Reactor Pylon", nm: ["Pylon Alpha", "Pylon Kiln", "Pylon Anvil"], c: 3, hp: 4, role: "shield", k: .4, d: "A reactor pylon feeding Vorakh's armour fields. Each one standing thickens his shields." },
+      tel: [{ n: "Annihilation Cannons", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.5 }, d: "The shoulder reactors charge and fire." },
+        { n: "Reactor Venting", P: 6 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { dmg: 2 }, cond: s => s.cdown >= 2, d: "Two pylons down: his reactor vents to cool, its armour open. Two sections a win." }],
+      mech: ["Annihilation Cannons", "Iron Barrage", "Reactor Pylons", "Reactor Venting", "Steam and Iron", "World Engine"] },
+    { m: "pn_vora", n: "Vorakh, the Iron Sovereign", art: "vor_a", d: "Every reactor lit, his face set, the canisters on his shoulders blazing. His Weapon Foundries build drones for him as fast as you can break them.", col: "#ffb020", rgb: "255,176,32",
+      st: { atk: 7000, sh: 17000, hull: 560000, val: 1000000 }, esc: { pndrone: 14, pnflare: 4 },
+      comp: { m: "pnc_vora", n: "Weapon Foundry", nm: ["Foundry of Iron", "Foundry of Fire", "Foundry of Engines", "Foundry of the Last War"], c: 4, hp: 3, role: "forge", k: .1, d: "A foundry still building for him. Each one standing turns out Iron Drones for every fight and drives his guns harder. Silence them all to stop the line and expose his core." },
+      tel: [{ n: "Titan Breaker", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.55 }, d: "Both fists come down together." },
+        { n: "Reactor Overload", P: 7 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { atk: 1.3, ysh: .8 }, d: "His reactor spins past its limit; arcs tear your shields." },
+        { n: "Core Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every foundry silent: the reactor is open." }],
+      mech: ["Titan Breaker", "Reactor Overload", "Iron Barrage", "Weapon Foundries", "Core Exposure", "World Engine: Omega Annihilation"] }] });
+const PN_XSEA = ["Season of Nivalor", "Season of Vorakh"]; /* the two seasons after the Judgment */
