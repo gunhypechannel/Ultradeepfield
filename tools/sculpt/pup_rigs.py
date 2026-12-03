@@ -51,7 +51,7 @@ def qtz(form):
         tg = Pt[k + 1] - Pt[k]; tg = tg / np.linalg.norm(tg); mid = float(((Pt[k] + Pt[k + 1]) / 2) @ tg)
         L.append(P(f's{k}', f's{k - 1}h' if k else None, Pt[k], mk(k), (tuple(tg), -1e3, mid)))
         L.append(P(f's{k}h', f's{k}', (Pt[k] + Pt[k + 1]) / 2, mk(k), (tuple(tg), mid, 1e3)))
-    L += [P('head', 's30', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d')),
+    L += [P('head', 's30h', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d')),
           P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d+')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d+'))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
