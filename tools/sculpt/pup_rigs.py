@@ -154,23 +154,30 @@ def shv_r():   # v961 face on: the front legs wide, the hind legs between them
 RIGS['shv_r'] = shv_r()
 
 # ---- Shivara, the Avatar (upright): torso, legs, skirt plates, four arms at shoulder and elbow with their weapons, head, ears, trunk, halo
-def shv_f():
+def shv_f():   # v980 remastered after the painting: four arms, each at shoulder, elbow and wrist, every finger at the knuckle and the middle joint, each hand with its own weapon
+    import shv_arm as A
+    T = lambda v: tuple(float(x) for x in v)
     L = [P('torso', None, (0, .2, 0))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(leg|foot){S}|lb{S}\d')
-        L += [P('th' + n, 'torso', (0, -.9, .62 * s), m, ((0, 1, 0), -2.2, -.7)), P('sn' + n, 'th' + n, (0, -2.2, .62 * s), m, ((0, 1, 0), -4.2, -2.2)),
-              P('lu' + n, 'torso', (0, 1.0, 1.25 * s), rx(rf'al{S}0')), P('lf' + n, 'lu' + n, (.35, -.1, 1.6 * s), rx(rf'al{S}1|(brl|hl){S}' + ('|scim[EC]?' if s < 0 else '|fho'))),
-              P('uu' + n, 'torso', (-.1, 1.3, 1.05 * s), rx(rf'au{S}0')), P('uf' + n, 'uu' + n, (-.2, 2.05, 1.95 * s), rx(rf'au{S}1|(bru|hu){S}' + (r'|trident|tp\d|chak|chakG' if s > 0 else '|vorb|vorbR|orb')))]
-    for i in range(11):
-        a = (i - 5) / 5 * 1.5; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .72, -.6, np.sin(a) * 1.0), rx(f'sk{i}'), None, round(a, 4)))
-    L.append(P('head', 'torso', (.3, 1.6, 0), rx(r'head|fore|eye-?1|brow-?1|cr\d|circ|tk-?1\d|hn-?1\d')))
+        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; Hp, Kn, An = A.leg(s)
+        L += [P('th' + n, 'torso', T(Hp), rx(rf'lg[tk]{S}')), P('sn' + n, 'th' + n, T(Kn), rx(rf'lg[sgf]{S}|lgr{S}\d'))]
+    W = {'ur': 'wtr\\w*', 'ul': 'wvx\\w*', 'lr': 'wfo\\w*', 'll': 'wsc\\w*'}
+    for a in A.ARMS:
+        Sh, El, Wr, *_ = A.frame(a)
+        L += [P('u' + a, 'torso', T(Sh), rx(rf'{a}U')), P('f' + a, 'u' + a, T(El), rx(rf'{a}[FBE]')), P('w' + a, 'f' + a, T(Wr), rx(rf'{a}[HT]|' + W[a]))]
+        for j, Fp in enumerate(A.fingers(a)):
+            L += [P(f'c{a}{j}', 'w' + a, T(Fp[0]), rx(rf'{a}c{j}')), P(f'd{a}{j}', f'c{a}{j}', T(Fp[1]), rx(rf'{a}[dg]{j}'))]
+    for i in range(13):
+        a = (i - 6) / 6 * 1.75; L.append(P(f'sk{i}', 'torso', (np.cos(a) * .82, -.55, np.sin(a) * 1.18), rx(f'sk{i}'), None, round(a, 4)))
+    L.append(P('head', 'torso', (.55, 2.3, 0), rx(r'head|fore|eye-?1|brow-?1|cr\d+|circ|tk-?1\d|tkb-?1|hn-?1\d')))
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; L.append(P('ear' + ('R' if s > 0 else 'L'), 'head', (-.1, 1.85, .45 * s), rx(rf'(ear|eg){S}|er{S}\d')))
-    L += [P('k0', 'head', (1.05, 1.75, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (1.3, 1.1, 0), rx(r'trunk[12]|tr[1-4]')), P('k2', 'k1', (1.2, -.4, 0), rx(r'trunk[3-5]')),
-          P('halo', 'torso', (-.8, 2.25, 0), rx(r'halo\d|ht\d+'))]
-    for i, (y0, y1, x) in enumerate(((1.7, .6, -1.0), (.6, -.4, -1.12), (-.4, -1.6, -1.25), (-1.6, -2.9, -1.4))):
-        L.append(P(f'cape{i}', 'torso' if i == 0 else f'cape{i - 1}', (x, y0 if i else 1.6, 0), rx('cape'), ((0, 1, 0), y1, y0)))
-    return {'script': 'pn_shv.py', 'args': ['f'], 'pieces': L}
+        S = '1' if s > 0 else '-1'; L.append(P('ear' + ('R' if s > 0 else 'L'), 'head', (.3, 2.7, .6 * s), rx(rf'(ear|eg){S}|er{S}\d')))
+    L += [P('k0', 'head', (1.6, 2.6, 0), rx(r'trunk0|tr0')), P('k1', 'k0', (1.85, 1.85, 0), rx(r'trunk1|tr[12]')), P('k2', 'k1', (1.95, 1.0, 0), rx(r'trunk2|tr[34]')),
+          P('k3', 'k2', (1.85, .15, 0), rx(r'trunk[3-5]|tr5')), P('halo', 'torso', (-1.4, 3.3, 0), rx(r'halo\d|ht\d+'))]
+    for i, (y0, y1, x) in enumerate(((2.3, .5, -1.15), (.5, -1.3, -1.42), (-1.3, -3.0, -1.71), (-3.0, -4.8, -2.0))):
+        L.append(P(f'cape{i}', 'torso' if i == 0 else f'cape{i - 1}', (x, y0 if i else 2.2, 0), rx('cape'), ((0, 1, 0), y1, y0)))
+    L += [P('sa0', 'torso', (1.0, -.55, 0), rx('sash|sashG'), ((0, 1, 0), -2.2, -.4)), P('sa1', 'sa0', (1.3, -2.2, 0), rx('sash|sashG'), ((0, 1, 0), -4.1, -2.2))]
+    return {'script': 'pn_shv.py', 'args': ['f'], 'pieces': L, 'vox': .03, 'tris': 170000, 'gtris': 9000, 'err': .03}
 RIGS['shv_f'] = shv_f()
 
 # ---- Ifryx: torso, legs at hip and knee, the skirt of plates, arms at shoulder and elbow with four claws each, head, jaw, the ring of horns
