@@ -19,7 +19,8 @@ create table if not exists public.mod_users (uid uuid primary key, strikes int n
   last_action text, last_at timestamptz, last_strike timestamptz, win_start timestamptz, win_n int not null default 0, note text);
 create table if not exists public.mod_log (id bigserial primary key, uid uuid, at timestamptz not null default now(), action text not null, hit text, excerpt text, path text, by uuid);
 create index if not exists mod_log_at on public.mod_log (at desc);
-create table if not exists public.mod_words (w text primary key, whole boolean not null default true, sev smallint not null default 1);
+create table if not exists public.mod_words (w text primary key, whole boolean not null default true, sev smallint not null default 1, on_ boolean not null default true);
+alter table public.mod_words add column if not exists on_ boolean not null default true;
 create table if not exists public.sec_watch (id bigserial primary key, uid uuid, at timestamptz not null default now(), kind text, d jsonb);
 create index if not exists sec_watch_at on public.sec_watch (at desc);
 alter table public.mod_users enable row level security; alter table public.mod_log enable row level security;
@@ -40,7 +41,7 @@ on conflict (w) do nothing;
 
 -- what the moderator reads: lower case, leetspeak undone, everything but letters a space
 create or replace function public.mod_norm(t text) returns text language sql immutable set search_path = public as $$
-  select ' ' || trim(regexp_replace(translate(lower(coalesce(t, '')), '013457@$!|+', 'oieastasiit'), '[^a-z]+', ' ', 'g')) || ' '
+  select ' ' || trim(regexp_replace(translate(lower(coalesce(t, '')), '013457@$!|+*#', 'oieastasiit'), '[^a-z]+', ' ', 'g')) || ' '
 $$;
 -- the first listed word in a message, or null
 create or replace function public.mod_hit(t text) returns text language plpgsql stable set search_path = public as $$
@@ -49,7 +50,7 @@ begin
   if length(n) <= 2 then return null; end if;
   j := regexp_replace(n, '\m(\w) (?=\w\M)', '\1', 'g');           -- "f u c k" -> "fuck"
   sq := replace(n, ' ', '');
-  for r in select w, whole from public.mod_words loop
+  for r in select w, whole from public.mod_words where on_ loop
     pat := regexp_replace(r.w, '([a-z])', '\1+', 'g');              -- every letter may repeat: "fuuuck"
     if r.whole then
       if n ~ (' ' || pat || '(s|es|d|ed|er|ers|ing|y|z)? ') or j ~ (' ' || pat || '(s|es|d|ed|er|ers|ing|y|z)? ') then return r.w; end if;
@@ -115,8 +116,7 @@ begin
   if changed then new.data := jsonb_set(new.data, '{m}', nm); end if;
   return new;
 end $$;
-drop trigger if exists e_mod_chat on public.docs;
-create trigger e_mod_chat before insert or update on public.docs for each row when (new.path like 'chat/%' or new.path like 'dms/%') execute function public.mod_chat();
+create or replace trigger e_mod_chat before insert or update on public.docs for each row when (new.path like 'chat/%' or new.path like 'dms/%') execute function public.mod_chat();
 
 -- your own standing, for the game to show (and to warn you after a strike)
 create or replace function public.mod_me() returns jsonb language sql stable security definer set search_path = public as $$
@@ -136,7 +136,7 @@ begin
       from public.mod_log l order by l.at desc limit 100) q), '[]'::jsonb),
     'watch', coalesce((select jsonb_agg(x) from (select jsonb_build_object('uid', w.uid, 'at', (extract(epoch from w.at) * 1000)::bigint, 'kind', w.kind, 'd', w.d) x
       from public.sec_watch w order by w.at desc limit 100) q), '[]'::jsonb),
-    'words', coalesce((select jsonb_agg(jsonb_build_array(w, whole, sev) order by w) from public.mod_words), '[]'::jsonb));
+    'words', coalesce((select jsonb_agg(jsonb_build_array(w, whole, sev) order by w) from public.mod_words where on_), '[]'::jsonb));
 end $$;
 create or replace function public.mod_admin_set(p_uid uuid, p_act text, p_note text) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
@@ -155,15 +155,15 @@ end $$;
 create or replace function public.mod_word(p_w text, p_whole boolean, p_del boolean) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_owner() then raise exception 'owner only' using errcode = '42501'; end if;
-  if p_del then delete from public.mod_words where w = lower(trim(p_w));
-  elsif length(trim(coalesce(p_w, ''))) >= 2 then insert into public.mod_words (w, whole) values (lower(trim(p_w)), coalesce(p_whole, true)) on conflict (w) do update set whole = excluded.whole; end if;
+  if p_del then update public.mod_words set on_ = false where w = lower(trim(p_w));  -- switched off, kept for the record
+  elsif length(trim(coalesce(p_w, ''))) >= 2 then insert into public.mod_words (w, whole) values (lower(trim(p_w)), coalesce(p_whole, true)) on conflict (w) do update set whole = excluded.whole, on_ = true; end if;
   return public.mod_admin_list();
 end $$;
 revoke all on function public.mod_admin_list(), public.mod_admin_set(uuid, text, text), public.mod_word(text, boolean, boolean), public.mod_me() from public, anon;
 grant execute on function public.mod_admin_list(), public.mod_admin_set(uuid, text, text), public.mod_word(text, boolean, boolean), public.mod_me() to authenticated;
 
 -- deletes: only what the game itself deletes
-create or replace function public.can_delete(p text, t text, d jsonb) returns boolean language sql stable set search_path = public as $$
+create or replace function public.can_remove(p text, t text, d jsonb) returns boolean language sql stable set search_path = public as $$
   select auth.uid() is not null and (
     public.is_owner()
     or t in ('occ', '_locks')
@@ -171,8 +171,7 @@ create or replace function public.can_delete(p text, t text, d jsonb) returns bo
     or (t = 'data' and split_part(p, '/', 3) = auth.uid()::text)
     or (t in ('players', 'profiles') and split_part(p, '/', 2) = auth.uid()::text))
 $$;
-drop policy if exists docs_remove on public.docs;
-create policy docs_remove on public.docs for delete using (public.can_delete(path, top, data));
+alter policy docs_remove on public.docs using (public.can_remove(path, top, data));
 
 -- the save watch
 create or replace function public.sec_save_watch() returns trigger language plpgsql security definer set search_path = public as $$
@@ -190,5 +189,4 @@ begin
   return new;
 exception when others then return new;
 end $$;
-drop trigger if exists f_sec_save_watch on public.docs;
-create trigger f_sec_save_watch after update on public.docs for each row when (new.path ~ '^data/users/[^/]+/save$') execute function public.sec_save_watch();
+create or replace trigger f_sec_save_watch after update on public.docs for each row when (new.path ~ '^data/users/[^/]+/save$') execute function public.sec_save_watch();

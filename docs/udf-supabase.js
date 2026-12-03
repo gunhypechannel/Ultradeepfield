@@ -402,6 +402,13 @@
     adminRevoke: function (id, note) { return need().then(function () { return run(sb.rpc("admin_revoke", { p_id: id, p_note: note || null })); }); },
     testerSet: function (uid, on, note) { return need().then(function () { return run(sb.rpc("tester_set", { p_uid: uid, p_on: !!on, p_note: note || null })); }); }
   };
+  /* v1000 the chat moderator: your own standing, and (owner only, checked on the server) the moderation desk */
+  window.udfMod = {
+    me: function () { return need().then(function () { return run(sb.rpc("mod_me")); }); },
+    list: function () { return need().then(function () { return run(sb.rpc("mod_admin_list")); }); },
+    set: function (uid, act, note) { return need().then(function () { return run(sb.rpc("mod_admin_set", { p_uid: uid, p_act: act, p_note: note || null })); }); },
+    word: function (w, whole, del) { return need().then(function () { return run(sb.rpc("mod_word", { p_w: String(w || "").slice(0, 40), p_whole: whole !== false, p_del: !!del })); }); }
+  };
   /* v541 push notifications: this device's subscription, your own reminders (replaced as a whole), and an alert to a commander you attack */
   window.udfPush = {
     sub: function (json) { return need().then(function () { return run(sb.rpc("push_sub", { p_sub: json, p_ua: navigator.userAgent.slice(0, 200) })); }); },
