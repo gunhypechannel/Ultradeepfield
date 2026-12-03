@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 994;
+const GAME_V = 995;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -32942,11 +32942,8 @@ function epicDraw(ctx, b, scr, T, W, H, d, lo, t) { const k = epicKey(b); if (!k
     ctx.globalAlpha = .55 * a; const vg = ctx.createRadialGradient(W / 2, H * .4, W * .2, W / 2, H * .4, Math.max(W, H) * .8); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,1)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter"; const R0 = W * (.18 + .25 * Math.min(1, u * 1.6)); ring(W / 2, H * .4, R0, .8 * a, 2.5); ring(W / 2, H * .4, R0 * .82, .5 * a, 1.2);
     for (let i = 0; i < 24; i++) { const g = i / 24 * TAU + T * .25; ctx.globalAlpha = .7 * a; ctx.fillStyle = C(1); ctx.fillRect(W / 2 + Math.cos(g) * R0 * .91 - 2 * d, H * .4 + Math.sin(g) * R0 * .91 - 2 * d, 4 * d, 4 * d); }
-    if (an) { /* v994 the title card's chains forged: the same rendered links, drawn in from both edges and pulled taut toward him */ ctx.globalCompositeOperation = "source-over"; const st0 = AN_CH.strain; AN_CH.strain = 1;
-      for (let i = 0; i < 4; i++) { const y = H * (.22 + i * .12), k2 = clamp((u - .45) / .2, 0, 1), reach = clamp(u / .4, 0, 1), xl = W / 2 - k2 * 40 * d, xr = W / 2 + k2 * 40 * d, s = Math.max(7 * d, W * .024);
-        try { anLinks(ctx, -s * 2, y, -s * 2 + (xl + s * 2) * reach, y + (i % 2 ? 10 : -10) * d * reach, s, .95 * a, -T * 1.2 + i * .37); anLinks(ctx, W + s * 2, y, W + s * 2 - (W + s * 2 - xr) * reach, y + (i % 2 ? -10 : 10) * d * reach, s, .95 * a, T * 1.2 + i * .61); } catch (e) {} }
-      AN_CH.strain = st0; ctx.globalCompositeOperation = "lighter"; }
-    ctx.globalCompositeOperation = "source-over"; txt(sub, H * .4 - 26 * d, 11, a * .9, C(1), "rgba(" + P.col + ",1)"); txt(name.toUpperCase(), H * .4 + 8 * d, name.length > 18 ? 20 : 26, a, C(1)); }
+    if (an) { /* v995 he starts in chains and breaks them */ try { anTitleBind(ctx, b, T, W, H, d, u, a, t, lo); } catch (e) {} ctx.globalCompositeOperation = "lighter"; }
+    ctx.globalCompositeOperation = "source-over"; { const ta = an ? clamp((u - .58) / .12, 0, 1) : 1; /* v995 his name comes up as the chains break */ txt(sub, H * .4 - 26 * d, 11, a * .9 * ta, C(1), "rgba(" + P.col + ",1)"); txt(name.toUpperCase(), H * .4 + 8 * d, name.length > 18 ? 20 : 26, a * ta, C(1)); } }
   /* 2. the turning points */
   const TP = an ? [["THE CHAINS STRAIN", "His prison groans under the weight of him"], ["HE BREAKS FREE", "Every chain shatters at once"]] : [["IT GROWS ENRAGED", "The Titan's power surges"], ["THE LAST STAND", "It throws everything it has left"]];
   [.36, .68].forEach((f, j) => { const t0 = j ? Math.max(end * f, end * .36 + 2.8) : end * f, e = T - t0; /* v947 never on top of the first */ if (e < 0 || e > 2.6) return; if (E.ph < j + 1) { E.ph = j + 1; try { if (!an) pnTpSay(b, j); else anTpSay(b, j); } catch (x) {} b.shake = Math.max(b.shake || 0, (16 + j * 8) * d); b.flash = Math.max(b.flash || 0, .35 + j * .2); b.slowUntil = Math.max(b.slowUntil || 0, t + 1400); try { SFX.blast && SFX.blast(2.4, 0); } catch (x) {} }
@@ -35509,6 +35506,31 @@ function anForge(ctx, b, T, t, lo) { const P = b.anPics || []; if (!P.length) re
         if (hot > 0) for (let j = 0; j < n; j += 2) { const [x, y] = at((j + .5) * L / n); ctx.globalAlpha = R.a * hot * (.3 + .2 * Math.sin(t * .02 + j * 1.7)); ctx.drawImage(glowSprite("rgba(255,80,20,1)"), x - s * 1.3, y - s * 1.3, s * 2.6, s * 2.6); } } } }
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
 { const pr0 = anPresence; anPresence = function (ctx, b, W, H, t, T, d, lo) { try { anForge(ctx, b, T, t, lo); } catch (e) {} return pr0.apply(this, arguments); }; }
+/* ---------- v995 every Anima fight opens with him in chains, and he breaks them (owner: "The battle should start with him chained and the
+   links connected and him breaking through or out") ----------
+   The title card's four chains are there from the first frame, whole and connected edge to edge across him. They strain (trembling
+   harder, the links heating from gold to red, his eyes burning through), then at 60% of the card they snap where he pushes through:
+   each chain parts near the middle and its two halves whip back to the edges, links flying loose with sparks, a flash, a shake, a
+   moment of slow time and a ringing metal crack. His title comes up over the broken chains. */
+function anBindSnd() { try { if (!SFX.ok()) return; const c = AU.ctx, t = c.currentTime, o = efxOut(t, 0, .5, 2); if (!o) return;
+    for (const [f, a] of [[523, .12], [1187, .09], [1764, .07], [2489, .05], [3310, .04]]) efxOsc(o, t, "triangle", f, f * .985, a, .002, 1.6);   /* struck metal, inharmonic */
+    efxNz(o, t, "highpass", 6000, 2500, .8, .3, .001, .18); efxOsc(o, t, "sine", 70, 30, .45, .005, .9); efxNz(o, t + .02, "lowpass", 1600, 120, .7, .3, .01, .8);
+    for (let i = 0; i < 8; i++) { const f = 1800 + Math.random() * 3000; efxOsc(o, t + .1 + Math.random() * .6, "triangle", f, f, .03, .002, .2); } } catch (e) {} }
+function anTitleBind(ctx, b, T, W, H, d, u, a, t, lo) { const E = b.epic || (b.epic = { ph: 0 }), SN = .6, s = Math.max(7 * d, W * .024), cx = W / 2, cy = H * .4;
+  const R = E.bind || (E.bind = [0, 1, 2, 3].map(i => ({ y: H * (.22 + i * .12), bx: cx + (Math.random() - .5) * W * .16, sag: (i % 2 ? 1 : -1) }))), st0 = AN_CH.strain, hot0 = AN_CH.hot, tt0 = AN_CH.t;
+  const pre = clamp(u / SN, 0, 1), strain = pre * pre, post = clamp((u - SN) / .3, 0, 1);
+  if (u >= SN && !E.bound) { E.bound = 1; b.shake = Math.max(b.shake || 0, 18 * d); b.flash = Math.max(b.flash || 0, .45); b.slowUntil = Math.max(b.slowUntil || 0, t + 700); anBindSnd();
+    for (const r of R) for (let j = 0; j < (lo ? 5 : 12); j++) { const an = Math.random() * TAU, v = (80 + Math.random() * 260) * d; try { efxP(b, { k: j % 3 ? "shard" : "spark", x: r.bx, y: r.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 60 * d, g: 420 * d, life: .7 + Math.random() * .6, s: (j % 3 ? 4 + Math.random() * 4 : 8) * d, r: an, vr: (Math.random() - .5) * 14, c: j % 3 ? "255,200,96" : "255,240,200" }); } catch (e) {} } }
+  ctx.save(); ctx.globalCompositeOperation = "source-over"; AN_CH.strain = .3 + .7 * strain; AN_CH.hot = u < SN ? clamp((pre - .45) / .5, 0, 1) : 0; AN_CH.t = t;
+  for (let i = 0; i < R.length; i++) { const r = R[i], y = r.y;
+    if (u < SN) { /* whole, edge to edge, straining */ const sh = strain * 3 * d * Math.sin(t * .09 + i * 2); try { anLinks(ctx, -s * 2, y + sh, W + s * 2, y - sh, s, .95 * a, i * .37); } catch (e) {} }
+    else { /* snapped: each half whips back to its edge */ const k = 1 - Math.pow(1 - post, 3), lx = r.bx + (-s * 2 - r.bx) * k, rx = r.bx + (W + s * 2 - r.bx) * k, dy = r.sag * 40 * d * Math.sin(post * Math.PI), fa = a * (1 - post * .6);
+      if (post < 1) { try { anLinks(ctx, -s * 2, y, lx, y + dy, s, .95 * fa, i * .37); anLinks(ctx, W + s * 2, y, rx, y - dy, s, .95 * fa, i * .61); } catch (e) {} } } }
+  AN_CH.strain = st0; AN_CH.hot = hot0; AN_CH.t = tt0;
+  /* the glow of him pushing through: building behind the chains, then bursting where they part */
+  ctx.globalCompositeOperation = "lighter"; const gl = (x, y, rr, c, al) => { if (al <= 0) return; ctx.globalAlpha = Math.min(1, al); ctx.drawImage(glowSprite(c), x - rr, y - rr, rr * 2, rr * 2); };
+  if (u < SN) gl(cx, cy, W * (.2 + .35 * strain), "rgba(255,150,60,1)", .35 * strain * a); else { const e = post; gl(cx, cy, W * (.3 + .9 * e), "rgba(255,200,120,1)", (1 - e) * .9 * a); gl(cx, cy, W * .2 * (1 - e), "#ffffff", (1 - e) * .7 * a); for (const r of R) gl(r.bx, r.y, W * .12 * (1 - e) + 10 * d, "rgba(255,230,170,1)", (1 - e) * a); }
+  ctx.restore(); }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
