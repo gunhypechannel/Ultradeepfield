@@ -44,7 +44,13 @@ def qtz(form):
             return bool(r) and seg(int(r.group(1))) == k
         return m
     G = list(range(31)); seg = lambda i: min(i, 30)
-    L = [P('s0', None, Pt[0], mk(0))] + [P(f's{k}', f's{k - 1}', Pt[k], mk(k)) for k in range(1, 31)]
+    # v1000 (owner: "give Quetzalcoatl more joints in his rig"): every segment of the coil is cut in two at its middle, so the spine has
+    # 62 joints (s{k} at the segment's start, s{k}h at its middle, each half carrying its slab of the plates, fringes and spines)
+    L = []
+    for k in range(31):
+        tg = Pt[k + 1] - Pt[k]; tg = tg / np.linalg.norm(tg); mid = float(((Pt[k] + Pt[k + 1]) / 2) @ tg)
+        L.append(P(f's{k}', f's{k - 1}h' if k else None, Pt[k], mk(k), (tuple(tg), -1e3, mid)))
+        L.append(P(f's{k}h', f's{k}', (Pt[k] + Pt[k + 1]) / 2, mk(k), (tuple(tg), mid, 1e3)))
     L += [P('head', 's30', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d')),
           P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d+')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d+'))]
     for s in (1, -1):

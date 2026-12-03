@@ -44,8 +44,9 @@ for c in NAMES:
     for ps in POSES:
         nm = ps.split(" (")[0]
         if nm in ("Commanding Presence", done_p2[c]): continue
-        items.append({"commander": c, "id": f"{c}_pose_{nm.lower().replace(' ', '_')}", "name": nm, "kind": "pose", "rarity": "rare", "assets": {"full_body": f"docs/avatars/full/{c}_pose_{nm.lower().replace(' ', '_')}.webp"},
-                      "dimensions": {"source": "1536x2752 (9:16)"}, "compatible_commanders": [c], "slots": ["pose"], "unlock": "to decide", "status": "needs painting",
+        items.append({"commander": c, "id": f"{c}_pose_{nm.lower().replace(' ', '_')}", "name": nm, "kind": "pose", "rarity": "rare", "assets": {"full_body": f"docs/avatars/full/{c}_pose_{nm.lower().replace(' ', '_')}.webp", "card": f"docs/avatars/full/t/{c}_pose_{nm.lower().replace(' ', '_')}.webp"},
+                      "dimensions": {"source": "768x1376 (9:16, 1K), Real-ESRGAN x4 then halved, cut out to 1400 px tall", "card": "260 px tall"}, "compatible_commanders": [c], "slots": ["pose"], "unlock": "Free (v999)",
+                      "status": "done" if os.path.exists(os.path.join(ROOT, "docs", "avatars", "full", f"{c}_pose_{nm.lower().replace(' ', '_')}.webp")) else "needs painting",
                       "prompt": f"Edit the provided image of {NAMES[c]}. Change only the pose to: {ps}. Keep exactly the same: {KEEP[c]}, the outfit, lighting and camera height. Whole figure head to feet, centred, nothing cropped. Plain flat dark charcoal studio backdrop. One character only, no text."})
 for id_, n, cc, st, r, g in cfg["au"]: items.append({"id": "au_" + id_, "name": n, "kind": "aura", "rarity": r, "assets": "drawn in CSS by the Chamber (colours " + ", ".join(cc) + ", style " + st + ")", "compatible_commanders": list(NAMES), "slots": ["aura"], "unlock": how(g), "status": "done"})
 for id_, n, c, st, r, g in cfg["cp"]: items.append({"id": "cp_" + id_, "name": n, "kind": "companion", "rarity": r, "assets": "drawn in CSS by the Chamber (" + st + ")", "compatible_commanders": list(NAMES), "slots": ["companion"], "unlock": how(g), "status": "done"})
