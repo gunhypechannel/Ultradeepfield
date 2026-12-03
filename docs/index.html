@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 997;
+const GAME_V = 998;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -35566,6 +35566,18 @@ anOpenBind = function (ctx, b, W, H, d, lo, t) { if (!anFightOf(b)) return; if (
   else { if (!E.snapT) { E.snapT = t; anShatterBuild(b, W, H, d); try { anTitleBind0(ctx, b, 0, W, H, d, .6, 0, t, lo); } catch (e) {} /* its one-time crack: flash, shake, slow time, sparks, sound; drawn invisible */ }
     anShatterDraw(ctx, b, t, d, H);
     /* the light of him breaking through, fading */ const e = clamp((t - E.snapT) / 900, 0, 1); if (e < 1) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (1 - e) * .8; const r = W * (.3 + .8 * e); ctx.drawImage(glowSprite("rgba(255,200,120,1)"), W / 2 - r, H * .4 - r, r * 2, r * 2); ctx.restore(); ctx.globalAlpha = 1; } } };
+/* ---------- v998 the chains are heard (owner: "Anima chain shattering should have sound effects") ----------
+   While he strains, the chains groan and rattle, louder and higher as they pull taut. When they shatter: a deep boom under a ringing
+   metal crack, then the loose links rain down, clinking and bouncing, thinning out as they fade. All built in the browser. */
+function anLinkClink(o, t, v) { const f = 1400 + Math.random() * 3200; for (const [m, a] of [[1, 1], [2.76, .5], [5.4, .25]]) efxOsc(o, t, "triangle", f * m, f * m * .995, .045 * v * a, .001, .12 + Math.random() * .15); efxNz(o, t, "highpass", 7000, 5000, .8, .02 * v, .001, .03); }
+function anStrainSnd(dur) { try { if (!SFX.ok()) return; const c = AU.ctx, t = c.currentTime, D = dur / 1000, o = efxOut(t, 0, .4, D + .5); if (!o) return;
+    /* the groan: a low saw bending upward through a resonant filter */ const s = c.createOscillator(), f = c.createBiquadFilter(); s.type = "sawtooth"; s.frequency.setValueAtTime(48, t); s.frequency.exponentialRampToValueAtTime(95, t + D); f.type = "bandpass"; f.Q.value = 6; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(900, t + D); s.connect(f); efxEnv(f, o, t, .16, D * .8, D); s.start(t); s.stop(t + D + .1);
+    /* the rattle: links knocking, faster and louder as he pulls */ let tt = t + .15; while (tt < t + D) { const k = (tt - t) / D; anLinkClink(o, tt, .5 + .9 * k); tt += .16 - .11 * k + Math.random() * .05; } } catch (e) {} }
+function anShatterSnd() { try { if (!SFX.ok()) return; try { SFX.blast && SFX.blast(2.4, 0); } catch (e) {} const c = AU.ctx, t = c.currentTime, o = efxOut(t, 0, .45, 2.4); if (!o) return;
+    efxOsc(o, t, "sine", 62, 24, .5, .004, 1.1); efxNz(o, t, "lowpass", 2400, 90, .7, .35, .004, 1);   /* the boom */
+    efxNz(o, t, "bandpass", 4200, 1800, 1.2, .3, .001, .25);   /* the splintering burst */
+    for (let i = 0; i < 34; i++) { const k = Math.pow(Math.random(), 1.6), tt = t + .05 + k * 1.7; anLinkClink(o, tt, 1.2 * (1 - k * .8)); }   /* the links raining down */ } catch (e) {} }
+{ const ob = anOpenBind; anOpenBind = function (ctx, b, W, H, d, lo, t) { try { if (anFightOf(b) && b.intro <= 0) { const E = b.epic || (b.epic = { ph: 0 }); if (!E.sndS) { E.sndS = 1; anStrainSnd(AN_HOLD * .75); } if (E.snapT && !E.sndX) { E.sndX = 1; anShatterSnd(); } } } catch (e) {} return ob.apply(this, arguments); }; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
