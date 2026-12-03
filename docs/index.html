@@ -10892,7 +10892,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 989;
+const GAME_V = 990;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -29034,7 +29034,7 @@ const volSliders = () => `<div class="vols">${[["vol", "Master volume"], ["mv", 
 function shSound() {
   return `<div class="hd"><div><div class="chapter">Settings</div><h2>Sound</h2><p class="note">Saved on this device.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
     <div class="card">${tglRow("sound", !AU.muted, AU.muted ? "Sound is muted" : "Sound on")}${volSliders()}</div>
-    <div class="card">${tglRow("musicToggle", AU.musicOn, "Music")}${tglRow("sfxToggle", AU.sfxOn, "Battle, construction and interface effects")}${tglRow("voiceToggle", VOICE.on, "Advisor voice")}${advChRow()}${tglRow("remindToggle", remindOn(), "Pop-up reminders when jobs finish")}</div>
+    <div class="card">${tglRow("musicToggle", AU.musicOn, "Music")}${tglRow("sfxToggle", AU.sfxOn, "Battle, construction and interface effects")}${tglRow("voiceToggle", VOICE.on, "Advisor voice")}${navigator.vibrate ? tglRow("hapToggle", EFXH.on, "Vibration on heavy hits") : ""}${advChRow()}${tglRow("remindToggle", remindOn(), "Pop-up reminders when jobs finish")}</div>
 `;
 }
 
@@ -35348,6 +35348,47 @@ function efxEpic(ctx, b, scr, T, W, H, d, lo, t) { if (b.superSide == null && !b
       ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter"; } }
   ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
 { const d1 = bmvDraw; bmvDraw = (ctx, b, scr, T, W, H, d, lo, t) => { try { efxEpic(ctx, b, scr, T, W, H, d, lo, t); } catch (e) {} return d1(ctx, b, scr, T, W, H, d, lo, t); }; }
+/* ---------- v990 the elemental effects: kept smooth on slow phones, given their own sounds, and felt in the hand (owner: "Build it all") ----------
+   Smooth: the effects take their share from the battle's own quality steps (b.tier rises when frames run slow, and low effects), so a phone
+   that drops frames gets fewer particles at once and no field weather, and a fast one keeps everything.
+   Sounds: every element sounds like itself when it lands (fire a roaring whoomph with crackle, water a splash with bubbles, ice a crack and
+   tinkling shards, storm a snapping buzz, void an inhale into a deep boom, nature a rustle and a wooden knock, light a chime, the prism a
+   chime and a crack), and each boss's gathering rises in its element before it strikes. Built in the browser, no files.
+   Felt: on Android phones heavy blows give a short buzz and signature moves a longer one (Settings > Sound: "Vibration on heavy hits"). */
+function efxQ(b) { if (!b) return 1; let q = b.lowFx ? .35 : [1, .75, .45][b.tier || 0] || .45; if (b.ft > 30) q *= .6; if (b.qs && b.qs < 1) q *= .8; return q; }
+{ const p0 = efxP; efxP = function (b, o) { const q = efxQ(b); if (q < 1 && Math.random() > q) return; const P = b.fxp || (b.fxp = []); if (P.length > 460 * q) return; return p0(b, o); }; }
+{ const s0 = efxSpawn; efxSpawn = function (b, el, x, y, size, d, lo) { const P = b.fxp || (b.fxp = []), n0 = P.length, r = s0.apply(this, arguments), q = efxQ(b);
+  if (q < 1) { for (let i = P.length - 1; i >= n0; i--) if (P[i].k !== "ring" && P[i].k !== "flash" && P[i].k !== "crack" && Math.random() > q) P.splice(i, 1); const cap = Math.round(420 * q); if (P.length > cap) P.splice(0, P.length - cap); } return r; }; }
+{ const a0 = efxAmbient; efxAmbient = function (b) { if (efxQ(b) < .5) return; return a0.apply(this, arguments); }; }
+/* ---- sounds ---- */
+const EFXS = { last: 0, rise: 0 };
+function efxOut(t, pan, wet, dur) { const c = AU.ctx, B = SFX.bus(); if (!SFX.slot(B, t, dur)) return null; const g = c.createGain(); g.gain.value = 1; let out = g; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); g.connect(p); out = p; }
+  out.connect(B.dry); if (wet) { const w = c.createGain(); w.gain.value = wet; out.connect(w); w.connect(B.conv); } setTimeout(() => { try { g.disconnect(); out.disconnect(); } catch (e) {} }, (dur + 2) * 1000); return g; }
+function efxEnv(node, dst, t, peak, att, dur) { const g = AU.ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur); node.connect(g); g.connect(dst); return g; }
+function efxNz(dst, t, type, f0, f1, Q, peak, att, dur, rate) { const c = AU.ctx, n = noiseSrc(), f = c.createBiquadFilter(); f.type = type; f.Q.value = Q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); if (rate) n.playbackRate.value = rate; n.connect(f); efxEnv(f, dst, t, peak, att, dur); n.start(t, Math.random() * .5); n.stop(t + dur + .05); }
+function efxOsc(dst, t, type, f0, f1, peak, att, dur) { const c = AU.ctx, o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); efxEnv(o, dst, t, peak, att, dur); o.start(t); o.stop(t + dur + .05); }
+function efxSnd(el, size, pan) { try { if (!SFX.ok()) return; const c = AU.ctx, t = c.currentTime; if (t - EFXS.last < .11) return; EFXS.last = t; const v = clamp(.55 + size * .22, .5, 1.1) * ({ water: 2, nature: 1.8, void: .6, fire: 1.1 }[el] || 1), R = Math.random, o = efxOut(t, pan, .3, 1.4); if (!o) return;
+    switch (el) {
+      case "fire": efxNz(o, t, "lowpass", 2400, 260, .8, .32 * v, .02, .7); efxOsc(o, t, "sine", 90, 38, .3 * v, .01, .45); for (let i = 0; i < 6; i++) efxNz(o, t + .05 + R() * .5, "highpass", 3000, 2500, 1, .06 * v, .002, .03); break;
+      case "water": efxNz(o, t, "bandpass", 500, 1800, 1.4, .28 * v, .01, .35); efxNz(o, t + .08, "lowpass", 1200, 300, .7, .14 * v, .02, .5); for (let i = 0; i < 5; i++) { const f = 300 + R() * 500, tt = t + .1 + i * .06 + R() * .04; efxOsc(o, tt, "sine", f, f * 2.4, .07 * v, .005, .08); } break;
+      case "ice": efxNz(o, t, "highpass", 4000, 2500, .9, .3 * v, .002, .12); efxOsc(o, t, "triangle", 160, 60, .2 * v, .003, .15); for (let i = 0; i < 7; i++) { const f = 2200 + R() * 2600; efxOsc(o, t + .03 + R() * .35, "triangle", f, f * .96, .05 * v, .002, .25); } break;
+      case "storm": { efxNz(o, t, "highpass", 5000, 1500, .7, .34 * v, .001, .18); const s = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(); s.type = "sawtooth"; s.frequency.value = 120 + R() * 60; m.frequency.value = 38; mg.gain.value = 60; m.connect(mg); mg.connect(s.frequency); efxEnv(s, o, t, .12 * v, .005, .35); s.start(t); m.start(t); s.stop(t + .4); m.stop(t + .4); efxOsc(o, t + .02, "sine", 70, 30, .22 * v, .01, .5); break; }
+      case "void": efxNz(o, t, "lowpass", 300, 2200, .9, .2 * v, .22, .26); efxOsc(o, t + .24, "sine", 62, 24, .42 * v, .01, .9); efxNz(o, t + .24, "lowpass", 600, 80, .7, .2 * v, .01, .7); break;
+      case "nature": efxNz(o, t, "bandpass", 1600, 900, 2.2, .16 * v, .03, .45, .6); efxOsc(o, t, "triangle", 210, 140, .22 * v, .003, .12); efxOsc(o, t + .09, "triangle", 260, 170, .12 * v, .003, .1); break;
+      case "light": [1, 1.5, 2, 3].forEach((m, i) => efxOsc(o, t + i * .025, "sine", 880 * m, 880 * m * 1.004, .09 * v / (1 + i * .3), .004, .8)); efxNz(o, t, "highpass", 7000, 6000, .7, .06 * v, .01, .4); break;
+      default: [1, 1.25, 1.5, 2].forEach((m, i) => efxOsc(o, t + i * .03, "sine", 660 * m, 660 * m, .07 * v, .004, .7)); efxNz(o, t, "highpass", 4000, 2500, .9, .2 * v, .002, .12);
+    } } catch (e) {} }
+/* the gathering before a strike, rising in the element */
+function efxRise(el, dur, big) { try { if (!SFX.ok()) return; const c = AU.ctx, t = c.currentTime; if (t - EFXS.rise < .5) return; EFXS.rise = t; const D = clamp(dur, .25, 1.2), v = big ? 1 : .7, o = efxOut(t, 0, .4, D + .3); if (!o) return;
+    const [f0, f1, type] = { fire: [300, 2600, "lowpass"], water: [200, 1400, "bandpass"], ice: [1500, 7000, "highpass"], storm: [800, 6000, "bandpass"], void: [2400, 120, "lowpass"], nature: [400, 2000, "bandpass"], light: [1200, 8000, "bandpass"] }[el] || [600, 5000, "bandpass"];
+    efxNz(o, t, type, f0, f1, 1.6, .16 * v, D * .9, D); if (el === "light" || el === "prism") efxOsc(o, t, "sine", 440, 1320, .05 * v, D * .9, D); if (el === "storm") efxOsc(o, t, "sawtooth", 50, 220, .04 * v, D * .9, D); if (el === "void") efxOsc(o, t, "sine", 180, 40, .12 * v, D * .9, D); } catch (e) {} }
+/* ---- vibration ---- */
+const EFXH = { on: (() => { try { return localStorage.getItem("void.hap") !== "0"; } catch (e) { return true; } })(), last: 0 };
+function efxHap(p) { try { if (!EFXH.on || !navigator.vibrate || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; const n = performance.now(); if (n - EFXH.last < 260) return; EFXH.last = n; navigator.vibrate(p); } catch (e) {} }
+/* hooks: a blow lands (the kit's queue), a gathering starts (world boss strikes and epic moves), a signature lets go */
+{ const k0 = efxKit; efxKit = function (ctx, b, W, H, d, lo, t) { const Q = b.fxq, el = efxElOf(b); if (Q && Q.length && el) { let big = 0, best = null; for (const e of Q) if (e.at <= t) { if (!best || e.size > best.size) best = e; if (e.size >= 2) big = 1; } if (best) { efxSnd(el, best.size, clamp((best.x / W - .5) * 1.4, -.8, .8)); if (big) efxHap(22); } } return k0.apply(this, arguments); }; }
+{ const w0 = efxWb; efxWb = function (ctx, b, scr, Q, W, H, t, d, lo) { try { const M = WBR.mv, el = efxElOf(b); if (M && el && !M.efxR) { const k = WBR.key, S = (WB_STRIKE[k] || {})[M.m]; if (S) { const f = (t - M.t0) / S[4], ch = .3 * Math.min(1, 2400 / S[4]); if (f > S[1] - ch && f < S[1]) { M.efxR = 1; efxRise(el, (S[1] - f) * S[4] / 1000, EFX_BIG[M.m]); } } } } catch (e) {} return w0.apply(this, arguments); }; }
+{ const e0 = efxEpic; efxEpic = function (ctx, b, scr, T, W, H, d, lo, t) { try { const el = efxElOf(b), D = EFX_DUR(); if (el) for (const m of b.bmA || []) { const dur = D[m.a] || (typeof anDur === "function" ? anDur(m.a) : 0) || 2.4, u = (T - m.t0) / dur; if (u >= 0 && u < .2 && !m.efxR) { m.efxR = 1; efxRise(el, dur * .24, m.sig); } if (u >= .24 && u < .5 && m.sig && !m.efxH) { m.efxH = 1; efxHap([40, 30, 90]); } } } catch (e) {} return e0.apply(this, arguments); }; }
 function bShDraw(ctx, b, W, H, d, T, t) { if (b.superSide == null || !b.scC || !b.R || !b.R.frames) return; let sh = 0, n = 0; b.Q.forEach((q, i) => { if (q.side === b.superSide && q.shPer > 0 && b.n[i] > 0) { sh += bPos(b, i, T).sh || 0; n++; } }); if (!n) return; sh /= n;
   if (b.bShL != null && sh - b.bShL > .2 && T > .5) { b.bSh = { t0: t }; try { mimSfx("hum", 0); } catch (e) {} } b.bShL = sh; const S = b.bSh; if (!S) return; const u = (t - S.t0) / 1700; if (u < 0 || u > 1) return;
   const B = b.wbBox || { cx: b.scC.x, cy: b.scC.y, aw: W * .6, ah: W * .3 }, rx = B.aw * .5, ry = Math.max(B.ah * .55, rx * .45), col = b.r.sbk && SBW[b.r.sbk] ? SBW[b.r.sbk].col : b.r.wb && WB[b.r.wb] ? WB[b.r.wb].col : "#5dff7a", env = u < .15 ? u / .15 : 1 - (u - .15) / .85;
@@ -37934,6 +37975,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
     try { if (navigator.share) { await navigator.share({ title: "Ultra Deep Field", text, url }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(text + " " + url); toast("Copied. Paste it to your friends."); } catch (e) { toast("Couldn't share from here.", "warn"); } },
   retClaim: () => { const g = S.retGift; if (!g || g.at > now()) return; for (const r of ["m", "c", "g"]) S.res[r] += g.rw[r] || 0; S.shards = (S.shards || 0) + (g.rw.shards || 0); logReward("Fleet Command supply convoy", g.rw, { shards: g.rw.shards, kind: "quest" }); S.retGift = null; dirty(); try { SFX.research(); } catch (e) {} toast("Supply convoy unloaded.", "win"); render(true); },
+  hapToggle: () => { EFXH.on = !EFXH.on; try { localStorage.setItem("void.hap", EFXH.on ? "1" : "0"); } catch (e) {} if (EFXH.on) try { navigator.vibrate(30); } catch (e) {} renderSheet(); }, /* v990 */
   voiceToggle: () => { VOICE.on = !VOICE.on; try { localStorage.setItem("void.voice", VOICE.on ? "1" : "0"); } catch (e) {} if (!VOICE.on) voiceStop(); else if (advLines) speak(advLines[0]);
     const b = $("#adv .advv"); if (b) b.textContent = VOICE.on ? "🔊" : "🔇"; toast(VOICE.on ? "Advisor voice on." : "Advisor voice off."); if (sheet) renderSheet(); else render(true); },
   sfxToggle: () => { if (!AU.started) audioStart(); AU.sfxOn = !AU.sfxOn; applyAudio(); saveAudioPrefs(); render(true); },
