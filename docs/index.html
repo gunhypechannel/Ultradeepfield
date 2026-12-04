@@ -3680,7 +3680,7 @@ small.xsfeed{display:block;color:var(--muted);font-size:11px;margin-top:2px}
     const scG = new TH.LatheGeometry([[0, -.62], [.82, -.7], [1.1, -.3], [1.02, .34], [.7, .6], [0, .64]].map(([r, y]) => new TH.Vector2(r, y)), 6); scG.rotateX(Math.PI / 2); scG.rotateZ(Math.PI / 6); scG.computeVertexNormals(); { const g2 = scG.toNonIndexed(); g2.computeVertexNormals(); scG.copy(g2); }
     const segs = inst(scG, MA, N), colG = new TH.TorusGeometry(1.0, .055, 4, LO ? 18 : 28), cols = inst(colG, MG, N), seamM = new TH.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false }), seams = inst(new TH.TorusGeometry(1.03, .045, 4, LO ? 18 : 30), seamM, N);
     const finG = new TH.ConeGeometry(.22, 1.5, 4); finG.translate(0, 1.5 / 2 + .8, 0); finG.scale(.6, 1, 1.6); const fins = inst(finG, MG, N);
-    for (const m of [segs, cols, seams, fins]) body.add(m); for (let i = 0; i < N; i++) seams.setColorAt(i, new TH.Color(.6, .3, 1));
+    for (const m of [segs, cols, seams, fins]) body.add(m); if (VSG && VSG.seg) { segs.geometry = VSG.seg; segs.material = root.wbScMat(); cols.visible = false; } /* v1022 the armoured rings */ for (let i = 0; i < N; i++) seams.setColorAt(i, new TH.Color(.6, .3, 1));
     const P = []; for (let i = 0; i <= N + 1; i++) P.push(V(0, 0, 0)); const SC = new Float32Array(N + 2);
     const st = { lift: 0, sway: 0, coil: 0, curl: 0, spread: 0, beat: 0, recoil: 0, claw: 0, clawS: 1, gape: 0, look: 0 };
     // the chain: neck tip (head) at i = 0, down the neck to the chest, the torso to the hips, then the tail; s = scale of each ring
@@ -3733,10 +3733,13 @@ small.xsfeed{display:block;color:var(--muted);font-size:11px;margin-top:2px}
     const memT = paint("vae_mem", 256, (x, N2) => { const g = x.createLinearGradient(0, 0, N2, N2); g.addColorStop(0, "#2a0b4a"); g.addColorStop(.6, "#4a1a86"); g.addColorStop(1, "#8e5cff"); x.fillStyle = g; x.fillRect(0, 0, N2, N2);
       x.strokeStyle = "#e0c0ff"; for (let i = 0; i < 70; i++) { let px = rnd() * N2, py = rnd() * N2, a = rnd() * TAU; x.globalAlpha = .25 + rnd() * .55; x.lineWidth = .6 + rnd() * 1.8; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 24; k++) { a += (rnd() - .5) * .7; px += Math.cos(a) * 7; py += Math.sin(a) * 7; x.lineTo(px, py); } x.stroke(); }
       x.globalAlpha = 1; for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(255,${200 + rnd() * 55 | 0},255,${.3 + rnd() * .6})`; x.fillRect(rnd() * N2, rnd() * N2, 1.2, 1.2); } });
-    const memM = new TH.MeshBasicMaterial({ map: memT, vertexColors: true, color: 0x6e5e92, transparent: true, opacity: .9, side: TH.DoubleSide, depthWrite: false, toneMapped: false });
+    const memA = paint("vae_tear", 256, (x, N2) => { x.fillStyle = "#fff"; x.fillRect(0, 0, N2, N2); x.fillStyle = "#000"; x.strokeStyle = "#000";   /* v1022 battle-torn: rips and holes */
+      for (let i = 0; i < 9; i++) { let px = N2 * (.15 + rnd() * .8), py = N2 * (.15 + rnd() * .8), a = rnd() * TAU; x.lineWidth = 2 + rnd() * 5; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 7; k++) { a += (rnd() - .5) * 1.4; px += Math.cos(a) * (5 + rnd() * 6); py += Math.sin(a) * (5 + rnd() * 6); x.lineTo(px, py); } x.stroke(); }
+      for (let i = 0; i < 7; i++) { const px = N2 * (.1 + rnd() * .85), py = N2 * (.1 + rnd() * .85), r = 3 + rnd() * 7; x.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, rr = r * (.6 + rnd() * .7); x[k ? "lineTo" : "moveTo"](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.fill(); } });
+    const memM = new TH.MeshBasicMaterial({ map: memT, alphaMap: memA, vertexColors: true, color: 0x6e5e92, transparent: true, opacity: .9, side: TH.DoubleSide, depthWrite: false, toneMapped: false });
     const wings = []; for (const sx of [-1, 1]) { const root = new TH.Group(); root.position.set(sx * 1.8, 6.6, -.4); body.add(root); const w = new TH.Group(); root.add(w);
       const J = [V(0, 0, 0), V(sx * 6, 6.5, -.8), V(sx * 11.5, 11.5, -1.6)], tips = [V(sx * 19, 20, -2.6), V(sx * 24, 13, -3), V(sx * 24, 5, -2.6), V(sx * 20, -1, -2), V(sx * 12, -4.5, -1.2)];
-      w.add(strut(J[0], J[1], .55, .42, MG, 6)); w.add(strut(J[1], J[2], .42, .32, MG, 6)); for (const tp of tips) w.add(strut(J[2], tp, .26, .06, MG, 5));
+      w.add(strut(J[0], J[1], .55, .42, MG, 6)); w.add(strut(J[1], J[2], .42, .32, MG, 6)); for (const tp of tips) { w.add(strut(J[2], tp, .26, .06, MG, 5)); const sp = shard(.24, 2.8, MG); sp.position.copy(tp); sp.quaternion.setFromUnitVectors(V(0, 1, 0), tp.clone().sub(J[2]).normalize()); w.add(sp); } /* v1022 gold-tipped bone spikes */
       for (const j of [J[1], J[2]]) { const s = shard(.35, 2.2, MS); s.position.copy(j); s.rotation.set(-.5, 0, sx * -.6); w.add(s); const k = new TH.Mesh(new TH.SphereGeometry(.5, 8, 6), MG); k.position.copy(j); w.add(k); }
       for (let k = 0; k < 6; k++) { const f = k / 5, s = shard(.12, .9, MG); s.position.lerpVectors(J[0], J[1], f); s.position.y += .45; s.rotation.z = sx * -.3; w.add(s); }
       // membrane: a fan from the wrist between consecutive tips, and a panel from the root along the arm to the last tip and back to the flank
@@ -3796,10 +3799,10 @@ small.xsfeed{display:block;color:var(--muted);font-size:11px;margin-top:2px}
       st.coil = bell(fr, 0, .2, .8, 1) * .6; st.curl = Math.sin(t * .0003) * .4; st.gape = Math.max(acc * .6, align * .85, fire, bell(fc, .2, .4, .7, .9) * .4, bell(fw, .3, .45, .6, .8) * .5);
       spine(t);
       for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1] || P[i]; S.v.subVectors(i < N ? P[i + 1] : P[i], i ? P[i - 1] : P[i]).normalize(); S.q.setFromUnitVectors(S.Z, S.v); const s = SC[i];
-        S.s.set(s, s * .9, s * 1.45); S.m.compose(a, S.q, S.s); segs.setMatrixAt(i, S.m); S.p.copy(a).addScaledVector(S.v, s * .62); S.s.set(s * 1.01, s * .91, s).multiplyScalar(i % 2 ? .001 : 1); S.m.compose(S.p, S.q, S.s); cols.setMatrixAt(i, S.m); S.s.set(s * 1.0, s * .9, s);
+        S.s.set(s, s * .9, s * 1.45); S.m.compose(a, S.q, S.s); segs.setMatrixAt(i, S.m); S.p.copy(a).addScaledVector(S.v, s * .62); S.s.set(s * 1.01, s * .91, s).multiplyScalar(i % 2 ? .001 : 1); S.m.compose(S.p, S.q, S.s); cols.setMatrixAt(i, S.m); S.s.set(s * 1.0, s * .9, s).multiplyScalar(VSG && VSG.seg ? 1.12 : 1);
         S.p.copy(a).addScaledVector(S.v, -s * .55); S.m.compose(S.p, S.q, S.s); seams.setMatrixAt(i, S.m);
         S.w.set(0, 1, 0).addScaledVector(S.v, -S.v.y).normalize(); Q.setFromUnitVectors(S.Y, S.w); if (i >= NN && i < NN + NT) Q.setFromUnitVectors(S.Y, tmpV.set(0, .2, -1).normalize()); S.s.setScalar(s * .75); S.p.copy(a).addScaledVector(S.w, s * .25); S.m.compose(S.p, Q, S.s); fins.setMatrixAt(i, S.m);
-        let hot = 0; for (let k = 0; k < 2; k++) { const c = ((t * .00007 + k / 2) % 1) * N; hot = Math.max(hot, 1 - Math.min(1, Math.abs(i - c) / 2)); }
+        let hot = 0; for (let k = 0; k < 2; k++) { const c = ((t * (.00007 + acc * .0005 + fire * .0008) + k / 2) % 1) * N; hot = Math.max(hot, 1 - Math.min(1, Math.abs(i - c) / 2)); }
         const g = .08 + hot * .7 + acc * .35 + fire * .5 + bell(fr, 0, .3, .7, 1) * .5; c1.setRGB(g * .62, g * .32, g * 1.0); seams.setColorAt(i, c1); }
       for (const m of [segs, cols, seams, fins]) m.instanceMatrix.needsUpdate = true; seams.instanceColor.needsUpdate = true;
       head.position.copy(P[0]); body.updateMatrixWorld(); tmpV.copy(P[0]).add(tmpV2.set(st.sway * .9 + Math.sin(t * .0005) * .08, -.28 + st.lift * .75 - st.recoil * .12 + out.lean * .5, 1)); body.localToWorld(tmpV); head.lookAt(tmpV); head.rotateZ(Math.sin(t * .0007) * .06);
@@ -10941,7 +10944,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1021;
+const GAME_V = 1022;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -33475,8 +33478,8 @@ function solGems(o, J, s, a, k) { let G = SOL_G.get(o); const wu = a.wu || 0, st
    camera leans in). Now each frame the picture is drawn at the size it will really be shown, in real screen pixels (the battle camera's
    zoom and the phone's pixel density included), up to 1600 px wide on an iPhone, 1800 on other phones and 2600 on a computer; it only
    changes size when the need moves by a fifth, so it never resizes every frame. */
-function pnPupW() { const w = PNR.want || 1000, cap = MOBILE ? (IOS ? 1600 : 1800) : 2600; let W2 = clamp(Math.ceil(w / 128) * 128, 640, cap); if (PNR.w && Math.abs(W2 - PNR.w) / PNR.w < .2) W2 = PNR.w; return W2; }
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { let sc = 1; try { const m = ctx.getTransform(); sc = Math.hypot(m.a, m.b); } catch (e) {} PNR.want = Lr * MBF_Z * 2.1 * sc; const sm = ctx.imageSmoothingQuality; try { ctx.imageSmoothingQuality = "high"; } catch (e) {}
+function pnPupW() { const w = PNR.want || 1000, cap = MOBILE ? (IOS ? 2200 : 2400) : 3200; /* v1022 (was 1600/1800/2600) */ let W2 = clamp(Math.ceil(w / 128) * 128, 640, cap); if (PNR.w && Math.abs(W2 - PNR.w) / PNR.w < .2) W2 = PNR.w; return W2; }
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { let sc = 1; try { const m = ctx.getTransform(); sc = Math.hypot(m.a, m.b); } catch (e) {} PNR.want = Lr * MBF_Z * 2.1 * sc * (WBHD.k > 1.05 ? WBHD.k : 1); /* v1022 finer for the sharp layer */ const sm = ctx.imageSmoothingQuality; try { ctx.imageSmoothingQuality = "high"; } catch (e) {}
     const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); try { ctx.imageSmoothingQuality = sm; } catch (e) {} return r; }; }
 /* ---------- v942 Solarion's cage and gems made crisp (owner: "what else can we do to make him sharper? i want to see sharp crisper popping
    details especially around his infinity stones and rings") ----------
@@ -36599,7 +36602,7 @@ function bpPaint(x, r, W, H, pcx, pcy, pr) { const type = PAL[r.ptype] ? r.ptype
 // open space where the fight has no world: a far nebula and a faint dust lane where the world used to sit, so the frame stays balanced
 function bpSpace(x, W, H) { const g = x.createRadialGradient(W * .9, H * .92, 0, W * .9, H * .92, W * .7); g.addColorStop(0, "rgba(80,60,150,.2)"); g.addColorStop(.5, "rgba(40,50,120,.08)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = rnd(77); x.save(); x.globalCompositeOperation = "lighter"; for (let i = 0; i < 60; i++) { const u = r(), px = W * (.35 + u * .75), py = H * (1.05 - u * .55) + (r() - .5) * H * .12, s = W * (.03 + r() * .08), gg = x.createRadialGradient(px, py, 0, px, py, s); gg.addColorStop(0, `rgba(120,110,190,${.025 + r() * .03})`); gg.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gg; x.fillRect(px - s, py - s, s * 2, s * 2); } x.restore(); }
-function drawBattle(t) {
+function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for the sharp layer */
   const b = battle, cv = $("#bcv"); if (!cv) return; try { harbBattle(b); } catch (e) {} /* v718 the Harbinger's heart under the fight */
   /* v66 adaptive quality: phones start at 1.5x resolution (not 2x); if frames run long the battle steps down to 1.25x then 1x */
   if (!b.qs) b.qs = Math.min(window.devicePixelRatio || 1, WEAK ? 1.5 : IOS ? (b.Q.length > 20 ? 1.5 : 2) : MOBILE ? 2 : 2.5); /* v229: iPhones and iPads draw big battles (20+ squadrons) at 1.5x to stay under iOS memory limits */ /* v79: start at a resolution the device can hold */ /* v76 ultra HD: native resolution, the adaptive step-down below keeps it smooth */
@@ -36738,7 +36741,8 @@ function drawBattle(t) {
     for (const m of b.beams) { const A = scr[m.s], E = scr[m.e], age = T - m.t0; if (!A || !E || age < m.charge || m.sb) continue; const c = (Q[m.s] || {}).k === "worldbreaker" ? [255, 60, 40] : m.side === "a" ? [120, 225, 255] : [255, 140, 110]; lights.push({ x: E.x, y: E.y, r: W * .16, I: .9, c }, { x: (A.x + E.x) / 2, y: (A.y + E.y) / 2, r: W * .12, I: .45, c }); }
     for (const m of b.muz || []) { const A0 = scr[m.s], SM = (Q[m.s] || {}).k === "cserp" && b.serpMo && b.serpMo[m.s], A = SM ? { x: SM[0], y: SM[1] } : A0; if (A && T >= m.t && T - m.t < .22) lights.push({ x: A.x, y: A.y, r: W * .08, I: .5 * (1 - (T - m.t) / .22), c: [255, 230, 200] }); }
     if (lights.length > 14) lights.splice(0, lights.length - 14); }
-  const drawSq = (q, i) => {
+  const drawSq = (q, i) => drawSq0(q, i, bossHd(ctx, b, q)); /* v1022 every boss on the sharp layer */
+  const drawSq0 = (q, i, ctx) => {
     if (b.superSide && q.side === b.superSide) { // v109: draw the one grand Cube once, for the whole side
       const idx = Q.map((q2, k) => q2.side === b.superSide ? k : -1).filter(k => k >= 0), alive = idx.filter(k => b.n[k] > 0), lastDead = Math.max(...idx.map(k => b.deadAt[k] != null ? b.deadAt[k] : -1e9));
       if (b.scFrame === t) return; b.scFrame = t; // v126: drawn once per frame by whichever of its squads is drawn first (it vanished when the first squad died)
@@ -41903,7 +41907,7 @@ function kzvDraw(ctx, b, W, H, d, lo, t) { const L = b.kzv; if (!L || !L.length)
    Khezaroth and Vaelthar keep their middle level of detail on phones. While a clip is recording it is drawn the old way.
    THE WAKING: when a Khezaroth battle opens he wakes over four and a half seconds (his runes light, the dark matter fills him, his eyes
    flare purple and settle into a steady purple burn). */
-Object.assign(WB_SC, { khezaroth: ["khz", ["head"]], vaelthar: ["vae", ["head", "jaw", "chest", "uarm", "farm", "hand"]] });
+Object.assign(WB_SC, { khezaroth: ["khz", ["head"]], vaelthar: ["vae", ["head", "jaw", "chest", "uarm", "farm", "hand", "seg"]] }); /* v1022 + the neck and tail rings */
 const WBHD = { on: 0, k: 1, el: null, x: null, T: -1, last: 0, px0: typeof MOBILE !== "undefined" && MOBILE ? 1.6e6 : 2.6e6, fa: 0, t0: 0, adj: 0 }; WBHD.px = WBHD.px0;
 function wbHdK() { try { const cv = document.getElementById("bcv"); if (!cv || !cv.parentNode || G.clip || !cv.parentNode.querySelector("canvas.bgu")) return 1;
     const cw = cv.clientWidth || 1, ch = cv.clientHeight || 1, bpr = cv.width / cw, now = performance.now(), fdt = now - (WBHD.t0 || now); WBHD.t0 = now;
@@ -41913,7 +41917,7 @@ function wbHdCtx(ctx, t) { try { if (WBHD.k <= 1.01) return null; const cv = doc
     let c = WBHD.el; const P = cv.parentNode; if (!c || c.parentNode !== P) { c = WBHD.el = document.createElement("canvas"); c.className = "bwb"; c.setAttribute("aria-hidden", "true"); WBHD.x = c.getContext("2d"); }
     const u = P.querySelector("canvas.bgu"), after = u ? u.nextSibling : P.firstChild; if (c.nextSibling !== cv && c.previousSibling !== u) P.insertBefore(c, after); if (QHD && QHD.el && QHD.el.parentNode === P && c.nextSibling !== QHD.el && c.nextSibling !== cv) P.insertBefore(c, after);
     const W = Math.round(cv.width * WBHD.k), H = Math.round(cv.height * WBHD.k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const x = WBHD.x; if (WBHD.T !== t) { WBHD.T = t; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); } c.style.visibility = "visible"; WBHD.last = performance.now();
+    const x = WBHD.x; if (WBHD.T !== WBHD.fr) { WBHD.T = WBHD.fr; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); } c.style.visibility = "visible"; WBHD.last = performance.now();
     const M = ctx.getTransform(), k = WBHD.k; x.setTransform(k * M.a, k * M.b, k * M.c, k * M.d, k * M.e, k * M.f); x.globalAlpha = ctx.globalAlpha; x.globalCompositeOperation = "source-over"; return x; } catch (e) { return null; } }
 setInterval(() => { try { if (WBHD.el && performance.now() - WBHD.last > 500) WBHD.el.style.visibility = "hidden"; } catch (e) {} }, 300);
 { const st = document.createElement("style"); st.textContent = `.battle canvas.bwb{pointer-events:none}`; document.head.appendChild(st); }
@@ -41922,6 +41926,22 @@ setInterval(() => { try { if (WBHD.el && performance.now() - WBHD.last > 500) WB
     try { if (key === "khz" && b && WBR.b && WBR.b.drive) { const bt = typeof battle !== "undefined" ? battle : null; if (WBR.kzB !== bt || WBR.kzBo !== WBR.b) { WBR.kzB = bt; WBR.kzBo = WBR.b; WBR.kzT0 = t; }
         const u = (t - WBR.kzT0) / 4500; if (u < 1) WBR.b.drive("awake", Math.max(0, u)); else if (u < 1.2) WBR.b.drive("awake", -1); } } catch (e) {}
     return r; }; }
+/* ---------- v1022 every boss on its own sharp layer (owner: "can we make sure EVERY boss gets their full resolution layer please"):
+   v1021 gave the super bosses (and the world bosses and the Omega Cube, drawn the same way) a layer at the screen's real sharpness. Now
+   every other boss goes there too: every Titan, every hunt monster and creature boss, the Carcinid, Mimic, Continuum and Choir bosses,
+   Anima. Whatever a boss's drawing does (its body, its glow, its shield, its moves drawn with it) is drawn at the screen's sharpness on
+   that layer, under your fleet; the Titans are also rendered that much finer to begin with. (Quetzalcoatl keeps his own layer from v1018.) */
+const bossIsHd = (b, q) => { if (!q || !q.k) return false; const k = q.k; if (k === "pn_qtz" || k === "pn_qtzf") return false; if (b.superSide != null && q.side === b.superSide) return false;
+  return !!((typeof BOSSK !== "undefined" && BOSSK[k]) || (typeof PN_M !== "undefined" && PN_M[k]) || (typeof MON !== "undefined" && MON[k])); };
+function bossHd(ctx, b, q) { try { if (!bossIsHd(b, q)) return ctx; if (WBHD.kfr !== WBHD.fr) { WBHD.kfr = WBHD.fr; WBHD.k = wbHdK(); } const k = WBHD.k; if (k <= 1.05) return ctx;
+    const x = wbHdCtx(ctx, 0); if (!x) return ctx;
+    return new Proxy(x, { get(t, p) {
+        if (p === "canvas") return ctx.canvas;
+        if (p === "setTransform") return (a, b2, c, d, e, f) => { if (a && typeof a === "object") { const m = a; t.setTransform(k * m.a, k * m.b, k * m.c, k * m.d, k * m.e, k * m.f); } else t.setTransform(k * a, k * b2, k * c, k * d, k * e, k * f); };
+        if (p === "resetTransform") return () => t.setTransform(k, 0, 0, k, 0, 0);
+        if (p === "getTransform") return () => { const m = t.getTransform(); return new DOMMatrix([m.a / k, m.b / k, m.c / k, m.d / k, m.e / k, m.f / k]); };
+        const v = t[p]; return typeof v === "function" ? v.bind(t) : v; },
+      set(t, p, v) { t[p] = v; return true; } }); } catch (e) { return ctx; } }
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
