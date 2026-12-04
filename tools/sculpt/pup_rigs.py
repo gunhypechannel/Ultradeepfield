@@ -57,7 +57,7 @@ def qtz(form):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
         L.append(P('wg' + n, 's25', piv, rx(rf'wa{S}')))
         for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}[bc]?'), None, j))
-    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .026, 'tris': 160000, 'gtris': 8000, 'err': .03}
+    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .02, 'tris': 260000, 'gtris': 10000, 'err': .022}   # v1018 HD (was vox .026, 160k tris, err .03)
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 
 # ---- Solarion (v940): the star is drawn live (gsBody); the cage is five megastructure bands and a broken outer ring, each turning on its own axis
