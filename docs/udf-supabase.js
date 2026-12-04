@@ -402,6 +402,14 @@
     adminRevoke: function (id, note) { return need().then(function () { return run(sb.rpc("admin_revoke", { p_id: id, p_note: note || null })); }); },
     testerSet: function (uid, on, note) { return need().then(function () { return run(sb.rpc("tester_set", { p_uid: uid, p_on: !!on, p_note: note || null })); }); }
   };
+  /* v1011 alliance gifts from purchases: made only by the server when a pack is granted; opening marks each gift once */
+  window.udfGift = {
+    mine: function () { return need().then(function () { return run(sb.rpc("gift_mine")); }); },
+    open: function (ids) { return need().then(function () { return run(sb.rpc("gift_open", { p_ids: ids })); }); },
+    thank: function (id) { return need().then(function () { return run(sb.rpc("gift_thank", { p_id: id })); }); },
+    pref: function (on) { return need().then(function () { return run(sb.rpc("gift_pref", { p_show: !!on })); }); },
+    seen: function () { return need().then(function () { return run(sb.rpc("gift_thanks_seen")); }); }
+  };
   /* v1000 the chat moderator: your own standing, and (owner only, checked on the server) the moderation desk */
   window.udfMod = {
     me: function () { return need().then(function () { return run(sb.rpc("mod_me")); }); },
