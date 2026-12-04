@@ -57,6 +57,10 @@ def qtz(form):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
         L.append(P('wg' + n, 's25', piv, rx(rf'wa{S}')))
         for j in range(9): L.append(P(f'f{n}{j}', 'wg' + n, piv, rx(rf'w{S}{j}[bc]?'), None, j))
+    # v1019 (owner: the floating rings and the orb "don't make sense"): the storm orb, its two broken rings (and the Abyssal form's gears and
+    # shards) were baked onto the tail tip and hung in one place while he flew; now each is its own piece, flown round him by the game
+    L += [P('orb', None, (-.9, 1.6, .35), rx(r'orb[RI]?')), P('rg', None, (0, .9, -1.3), rx('rg')), P('rg2', None, (0, 1.8, -1.0), rx('rg2'))]
+    if form == 'f': L += [P('gr0', None, (-2.4, 2.6, -1.4), rx('gr0')), P('gr1', None, (2.6, .2, -1.6), rx('gr1')), P('sd', None, (0, 0, 0), rx(r'sd\d'))]
     return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .02, 'tris': 260000, 'gtris': 10000, 'err': .022}   # v1018 HD (was vox .026, 160k tris, err .03)
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 
