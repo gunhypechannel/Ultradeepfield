@@ -9,7 +9,7 @@ for x in lines:
     k = x["key"]; i = f"{src}/{k}.mp3"
     if not os.path.exists(i): print("missing", k); continue
     o = f"{V}/{k}.mp3"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", i, "-af", "silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_threshold=-50dB:stop_duration=.3,apad=pad_dur=0.12,loudnorm=I=-19:TP=-1.5",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", i, "-af", "silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_threshold=-50dB:stop_duration=0.3,apad=pad_dur=0.12,loudnorm=I=-19:TP=-1.5",
                     "-ar", "32000", "-ac", "1", "-b:a", "56k", o], check=True)
     pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", o, "-f", "s16le", "-ac", "1", "-ar", "8000", "-"], capture_output=True, check=True).stdout
     a = np.frombuffer(pcm, np.int16).astype(np.float32); n = 320; fr = [float(np.sqrt(np.mean(a[j:j + n] ** 2))) for j in range(0, len(a), n)]
