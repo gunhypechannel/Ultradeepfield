@@ -10937,7 +10937,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1013;
+const GAME_V = 1014;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -41313,6 +41313,23 @@ setTimeout(() => Object.assign(ACT, { kinArch: d => { if (!archLv(d.k)) { toast(
 .kinc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:12px;border:1px solid color-mix(in srgb,var(--kc) 45%,transparent);background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--kc) 26%,transparent),transparent 70%);color:inherit;text-align:center;min-width:0}
 .kinc .kini{font-size:1.4rem;filter:drop-shadow(0 0 8px var(--kc))}.kinc em{font-style:normal;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--kc)}.kinc small{opacity:.75;font-size:.72rem}
 .kinc.done{box-shadow:0 0 16px color-mix(in srgb,var(--kc) 45%,transparent) inset}`; document.head.appendChild(st); }
+/* ---------- v1014 the Titan ladder; Efficient fight at the Great Stars (owner: "Titans after cube destroyer should be scaled more
+   expensive" -> "Raise price and power"; "No efficient flights thats select combat ships for 110% win rate, players should have that option
+   when attacking a star") ----------
+   THE LADDER: the Titan-class ships listed after the Cube Destroyer (◆ 10M) were cheaper and far weaker than it. Each now costs about 40%
+   more than the one before, and its weapons, shields and hull grow by the same factor as its price, so each step up is a stronger ship:
+   Discovery 14M, Armageddon 19.6M, Sovereign Ark 27.4M, Eclipse Harbinger 38.4M, Nullbreaker 53.8M (metal/crystal/gas in their old mix).
+   Ships already built get the new strength too.
+   THE STARS: the Great Star attack screen gets the same "⚡ Efficient fight" button as pirates, pyramids and worlds: the smallest share of
+   your warships that wins every test battle against the star's defenders made 10% stronger. */
+const TITAN_LADDER = [["eclipse", 14e6], ["armageddon", 19.6e6], ["sovereign", 27.4e6], ["harbinger", 38.4e6], ["nullbreaker", 53.8e6]];
+for (const [k, tot] of TITAN_LADDER) { const s = SH[k]; if (!s || !s.c) continue; const t0 = (s.c.m || 0) + (s.c.c || 0) + (s.c.g || 0); if (!t0) continue; const f = tot / t0;
+  for (const r of ["m", "c", "g"]) if (s.c[r]) s.c[r] = Math.round(s.c[r] * f / 1e4) * 1e4;
+  for (const st of ["atk", "sh", "hull"]) if (s[st]) s[st] = Math.round(s[st] * f / 100) * 100; s.ladder = f; }
+{ const e0 = effTarget; effTarget = function () { try { if (sheet && sheet.type === "gstar" && gsOn() && S.ally) { const i = +sheet.id, T = now(), st = gsSt(T), s = st.s[i] || {};
+      if (!GS_DEF[i] || (s.al && s.al === S.ally) || T < (s.truce || 0) && s.al) return null; return { D: gsDefStacks(gsOf(jcopy(st), i), i, T), lvl: GS_DEF[i].lvl, star: 1 }; } } catch (e) {}
+    return e0.apply(this, arguments); }; }
+{ const l0 = effLoot; effLoot = function () { if (sheet && sheet.type === "gstar") return 0; return l0.apply(this, arguments); }; }
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
