@@ -23,7 +23,7 @@
    blade tips) and a phase (its place along the body). */
 let QF_M = null; const qfMat = () => QF_M || (QF_M = (() => { const b = pnSculptMat(), m = b.clone(), o0 = b.userData.obc;
   m.onBeforeCompile = (sh, r) => { if (o0) o0(sh, r); sh.uniforms.uQT = { value: 0 }; sh.uniforms.uQA = { value: .06 }; m.userData.sh = sh;
-    sh.vertexShader = "attribute vec2 aQf;\nuniform float uQT;\nuniform float uQA;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed.z += sin(uQT * 2.3 - aQf.y) * uQA * aQf.x;\n  transformed.x += sin(uQT * 1.7 - aQf.y * 1.3 + 1.0) * uQA * .35 * aQf.x;"); };
+    sh.vertexShader = "attribute vec2 aQf;\nuniform float uQT;\nuniform float uQA;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed.z += sin(uQT * 1.5 - aQf.y) * uQA * aQf.x;\n  transformed.x += sin(uQT * 1.7 - aQf.y * 1.3 + 1.0) * uQA * .35 * aQf.x;"); };
   m.customProgramCacheKey = () => "pnsculpt-qf"; m.userData.obc = o0; return m; })());
 function qfSetup(J) { if (J.__qfm) return; J.__qfm = 1; const v = new TH.Vector3();
   for (let k = 0; k <= 30; k++) for (const nm of ["s" + k, "s" + k + "h"]) { const j = J[nm]; if (!j) continue; const nx = J[nm === "s" + k ? "s" + k + "h" : "s" + (k + 1)];
@@ -59,11 +59,12 @@ const QZF = (() => {
   function adv(q, a, dy, c, out, age, u) { const x = (q.x - c.x) / EX, z = (q.z - c.z) / EZ, ca = Math.cos(a), sa = Math.sin(a), rs = 1 + .11 * Math.sin(age * .45 + u * .12 + 1.3) + .06 * nz(u * .2 + age * .3, 8);
     return out.set(c.x + (x * ca - z * sa) * EX * rs, q.y - dy, c.z + (x * sa + z * ca) * EZ * rs); }
   function step(st, G, dm, H, w, vy) { st.fa += w * dm; st.fy += vy * dm; st.u += dm;
-    const T = st.tr, l = T[T.length - 1]; if (!l || st.u - l.u > .05) T.push({ p: H.clone(), a: st.fa, y: st.fy, u: st.u }); else { l.p.copy(H); }
+    const T = st.tr, l = T[T.length - 1], l2 = T[T.length - 2];   /* the newest point is the live head; a new one is left behind every .05 s */
+    if (!l || !l2 || st.u - l2.u > .05) T.push({ p: H.clone(), a: st.fa, y: st.fy, u: st.u }); else { l.p.copy(H); l.a = st.fa; l.y = st.fy; l.u = st.u; }
     while (T.length > 2 && st.u - T[0].u > 60) T.shift(); }
   function headAt(st, G, out) { const c = G.c, u = st.u; st.hph = (st.hph || 0); const ph = st.hph;   /* the head's own wander: uneven, never far, its pace drifting */
     return out.set(c.x + .25 + .45 * Math.sin(ph) + .32 * nz(u * .9, 3), c.y + G.hy * .72 + .28 * Math.sin(2 * ph + .4) + .22 * nz(u * .7, 5), c.z + .95 + .4 * Math.cos(ph * .9) + .18 * nz(u * .8, 6)); }
-  function seed(st, G) { st.tr = []; st.fa = 0; st.fy = 0; st.u = -40; st.hph = 0; st.X = null; const H = V(); for (let i = 0; i < 40 * 20; i++) { st.hph += .7 / 20; headAt(st, G, H); step(st, G, 1 / 20, H, .45, .32); } }
+  function seed(st, G) { st.tr = []; st.fa = 0; st.fy = 0; st.u = -40; st.hph = 0; st.X = null; st.Ws = null; const H = V(); for (let i = 0; i < 40 * 20; i++) { st.hph += .7 / 20; headAt(st, G, H); step(st, G, 1 / 20, H, .45, .32); } }
   return (J, s, a, k) => {
     if (!J.s0 || !J.s30h) return; const ab = PN_PUP[k] === "qtz_f";
     const st = J.__qf || (J.__qf = { t: s, S: {}, wph: 0, seedK: ab ? 1 : 0 }); let dt = s - st.t; st.t = s; const G = st.G || (st.G = rest(J));
@@ -87,7 +88,7 @@ const QZF = (() => {
     tg[2] += fl * 1.2; tg[0] += fl * .5;
     const ow = up && str > .05 ? 4.2 : 2.4, oz = up ? .85 : 1, H = st.H || (st.H = V());
     H.set(C.x + spr(S, "ox", tg[0], dm, ow, oz), C.y + spr(S, "oy", tg[1], dm, ow, oz) + spr(S, "bob", .07 * (st.dn || 0) - .02, dm, 5, .7), C.z + spr(S, "oz", tg[2], dm, ow, oz));
-    const hv = st.hp ? V().copy(H).sub(st.hp).divideScalar(Math.max(1e-3, dm)) : V(); st.hp = (st.hp || V()).copy(H);
+    const hv0 = st.hp && dm > 0 ? V().copy(H).sub(st.hp).divideScalar(dm) : null; st.hp = (st.hp || V()).copy(H); const hv = st.hv || (st.hv = V()); if (hv0) hv.lerp(hv0, 1 - Math.exp(-dm / .35));
     const bank = spr(S, "bank", clamp(-.18 * hv.z + .1 * hv.y, -.45, .45), dm, 2.2, 1);
     step(st, G, dm, H, w, vy);
     /* the body: every point the head left, carried along by the current; laid along them from the head back at its true length */
@@ -97,13 +98,14 @@ const QZF = (() => {
     for (let i = n, j = 0; i >= 0; i--) { const want = len - cum[i]; while (j < k2 - 2 && P2[j + 1].s < want) j++; const A = P2[j], B = P2[Math.min(j + 1, k2 - 1)], d = B.s - A.s;
       if (d > 1e-6) D[i].copy(A).lerp(B, clamp((want - A.s) / d, 0, 1)); else D[i].copy(A).addScaledVector(V().copy(A).sub(P2[Math.max(0, j - 1)]).normalize(), want - A.s); }
     /* the coil leans and sways; a slow swimming ripple runs from the head to the tail, growing toward the tail; the tail tip flicks */
+    for (let pass = 0; pass < 3; pass++) { let a0 = V().copy(D[0]); for (let i = 1; i < n; i++) { const keep = V().copy(D[i]); D[i].multiplyScalar(.5).addScaledVector(a0, .25).addScaledVector(D[i + 1], .25); a0 = keep; } }   /* the trail's sampling smoothed out */
     const lx = .1 * nz(st.u * .25, 11), lz = .07 * nz(st.u * .22, 12), Lv = .8 + .4 * E, rp = st.u * .3 * 6.283, sd = V(), tv = V();
     for (let i = 0; i <= n; i++) { const f = i / n, tl = 1 - f, dyc = D[i].y - c.y; D[i].x += lx * dyc; D[i].z += lz * dyc;
       if (i < n) { tv.copy(D[i + 1]).sub(D[i]); sd.crossVectors(tv, Z); if (sd.lengthSq() > 1e-8) { sd.normalize(); const a = (.04 + .14 * Math.pow(tl, 1.5)) * Lv * (1 - .6 * ch) * Math.sin(rp - tl * 6.283 * 1.5) + (tl > .82 ? .14 * Math.pow((tl - .82) / .18, 2) * Math.sin(st.u * 2.3 + 1) : 0); D[i].addScaledVector(sd, a); D[i].z += .04 * Lv * Math.sin(rp * .8 - tl * 6.283 * 1.2 + 1) * tl; } } }
     /* weight and slack: the spine is a rope pulled through the air by the head; each joint is drawn toward its place but keeps its momentum,
        so it lags, overshoots and settles, the tail last; every link keeps its length */
     if (!st.X) { st.X = D.map(d => d.clone()); st.Xp = D.map(d => d.clone()); }
-    if (dm > 0) { const X = st.X, Xp = st.Xp, dmp = Math.pow(.86, dm * 60), Lk = G.L;
+    if (dm > 0) { const X = st.X, Xp = st.Xp, dmp = 0, Lk = G.L;
       for (let i = 0; i < n; i++) { const f = i / n, vx = (X[i].x - Xp[i].x) * dmp, vyy = (X[i].y - Xp[i].y) * dmp, vz = (X[i].z - Xp[i].z) * dmp; Xp[i].copy(X[i]); X[i].x += vx; X[i].y += vyy; X[i].z += vz;
         X[i].lerp(D[i], 1 - Math.exp(-(5 + 9 * f * f) * dm)); }
       Xp[n].copy(X[n]); X[n].copy(D[n]);
@@ -112,8 +114,12 @@ const QZF = (() => {
     /* turn each joint to lie along it, rolled by the bank */
     const v3 = V(), qi = Q(), m = G.m; J.s0.position.fromArray(J.s0.userData.p0).add(v3.copy(D[0]).sub(R[0]));
     for (let i = 0; i < N.length; i++) { const j = J[N[i]]; v3.copy(D[i + 1]).sub(D[i]); if (v3.lengthSq() < 1e-10) v3.set(1, 0, 0); v3.normalize();
-      frame(v3, m, bk[i]); m.multiply(G.R0i[i]); G.W[i].setFromRotationMatrix(m);
+      frame(v3, m, bk[i]); m.multiply(G.R0i[i]); G.W[i].setFromRotationMatrix(m); const Ws = st.Ws || (st.Ws = []); if (!Ws[i] || dt <= 0 && !Ws[i]) Ws[i] = G.W[i].clone(); else { if (dt > 0) Ws[i].slerp(G.W[i], 1 - Math.exp(-dt / .07)); G.W[i].copy(Ws[i]); }
       if (i) { j.quaternion.copy(qi.copy(G.W[i - 1]).invert().multiply(G.W[i])); j.position.fromArray(j.userData.p0); } else j.quaternion.copy(G.W[0]); }
+    /* the body hangs from the head, not the tail: place the chain so its far end lands exactly where the head is, so nothing the tail does
+       can shake the rest of him */
+    { const sum = V(), sg = V(); for (let i = 0; i < N.length; i++) { sg.copy(R[i + 1]).sub(R[i]).applyQuaternion(G.W[i]); sum.add(sg); }
+      J.s0.position.fromArray(J.s0.userData.p0).add(v3.copy(D[n]).sub(R[0]).sub(sum)); }
     /* the head: in line with the neck, tipped down at the fleet as he strikes and through the blast, up as he rears */
     const breath = Math.sin(s * .17 * 6.283 + st.seedK);
     const hd = J.head; if (hd) { hd.position.fromArray(hd.userData.p0); const pit = spr(S, "hp", .3 * g - .45 * str - .35 * odHold - .1 * ch, dt, 6, .8), yaw = spr(S, "hy", .12 * nz(s * .8, 5) * (1 - str), dt, 4, .9);
@@ -129,7 +135,7 @@ const QZF = (() => {
       for (let j = 0; j < 9; j++) { const fj = J["f" + nm + j]; if (!fj) continue; const lag = beat(st.wph - .05 * j) - bt, spread = (j - 4) * (.045 + .06 * dn * wamp + .08 * ch + .05 * g + .03 * glide - .04 * str - .025 * Math.max(0, 1 - dn * 3) * (1 - glide));
         fj.rotation.set(-sg * (spread + .28 * wamp * lag + .006 * ch * Math.sin(s * 23 + j)), 0, .02 * (j - 4) / 4 * (glide - .5) + ch * .05 * (j - 4) / 4); } }
     /* the fringes and spines ripple with his motion, more as he speeds up and strikes */
-    qfSetup(J); if (qfMat().userData.sh) { const U = qfMat().userData.sh.uniforms; U.uQT.value = st.u * (1 + .4 * str); U.uQA.value = (.05 + .03 * E + .05 * str + .03 * ch) * (1 + .3 * Math.abs(bank)); }
+    qfSetup(J); if (qfMat().userData.sh) { const U = qfMat().userData.sh.uniforms; U.uQT.value = st.u * (1 + .4 * str); U.uQA.value = (.035 + .02 * E + .04 * str + .02 * ch) * (1 + .3 * Math.abs(bank)); }
     /* a strike that lands shakes the view once */
     if (battle) { if (hang > .5 && !st.shook) { st.shook = 1; PNR.qzShake = 1; } if (str < .3) st.shook = 0; } };
 })();
