@@ -10937,7 +10937,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1015;
+const GAME_V = 1016;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -41339,6 +41339,16 @@ for (const [k, tot] of [["eclipse", 11.5e6], ["armageddon", 13.2e6], ["sovereign
   const f0 = s.ladder || 1, t0 = ((s.c.m || 0) + (s.c.c || 0) + (s.c.g || 0)), f = tot / t0;
   for (const r of ["m", "c", "g"]) if (s.c[r]) s.c[r] = Math.round(s.c[r] * f / 1e4) * 1e4;
   for (const st of ["atk", "sh", "hull"]) if (s[st]) s[st] = Math.round(s[st] * f / 100) * 100; s.ladder = f0 * f; }
+/* ---------- v1016 the Titan line in order, an even gentler ladder (owner: "Discovery should be before cube destroyer and try en even
+   gentler scaling") ----------
+   The Discovery now comes BEFORE the Cube Destroyer, at its original price and strength (4.9M). After the Cube Destroyer (10M) each Titan
+   costs about 8% more than the one before: Armageddon 10.8M, Sovereign Ark 11.7M, Eclipse Harbinger 12.6M, Nullbreaker 13.6M. Power still
+   grows with the price, from each ship's original stats (earlier ladders are undone first). */
+{ const C = SHIP_CLASSES.find(c => c.id === "titan"); if (C) { const want = ["eclipse", "worldbreaker", "armageddon", "sovereign", "harbinger", "nullbreaker"]; const rest = C.ships.filter(k => !want.includes(k)); C.ships.splice(0, C.ships.length, ...want.filter(k => SH[k]), ...rest); } }
+for (const [k, tot] of [["eclipse", 0], ["armageddon", 10.8e6], ["sovereign", 11.7e6], ["harbinger", 12.6e6], ["nullbreaker", 13.6e6]]) { const s = SH[k]; if (!s || !s.c) continue;
+  const back = 1 / (s.ladder || 1), t0 = ((s.c.m || 0) + (s.c.c || 0) + (s.c.g || 0)) * back, f = (tot || t0) / t0, g = back * f;
+  for (const r of ["m", "c", "g"]) if (s.c[r]) s.c[r] = Math.round(s.c[r] * g / 1e4) * 1e4;
+  for (const st of ["atk", "sh", "hull"]) if (s[st]) s[st] = Math.round(s[st] * g / 100) * 100; s.ladder = f; }
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
