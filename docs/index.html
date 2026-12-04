@@ -10937,7 +10937,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1014;
+const GAME_V = 1015;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -41330,6 +41330,15 @@ for (const [k, tot] of TITAN_LADDER) { const s = SH[k]; if (!s || !s.c) continue
       if (!GS_DEF[i] || (s.al && s.al === S.ally) || T < (s.truce || 0) && s.al) return null; return { D: gsDefStacks(gsOf(jcopy(st), i), i, T), lvl: GS_DEF[i].lvl, star: 1 }; } } catch (e) {}
     return e0.apply(this, arguments); }; }
 { const l0 = effLoot; effLoot = function () { if (sheet && sheet.type === "gstar") return 0; return l0.apply(this, arguments); }; }
+/* ---------- v1015 a gentler Titan ladder (owner: "re scale the titans pricing to be more balanced it seems like they get way to pricey") ----------
+   v1014 climbed ~40% a step (the Nullbreaker cost 53.8M, over five Cube Destroyers). Now each Titan after the Cube Destroyer (10M) costs
+   about 15% more than the one before, so the top Titan is twice a Cube Destroyer: Discovery 11.5M, Armageddon 13.2M, Sovereign Ark 15.2M,
+   Eclipse Harbinger 17.5M, Nullbreaker 20M. Power still grows with the price, from each ship's original stats (v1014's factor is undone
+   first), so each step up is still a stronger ship. */
+for (const [k, tot] of [["eclipse", 11.5e6], ["armageddon", 13.2e6], ["sovereign", 15.2e6], ["harbinger", 17.5e6], ["nullbreaker", 20e6]]) { const s = SH[k]; if (!s || !s.c) continue;
+  const f0 = s.ladder || 1, t0 = ((s.c.m || 0) + (s.c.c || 0) + (s.c.g || 0)), f = tot / t0;
+  for (const r of ["m", "c", "g"]) if (s.c[r]) s.c[r] = Math.round(s.c[r] * f / 1e4) * 1e4;
+  for (const st of ["atk", "sh", "hull"]) if (s[st]) s[st] = Math.round(s[st] * f / 100) * 100; s.ladder = f0 * f; }
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
