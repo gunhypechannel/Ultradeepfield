@@ -42013,7 +42013,7 @@ function opnChoice(k, items, fn) { const O = G.opn, el = $("#opn .opch"); if (!O
 
 /* ---------- the score and the effects, synthesized (the music and the sound settings both apply) ---------- */
 function opnAu() { const O = G.opn; if (!O || O.au || !AU.ctx) return O && O.au; const c = AU.ctx;
-  try { const mus = c.createGain(), fx = c.createGain(); mus.gain.value = AU.musicOn && !AU.muted ? 1 : 0; fx.gain.value = AU.sfxOn && !AU.muted ? 1 : 0;
+  try { const mus = c.createGain(), fx = c.createGain(); mus.gain.value = AU.musicOn && !AU.muted ? .3 : 0; fx.gain.value = AU.sfxOn && !AU.muted ? .6 : 0;
     const rv = c.createConvolver(), L = c.sampleRate * 3.2 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); } rv.buffer = ir;
     const wet = c.createGain(); wet.gain.value = .55; rv.connect(wet); wet.connect(AU.master); mus.connect(AU.master); fx.connect(AU.master); mus.connect(rv); fx.connect(rv);
     /* the drone: two detuned saws and a sub under a slowly breathing low-pass */
@@ -42023,7 +42023,7 @@ function opnAu() { const O = G.opn; if (!O || O.au || !AU.ctx) return O && O.au;
     /* the pad: a soft minor chord for the Architects and for her */
     const pg = c.createGain(); pg.gain.value = 0; const plp = c.createBiquadFilter(); plp.type = "lowpass"; plp.frequency.value = 1400; plp.connect(pg); pg.connect(mus);
     const pad = [220, 261.63, 329.63, 392, 493.88].map((f, i) => { const o = c.createOscillator(), og = c.createGain(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i - 2) * 4; og.gain.value = .07; o.connect(og); og.connect(plp); o.start(); return o; });
-    O.au = { c, mus, fx, dg, lp, pg, plp, pad, osc: osc.concat([lfo], pad) };
+    O.au = { c, mus, fx, dg, lp, pg, plp, pad, osc: osc.concat([lfo], pad), musB: AU.musicOn && !AU.muted ? .3 : 0 };
   } catch (e) { O.au = null; } return O.au; }
 function opnLv(node, v, tc) { const O = G.opn; if (!O || !O.au) return; try { O.au[node].gain.setTargetAtTime(v, O.au.c.currentTime, tc || 1.2); } catch (e) {} }
 function opnPadTo(fr) { const A = G.opn && G.opn.au; if (!A) return; const t = A.c.currentTime; A.pad.forEach((o, i) => { try { o.frequency.setTargetAtTime(fr[i % fr.length] * (i >= fr.length ? 2 : 1), t, 1.5); } catch (e) {} }); }
@@ -42331,6 +42331,7 @@ function opnExpBuild(W) { const O = G.opn; if (O.expF) return; const fac = facOf
 
 function opnTick(W, t) { const O = G.opn; if (!O || !O.ready) return; const now = performance.now(), dt = Math.min(80, now - (O.T || now)); O.T = now; if (!O.t0 || !O.shots) { opnIdle(W, t); return; }
   const s = O.shots[O.sh]; if (!s) return; const e = now - O.s0;
+  { const A = O.au; if (A) { const tg = A.musB * (AU.duck < 1 ? .4 : 1); if (A.musT !== tg) { A.musT = tg; try { A.mus.gain.setTargetAtTime(tg, A.c.currentTime, tg < A.musB ? .12 : .6); } catch (e) {} } } }
   /* the timeline: lines in order; the shot ends when its time is up and she has finished */
   if (O.lineT && !opnTalking()) opnLineNext(); else if (!O.lineT && O.li < O.lines.length - 1 && O.li >= 0) opnLineNext();
   for (const [at, k] of s.fx || []) if (e >= at && !O.fxDone[k + at]) { O.fxDone[k + at] = 1; opnFx(k); }

@@ -50,7 +50,11 @@ M.add('torso', lambda p: smin(smin(ell(p, (0, 1.35, 0), (1.25, 1.7, 1.75)), ell(
 M.add('chest', lambda p: smin(box(p, (.78, 1.9, .6), (.32, .62, .62), .12, rot('y', -.38).astype(f32)), box(p, (.78, 1.9, -.6), (.32, .62, .62), .12, rot('y', .38).astype(f32)), .12), ICE)
 for j in range(4):   # ribs of crystal plate down his flanks
     for s in (1, -1): M.add(f'rbs{s}{j}', lambda p, s=s, j=j: blade_d(p, (.8, 1.1 - j * .32, .45 * s), (-.25, -.25, s), 1.25, .15, .06, (0, 1, 0), .3), ICE)
-M.add('core', lambda p: shard(p, (1.05, 1.42, 0), (1.12, 1.95, 0), .2), CORE)
+M.add('core', lambda p: shard(p, (1.08, 1.38, 0), (1.16, 2.05, 0), .27), CORE)
+M.add('coreH', lambda p: ring(p, (1.05, 1.7, 0), 'x', .42, .05, .06), GLOW)   # its halo
+for r_ in range(3):   # the stomach: rows of plated ice, narrowing to the waist
+    for z_ in (1, -1): M.add(f'ab{r_}{z_}', lambda p, r_=r_, z_=z_: box(p, (1.0 - r_ * .06, .98 - r_ * .36, .26 * z_), (.14, .15, .23 - r_ * .02), .06, rot('y', -.25 * z_).astype(f32)), ICE)
+M.add('belt', lambda p: ring(p, (.05, .12, 0), 'y', 1.12, .16, .14), ICE)
 for s in (1, -1):
     for j in range(5):   # the shoulders: layered crystal plates arching out and down
         M.add(f'pd{s}{j}', lambda p, s=s, j=j: blade_d(p, (-.25 + j * .17, 3.15 - j * .26, (1.05 + j * .24) * s), (.05, .25 - j * .1, s), 2.6 - j * .15, .98 - j * .09, .16, (0, 1, .3 * s), .6), ICE if j % 2 == 0 else DEEP)
@@ -61,9 +65,11 @@ for s in (1, -1):
         dv = np.array((rs.uniform(-.5, .15), 1.0, s * rs.uniform(.15, .8))); dv /= np.linalg.norm(dv); t0 = tuple(np.array(b0) + dv * L)
         M.add(f'ps{s}{j}', lambda p, b0=b0, t0=t0, r=rs.uniform(.16, .3): shard(p, b0, t0, r), ICE if j % 3 else GLOW if AW else ICE)
     S, E, W = B.arm(s)
-    M.add(f'ar{s}0', lambda p, S=tuple(S), E=tuple(E): smin(rcone(p, S, E, .74, .6), ell(p, tuple((np.array(S) + E) / 2), (.56, .7, .56)), .15), DEEP)
-    M.add(f'ar{s}1', lambda p, E=tuple(E), W=tuple(W): rcone(p, E, W, .64, .42), DEEP)
-    M.add(f'af{s}0', lambda p, E=tuple(E), W=tuple(W): blade_d(p, tuple(np.array(E) + (np.array(W) - E) * .1 + np.array((0, .25, 0))), tuple(np.array(W) - E), 1.2, .3, .07, (0, 1, 0), .1), ICE)   # the vambrace
+    fw = np.array((1.0, .15, 0)); out = np.array((0, .2, s * 1.0))   # forward, and out from the body
+    M.add(f'ar{s}0', lambda p, S=tuple(S), E=tuple(E): smin(smin(rcone(p, S, E, .74, .56), ell(p, tuple(np.array(S) + out * .35 + np.array((0, .1, 0))), (.82, .66, .78)), .2),   # the deltoid, a great rounded cap
+        ell(p, tuple(np.array(S) + (np.array(E) - S) * .45 + fw * .28), (.52, .66, .5)), .18), DEEP)   # the biceps swelling forward
+    M.add(f'ar{s}1', lambda p, E=tuple(E), W=tuple(W): smin(rcone(p, E, W, .6, .4), ell(p, tuple(np.array(E) + (np.array(W) - E) * .28), (.56, .5, .56)), .2), DEEP)   # the forearm, heavy below the elbow
+    M.add(f'af{s}0', lambda p, E=tuple(E), W=tuple(W): np.minimum(np.minimum(blade_d(p, tuple(np.array(E) + (np.array(W) - E) * .08 + np.array((-.05, .42, 0))), tuple(np.array(W) - E), 1.0, .4, .09, (0, 1, 0), .08), blade_d(p, tuple(np.array(E) + (np.array(W) - E) * .38 + np.array((-.05, .36, 0))), tuple(np.array(W) - E), .9, .36, .08, (0, 1, 0), .08)), blade_d(p, tuple(np.array(E) + (np.array(W) - E) * .66 + np.array((-.05, .3, 0))), tuple(np.array(W) - E), .75, .3, .07, (0, 1, 0), .08)), ICE)   # the vambrace: three overlapping plates of ice
     M.add(f'af{s}1', lambda p, E=tuple(E), S=tuple(S): blade_d(p, tuple(np.array(S) + (np.array(E) - S) * .35 + np.array((-.2, 0, 0))), (-.2, -1, 0), 1.0, .28, .06, (-1, 0, 0), .1), ICE)
     M.add(f'el{s}', lambda p, E=tuple(E): spike(p, E, (E[0] - .9, E[1] - .1, E[2] + .25 * np.sign(E[2])), .26), ICE)
     rf = np.random.default_rng(50 + s)
@@ -71,7 +77,7 @@ for s in (1, -1):
         t = .2 + j * .15; b0 = np.array(E) + (np.array(W) - E) * t; o = np.array((-.35, .55, .35 * s)) + rf.uniform(-.2, .2, 3); o /= np.linalg.norm(o)
         M.add(f'fs{s}{j}', lambda p, b0=tuple(b0 + o * .3), t0=tuple(b0 + o * rf.uniform(.6, 1.1)): shard(p, b0, t0, .12), ICE)
     W0, f, sd, u = B.hand_frame(s)
-    M.add(f'hd{s}', lambda p, W0=tuple(W0), f=f: smin(rcone(p, W0, tuple(np.array(W0) + f * .5), .36, .42), sphere(p, W0, .4), .1), DEEP)
+    M.add(f'hd{s}', lambda p, W0=tuple(W0), f=f: smin(rcone(p, W0, tuple(np.array(W0) + f * .62), .4, .5), sphere(p, W0, .44), .1), DEEP)
     for j, F in enumerate(B.fingers(s)):
         R = [.15, .14, .12, .1]
         for q in range(3): M.add(f'cl{s}{j}{q}', lambda p, a=tuple(F[q]), b2=tuple(F[q + 1]), r0=R[q], r1=R[q + 1]: rcone(p, a, b2, r0, r1), ICE if q == 2 else DEEP)
@@ -94,8 +100,9 @@ HEAD0 = len(M.parts)
 M.add('head', lambda p: smin(smin(smin(ell(p, tuple(H), (.55, .62, .52)), ell(p, tuple(H + np.array((.3, -.12, 0))), (.4, .44, .42)), .15), box(p, tuple(H + np.array((.34, -.3, 0))), (.14, .26, .27), .08), .1), ell(p, tuple(H + np.array((.42, -.62, 0))), (.22, .42, .36)), .15), ICE)
 M.add('nose', lambda p: smin(rcone(p, tuple(H + np.array((.55, .14, 0))), tuple(H + np.array((.8, -.2, 0))), .1, .07), ell(p, tuple(H + np.array((.7, -.22, 0))), (.1, .08, .13)), .05), ICE)
 for s in (1, -1):
-    M.add(f'brw{s}', lambda p, s=s: blade_d(p, tuple(H + np.array((.68, .22, .02 * s))), (-.3, .3, s), .75, .22, .13, (.4, 1, 0), -.15), ICE)
-    M.add(f'ey{s}', lambda p, s=s: ell(p, tuple(H + np.array((.6, .08, .2 * s))), (.07, .05, .12)), GLOW)
+    M.add(f'brw{s}', lambda p, s=s: blade_d(p, tuple(H + np.array((.68, .22, .02 * s))), (-.25, .55, s), .8, .22, .13, (.4, 1, 0), -.15), ICE)
+    M.add(f'ey{s}', lambda p, s=s: ell(p, tuple(H + np.array((.56, .07, .2 * s))), (.07, .05, .12)), GLOW)
+    M.add(f'cb{s}', lambda p, s=s: shard(p, tuple(H + np.array((.74, -.24, .05 * s))), tuple(H + np.array((.62, -.62, .38 * s))), .075), FROST)   # the moustache
     M.add(f'cb{s}', lambda p, s=s: blade_d(p, tuple(H + np.array((.55, -.08, .12 * s))), (-.35, .1, s), .5, .16, .1, (.6, .2, 0), 0), ICE)   # cheekbones, sharp as ice
 for i in range(10):   # the icicle beard
     z = (i - 4.5) * .085; L = 1.2 - abs(i - 4.5) * .11
