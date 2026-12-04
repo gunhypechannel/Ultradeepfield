@@ -51,7 +51,7 @@ def qtz(form):
         tg = Pt[k + 1] - Pt[k]; tg = tg / np.linalg.norm(tg); mid = float(((Pt[k] + Pt[k + 1]) / 2) @ tg)
         L.append(P(f's{k}', f's{k - 1}h' if k else None, Pt[k], mk(k), (tuple(tg), -1e3, mid)))
         L.append(P(f's{k}h', f's{k}', (Pt[k] + Pt[k + 1]) / 2, mk(k), (tuple(tg), mid, 1e3)))
-    L += [P('head', 's30h', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d')),
+    L += [P('head', 's30h', Pt[30], rx(r'skull|snout|mo|ey-?1|br-?1|hn-?1\d+|th-?1\d|ck-?1\d|fc\w*')), P('jaw', 'head', H + np.array((.17, -.11, 0)), rx(r'jaw|jt-?1\d|jx\w*')),
           P('crR', 'head', H + np.array((.1, .25, .1)), rx(r'cr1\d+')), P('crL', 'head', H + np.array((.1, .25, -.1)), rx(r'cr-1\d+'))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; piv = W0 + np.array((.3 * s, 0, -.95))
@@ -61,7 +61,7 @@ def qtz(form):
     # shards) were baked onto the tail tip and hung in one place while he flew; now each is its own piece, flown round him by the game
     L += [P('orb', None, (-.9, 1.6, .35), rx(r'orb[RI]?')), P('rg', None, (0, .9, -1.3), rx('rg')), P('rg2', None, (0, 1.8, -1.0), rx('rg2'))]
     if form == 'f': L += [P('gr0', None, (-2.4, 2.6, -1.4), rx('gr0')), P('gr1', None, (2.6, .2, -1.6), rx('gr1')), P('sd', None, (0, 0, 0), rx(r'sd\d'))]
-    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .02, 'tris': 260000, 'gtris': 10000, 'err': .022}   # v1018 HD (was vox .026, 160k tris, err .03)
+    return {'script': 'pn_qtz.py', 'args': [form], 'pieces': L, 'vox': .02, 'tris': 260000, 'gtris': 10000, 'err': .022, 'boost': {'head': 2.4, 'jaw': 2.0}, 'pvox': {'head': .011, 'jaw': .013}}   # v1020 the face gets 2.4x its share of triangles; v1018 HD (was vox .026, 160k tris, err .03)
 RIGS['qtz_r'] = qtz('r'); RIGS['qtz_f'] = qtz('f')
 
 # ---- Solarion (v940): the star is drawn live (gsBody); the cage is five megastructure bands and a broken outer ring, each turning on its own axis

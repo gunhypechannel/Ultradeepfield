@@ -44,7 +44,7 @@ for P in pieces:
     for (_, f, _, _) in L:
         b = box(f)
         if b is not None: lo = np.minimum(lo, b[0]); hi = np.maximum(hi, b[1])
-    S = pn_lib.Model(lo - .2, hi + .2, M.vox)
+    S = pn_lib.Model(lo - .2, hi + .2, R.get('pvox', {}).get(nm, M.vox))   # v1020 a piece may be baked finer (the face)
     for (n, f, m, k) in L: S.parts.append((n, f, m, k))  # already armoured where the material asks (the Titan's own Model.add did it)
     S.bake(f'{work}/{nm}', (__import__('an_lib').apaint if R.get('apaint') else pn_lib.paint)(S)); raw[nm] = os.path.getsize(f'{work}/{nm}/F.bin') // 12; ctr[nm] = (lo + hi) / 2
 tot = sum(raw.values()); TB, GB = R.get('tris', 30000), R.get('gtris', 4000); hdr = []; blobs = []; off = 0
@@ -55,7 +55,7 @@ for P in pieces:
     if piv is None: piv = ctr.get(nm, (0, 0, 0))
     e = {'n': nm, 'p': par, 'v': [round(float(x), 4) for x in piv]}
     if nm in raw:
-        b = pack(f'{work}/{nm}', max(300, TB * raw[nm] / tot)); e['o'] = off; e['l'] = len(b); blobs.append(b); off += len(b)
+        b = pack(f'{work}/{nm}', max(300, TB * raw[nm] / tot * R.get('boost', {}).get(nm, 1))); e['o'] = off; e['l'] = len(b); blobs.append(b); off += len(b)
         if os.path.exists(f'{work}/{nm}_g/F.bin'):
             b = pack(f'{work}/{nm}_g', max(120, GB * raw[nm] / tot)); e['go'] = off; e['gl'] = len(b); blobs.append(b); off += len(b)
     if len(P) > 5: e['x'] = P[5]

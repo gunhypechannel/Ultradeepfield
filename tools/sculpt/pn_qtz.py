@@ -78,6 +78,35 @@ for s in (1, -1):
     for j in range(13):  # the mane: crystal spikes fanning from straight up, back, to down the nape
         a = .25 + j / 12 * 1.75; d = (-np.sin(a), np.cos(a), (.18 + .2 * (j % 3)) * s); b = hv(-.1 - j * .06, .38 - j * .045, (.12 + .04 * (j % 3)) * s)
         M.add(f'cr{s}{j}', lambda p, s=s, j=j, d=d, b=b: blade_d(p, b, d, 1.05 + .35 * np.sin(np.pi * j / 12), .14, .035, (0, 0, s), .12), FEATH2 if j % 2 else FEATH)
+# v1020 the face remastered (owner: "remaster Quetzalcoatl face and refine it even more"): deep sockets with a burning slit-pupil eye and a
+# white-hot core, a heavy brow ridge and cheekbones, scale plates down the muzzle, glowing nostrils, a second row of fangs above and below,
+# a forked tongue, and a pair of long swept-back horns over the mane
+DARK = mat((.015, .015, .03), .45, .2); EYEC = mat((1, 1, 1), .1, 0, e=((2.4, 1.3, .4) if F else (1.6, 2.2, 2.8)))
+TONGUE = mat((.35, .06, .4), .35, 0, e=(.1, .01, .14)) if F else mat((.5, .12, .3), .35, 0, e=(.12, .02, .07))
+def slant(c, r, a):   # an ellipsoid tipped by a about z (the eye's almond, rising toward the back of the head)
+    ca, sa = np.cos(a), np.sin(a)
+    def f(p):
+        q = p - np.array(c, f32); x = q[..., 0] * ca + q[..., 1] * sa; y = -q[..., 0] * sa + q[..., 1] * ca
+        return ell(np.stack([x, y, q[..., 2]], -1), (0, 0, 0), r)
+    return f
+for s in (1, -1):
+    M.add(f'fcs{s}', slant(hv(.43, .3, .27 * s), (.24, .1, .085), -.22), DARK, .02)                                  # the socket, dark round the eye
+    M.add(f'fce{s}', slant(hv(.45, .3, .3 * s), (.17, .058, .055), -.22), EYE)                                      # the eye: a slanted almond
+    M.add(f'fcc{s}', lambda p, s=s: ell(p, hv(.47, .3, .345 * s), (.04, .04, .02)), EYEC)                            # its white-hot core
+    M.add(f'fcu{s}', lambda p, s=s: ell(p, hv(.47, .3, .356 * s), (.016, .056, .014)), DARK)                         # the slit pupil
+    M.add(f'fcb{s}', slant(hv(.4, .4, .25 * s), (.28, .05, .085), -.18), SCALE, .06)                                # the brow ridge, grown out of the skull
+    M.add(f'fck{s}', slant(hv(.2, .09, .28 * s), (.26, .065, .065), .12), SCALE, .06)                               # the cheekbone
+    M.add(f'fcn{s}', lambda p, s=s: sphere(p, hv(1.4, .16, .1 * s), .035), MOUTH)                                      # a glowing nostril
+    for j in range(5):   # a second, shorter row of fangs inside the first
+        x = .5 + j * .15; L = .06 + .015 * j
+        M.add(f'fct{s}{j}', lambda p, s=s, x=x, L=L: spike(p, hv(x, .01, .1 * s * (1 - (x - .4) * .45)), hv(x + .015, -L, .1 * s * (1 - (x - .4) * .45)), .028), BELLY)
+    for j in range(3):
+        M.add(f'jt{s}{j + 7}', lambda p, s=s, j=j: spike(p, hv(.4 + j * .16, -.17 - j * .1, .09 * s), hv(.41 + j * .16, -.07 - j * .1, .09 * s), .024), BELLY)
+    horn(M, f'hn{s}8', hv(-.12, .46, .2 * s), (-.12, .2, .1 * s), (-.3, -.04, .03 * s), .085, TRIM, 9)                   # the long swept horns
+for j in range(5):   # scale plates down the ridge of the muzzle
+    M.add(f'fcp{j}', lambda p, j=j: ell(p, hv(.55 + j * .17, .37 - .05 * j, 0), (.11, .03, .13 * (1 - j * .12))), TRIM, .03)
+M.add('jxt', lambda p: np.minimum(tube_d(p, [hv(.12, -.1, 0), hv(.5, -.17, 0), hv(.85, -.26, 0)], .07, .03),
+                                  np.minimum(rcone(p, hv(.85, -.26, 0), hv(1.0, -.27, .07), .03, .006), rcone(p, hv(.85, -.26, 0), hv(1.0, -.27, -.07), .03, .006))), TONGUE)   # the forked tongue
 HS = 1.4
 for i in range(HEAD0, len(M.parts)):
     nm, fn, mt, kk = M.parts[i]; M.parts[i] = (nm, (lambda fn: lambda p: fn(H + (p - H) / HS) * HS)(fn), mt, kk)
