@@ -90,6 +90,10 @@ const QZF = (() => {
     H.set(C.x + spr(S, "ox", tg[0], dm, ow, oz), C.y + spr(S, "oy", tg[1], dm, ow, oz) + spr(S, "bob", .07 * (st.dn || 0) - .02, dm, 5, .7), C.z + spr(S, "oz", tg[2], dm, ow, oz));
     const hv0 = st.hp && dm > 0 ? V().copy(H).sub(st.hp).divideScalar(dm) : null; st.hp = (st.hp || V()).copy(H); const hv = st.hv || (st.hv = V()); if (hv0) hv.lerp(hv0, 1 - Math.exp(-dm / .35));
     const bank = spr(S, "bank", clamp(-.18 * hv.z + .1 * hv.y, -.45, .45), dm, 2.2, 1);
+    /* full screen: drawn bigger; his head kept to a safe zone of the screen (it may leave it only as a strike dives) */
+    if (battle && PNR.o) { const o = PNR.o, U = o.userData, Zs = QZ_BIG(); if (!U.qzOp0) U.qzOp0 = o.position.clone(); o.scale.setScalar(Zs); o.position.copy(U.qzOp0).multiplyScalar(Zs); o.position.y -= G.hy * .55 * (Zs - 1);
+      const F = PNR.qzMap; if (F && PNR.cam) { o.updateMatrixWorld(true); const hp = o.localToWorld(V().copy(H)).project(PNR.cam), xf = F.a * hp.x + F.b, yf = F.c * hp.y + F.d;
+        const out = Math.max(0, Math.abs(xf) - .62) + Math.max(0, yf - .62) + Math.max(0, -.4 - yf), pull = spr(S, "safe", Math.min(1, out * 2.5) * (1 - str), dt, 3, 1); if (pull > .001) H.lerp(c, Math.min(.5, pull * .5)); } }
     step(st, G, dm, H, w, vy);
     /* the body: every point the head left, carried along by the current; laid along them from the head back at its true length */
     const { R, D, cum, len } = G, n = R.length - 1, T = st.tr, bk = new Array(n + 1).fill(0), P2 = st.P2 || (st.P2 = []);
@@ -150,3 +154,30 @@ const QZ_FRAME = {};
         if (!F) QZ_FRAME[k] = { cp: PNR.cam.position.clone(), op: PNR.o.position.clone(), o: PNR.o };
         else { if (F.o !== PNR.o) { PNR.o.position.copy(F.op); F.o = PNR.o; } if (!PNR.cam.position.equals(F.cp)) { PNR.cam.position.copy(F.cp); PNR.cam.lookAt(0, 0, 0); if (PNR.M && PNR.M[k]) PNR.M[k].cp.copy(F.cp); } } } } catch (e) {}
     return r; }; }
+
+/* FULL SCREEN (owner: "make him fill the screen and then even when he moves his body can move off screen and then return back on screen,
+   i think that will capture his dynamic movement cinematically", "build it all"). He used to be drawn inside a fixed box in the middle of the
+   battle, sized to fit it, and anything outside the box would have been cut off with a straight edge. Now his picture is the whole battle
+   view: the same camera, its projection widened so the old box sits exactly where it was inside a screen-sized picture (so his lightning,
+   beam and strike points still land on him), he is no longer pulled back to fit a box, and on a phone held upright he is drawn 1.9x bigger (.85x on a wide screen, where he now fills the view without being pulled back). His coils and tail sweep past the
+   screen's edges and come back; his head keeps to a safe zone so you always see his face, except when a strike dives him out over the fleet. */
+const QZ_BIG = () => { const F = PNR.qzMap; return F && F.asp < 1.15 ? 1.9 : .85; };   /* a phone held upright has room above the fleet; a wide screen is filled already */
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { if (!q || !QZ_FAM(q.k) || !ctx || !ctx.canvas) { qzBoxSize(); return s0(ctx, b, q, i, cx, cy, Lr, T, real); }
+    try { const M = ctx.getTransform(), Wd = ctx.canvas.width, Hd = ctx.canvas.height, L = Lr * MBF_Z, X0 = M.a * cx + M.c * cy + M.e, Y0 = M.b * cx + M.d * cy + M.f, sx = Math.hypot(M.a, M.b), sy = Math.hypot(M.c, M.d);
+      const rs = Math.min(1, (typeof MOBILE !== "undefined" && MOBILE ? 1600 : 2200) / Math.max(Wd, Hd));
+      PNR.qzMap = PNR.qzFull = { on: 1, a: -2 * L * sx / Wd, b: 2 * X0 / Wd - 1, c: sy * L / Hd, d: 1 - 2 * Y0 / Hd, rw: Math.max(64, Math.round(Wd * rs)), rh: Math.max(32, Math.round(Hd * rs)), asp: Wd / Hd };
+      qzHookR(); const r = PNR.r; if (r) { const v = r.getSize(new TH.Vector2()); if (v.x !== PNR.qzFull.rw || v.y !== PNR.qzFull.rh) r.setSize(PNR.qzFull.rw, PNR.qzFull.rh, false); } return s0(ctx, b, q, i, cx, cy, Lr, T, real); } finally { if (PNR.qzFull) PNR.qzFull.on = 0; } }; }
+/* any other Titan: its picture goes back to the box size */
+function qzBoxSize() { const r = PNR.r; if (!r || !PNR.w) return; const v = r.getSize(new TH.Vector2()); if (v.x !== PNR.w || v.y !== PNR.w / 2) r.setSize(PNR.w, PNR.w / 2, false); }
+/* he is never pulled back to fit inside a box any more (that "fit" was what made him shrink whenever a coil swung wide) */
+{ const f0 = pnFit; pnFit = function (k, o, cam) { if (QZ_FAM(k) && PNR.qzFull && PNR.qzFull.on) return; return f0.apply(this, arguments); }; }
+/* the renderer draws him screen-sized when asked, with the camera's projection widened for that one picture, and goes back to the box for
+   every other Titan */
+function qzHookR() { const r = PNR.r; if (!r || r.__qz) return; r.__qz = 1; const r0 = r.render.bind(r), S = new TH.Matrix4(), P0 = new TH.Matrix4(), sz = new TH.Vector2();
+  r.render = (sc, cam) => { const F = PNR.qzFull;
+    if (F && F.on && cam === PNR.cam) { P0.copy(cam.projectionMatrix); S.set(F.a, 0, 0, F.b, 0, F.c, 0, F.d, 0, 0, 1, 0, 0, 0, 0, 1); cam.projectionMatrix.premultiply(S);
+      try { r0(sc, cam); } finally { cam.projectionMatrix.copy(P0); } return; }
+    r0(sc, cam); }; }
+/* the battle on an iPhone (owner: "Optimize the battle to be seen from an iPhone"): the replay controls (11 buttons) were wider than a
+   390-pixel screen, so the first and last ran off the edges; on a narrow screen they shrink to fit, all of them in reach */
+{ const st = document.createElement("style"); st.textContent = `@media (max-width:460px){.bctl{left:6px!important;right:6px!important;transform:none!important;gap:3px!important}.bctl button{flex:1 1 0!important;min-width:0!important;height:32px!important;padding:0 1px!important;font-size:12px!important;overflow:hidden}}`; document.head.appendChild(st); }
