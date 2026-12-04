@@ -34,7 +34,7 @@ RIGS['ves'] = ves()
 def qtz(form):
     Pt = []  # v960 the S-curve path of pn_qtz.py
     for t in np.linspace(0, 1, 30):
-        a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); Pt.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t))))   # v965
+        a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); Pt.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, 1.5 * np.cos(a) * (1 - .4 * t))))   # v1007 rounder (was .7), as pn_qtz.py; v965
     Pt += [Pt[-1] + np.array((.5, .55, -Pt[-1][2] * .4)), Pt[-1] + np.array((1.15, .7, -Pt[-1][2] * .8))]
     H = Pt[-1]; W0 = Pt[-7] + np.array((0, .2, 0)); G = [0, 4, 8, 12, 16, 20, 24, 28]
     seg = lambda i: max(k for k, g in enumerate(G) if g <= i)

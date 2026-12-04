@@ -19,7 +19,7 @@ else:
 # --- the body: great S-curves rising, facing the viewer (x across, y up, a little depth in z)
 P = []
 for t in np.linspace(0, 1, 30):
-    a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); P.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, .7 * np.cos(a) * (1 - .4 * t)), f32))   # v965 a fuller S: three bends, the head rising at the top right
+    a = t * 3.0 * np.pi; A = 2.6 * (1 - .2 * t); P.append(np.array((-np.sin(a) * A - .3 * t, -3.9 + t * 6.6, 1.5 * np.cos(a) * (1 - .4 * t)), f32))   # v1007 rounder: the bends loop out in depth too (was .7); v965 a fuller S: three bends, the head rising at the top right
 P += [P[-1] + np.array((.5, .55, -P[-1][2] * .4), f32), P[-1] + np.array((1.15, .7, -P[-1][2] * .8), f32)]
 n = len(P); rad = lambda i: .08 + .5 * min(1, i / (n * .62))
 def seg(i):  # a body segment with a ring of scale plate at its joint (a crisp ridge)

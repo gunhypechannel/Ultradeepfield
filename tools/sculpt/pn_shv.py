@@ -84,6 +84,7 @@ def biped():
     # thrust at you with fire in its palm, the burning scimitar low across his body in his left lower fist. A crimson sash and cape, a
     # glowing eye in his belt, crescent tusks, a crown of spires and a great ring of thorns behind him.
     import shv_arm as A
+    TRI_A = -.45   # v1007 the trident's tilt, radians
     TAU = 2 * np.pi
     T = lambda v: tuple(float(x) for x in v)
     CAPE = mat((.2, .01, .025), .6, .1, e=(.03, 0, .005), v=(1, .32, .05)); SASH = mat((.3, .02, .03), .55, .1, e=(.05, 0, .006), v=(1, .35, .08))
@@ -144,6 +145,11 @@ def biped():
         M.add(f'wtrP{1 if sz > 0 else 2}', lambda p, sz=sz: tube_d(p, [(b1[0], b1[1], b1[2] + .7 * sz), (b1[0], b1[1] + .4, b1[2] + .85 * sz), (b1[0], b1[1] + .95, b1[2] + .75 * sz), (b1[0], b1[1] + 1.25, b1[2] + .55 * sz)], .1, .015), FIRE)
         M.add(f'wtrB{1 if sz > 0 else 2}', lambda p, sz=sz: spike(p, (b1[0], b1[1] - .05, b1[2] + .55 * sz), (b1[0], b1[1] - .55, b1[2] + .9 * sz), .07), GOLD)
     M.add('wtrE', lambda p: spike(p, b0, (b0[0], b0[1] - .5, b0[2]), .09), GOLD)
+    # v1007 (owner: "Shivara trident diagonal"): the whole trident tilted about his fist, the head leaning up and out past his shoulder,
+    # the butt crossing down in front of him
+    TC = np.array(A.grip('ur'), f32); TR = rot('x', TRI_A).astype(f32)
+    for i, (nm, fn, mt, kk) in enumerate(M.parts):
+        if nm.startswith('wtr'): M.parts[i] = (nm, (lambda fn: lambda p: fn(TC + (p - TC) @ TR))(fn), mt, kk)
     # the singularity: a gold ring of blades on his left upper hand, a violet orb with a black heart inside
     vc = T(A.vortex())
     M.add('wvxR', lambda p: torus(p, vc, 'x', .82, .07), GOLD)
