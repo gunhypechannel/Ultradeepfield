@@ -107,8 +107,23 @@ def hand(M):
             dirv = dirv * .78 + np.array((0, -.55, -.05), np.float32) * .22; pts.append(tuple(np.array(pts[-1], np.float32) + dirv * .42))
         M.add(f'cl{k}', lambda p, pts=pts: tube_d(p, pts, .17 if k != 3 else .2, .01), GOLD)
 
+def seg(M):   # one ring of the neck and tail chain, in the chain's own frame (along z, about 1.3 long, ~1.1 across; the game stretches
+    # it 1.45 along the chain): a six-sided armoured band of dark scale, its plates flaring back to a gold rim, a scute ridge on every facet
+    hexr = lambda p: np.maximum(np.abs(p[..., 0]), np.maximum(np.abs(.5 * p[..., 0] + .866 * p[..., 1]), np.abs(.5 * p[..., 0] - .866 * p[..., 1])))
+    def hband(z0, z1, R0, R1, rr=.04):
+        def f(p):
+            z = p[..., 2]; u = np.clip((z - z0) / (z1 - z0), 0, 1); return np.maximum(hexr(p) - (R0 + (R1 - R0) * u), np.maximum(z0 - z, z - z1)) - rr
+        return f
+    M.add('core', lambda p: rcone(p, (0, 0, -.5), (0, 0, .5), .82, .82), SCALE)
+    M.add('pl', hband(-.6, .5, .84, 1.02), DARK, .02)                      # the plate band, flaring toward its trailing edge
+    M.add('rim', hband(.44, .58, 1.02, 1.07), GOLD)                         # its gold rim
+    for k in range(6):   # a raised scute down the middle of each facet
+        a = k * np.pi / 3 + np.pi / 6; d = np.array((np.cos(a), np.sin(a), 0), np.float32)
+        M.add(f'sc{k}', lambda p, d=d: rcone(p, tuple(d * .88 + np.array((0, 0, -.45), np.float32)), tuple(d * 1.0 + np.array((0, 0, .45), np.float32)), .07, .1), DARK, .04)
+
 SPEC = {'head': (head, (-3.2, -1.4, -4.6), (3.2, 3.4, 4.6), .022), 'jaw': (jaw, (-1.4, -1.6, -.6), (1.4, 1.0, 4.8), .02), 'chest': (chest, (-6, -3.4, -4.2), (6, 9.2, 4.4), .04),
-        'uarm': (uarm, (-1.8, -3.6, -2.4), (3.4, 2.6, 2.8), .02), 'farm': (farm, (-1.6, -2.4, -1.2), (1.4, 1.2, 3.8), .018), 'hand': (hand, (-1.2, -2.8, -1), (1.2, 1, 3.4), .016)}
+        'uarm': (uarm, (-1.8, -3.6, -2.4), (3.4, 2.6, 2.8), .02), 'farm': (farm, (-1.6, -2.4, -1.2), (1.4, 1.2, 3.8), .018), 'hand': (hand, (-1.2, -2.8, -1), (1.2, 1, 3.4), .016),
+        'seg': (seg, (-1.4, -1.4, -.9), (1.4, 1.4, .9), .018)}
 if __name__ == '__main__':
     k = sys.argv[1]; f, lo, hi, vox = SPEC[k]; vox = float(sys.argv[3]) if len(sys.argv) > 3 else vox
     M = Model(lo, hi, vox); f(M); M.bake(sys.argv[2] + '/vae_' + k, paint(M))
