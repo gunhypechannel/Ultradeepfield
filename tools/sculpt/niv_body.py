@@ -26,3 +26,21 @@ def fingers(s):
 def thumb(s):
     W, f, sd, u = hand_frame(s); b = W + f * .15 - sd * .35
     return [b, b + f * .22 - sd * .12 + u * (.1 if s > 0 else -.05), b + f * .44 - sd * .1 + u * (.22 if s > 0 else -.12)]
+# v1025 the remaster's colouring, used by the sculpt and by its puppet: the painting's ice is never one flat blue. Facets catch light in
+# pale bands, the creases between them sink to deep blue-black, the upward faces carry frost, and the edges of the crystals burn white-blue.
+def paint_niv(M):
+    import pn_lib
+    from sdf import noise3, f32
+    base = pn_lib.paint(M); mats = [m for (_, _, m, _) in M.parts]
+    def f(P, N, A, E, idx):
+        base(P, N, A, E, idx)
+        ice = np.array([bool(mats[i].get('x')) for i in range(len(mats))])[idx]
+        if not ice.any(): return
+        n1 = noise3(P, 3.2, 81); n2 = noise3(P * np.array([1, 2.2, 1], f32), 1.6, 82)
+        band = np.clip(1 - np.abs(n1) / .12, 0, 1) ** 2          # bright facet edges
+        crease = np.clip(1 - np.abs(n2) / .05, 0, 1)                # dark cracks between plates
+        frost = np.clip(N[:, 1], 0, 1) ** 3 * (noise3(P, 6.0, 83) > -.1)
+        k = ice.astype(f32)[:, None]
+        A[:, :3] = A[:, :3] * (1 - .55 * crease[:, None] * k) + np.array([.42, .62, .85], f32) * (band[:, None] * .45 * k) + np.array([.5, .58, .66], f32) * (frost[:, None] * .5 * k)
+        E[:, :3] += np.array([.08, .22, .4], f32) * (band[:, None] * .5 * k)
+    return f

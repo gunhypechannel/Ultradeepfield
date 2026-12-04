@@ -82,6 +82,92 @@ function opnFx(kind, a) { const A = G.opn && G.opn.au; if (!A) return; const c =
     else if (kind === "win") { [523.25, 659.26, 783.99, 1046.5].forEach((fr, i) => { const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = fr; env(o, t + i * .09, .12, 1.4, .01); o.start(t + i * .09); o.stop(t + i * .09 + 1.5); }); }
   } catch (e) {} }
 
+/* ---------- the film's surfaces: tiling textures made in code (colour, relief as a normal map, glow), so nothing in the film is a smooth
+   single colour: cratered rock for the ruins, carved and fissured stone for the Architects' pyramids, plated hulls for the pods,
+   chitin for the Hive, panelled metal for the broken rings ---------- */
+function opnNoise(seed) { const r = rnd(seed), G = 256, g = new Float32Array(G * G); for (let i = 0; i < G * G; i++) g[i] = r();
+  const v = (x, y, p, o) => g[(((y % p) + p) % p + o) % G * G + ((((x % p) + p) % p) + o) % G];
+  const n = (u, w, f) => { const x = u * f, y = w * f, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), o = f * 3;
+    return (v(x0, y0, f, o) * (1 - sx) + v(x0 + 1, y0, f, o) * sx) * (1 - sy) + (v(x0, y0 + 1, f, o) * (1 - sx) + v(x0 + 1, y0 + 1, f, o) * sx) * sy; };
+  n.fbm = (u, w, f0, oct) => { let s = 0, a = .5, t = 0, f = f0; for (let i = 0; i < oct; i++) { s += a * n(u, w, f); t += a; a *= .5; f *= 2; } return s / t; }; return n; }
+/* one texture set from a per-pixel function: f(u, v) -> [r, g, b, height, er, eg, eb] (er.. the glow, optional) */
+function opnSurf(N, f, relief, glow) { const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const C = cv(N, N), E = glow ? cv(N, N) : null, Nc = cv(N, N), cx = C.getContext("2d"), ci = cx.createImageData(N, N), ei = E ? E.getContext("2d").createImageData(N, N) : null, H = new Float32Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = f(i / N, j / N), o = (j * N + i) * 4; ci.data[o] = q[0]; ci.data[o + 1] = q[1]; ci.data[o + 2] = q[2]; ci.data[o + 3] = 255; H[j * N + i] = q[3];
+    if (ei) { ei.data[o] = q[4] || 0; ei.data[o + 1] = q[5] || 0; ei.data[o + 2] = q[6] || 0; ei.data[o + 3] = 255; } }
+  cx.putImageData(ci, 0, 0); if (E) E.getContext("2d").putImageData(ei, 0, 0);
+  const nx = Nc.getContext("2d"), nd = nx.createImageData(N, N), at = (a, b) => H[((b + N) % N) * N + ((a + N) % N)];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const dx = (at(i + 1, j) - at(i - 1, j)) * relief, dy = (at(i, j + 1) - at(i, j - 1)) * relief, l = Math.hypot(dx, dy, 1), o = (j * N + i) * 4;
+    nd.data[o] = (-dx / l * .5 + .5) * 255; nd.data[o + 1] = (dy / l * .5 + .5) * 255; nd.data[o + 2] = (1 / l * .5 + .5) * 255; nd.data[o + 3] = 255; }
+  nx.putImageData(nd, 0, 0);
+  const T = [C, Nc, E].map(c => { if (!c) return null; const t = new TH.CanvasTexture(c); t.wrapS = t.wrapT = TH.RepeatWrapping; t.anisotropy = 4; return t; }); T[0].encoding = TH.sRGBEncoding; if (T[2]) T[2].encoding = TH.sRGBEncoding;
+  return { map: T[0], nrm: T[1], emi: T[2] }; }
+function opnKit(tier) { if (opnKit.K && opnKit.K.tier === tier) return opnKit.K; const K = { tier }, N = tier === 2 ? 256 : 512, cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+  /* rock: weathered grey-brown with streaks of rust, pitted, and cratered with raised rims */
+  { const n = opnNoise(71), r = rnd(72), cr = Array.from({ length: 22 }, () => [r(), r(), .02 + Math.pow(r(), 2) * .1]);
+    K.rock = opnSurf(N, (u, v) => { let h = n.fbm(u, v, 4, 6), cd = 0; for (const [a, b, R] of cr) { let dx = Math.abs(u - a), dy = Math.abs(v - b); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const d = Math.hypot(dx, dy) / R;
+        if (d < 1) { h -= .22 * (1 - d * d); cd = Math.max(cd, 1 - d); } else if (d < 1.5) h += .09 * Math.exp(-Math.pow((d - 1) / .16, 2)); }
+      const pit = n(u, v, 64) > .78 ? -.08 : 0; h += pit; const rust = clamp((n.fbm(u + .3, v, 3, 3) - .55) * 4, 0, 1), g = 46 + h * 120 - cd * 18;
+      return [cl(g * (1 + .25 * rust) + 6), cl(g * (1 - .02 * rust)), cl(g * (.88 - .25 * rust)), h]; }, 6); }
+  /* the Architects' stone: courses of dark carved blocks with chipped edges and fine glyph-lines; the glow layer holds the gold in the joints
+     and the great fissure down the middle of every face, with cracks branching from it */
+  { const n = opnNoise(81), r = rnd(82), rows = 9, blk = []; for (let j = 0; j < rows; j++) { let x = r() * .1; const row = []; while (x < 1.1) { const w = .07 + r() * .1; row.push([x, w, r()]); x += w; } blk.push(row); }
+    const crack = []; for (let k = 0; k < 4; k++) { let x = .5, y = r(), a = (r() < .5 ? -1 : 1) * (.4 + r() * .9); const P = [[x, y]]; for (let s = 0; s < 14; s++) { a += (r() - .5) * .7; x += Math.cos(a) * .018 * (r() < .5 ? 1 : 1); y += Math.sin(a) * .012; P.push([x, y]); } crack.push(P); }
+    const dSeg = (u, v, P) => { let m = 9; for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], ex = bx - ax, ey = by - ay, t = clamp(((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey || 1), 0, 1); m = Math.min(m, Math.hypot(u - ax - ex * t, v - ay - ey * t)); } return m; };
+    K.stone = opnSurf(N, (u, v) => { const j = Math.min(rows - 1, Math.floor(v * rows)), fv = v * rows - j, row = blk[j]; let b = row[0]; for (const q of row) if (((u - q[0]) % 1 + 1) % 1 < q[1]) { b = q; break; }
+        const fu = (((u - b[0]) % 1 + 1) % 1) / b[1], edge = Math.min(fu * b[1] * rows, (1 - fu) * b[1] * rows, fv, 1 - fv), chip = n(u, v, 32) * .06, joint = edge < .06 + chip ? 1 : 0;
+        const gr = n.fbm(u, v, 8, 5), tone = .75 + b[2] * .35, carve = (Math.abs(Math.sin(fu * 18 + b[2] * 9)) < .05 && fv > .3 && fv < .7 && b[2] > .6) ? 1 : 0;
+        let h = joint ? .1 : .6 + gr * .3 - carve * .15 - (edge < .14 ? (.14 - edge) * 2 : 0);
+        const fiss = Math.abs(u - .5 - (n(u, v, 16) - .5) * .012), fz = fiss < .008 ? 1 : 0; let ck = 9; for (const P of crack) ck = Math.min(ck, dSeg(u, v, P)); const cz = ck < .0025 ? 1 : 0; if (fz || cz) h = 0;
+        const g = (30 + gr * 34) * tone * (joint ? .55 : 1);
+        const gl = Math.max(fz, Math.exp(-Math.pow(fiss / .025, 2)) * .45, cz * .5, Math.exp(-Math.pow(ck / .008, 2)) * .12, joint * .14);
+        return [cl(g * 1.05 + 4), cl(g * .95 + 2), cl(g * 1.08 + 6), h, cl(255 * gl), cl(178 * gl), cl(92 * gl)]; }, 5, 1); }
+  /* pod hulls: pale plating in panels with rivet rows, a hazard band and a row of lit windows (the glow layer) */
+  { const n = opnNoise(91);
+    K.pod = opnSurf(N >> 1, (u, v) => { const pu = (u * 8) % 1, pv = (v * 6) % 1, seam = pu < .03 || pv < .03 ? 1 : 0, riv = (Math.abs(pu - .08) < .012 && ((v * 60) % 1) < .3) ? 1 : 0, gr = n.fbm(u, v, 8, 4);
+      const band = v > .62 && v < .7, win = v > .42 && v < .48 && ((u * 16) % 1) < .45, eng = v < .08;
+      let c = band ? [196 * (((u * 24 + v * 20) % 1) < .5 ? 1 : .25), 120 * (((u * 24 + v * 20) % 1) < .5 ? 1 : .25), 30] : [168 + gr * 50, 174 + gr * 46, 182 + gr * 40]; if (eng) c = [40, 42, 48]; if (seam) c = c.map(x => x * .45); if (riv) c = c.map(x => x * 1.2);
+      return [cl(c[0]), cl(c[1]), cl(c[2]), seam ? 0 : riv ? .9 : .55 + gr * .2, win ? 255 : eng ? 255 * clamp((.08 - v) / .08, 0, 1) : 0, win ? 214 : eng ? 140 * clamp((.08 - v) / .08, 0, 1) : 0, win ? 150 : eng ? 60 : 0]; }, 4, 1); }
+  /* Hive chitin: overlapping dark plates, ridged, with ember veins */
+  { const n = opnNoise(101);
+    K.chitin = opnSurf(N >> 1, (u, v) => { const pv = (v * 7 + n(u, v, 4) * .6) % 1, ridge = Math.pow(pv, 3), gr = n.fbm(u, v, 8, 4), vein = Math.abs(n.fbm(u, v * 2, 4, 4) - .5), vz = vein < .025 ? 1 - vein / .025 : 0;
+      const g = 14 + ridge * 30 + gr * 14; return [cl(g * 1.25), cl(g * .9), cl(g * .85), ridge * .8 + gr * .2 - vz * .3, cl(255 * vz), cl(70 * vz), cl(20 * vz)]; }, 5, 1); }
+  /* broken rings: worn metal panels with cyan light strips */
+  { const n = opnNoise(111);
+    K.metal = opnSurf(N >> 1, (u, v) => { const pu = (u * 12) % 1, pv = (v * 4) % 1, seam = pu < .04 || pv < .05, gr = n.fbm(u, v, 8, 5), dent = n(u, v, 24) > .8, strip = Math.abs(v - .5) < .03 && pu > .2 && pu < .8 && n(u, 0, 12) > .35;
+      const g = 70 + gr * 60 - (dent ? 20 : 0); return [cl(seam ? g * .4 : g), cl(seam ? g * .42 : g * 1.02), cl(seam ? g * .46 : g * 1.08), seam ? 0 : .6 + gr * .3 - (dent ? .2 : 0), strip ? 90 : 0, strip ? 220 : 0, strip ? 240 : 0]; }, 5, 1); }
+  return opnKit.K = K; }
+/* box-style UVs in world units (so a texture keeps its scale on every face): each face takes the two axes it does not face */
+function opnBoxUV(geo, s) { const P = geo.attributes.position, Nn = geo.attributes.normal, U = new Float32Array(P.count * 2);
+  for (let i = 0; i < P.count; i++) { const nx = Math.abs(Nn.getX(i)), ny = Math.abs(Nn.getY(i)), nz = Math.abs(Nn.getZ(i)), x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    if (ny >= nx && ny >= nz) { U[i * 2] = x * s; U[i * 2 + 1] = z * s; } else if (nx >= nz) { U[i * 2] = z * s; U[i * 2 + 1] = y * s; } else { U[i * 2] = x * s; U[i * 2 + 1] = y * s; } }
+  geo.setAttribute("uv", new TH.BufferAttribute(U, 2)); return geo; }
+/* an Architects' pyramid: a four-sided body built in courses (each tier steps in a little, so the faces have ledges), a capstone, and
+   tall needles round its foot like the painting; every face's UVs run 0..1 across the face so the fissure sits down its middle */
+function opnPyrGeo(R, Hh, tiers, spires) { const L = [], rr = rnd(Math.round(R * 100 + tiers)); let y = 0;
+  for (let i = 0; i < tiers; i++) { const h = Hh * .86 / tiers, r0 = R * (1 - y / Hh) * (i ? .965 : 1), r1 = R * (1 - (y + h) / Hh), g = new TH.CylinderGeometry(r1, r0, h, 4, 1, true).toNonIndexed(); g.translate(0, y + h / 2, 0);
+    const U = g.attributes.uv; for (let k = 0; k < U.count; k++) { U.setX(k, U.getX(k) * 4); U.setY(k, (y + U.getY(k) * h) / Hh * 3.2); }
+    /* a ledge: the flat ring between this tier's top and the next tier's (slightly smaller) foot */
+    const lg = new TH.RingGeometry(r1 * .965, r1 * 1.001, 4, 1).toNonIndexed(); lg.rotateX(-Math.PI / 2); lg.translate(0, y + h, 0); L.push(g, lg); y += h; }
+  { const h = Hh - y, g = new TH.ConeGeometry(R * (1 - y / Hh), h, 4, 1).toNonIndexed(); g.translate(0, y + h / 2, 0); const U = g.attributes.uv; for (let k = 0; k < U.count; k++) { U.setX(k, U.getX(k) * 4); U.setY(k, 3 + U.getY(k) * .2); } L.push(g); }
+  if (spires) for (let i = 0; i < spires; i++) { const a = i / spires * TAU + Math.PI / spires, d = R * (1.12 + rr() * .25), h = Hh * (.25 + rr() * .35), w = R * .03 * (1 + rr() * .6), g = new TH.ConeGeometry(w, h, 4, 1).toNonIndexed(); g.translate(Math.cos(a) * d, h / 2, Math.sin(a) * d);
+    const b = new TH.CylinderGeometry(w * 1.6, w * 2.2, h * .12, 4, 1).toNonIndexed(); b.translate(Math.cos(a) * d, h * .06, Math.sin(a) * d); L.push(g, b); }
+  const m = mergeGeos(L); m.computeVertexNormals(); return m; }
+/* an escape pod: a blunt nose, a ribbed body and a flared engine bell, nose along +z, with three little fins */
+function opnPodGeo() { const P = [[0, -.95], [.32, -.92], [.42, -.8], [.38, -.7], [.5, -.62], [.52, .3], [.47, .36], [.49, .52], [.4, .7], [.24, .85], [0, .92]].map(([x, y]) => new TH.Vector2(x, y));
+  const b = new TH.LatheGeometry(P, 14).toNonIndexed(); b.rotateX(Math.PI / 2); const L = [b]; for (let i = 0; i < 3; i++) { const f = new TH.BoxGeometry(.05, .36, .5).toNonIndexed(); f.translate(0, .62, -.55); f.rotateZ(i / 3 * TAU); L.push(f); }
+  const m = mergeGeos(L); m.computeVertexNormals(); return m; }
+
+/* the Warden at the edge of the galaxy is Nivalor himself: his own sculpted model from the game, drawn as a shadow against the blue
+   backlight with a rim of ice-light and his eyes, crown, core and orb burning; the drawn silhouette stands in only until he has loaded */
+function opnNiv(O, a, cp) { if (!O.niv) { const D = typeof PN_PUPD !== "undefined" && PN_PUPD.niv_a; if (!D) return; let m; try { m = pnPupBuild("pn_niva"); } catch (e) { m = null; } if (!m) return;
+    const sh = new TH.ShaderMaterial({ transparent: true, uniforms: { uA: { value: 0 } }, vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform float uA; varying vec3 vN; varying vec3 vV; void main(){ float r = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.6); vec3 c = mix(vec3(.006, .01, .022), vec3(.55, .86, 1.) * 1.5, r); gl_FragColor = vec4(c, uA); }" });
+    const gm = new TH.MeshBasicMaterial({ color: 0x9fe6ff, transparent: true, opacity: 0, blending: TH.AdditiveBlending, depthWrite: false });
+    m.traverse(o => { if (o.isMesh) o.material = o.renderOrder === 3 ? gm : sh; o.layers.enable(OPN_LY); });
+    const b = new TH.Box3().setFromObject(m), c = b.getCenter(new TH.Vector3()), h = b.max.y - b.min.y, k = 360 / h, gp = new TH.Group(), inner = new TH.Group(); inner.add(m); m.position.sub(c); inner.rotation.y = -Math.PI / 2; gp.add(inner); gp.scale.setScalar(k);
+    gp.position.set(...O.judP); O.g.add(gp); gp.traverse(o => o.layers.enable(OPN_LY)); O.niv = gp; O.nivSh = sh; O.nivG = gm; }
+  O.jud.visible = false; O.niv.visible = a > .002; O.nivSh.uniforms.uA.value = a; O.nivG.opacity = a; if (cp) O.niv.lookAt(cp.x, O.judP[1], cp.z); }
 /* ---------- the set pieces, built once into the map's scene on their own layer ---------- */
 function opnTexCan(w, h, draw) { return texCanvas(w, h, draw); }
 function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low = MOBILE || WEAK, tier = (typeof MEMT !== "undefined" && MEMT >= 2) || WEAK ? 2 : low ? 1 : 0; g.name = "opn"; W.scene.add(g); O.g = g; O.tier = tier;
@@ -104,7 +190,7 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
     const g2 = new TH.BufferGeometry(); g2.setAttribute("position", new TH.BufferAttribute(P2, 3)); g2.setAttribute("color", new TH.BufferAttribute(C2, 3));
     O.armGlow = add(new TH.Points(g2, new TH.PointsMaterial({ size: 46, map: glowTex("255,255,255", .5), vertexColors: true, transparent: true, opacity: .32, depthWrite: false, blending: AB, sizeAttenuation: true }))); O.armGlow.frustumCulled = false; }
   /* 2. the Architects' pyramids along the arms, each with a thread of light to the centre */
-  { const N = [26, 22, 16][tier], stone = new TH.MeshStandardMaterial({ color: 0x2c2733, roughness: .55, metalness: .35, emissive: 0xffbf66, emissiveIntensity: 0, flatShading: true }), geo = new TH.ConeGeometry(1, 1.35, 4); geo.translate(0, .675, 0);
+  { const N = [26, 22, 16][tier], K = opnKit(tier), stone = new TH.MeshStandardMaterial({ map: K.stone.map, normalMap: K.stone.nrm, emissiveMap: K.stone.emi, color: 0xffffff, roughness: .72, metalness: .18, emissive: 0xffc878, emissiveIntensity: 0, flatShading: true }), geo = opnPyrGeo(1, 1.35, 5, 0);
     O.pyr = []; for (let i = 0; i < N; i++) { const arm = i % 2 ? Math.PI : 0, rr = 120 + (i >> 1) / (N / 2) * 470, a = arm + Math.log(rr / 60) / .3 + (r() - .5) * .25, p = opnOrb(rr, 0, a), s = 6 + r() * 4;
       const m = add(new TH.Mesh(geo, stone.clone())); m.position.set(p[0], -1, p[2]); m.scale.setScalar(s); m.rotation.y = r() * TAU;
       const gl = add(new TH.Sprite(glowMat("255,200,120", 0xffd090, 0))); gl.position.set(p[0], s * 1.4, p[2]); gl.scale.setScalar(s * 6);
@@ -143,16 +229,23 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
       x.fillStyle = "rgba(225,250,255,1)"; for (const ex of [.475, .525]) { x.beginPath(); x.ellipse(w * (ex * .96 + .02), h * (.1 * .96 + .03), 4, 1.4, 0, 0, TAU); x.fill(); }
       const gr = x.createRadialGradient(w * .975, h * .385, 0, w * .975, h * .385, 24); gr.addColorStop(0, "rgba(255,255,235,1)"); gr.addColorStop(.3, "rgba(170,255,210,.75)"); gr.addColorStop(1, "rgba(160,255,200,0)"); x.fillStyle = gr; x.fillRect(w - 30, h * .385 - 26, 30, 52); });
     const p3 = opnOrb(1250, 120, aG + 1.18); O.judB = add(new TH.Sprite(glowMat("90,140,220", 0x5d8ad8, 0))); O.judB.position.set(...p3); O.judB.scale.setScalar(760);
-    O.jud = add(new TH.Mesh(new TH.PlaneGeometry(190, 380), new TH.MeshBasicMaterial({ map: judT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide }))); O.jud.position.set(p3[0], p3[1], p3[2]); O.judP = p3; }
+    O.jud = add(new TH.Mesh(new TH.PlaneGeometry(190, 380), new TH.MeshBasicMaterial({ map: judT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide }))); O.jud.position.set(p3[0], p3[1], p3[2]); O.judP = p3; try { if (typeof pnPupLoad === "function") pnPupLoad("pn_niva"); } catch (e) {} }
   /* 6. ruins drifting along an arm, for the flyover */
-  { const n = [70, 50, 32][tier], rm = new TH.MeshStandardMaterial({ color: 0x4a4440, roughness: .9, metalness: .15, flatShading: true }), ig = new TH.IcosahedronGeometry(1, 0); O.ruin = add(new TH.InstancedMesh(ig, rm, n)); const M = new TH.Matrix4(), Q = new TH.Quaternion(), E = new TH.Euler();
+  { const n = [70, 50, 32][tier], K = opnKit(tier), rm = new TH.MeshStandardMaterial({ map: K.rock.map, normalMap: K.rock.nrm, roughness: .94, metalness: .06 }), M = new TH.Matrix4(), Q = new TH.Quaternion(), E = new TH.Euler();
+    const rocks = [0, 1, 2].map(v => { const gi = new TH.IcosahedronGeometry(1, tier === 2 ? 2 : 3), P = gi.attributes.position, nz = opnNoise(500 + v), tmp = new TH.Vector3();
+      for (let q = 0; q < P.count; q++) { tmp.fromBufferAttribute(P, q).normalize(); const u = Math.atan2(tmp.z, tmp.x) / TAU + .5, w = Math.acos(clamp(tmp.y, -1, 1)) / Math.PI, d = .72 + .42 * nz.fbm(u, w, 3, 4) + (Math.abs(tmp.x * (v + 1.3)) > 1.1 ? -.15 : 0);
+        tmp.multiplyScalar(d); tmp.x *= [1.25, .9, 1.5][v]; tmp.y *= [.8, 1, .7][v]; P.setXYZ(q, tmp.x, tmp.y, tmp.z); }
+      gi.computeVertexNormals(); return add(new TH.InstancedMesh(gi, rm, Math.ceil(n / 3))); });
+    O.ruin = add(new TH.Group()); rocks.forEach(m => { g.remove(m); O.ruin.add(m); }); const ri = [0, 0, 0];
     O.path8 = [0, 1, 2, 3, 4].map(i => opnOrb(470 - i * 52, 14 - i * 1.5, O.aG + 1.22 + i * .2)); for (let i = 0; i < n; i++) { const p = opnCR(O.path8, r()), s = .5 + Math.pow(r(), 3) * 2.6, side = (r() < .5 ? -1 : 1) * (30 + r() * 44);
-      E.set(r() * 6, r() * 6, r() * 6); Q.setFromEuler(E); M.compose(new TH.Vector3(p[0] + side * .7, p[1] + (r() - .5) * 26, p[2] + side * .7), Q, new TH.Vector3(s, s * (.6 + r() * .6), s)); O.ruin.setMatrixAt(i, M); }
-    O.arcs = []; const am = new TH.MeshStandardMaterial({ color: 0x5a5e66, roughness: .5, metalness: .7, emissive: 0x40c8d8, emissiveIntensity: .25 }); for (let i = 0; i < 5; i++) { const p = opnCR(O.path8, .1 + i * .19), a = add(new TH.Mesh(new TH.TorusGeometry(9 + r() * 7, .7, 6, 28, 1.4 + r() * 1.6), am)); a.position.set(p[0] + (i % 2 ? 40 : -40), p[1] + (r() - .5) * 14, p[2] + (i % 2 ? -12 : 12)); a.rotation.set(r() * 3, r() * 3, r() * 3); O.arcs.push(a); } }
+      E.set(r() * 6, r() * 6, r() * 6); Q.setFromEuler(E); M.compose(new TH.Vector3(p[0] + side * .7, p[1] + (r() - .5) * 26, p[2] + side * .7), Q, new TH.Vector3(s, s * (.6 + r() * .6), s)); { const v = i % 3; rocks[v].setMatrixAt(ri[v]++, M); } }
+    O.arcs = []; const am = new TH.MeshStandardMaterial({ map: K.metal.map, normalMap: K.metal.nrm, emissiveMap: K.metal.emi, roughness: .5, metalness: .65, emissive: 0xffffff, emissiveIntensity: .9 }); for (let i = 0; i < 5; i++) { const p = opnCR(O.path8, .1 + i * .19), a = add(new TH.Mesh(new TH.TorusGeometry(9 + r() * 7, .7, 6, 28, 1.4 + r() * 1.6), am)); a.position.set(p[0] + (i % 2 ? 40 : -40), p[1] + (r() - .5) * 14, p[2] + (i % 2 ? -12 : 12)); a.rotation.set(r() * 3, r() * 3, r() * 3); O.arcs.push(a); } }
   /* 7. the hero pyramid on the Rim, its beam, and her hologram */
   { const H = O.H = opnOrb(560, 0, O.aH), din = [-Math.cos(O.aH), 0, -Math.sin(O.aH)]; O.din = din; const pg = add(new TH.Group()); pg.position.set(H[0], -14, H[2]); pg.rotation.y = -O.aH + Math.PI / 4; O.pyg = pg;
-    const geo = new TH.ConeGeometry(30, 40, 4, 1); geo.translate(0, 20, 0); pg.add(new TH.Mesh(geo, new TH.MeshStandardMaterial({ color: 0x1d1a22, roughness: .62, metalness: .25, flatShading: true, emissive: 0xffb050, emissiveIntensity: .03 })));
-    O.seam = new TH.LineSegments(new TH.EdgesGeometry(geo), new TH.LineBasicMaterial({ color: 0xffc070, transparent: true, opacity: .25, blending: AB, depthWrite: false })); pg.add(O.seam);
+    const K = opnKit(tier), hm0 = new TH.MeshStandardMaterial({ map: K.stone.map, normalMap: K.stone.nrm, emissiveMap: K.stone.emi, color: 0xe8e0ff, roughness: .7, metalness: .2, flatShading: true, emissive: 0xffb860, emissiveIntensity: .3 });
+    pg.add(new TH.Mesh(opnPyrGeo(30, 40, 9, 10), hm0)); O.heroMat = hm0;
+    /* the old edge lines are gone; the seams are the stone's own fissures now, and the shots still drive their glow through .opacity */
+    O.seam = { material: { set opacity(v) { hm0.emissiveIntensity = .3 + 2.6 * v; }, get opacity() { return (hm0.emissiveIntensity - .3) / 2.6; } } };
     O.apex = add(new TH.Sprite(glowMat("255,210,140", 0xffe0b0, .3))); O.apex.position.set(H[0], 27, H[2]); O.apex.scale.setScalar(30);
     const bm = new TH.Mesh(new TH.CylinderGeometry(.5, 1.4, 900, 12, 1, true), new TH.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: AB, depthWrite: false, side: TH.DoubleSide })); bm.position.set(H[0], 27 + 450, H[2]); add(bm); O.beam = bm;
     O.hp = [H[0] + din[0] * 44, 6, H[2] + din[2] * 44]; O.col = add(new TH.Mesh(new TH.CylinderGeometry(5, 8, 26, 28, 1, true), new TH.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: 0, blending: AB, depthWrite: false, side: TH.DoubleSide }))); O.col.position.set(O.hp[0], 2, O.hp[2]);
@@ -179,10 +272,10 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
   O.expF = null;
   /* 9. the Hive swarm, the explosions and the pods */
   { const n = [200, 150, 100][tier], hg = new TH.ConeGeometry(.42, 2.8, 5); hg.rotateX(Math.PI / 2); const wg = new TH.BufferGeometry().setFromPoints([new TH.Vector3(0, 0, .6), new TH.Vector3(1.9, .1, -.9), new TH.Vector3(0, 0, -.4), new TH.Vector3(0, 0, .6), new TH.Vector3(0, 0, -.4), new TH.Vector3(-1.9, .1, -.9)]); wg.computeVertexNormals(); let geo = hg; try { geo = mergeGeos([hg.toNonIndexed(), wg.toNonIndexed()]); } catch (e) {}
-    O.hive = add(new TH.InstancedMesh(geo, new TH.MeshStandardMaterial({ color: 0x0e0a0c, roughness: .38, metalness: .75, emissive: 0xff3a14, emissiveIntensity: .16, side: TH.DoubleSide }), n)); O.hive.frustumCulled = false; O.hive.visible = false;
+    O.hive = add(new TH.InstancedMesh(geo, new TH.MeshStandardMaterial({ map: opnKit(tier).chitin.map, normalMap: opnKit(tier).chitin.nrm, emissiveMap: opnKit(tier).chitin.emi, roughness: .4, metalness: .6, emissive: 0xffffff, emissiveIntensity: 1.1, side: TH.DoubleSide }), n)); O.hive.frustumCulled = false; O.hive.visible = false;
     O.hv = Array.from({ length: n }, (_, i) => ({ src: r(), side: r() < .5 ? -1 : 1, d: r() * 2600, rad: 18 + r() * 42, ph: r() * TAU, w: (.5 + r() * .6) * (r() < .5 ? -1 : 1), hy: (r() - .5) * 26, s: .55 + r() * .5 }));
     O.ex = Array.from({ length: 22 }, () => { const s = add(new TH.Sprite(glowMat("255,170,80", 0xffb060, 0))); s.visible = false; return { s, t0: -1e9, sz: 10 }; }); O.exI = 0;
-    const pn = 26; O.pod = add(new TH.InstancedMesh(new TH.SphereGeometry(.55, 10, 8), new TH.MeshStandardMaterial({ color: 0xc8d2dc, emissive: 0xffc890, emissiveIntensity: .35, roughness: .35, metalness: .6 }), pn)); O.pod.visible = false; O.pod.frustumCulled = false;
+    const pn = 26; O.pod = add(new TH.InstancedMesh(opnPodGeo(), new TH.MeshStandardMaterial({ map: opnKit(tier).pod.map, normalMap: opnKit(tier).pod.nrm, emissiveMap: opnKit(tier).pod.emi, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .45, metalness: .55 }), pn)); O.pod.visible = false; O.pod.frustumCulled = false;
     const pa = new Float32Array(pn * 3), pgeo = new TH.BufferGeometry(); pgeo.setAttribute("position", new TH.BufferAttribute(pa, 3)); O.podG = add(new TH.Points(pgeo, new TH.PointsMaterial({ size: 1.6, map: glowTex("255,226,170", 1), color: 0xffd090, transparent: true, depthWrite: false, blending: AB })));
     O.podG.visible = false; O.podG.frustumCulled = false; O.pv = Array.from({ length: pn }, (_, i) => ({ a: r() * TAU, b: (r() - .5) * 1.2, sp: 10 + r() * 22, ark: i % 2, d: r() * 900, hl: i % 3, got: 2000 + i * 190 + r() * 300 })); }
   /* 10. your world: ocean and continents, clouds, a thin blue atmosphere */
@@ -287,7 +380,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   /* the spiral fades as the camera comes close; its stars shrink so they never blot */
   { const d = cp.length(), k = clamp((d - 90) / 700, 0, 1); O.spiral.material.opacity = .25 + .75 * k; O.spiral.material.size = clamp(d * .0048, .55, 9); O.bulge.material.opacity = .12 + .4 * k; O.armGlow.material.opacity = .32 * clamp((d - 260) / 600, 0, 1); }
   /* pyramids light in sequence through shot 4 and stay lit */
-  { const k = id < 4 ? -1 : id === 4 ? O.u : 1; for (const p of O.pyr) { if (!p.on && k >= p.at) { p.on = 1; p.t0 = O.T; opnFx("py", O.pyr.indexOf(p)); } p.m.visible = p.gl.visible = p.th.visible = !!p.on; if (p.on) { const q = clamp((O.T - p.t0) / 900, 0, 1); p.m.material.emissiveIntensity = .9 * q * (.8 + .2 * Math.sin(sec * 2 + p.rr)); p.gl.material.opacity = .85 * q; p.th.material.opacity = .17 * q * (id >= 12 ? .45 : 1); } } }
+  { const k = id < 4 ? -1 : id === 4 ? O.u : 1; for (const p of O.pyr) { if (!p.on && k >= p.at) { p.on = 1; p.t0 = O.T; opnFx("py", O.pyr.indexOf(p)); } p.m.visible = p.gl.visible = p.th.visible = !!p.on; if (p.on) { const q = clamp((O.T - p.t0) / 900, 0, 1); p.m.material.emissiveIntensity = 2.2 * q * (.8 + .2 * Math.sin(sec * .8 + p.rr)); p.gl.material.opacity = .85 * q; p.th.material.opacity = .17 * q * (id >= 12 ? .45 : 1); } } }
   /* seals ignite one by one through shot 5 */
   if (id >= 5) { const k = id === 5 ? O.u : 1; O.seals.forEach((S2, i) => { if (!S2.on && k >= .1 + i * .16) { S2.on = 1; S2.t0 = O.T; opnFx("seal", i); } if (S2.on) { const q = clamp((O.T - S2.t0) / 700, 0, 1), fl = id === 10 ? (.55 + .45 * Math.abs(Math.sin(sec * 7 + i * 1.7))) : 1;
       S2.ring.material.opacity = .9 * q * fl; S2.rune.material.opacity = q * fl; S2.gl.material.opacity = .55 * q * fl; S2.ring.lookAt(cp); S2.rune.material.rotation = sec * .2 * (i % 2 ? 1 : -1); } });
@@ -298,9 +391,9 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   if (id === 7) { const k2 = clamp((O.u - .28) / .72, 0, 1); if (!O.wf1 && k2 > .05) { O.wf1 = 1; opnFx("warden"); }
     const eo = opnE(clamp((k2 - .04) / .16, 0, 1)) * (1 - opnE(clamp((k2 - .36) / .12, 0, 1))); O.eye.material.opacity = eo; O.eye.scale.set(70, 1 + 34 * eo, 1); O.eyeC.material.opacity = .85 * clamp(k2 * 4, 0, 1);
     O.star.material.opacity = clamp((k2 - .25) * 4, 0, 1) * (1 - clamp((k2 - .8) * 5, 0, 1)); const wk = clamp((k2 - .34) / .32, 0, 1); O.wing.material.opacity = wk > 0 && wk < 1 ? .96 : 0; O.wing.position.set(O.starP[0], O.starP[1] - 60 + 120 * wk, O.starP[2]); O.wing.rotation.z = -.4 + .5 * wk; O.wing.lookAt(cp);
-    if (!O.wf2 && k2 > .7) { O.wf2 = 1; opnFx("warden"); } const jo = clamp((k2 - .66) / .2, 0, 1); O.jud.material.opacity = jo; O.judB.material.opacity = .55 * jo; O.jud.lookAt(cp.x, O.judP[1], cp.z); }
+    if (!O.wf2 && k2 > .7) { O.wf2 = 1; opnFx("warden"); } const jo = clamp((k2 - .66) / .2, 0, 1); O.jud.material.opacity = jo; O.judB.material.opacity = .55 * jo; O.jud.lookAt(cp.x, O.judP[1], cp.z); opnNiv(O, jo, cp); }
   else if (O.eye.material.opacity) { O.eye.material.opacity = O.eyeC.material.opacity = O.star.material.opacity = O.wing.material.opacity = 0; }
-  if (id >= 8 && id <= 9 && O.jud.material.opacity) { O.jud.material.opacity = Math.max(0, O.jud.material.opacity - .02); O.judB.material.opacity = O.jud.material.opacity * .55; }
+  if (id >= 8 && id <= 9 && O.jud.material.opacity) { O.jud.material.opacity = Math.max(0, O.jud.material.opacity - .02); O.judB.material.opacity = O.jud.material.opacity * .55; opnNiv(O, O.jud.material.opacity); }
   /* the Concord's lanes along the arm */
   { const on = id >= 7 && id <= 9; O.lanes.grp.visible = on; O.ruin.visible = on || id === 10; for (const a of O.arcs) a.visible = O.ruin.visible;
     if (on) { O.lanes.items.forEach(it => { if (!it) return; const lu = ((sec * (.012 + it.lane * .003) + it.j / 6 + it.lane * .13) % 1), p = opnCR(O.path8, lu), q = opnCR(O.path8, Math.min(1, lu + .01)), off = [(it.lane - 1) * 17, 5 + it.lane * 5 + Math.sin(it.j) * 2];
@@ -328,7 +421,8 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
       O.pod.visible = O.podG.visible = pe > 0; O.pv.forEach((pv, i) => { const a = arkP[pv.ark] || new TH.Vector3(...ctr), k = clamp((pe - pv.d) / 2400, 0, 1), dist = pv.sp * opnEo(k) + Math.max(0, pe - pv.d - 2400) * .0008 * pv.sp;
         let x = a.x + Math.cos(pv.a) * dist, y = a.y + pv.b * dist * .5, z = a.z + Math.sin(pv.a) * dist; if (pe < pv.d) { x = a.x; y = a.y; z = a.z; }
         if (id >= 15) { const hp = F.items.find(q => q && q.hl === pv.hl), gk = opnE(clamp((O.T - (O.s15 || O.T) - pv.got) / 1600, 0, 1)); if (hp) { x += (hp.pos.x - x) * gk; y += (hp.pos.y - y) * gk; z += (hp.pos.z - z) * gk; } pv.gone = gk >= .99; }
-        const sc = pv.gone || pe < pv.d ? .0001 : 1; M.makeScale(sc * .8, sc * .8, sc * 1.3); M.setPosition(x, y, z); O.pod.setMatrixAt(i, M); pa[i * 3] = x; pa[i * 3 + 1] = y; pa[i * 3 + 2] = pv.gone ? 1e5 : z; if (!pv.gone) { cx += x; cy += y; cz += z; cn++; } });
+        const sc = pv.gone || pe < pv.d ? .0001 : .78, Qp = O._PQ || (O._PQ = new TH.Quaternion()), Qr = O._PR || (O._PR = new TH.Quaternion()), Mp = O._PMq || (O._PMq = new TH.Matrix4()), Dv = O._PD || (O._PD = new TH.Vector3()), Zv = O._PZ || (O._PZ = new TH.Vector3()), Uv = O._PU || (O._PU = new TH.Vector3(0, 1, 0)), Sv = O._PS || (O._PS = new TH.Vector3());
+        Dv.set(Math.cos(pv.a), pv.b * .5, Math.sin(pv.a)).normalize(); Mp.lookAt(Dv, Zv, Uv); Qp.setFromRotationMatrix(Mp); Qr.setFromAxisAngle(O._PZa || (O._PZa = new TH.Vector3(0, 0, 1)), (pv.a * 7 + O.T * .00025 * (i % 2 ? 1 : -1)) % TAU); Qp.multiply(Qr); M.compose(Sv.set(x, y, z), Qp, (O._PSc || (O._PSc = new TH.Vector3())).setScalar(sc)); O.pod.setMatrixAt(i, M); pa[i * 3] = x; pa[i * 3 + 1] = y; pa[i * 3 + 2] = pv.gone ? 1e5 : z; if (!pv.gone) { cx += x; cy += y; cz += z; cn++; } });
       O.pod.instanceMatrix.needsUpdate = true; O.podG.geometry.attributes.position.needsUpdate = true; if (cn) O.podC = [cx / cn, cy / cn, cz / cn]; }
     if (id === 15 && !O.s15) O.s15 = O.T; }
   /* the swarm: streaming in from the dark beyond the Rim, then circling whatever it hunts */

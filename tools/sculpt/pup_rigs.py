@@ -220,11 +220,11 @@ def niv(form):
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; Hp, Kn, An = NB.leg(s); Sh, El, Wr = NB.arm(s)
         L += [P('th' + n, 'torso', tuple(Hp), rx(rf'lg{S}0')), P('sn' + n, 'th' + n, tuple(Kn), rx(rf'lg{S}1|kn{S}|ft{S}')),
-              P('au' + n, 'torso', tuple(Sh), rx(rf'ar{S}0|af{S}1')), P('af' + n, 'au' + n, tuple(El), rx(rf'ar{S}1|af{S}0|el{S}')),
+              P('au' + n, 'torso', tuple(Sh), rx(rf'ar{S}0|af{S}1')), P('af' + n, 'au' + n, tuple(El), rx(rf'ar{S}1|af{S}0|el{S}|fs{S}\d')),
               P('wr' + n, 'af' + n, tuple(Wr), rx(rf'hd{S}|hdt{S}' + (r'|orb|ob\d' if s > 0 else '')))]
         for j, F in enumerate(NB.fingers(s)):
             L += [P(f'c{n}{j}', 'wr' + n, tuple(F[0]), rx(rf'cl{S}{j}0')), P(f'd{n}{j}', f'c{n}{j}', tuple(F[1]), rx(rf'cl{S}{j}[129]'))]
-    return {'script': 'pn_niv.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 150000, 'gtris': 8000, 'err': .03}
+    return {'script': 'pn_niv.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 150000, 'gtris': 8000, 'err': .05, 'paintfn': NB.paint_niv}
 RIGS['niv_d'] = niv('d'); RIGS['niv_a'] = niv('a')
 
 # ---- v1004 Vorakh, the Iron Sovereign: the chest (root), the hull that swings below it, the head on its neck, the reactor that spins, the
