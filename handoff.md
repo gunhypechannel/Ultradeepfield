@@ -1,33 +1,25 @@
 # Ultra Deep Field — handoff
 
-Last updated: 2026-12-05 (America/Phoenix). Live game version: **v1023**; work branch `wip-v884-harvest` is at **v1030** (not released) (`GAME_V` in `docs/index.html`, and `docs/version.json`). Offline cache: **udf-v789**. (v582–v584 had left version.json at 580 and the cache at udf-v380; v586 bumps both.)
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1023** on `main`. Work branch `wip-v884-harvest`: **v1030**, not released. Nothing goes to `main` until the owner says **"release it"**.
 
-**This repo is the master copy of the game.** The claude.ai artifact is `docs/index.html` without the website-only head lines and the service-worker line at the bottom. The Android app and the Desktop launcher are being switched to load this live site. Don't overwrite `docs/index.html` with an older copy from anywhere else.
+## 1. What the game is
+Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
+* It is served by GitHub Pages from `main`, so a push to `main` is a deploy.
+* It installs as an app and syncs through Supabase.
+* Live site: https://gunhypechannel.github.io/Ultradeepfield/
+* Repo: https://github.com/gunhypechannel/Ultradeepfield. Use this capitalised URL as `origin`; the old lowercase one redirects.
+* A copy runs as a claude.ai artifact: https://claude.ai/artifact/YSphcWgn5cKuSSYNPhD8hP
+* The Android app is a WebView wrapper around the live site (section 9).
+* The owner designs the game, paints the art and tests on a Galaxy Z Fold 6 (usually unfolded, about 884×1030 CSS px at DPR 2.1) and an iPhone. **This repo is the master copy**; never overwrite `docs/index.html` with an older copy.
 
-## Latest status: Dec 5, 2026 (read this first)
-### Where things stand
-
+## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| **Live (main)** | **v1023** (`8d26fd2b Release v1023`). Nothing goes to main until the owner says **"release it"**. |
-| **Work branch** | `wip-v884-harvest`, **GAME_V 1030**, pushed. Latest commit `706b9b2a`. |
-| **Repo** | github.com/gunhypechannel/Ultradeepfield (local clone in the session at `/home/claude/ultradeepfield`; the owner's copy is `UDF-github`) |
-| **Backend** | Supabase project `slubtpfnimxtrfcozvhk` ("Ultradeepfield"). Player saves are in `docs`, path `data/users/<uid>/save` (the `json` field is a string); public profiles are `players/<uid>`. |
+| Live (`main`) | v1023, `8d26fd2b Release v1023`, offline cache udf-v789 |
+| Work branch | `wip-v884-harvest`, GAME_V 1030, pushed |
+| Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
-### How the wip build is made
-
-`docs/index.html` on wip = main's v1023 build plus the patches `tools/patches/p1024_wire.py` … `p1030_wire.py`, applied in order.
-
-```
-bash tools/film/rebuild.sh     # rebuilds docs/index.html + docs/test2.html, then syntax-checks every <script>
-```
-
-* Each `pNNNN_wire.py` bumps GAME_V. It makes exact-string replacements (`rep(a, b)` asserts each string matches exactly once). It inserts its JS (`pNNNN_*.js`) just before the marker `/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use`. Its CSS goes after `#chr .fmdev.on{opacity:1}`.
-* **Add new work as a new patch (p1031…) or append it to p1030; never edit docs/index.html by hand.** Then rerun rebuild.sh, test, and commit both the patch and the built index.html.
-* `docs/test2.html` is the same page with `window.__E = eval` exposed. The headless scripts in `tools/film/` use it (Playwright + swiftshader, phone viewport 390×844).
-
-### What v1030 added (all on wip, not live)
-
+### What v1030 adds (on wip, not live)
 **Cinematic Chronicle**
 * 263 new voice clips (ElevenLabs): the Advisor's narration across the Proto-Molecule film and all 10 chapter films, Ilsa Varn, Oren Hale, the Architect logs and fleet traffic. Installed in `docs/voice/`. The source bundle is `udf_voice_b19.bin` in the owner's Downloads.
 * Narration is wired through the Proto-Molecule (PM) film and the chapters: an opening line, a pre-week line, a pre-finale line, a held or cracked ledger line, and a handoff line to the next chapter. The chapters also carry the Lantern and fleet transmissions.
@@ -50,35 +42,125 @@ bash tools/film/rebuild.sh     # rebuilds docs/index.html + docs/test2.html, the
 **Battle Lab**
 * Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
 
-### Open items, most urgent first
+## 3. Open items, most urgent first
+1. **Anima's cry.** Four takes were generated (ElevenLabs flow `aA0DNZ4qMQQAsy9RCyFs`).
+   * The owner picks one (1–4) and approves the browser save of `udf_anima_cry.bin`.
+   * Then extract the chosen take, trim and normalise it, save it as `docs/sfx/anima_cry.mp3`, and commit. Until then the cry is silent.
+   * The signed URLs expire Dec 5, 15:00 UTC; after that, get fresh ones with `creative_get_flow_run_status`.
+2. **Film re-renders with the new voices.** `tools/film/queue.sh` renders, in order:
+   * the Proto-Molecule film
+   * chapter films 1–10
+   * the weekly films
 
-1. **Anima's cry file is missing.** Four takes were generated (ElevenLabs flow `aA0DNZ4qMQQAsy9RCyFs`). The owner must pick one (1–4) and approve the browser save of `udf_anima_cry.bin` (bundle format below). Then extract the chosen take, trim and normalise it, save it as `docs/sfx/anima_cry.mp3`, and commit. Until then the cry is silent. Its signed URLs expire Dec 5, 15:00 UTC; after that, fetch fresh ones with `creative_get_flow_run_status`.
-2. **Film re-renders with voices.** These run in the session's temporary workspace, which is container-only and not durable. If that workspace is lost, use the copies in `tools/film/`.
-   * The queue (`tools/film/queue.sh`) renders, in order:
-     * PM → `films/Proto-Molecule - The Birth of a New Era.mp4`
-     * chapters 1–10 → `films/Chapter N - <name>.mp4`
-     * weekly films → `weekly/Chapter N Week W.mp4`
-   * Each render runs cap3 (frame-exact capture) → mux3 (audio) → fin.
-   * The first PM render **crashed at frame 1950** ("Target crashed"), probably from running probes in parallel. It reruns automatically, because the queue skips only finished files.
-   * About 30 minutes per film on 2 CPUs.
-   * **Don't run headless probes while it renders.**
-   * A reminder is scheduled for about 11:59 UTC to restart the queue and send finished films.
-3. **Vaelthar "not updated":** waiting on the owner to say where the old look appears (map, fight or lab). His sculpted remaster went live in v1021–1022.
-4. **Missing story films** (owner to approve before building), most important first:
+   The first Proto-Molecule render crashed at frame 1950, probably from running probes in parallel. The queue skips finished films, so a rerun redoes it. Each film takes about 30 minutes on 2 CPUs; don't run probes while it renders.
+3. **Flicker fixes need a real-phone check** (Quetzalcoatl first). Headless tests couldn't reproduce the flicker, even on the old build.
+4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
+5. **Missing story films** (owner to approve), most important first:
    1. The Neverending Punishment (Anima)
    2. The Firstborn Pantheon
    3. The Hollow Choir
-   4. The Omens prologue (S1–2, leading into Chapter 1)
+   4. The Omens prologue (Seasons 1–2, leading into Chapter 1)
    5. The four super bosses
    6. The Great Stars and the Judge
-5. **Release:** when the owner says "release it", merge wip → main, bump the release, and verify live the way players see it.
-6. Smaller leftovers:
-   * Architect-log clips could get an archive-radio filter.
-   * Archives subtitles and playback controls (subtitles already show via `chrSub`).
-   * Music for the films.
-   * A hosting decision for the films.
+6. **32 Advisor lines from batch 18** failed when ElevenLabs credits ran out. They're listed in `tools/voice_pending/b18_failed.json`; regenerate them.
+7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
+   * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
+   * Read the newest `kind='perf'` feedback rows (`frz`, `ft`) before changing anything.
+8. **Onboarding length.** New players leave 1–4 minutes in. It's about 3 minutes of film and battle before the first build tap. Shortening it is the owner's call (see v761 in the history).
+9. **Still unverified on real devices or accounts:**
+   * iOS "closed unexpectedly after: battle closed" crashes
+   * the alliance call-to-arms and SOS (needs two real accounts)
+   * a tap made while two devices play at once can be lost
+   * `settle_fight` phase 3
+   * Google sign-in is off (`google: false`)
+10. **Release (when the owner says "release it"):** follow section 5.
 
-### Pipelines
+## 4. Rules the owner set (keep them)
+* **Never upload, publish or print:**
+  * the Android keystore, `keystore-password.txt`, the PWABuilder `signing.keystore`, `signing-key-info.txt` or `netlify-token.txt`
+  * the VAPID private key, the cron secret or ElevenLabs keys
+* Never commit `seed.json` (player data).
+* Never type passwords. Don't extract auth tokens from the browser.
+* New lore (story text, Archives and Bestiary records, new scenes) needs the owner's approval first.
+* ElevenLabs generations need his go-ahead. **No voice for Anima**; his cry is a creature sound, which the owner asked for.
+* Leave the Meshy files alone. Elemental videos use only the code-built models.
+* In Supabase SQL, avoid the words "drop" and "delete".
+* Don't repeat the same Advisor line over and over.
+* Find problems yourself. Check fixes the way a player sees them (screenshots at phone size). Fix things once.
+* Keep motion slow and realistic; he has asked many times for things to be slowed down.
+* Before he goes to bed, front-load anything that needs him (download and save prompts, picks).
+* He sends art as images in chat. His paintings are in `docs/art/` (`art/mon/` for monsters, `art/arch/` for the Archives).
+* Work on a wip branch; nothing goes to `main` without "release it".
+
+## 5. How changes are made and released
+**Patches.** Every change is a Python patch script, `tools/patches/pNNNN_*.py` (often with a `.js` part beside it).
+* It string-replaces exact text in `docs/index.html` and asserts each replacement matched once.
+* Patches apply in version order, and each bumps `GAME_V`.
+* Never hand-edit `docs/index.html`.
+
+**The current wip branch:**
+`docs/index.html` on wip = main's v1023 build plus the patches `tools/patches/p1024_wire.py` … `p1030_wire.py`, applied in order.
+
+```
+bash tools/film/rebuild.sh     # rebuilds docs/index.html + docs/test2.html, then syntax-checks every <script>
+```
+
+* Each `pNNNN_wire.py` bumps GAME_V. It makes exact-string replacements (`rep(a, b)` asserts each string matches exactly once). It inserts its JS (`pNNNN_*.js`) just before the marker `/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use`. Its CSS goes after `#chr .fmdev.on{opacity:1}`.
+* **Add new work as a new patch (p1031…) or append it to p1030; never edit docs/index.html by hand.** Then rerun rebuild.sh, test, and commit both the patch and the built index.html.
+* `docs/test2.html` is the same page with `window.__E = eval` exposed. The headless scripts in `tools/film/` use it (Playwright + swiftshader, phone viewport 390×844).
+
+**Release checklist**
+1. Bump the version in all three places, to the same number:
+   * `GAME_V` in `docs/index.html`
+   * `docs/version.json` (open games check it every 2 minutes and show "Update now")
+   * `CACHE` in `docs/sw.js` (`udf-vNNN`); without it, installed phones keep the old copy
+2. Check the patch reproduces:
+   ```
+   git show main:docs/index.html > r.html
+   python3 tools/patches/pNNNN.py r.html
+   cmp r.html docs/index.html
+   ```
+   Then `node --check` the main script.
+3. Test at phone size (390×844 or 430×932) and Fold size (884×1030).
+4. `git fetch origin main && git rebase origin/main`. Merge with `--no-ff` into `main` and push. Add a history entry (section 11).
+5. Publish to the artifact: `python3 tools/to_artifact.py docs/index.html art.html`, then publish to the artifact URL with the label "Version NNN".
+6. Commit trailers: `Co-Authored-By:` and `Claude-Session:` lines.
+
+## 6. Repo layout
+| Path | What it is |
+|---|---|
+| `docs/index.html` | The whole game (~2 MB, one file: CSS + JS + inline art). Version notes are comments like `/* v207: … */`. |
+| `docs/udf-supabase.js` | Adapter that gives the game a Firestore-like API (`doc().get/set/update/onSnapshot`, `acquire` locks) on top of one Supabase `docs` table, plus the sign-in screen. |
+| `docs/supabase-config.js` | Supabase URL and anon key (public by design; RLS protects data). `google: false` until Google sign-in is enabled in Supabase. |
+| `docs/udf-firebase.js`, `docs/firebase-config.js`, `firestore.rules`, `firebase.json` | The old Firebase path, kept as a fallback. |
+| `docs/sw.js` | Service worker. **Bump `CACHE` (`udf-vN`) on every release** or installed phones keep the old copy. |
+| `docs/manifest.webmanifest`, `docs/icons/` | Install-as-app support. |
+| `supabase/schema.sql` | Table, row-level security, and the save guard (each save must carry the next `seq`; refuses saves that would wipe a much bigger empire). Run once in Supabase SQL Editor; safe to re-run. |
+| `tools/` | Playwright tests against mock servers (`mock-supabase.js`, `mock-firebase*.js`) and an icon generator. |
+| `tools/patches/` | Every version's patch (`pNNNN_*.py` / `.js`) |
+| `tools/film/` | Wip rebuild, film render queue (cap3/mux3/fin), probe and flicker test scripts, voice bundle installer |
+| `docs/voice/` | Advisor and character voice clips (`<key>.mp3`, `index.json`, `env.json` mouth envelopes) |
+| `android/` | The Android WebView app (section 9) |
+| `supabase/functions/settle_fight/` | Server re-run of boss fights (section 7) |
+
+## 7. Saving and the server
+- The whole empire (`S`: resources, buildings, research, ships, **fleets in flight, stationed guards, timers**) is one JSON blob saved to `data/users/<uid>/save` with `seq`, `sess` (per-tab session id), `savedAt` and a signature.
+- Shared world data (planets, players, alliances, joint strikes) lives in separate docs and syncs live.
+- **Since v293** the cloud save leaves out `reports`/`savedReps` (`repsSep: 1`); they live in `data/users/<uid>/reps`, written only when they change (before the save). `repsInto` merges them on sign-in and in `adoptCloud`. localStorage still holds the full state.
+- **Since v293** private records (`data/...`) are not on the live channel (`filter: "top=neq.data"` in `udf-supabase.js`). The account save is polled every 30 s while visible (and on return to the tab) as just `updated_at, seq, sess, savedAt` (`dataSnap`), which is all the hand-off listener needs. Background saves reach the server at most every 20 s; actions, hiding and leaving still save at once.
+- Hourly/daily backups go to `data/users/<uid>/backups/`.
+- Device-only settings (audio, graphics, key bindings) stay in `localStorage` per device on purpose.
+
+**`settle_fight`.** This Edge Function re-runs boss fights with `sim.js`, the battle simulator cut from the game by `tools/sim_bundle.py` (`THREE_JS=<three.min.js> python3 tools/sim_bundle.py`).
+* The deployed function imports `sim.js` from jsDelivr, pinned to a commit.
+* After any change to `simulate`, the unit stats (AL/SH/DF), CPROF or RF: rebuild `sim.js`, push, and redeploy pinned to the new commit.
+* It only logs agreement in `fight_log` (phase 2); nothing depends on it yet.
+
+**Perf telemetry** goes to `docs` (`col='feedback'`, `kind='perf'`).
+
+## 8. Voices, films and testing
+**Voices.** A line plays if its key is in `docs/voice/index.json`. The key is the line's FNV-1a hash, `hash(line).toString(36)`.
+* Older method (Kokoro voices): `docs/voicelab.html` (Kokoro, in a real browser), then `ffmpeg ... loudnorm=I=-19:TP=-1.5 -ar 32000 -ac 1 -b:a 56k`.
 
 **Voices**
 * Key: `voiceKey(line) = FNV-1a hash(line).toString(36)`.
@@ -97,55 +179,32 @@ Neither the container nor the device shell can reach elevenlabsusercontent.com d
 * `scout.py`: jumps to a PM film shot.
 * `flick2.py`: plays a boss fight (`BK=pn_qtz`) and logs per-frame screen brightness to measure flicker.
 
-### Standing rules (owner's)
+**Testing harnesses**
 
-* Never upload, publish or print:
-  * the Android keystore, keystore-password.txt, the PWABuilder signing.keystore, signing-key-info.txt or netlify-token.txt
-  * the VAPID private key, the cron secret or ElevenLabs keys
-* Never commit seed.json. Never type passwords. Don't extract auth tokens from the browser.
-* ElevenLabs generations need the owner's go-ahead (given for "voice everything" and for Anima's cry). **No voice for Anima** (his cry is a creature sound, which the owner asked for).
-* Leave the Meshy files alone. Elemental videos use only the code-built models.
-* New lore needs owner approval.
-* In Supabase SQL, avoid the words "drop" and "delete".
-* Verify things the way players see them, fix things once, and don't call something fixed without checking.
-* Keep motion slow and realistic.
-* Before the owner goes to bed, front-load anything that needs them (downloads, picks).
-* Work on the wip branch; nothing goes to main without "release it".
+**Quick offline harness (used for v260–v297):**
+- `python3 tools/dbg_build.py docs/index.html <dir>/index.html` builds an offline copy with `window.__dbg` (`S`, `G`, `ACT`, `G3`, `playBattle`, `duelBattle`, `closeAll`, and `ev(code)`, which runs code inside the game's scope, so top-level `let/const`/functions can be read or replaced).
+- Copy `docs/art`, `docs/avatars`, `docs/skins` next to it, route `**/three.min.js` to a local three.js r128 file and abort Google Fonts, open with Playwright (`file://`), wait for `__dbg.S`, remove `#authw,#adv`, then drive it with `__dbg.ev(...)`.
+- Headless Chromium uses SwiftShader: absolute FPS is meaningless (the map runs ~1–3 FPS), so compare before/after, count shader programs (`G3.renderer.info.programs`), long tasks and errors. `--disable-accelerated-2d-canvas` gives steadier battle numbers.
+- The duel and 10 vs 10 tests are owner-only since v288: set `__dbg.G.owner = true` first.
+- `tools/fixture_r708_cube_joint_strike.json` is a real 25-commander, 317-squadron saved report (the black-replay case): `__dbg.playBattle(JSON.parse(...))`.
 
----
+**Mock-server tests (older):**
+Playwright + Chrome are available in the cloud workspace. Pattern used this session:
+- Serve `docs/` with `python3 -m http.server`, route `cdn.jsdelivr.net/**` to `tools/mock-supabase.js`, abort other external requests, sign up through the in-game form, wait ~9 s.
+- Game variables are top-level `let/const` inside the page script, so they are **not** on `window`. `tools/test_supabase.py` and `tools/test_v205.py` reference a `window.__T` hook that no longer exists in `index.html`; to test, inject one when serving the page (e.g. replace `function saveSoon() {` with `window.__T={get S(){return S},store,…};function saveSoon() {` in the served HTML).
+- The mock exposes `window.__sbRows` (server rows) and `window.__sbServerWrite(path, data)` (simulate another device's write).
+- Fold 6 unfolded viewport: 884 × 1030, `device_scale_factor` 2.1, `is_mobile`, `has_touch`.
 
-## Start here: handing off to a new assistant (written 2026-11-13, v528)
-
-Read this section first, then the newest entries under "Pending work" below (newest at the top), then "Release checklist".
-
-### What the game is
-Ultra Deep Field: a space-empire strategy game for friends and family. One HTML file (`docs/index.html`, ~4 MB: CSS, JS, three.js r128 3D, inline art) served by GitHub Pages from `main` (a push to `main` is a deploy), installable as an app, synced through Supabase. A copy runs as a claude.ai artifact (https://claude.ai/artifact/YSphcWgn5cKuSSYNPhD8hP). The owner (account "IH IY IP IE IO N IE") designs it, paints the art and tests on a Galaxy Z Fold 6 and an iPhone.
-
-### How changes are made (keep doing it this way)
-- Every change is a Python patch script in `tools/patches/pNNN_name.py` (sometimes with a `.js` part beside it) that string-replaces exact text in `docs/index.html` and asserts each replacement matched once. Patches are applied in version order; each bumps `GAME_V` from N-1 to N.
-- Release, every time: apply the patch to `docs/index.html`; bump `CACHE` in `docs/sw.js` (udf-vNNN) and `docs/version.json`; add an entry at the top of "Pending work" below (format `00000000000000000000000000. **vNNN — title** (patch; owner request). what changed, where`) and update the header lines; check the patch reproduces (`git show main:docs/index.html > r.html; python3 tools/patches/pNNN.py r.html; cmp r.html docs/index.html`); `node --check` the main script; branch `vNNN-name`, commit, `git merge --no-ff` into `main`, push both; then `python3 tools/to_artifact.py docs/index.html art.html` and publish that to the artifact URL with label "Version NNN".
-- Commit trailers used so far: `Co-Authored-By:` and `Claude-Session:` lines (a new tool will have its own).
-- Test before telling the owner something works: build an offline copy (`tools/dbg_build.py`, or the harness described under Testing), serve it on localhost, drive it with Playwright (`window.__dbg.ev(code)` runs code inside the game's scope), and look at screenshots at phone size (430x932, DPR 2). Headless WebGL is SwiftShader: slow but correct.
-
-### The Advisor's voice
-New Advisor lines need clips: compute each line's key (`hash(line).toString(36)`, the game's FNV-1a), add `{key, where, line}` entries with `python3 tools/voice_add.py new.json`, push, open `docs/voicelab.html` in a real browser (it runs the Kokoro model on the GPU), "Load model" then "Make only the missing lines"; it downloads a zip of WAVs. Convert each with `ffmpeg -i k.wav -af loudnorm=I=-19:TP=-1.5 -ar 32000 -ac 1 -b:a 56k docs/voice/k.mp3` and set `index.json[k]=1`. The game plays a line if its key is in `docs/voice/index.json`.
-
-### Server
-Supabase project `slubtpfnimxtrfcozvhk`. Edge Function `settle_fight` (`supabase/functions/settle_fight/`) re-runs boss fights with `sim.js`, the battle simulator cut from the game by `tools/sim_bundle.py` (`THREE_JS=<three.min.js> python3 tools/sim_bundle.py`). The deployed function imports `sim.js` from jsDelivr pinned to a commit (now e7785259…, game v515, battle rules v6); after any change to `simulate`, unit stats (AL/SH/DF), CPROF or RF, rebuild `sim.js`, push, and redeploy with the import pinned to the new commit. It only logs agreement in `fight_log` (phase 2); nothing depends on it yet.
-
-### Rules the owner set (keep them)
-- Never upload, publish or print the Android keystore, `keystore-password.txt` or `netlify-token.txt`. Never commit `seed.json` (player data).
-- New lore (story text, Archives/Bestiary records) needs the owner's approval before it goes in.
-- Don't repeat the same Advisor line over and over; he dislikes repetitive speech.
-- Find problems yourself and check fixes the way a player sees them (screenshots at phone size), and fix things once.
-- He sends art as images in chat; his paintings are in `docs/art/` (`art/mon/` for monsters and creatures, `art/arch/` for the Archives).
-
-### State right now (v737, 2026-11-23): read this before the v528 notes below
+## 9. Android app
 - **Android app (Google Play closed test).** The app is a plain WebView wrapper, not a TWA (Testers Community rejected the TWA). Source is in `android/` on `main`: Java `MainActivity` (splash screen, offline page, `UDFNative` bridge for `saveFile` blob downloads and `retry`, auto-reload when the network returns, `onRenderProcessGone` recovery, user agent suffix ` UDFApp/1.0.1`), compileSdk/targetSdk 36, minSdk 24, **versionCode 4 / versionName 1.0.1**, portrait and touchscreen declared `required="false"`, adaptive icon (galaxy in a cube, background `#06142A`, 9% inset). The game itself is the live site, so game releases need no new app build.
 - **Building the app.** `.github/workflows/android.yml` builds unsigned AAB/APK and pushes them to branch `android-out`. `android-smoke.yml` with `.github/smoke.sh` runs an emulator smoke test and pushes results to `android-smoke`. Signing happens on the owner's PC VM (`~/signer/sign.sh`, alias `my-key-alias`). The keystore and its password never leave that machine. Signed builds are in the owner's `Downloads/UDF-PlayStore-package/webview-build/` (newest `UDF-1.0.1-build4/`). Each new upload needs a higher versionCode.
 - **Play testing.** Closed-test release 4 (1.0.1) is live. Testers Community: credit spent, 16-day run (status was "Starting shortly", day 0, on 2026-11-22). Production access can be applied for after the 14+ days with enough testers.
+
+## 10. Performance notes
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
-- **Open: battle still feels choppy to the owner** (his last answer: "Choppy / stutters"). Known candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships are still drawn on the 2D canvas; the label overlay. Check the newest `kind='perf'` rows (`frz`, `ft`) from his phone before changing anything.
+
+## 11. Version history (reference, newest first)
+### v737–v1023
 - **v1023 (2026-12-04)** Batch 18 story voices: 106 of 138 Advisor lines (flow 2LKDIqsLzSgjZFlock2A) installed via voice_conv.py; the other 32 failed when ElevenLabs credits ran out — listed in tools/voice_pending/b18_failed.json to regenerate after the credit reset (~Dec 26). Verified on the sharp boss layer at iPhone size: the Kraken (Carcinid), Alpha Sovereign (hunt) and Anima (Celestial Crown).
 - **v1022 (2026-12-04)** Vaelthar's neck/tail/wings and every boss sharp (p1022_wire.py + p1022_hd.js). Vaelthar: chain rings use sculpt vae_seg.bin (six-sided armoured band, gold rim, scutes) via segs.geometry swap, collars hidden, seams scaled 1.12 and their running light faster with acc/fire; wing tips gold bone spikes; membranes alphaMap tears (vae_tear). Every boss sharp: drawSq split into drawSq/drawSq0, bossHd(ctx,b,q) proxies BOSSK/PN_M/MON formations (not qtz, not superSide) onto the bwb layer with k-scaled transforms; layer cleared per drawBattle frame (WBHD.fr); Titans render finer (PNR.want x k, pnPupW cap 2200 iOS / 2400 Android / 3200 desktop).
 - **v1021 (2026-12-04)** Khezaroth and Vaelthar remastered (p1021_boss.js + p1021_wire.py). Sculpts (tools/sculpt/wb_khz_sculpt.py head; wb_vae_sculpt.py head/jaw/chest/uarm/farm/hand -> docs/art/boss/m/khz_head.bin, vae_*.bin; WB_SC khezaroth/vaelthar) swapped into BOSS3D rigs when loaded (old meshes removed from head/hd/jaw/up/el/hand groups; torso ring SC x.05 and chest block hidden when VSG.chest). Khezaroth: refined cat face (owner: keep cat features), nemes stripes, beard, uraeus. Vaelthar: dragon head + jaw, armoured chest with rune rings, armoured arms (flaring dark plates with gold rims, spikes, pauldron, vambrace, crescent claws); right side mirrored scale.x=-1. Super boss HD layer canvas.bwb (after bgu) at up to 2.5x (WBHD, wbHdK/wbHdCtx, adaptive px), glow drawn on it too; LOD 1 on phones for khz/vae. Khezaroth wakes in battle over 4.5 s (drive awake), eyes flare purple. Neck and tail rings still the old ones.
@@ -263,15 +322,7 @@ Supabase project `slubtpfnimxtrfcozvhk`. Edge Function `settle_fight` (`supabase
 - **Repo remote moved** to `https://github.com/gunhypechannel/Ultradeepfield.git` (the old URL still redirects; update `origin` when convenient).
 - **Artifact copy:** `python3 tools/to_artifact.py docs/index.html <out.html>` then publish to https://claude.ai/artifact/YSphcWgn5cKuSSYNPhD8hP with the `pk/season.json`, `pk/arch.json`, `pk/misc.json`, `pk/crc.json` files beside it.
 
-### State right now (v528)
-- Live: everything through v529. Recent work: six new space monsters (v515), pyramid remaster (v516), flagship set looks (v517), Crystal Tortoise remaster (v518), event clocks for the six Wednesday events (v519–v521), Star Leviathan and Gravity Spider remakes (v522, v524), Void Shop remaster (v525), the Bestiary with 27 voiced lines (v526), battle replay layout restored to the pre-v523 style (v527) with the monster changes the owner liked kept (v528: monsters 35% bigger in battles, the Solar Moth seen from its back).
-- **The owner is unhappy with the battle replay's look.** He wants it to look like his reference: every squadron one big, clearly visible ship, numbers under them, everything fitting the screen, "breathtaking". Two attempts (v523 ranks, an unfinished lineup on branch `wip-lineup-specials`) were rejected or abandoned. The likely real fix is painted side-view sprites from the owner (transparent PNG, facing right) used in place of the code-drawn hulls; ask him before changing the battle layout again, and show screenshots first.
-- v529 (live): the five special creatures rebuilt after his paintings; their five Advisor lines still need recording and their Bestiary cards still need writing and his approval (see the v529 entry under Pending work). The owner chose to have the battle replay redone later with the game's 3D ship models rendered as big side views (show screenshots first).
-- Superseded (branch `wip-lineup-specials`, keep for reference only): `p527_cleanbattle` (lineup view, unfinished) and `p528_specials` (the five special creatures: Kraken eggs, Ghost Whale (night only), Rock Eaters, Celestial Serpent hatchlings, Petrified Sentinels). Their code-drawn models were judged too rough; his paintings of them are already in `art/mon/` (kraken, ghostwhale, rockeater, cserpent, sentinel). Patch numbers on that branch collide with released ones (p527/p528): renumber before use. Their Bestiary card texts still need writing and his approval.
-- Open from earlier: iPhone memory crashes; alliance call-to-arms/SOS untested with two real accounts; settle_fight phase 3.
-
-## Pending work (as of 2026-11-07): start here in a new session
-
+### Pending-work log (v300s–v761)
 - **v761 (2026-11-25): the 3D scene rests behind story films** (`tools/patches/p761_cinerest.py`; owner: "Fix it", after the daily Academy check). Every new commander since 2026-11-24 (7 of 7) stopped before Academy step 1; 6 never picked a faction (saves: `cinSeen` 1, `facAsked` 1, `faction` null, `intro` false), so they left during the opening film "Before the Darkness" or on the faction picker; the 7th (Clarissa Ong) left in the prologue. A new player's perf report (Android 10, Mali-G77) had 1.0-2.7 s freezes every second or two in that window. The film (`#cine`) is opaque and full-screen, but the colony 3D kept drawing at full rate behind it. `sheetCap()` now returns 3 fps whenever `#cine` is open and no battle is on, like the 3D Sanctuary; harness: `drawColony` 7 calls in 3 s with the film open. Checked end to end with the mock server (sign up, film, faction, prologue, Lance, pods, step 1 name saved, step 2 opens). No script error or hard block was found in Chromium. Still open: the onboarding is about 3 minutes of film and battle before the first tap that builds anything (opening film ~50 s, faction, prologue film ~45 s, ambush ending in a DEFEAT results screen, pods film), and players leave 1-4 min in; shortening it is the owner's call.
 - **v760 (2026-11-25): Android frees the off-screen map and base in the background** (`tools/patches/p760_wire.py`, which runs `p_fb20261125_bgdrop.py`; owner approved releasing branch fb-20261125-1522: "Release it"). Crash report (Bacon Tempest, Android 10 Chrome, v759): the base (~198 MB of textures) was alive behind the Quests screen and the game closed within ~4 s of coming back from 5 min in the background; the same pattern as the owner's Fold app report on v738. In `bgDiet(true)`, on `ANDROID` (app and Chrome) and not in a battle, `worldDrop("gal"/"col", "background, not on screen")` releases the worlds not on screen (never the one on screen); they are built again when opened. Supersedes the unreleased fb-20261124-0926 (`p_fb20261124_bgdrop.py`, app only): do not apply it too. Harness: Android UA releases the base while hidden on Quests and rebuilds it on return, no errors; desktop UA unchanged.
 - **v730 (2026-11-23): CPU yardstick + battle quality reacts in time** (owner: "it super laggy in battle simulation"). The owner's Fold app session showed battles at ~10 fps (39 ms script and ~94 ms between frames) where Chrome phones run them at ~59, and the galaxy at 32 ms a frame (worlds 12 ms, GPU submit 7.7 ms with 552 draw calls / 116 programs / ~950k triangles, stations 6 ms, labels 3.8 ms). `pfBench` times a fixed script five times (best kept, 9 s after start, never during a battle) and sends it as `bench`: the same phone in Chrome and in the app should match; a large gap means the app is given less CPU. The battle quality step (`b.tier`, then `b.qs` resolution) now runs on a clock (0.8 s, half-steps when frames are over 45 ms) instead of every 45 frames, which at 10 fps took most of a battle. Offline cache `udf-v526`.
@@ -904,36 +955,14 @@ Supabase project `slubtpfnimxtrfcozvhk`. Edge Function `settle_fight` (`supabase
 2. **Advisor voice exists (v331+).** See the v331 entry. 5 lines still need clips (two after-ambush lines, scout0, scoutR, the attack line): make them with voicelab "Make only the missing lines" on the user's PC.
 3. **Tutorial bot**: `tools/tutorial_bot.js` (copy into the harness folder built by `tools/tutorial_bot_mk.py`): `SHOTS=../bot MAXIT=5000 node tutorial_bot.js`; `DEV=land` tablet, `DEV="iPhone SE"`; `WANDER=1` taps random other buttons. It logs every step and flags "Close this", "Not enough", "mines refill" prompts and stuck steps.
 
-## What this is
-A space empire strategy game ("the GitHub version"), played by friends and family as an installable web app. There is also an older claude.ai artifact copy of the game; this repo is the website build.
+### State at v528
+- Live: everything through v529. Recent work: six new space monsters (v515), pyramid remaster (v516), flagship set looks (v517), Crystal Tortoise remaster (v518), event clocks for the six Wednesday events (v519–v521), Star Leviathan and Gravity Spider remakes (v522, v524), Void Shop remaster (v525), the Bestiary with 27 voiced lines (v526), battle replay layout restored to the pre-v523 style (v527) with the monster changes the owner liked kept (v528: monsters 35% bigger in battles, the Solar Moth seen from its back).
+- **The owner is unhappy with the battle replay's look.** He wants it to look like his reference: every squadron one big, clearly visible ship, numbers under them, everything fitting the screen, "breathtaking". Two attempts (v523 ranks, an unfinished lineup on branch `wip-lineup-specials`) were rejected or abandoned. The likely real fix is painted side-view sprites from the owner (transparent PNG, facing right) used in place of the code-drawn hulls; ask him before changing the battle layout again, and show screenshots first.
+- v529 (live): the five special creatures rebuilt after his paintings; their five Advisor lines still need recording and their Bestiary cards still need writing and his approval (see the v529 entry under Pending work). The owner chose to have the battle replay redone later with the game's 3D ship models rendered as big side views (show screenshots first).
+- Superseded (branch `wip-lineup-specials`, keep for reference only): `p527_cleanbattle` (lineup view, unfinished) and `p528_specials` (the five special creatures: Kraken eggs, Ghost Whale (night only), Rock Eaters, Celestial Serpent hatchlings, Petrified Sentinels). Their code-drawn models were judged too rough; his paintings of them are already in `art/mon/` (kraken, ghostwhale, rockeater, cserpent, sentinel). Patch numbers on that branch collide with released ones (p527/p528): renumber before use. Their Bestiary card texts still need writing and his approval.
+- Open from earlier: iPhone memory crashes; alliance call-to-arms/SOS untested with two real accounts; settle_fight phase 3.
 
-- **Live site:** https://gunhypechannel.github.io/Ultradeepfield/
-- **Repo:** https://github.com/gunhypechannel/Ultradeepfield (the old lowercase `ultradeepfield` URL redirects; use the new one as `origin`)
-- **Hosting:** GitHub Pages serves `docs/` from `main`. A push to `main` is a deploy (live in ~1–2 min).
-- **Server:** Supabase project "Ultradeepfield" (`slubtpfnimxtrfcozvhk`). The old Firebase project (`udf-ultra-deep-field`) is the fallback only if `supabase-config.js` isn't filled in.
-- **Main test device:** Samsung Galaxy Z Fold 6, usually unfolded (CSS viewport ≈ 884 × 1030 at DPR ~2.1).
-
-## Layout
-| Path | What it is |
-|---|---|
-| `docs/index.html` | The whole game (~2 MB, one file: CSS + JS + inline art). Version notes are comments like `/* v207: … */`. |
-| `docs/udf-supabase.js` | Adapter that gives the game a Firestore-like API (`doc().get/set/update/onSnapshot`, `acquire` locks) on top of one Supabase `docs` table, plus the sign-in screen. |
-| `docs/supabase-config.js` | Supabase URL and anon key (public by design; RLS protects data). `google: false` until Google sign-in is enabled in Supabase. |
-| `docs/udf-firebase.js`, `docs/firebase-config.js`, `firestore.rules`, `firebase.json` | The old Firebase path, kept as a fallback. |
-| `docs/sw.js` | Service worker. **Bump `CACHE` (`udf-vN`) on every release** or installed phones keep the old copy. |
-| `docs/manifest.webmanifest`, `docs/icons/` | Install-as-app support. |
-| `supabase/schema.sql` | Table, row-level security, and the save guard (each save must carry the next `seq`; refuses saves that would wipe a much bigger empire). Run once in Supabase SQL Editor; safe to re-run. |
-| `tools/` | Playwright tests against mock servers (`mock-supabase.js`, `mock-firebase*.js`) and an icon generator. |
-
-## How saving works
-- The whole empire (`S`: resources, buildings, research, ships, **fleets in flight, stationed guards, timers**) is one JSON blob saved to `data/users/<uid>/save` with `seq`, `sess` (per-tab session id), `savedAt` and a signature.
-- Shared world data (planets, players, alliances, joint strikes) lives in separate docs and syncs live.
-- **Since v293** the cloud save leaves out `reports`/`savedReps` (`repsSep: 1`); they live in `data/users/<uid>/reps`, written only when they change (before the save). `repsInto` merges them on sign-in and in `adoptCloud`. localStorage still holds the full state.
-- **Since v293** private records (`data/...`) are not on the live channel (`filter: "top=neq.data"` in `udf-supabase.js`). The account save is polled every 30 s while visible (and on return to the tab) as just `updated_at, seq, sess, savedAt` (`dataSnap`), which is all the hand-off listener needs. Background saves reach the server at most every 20 s; actions, hiding and leaving still save at once.
-- Hourly/daily backups go to `data/users/<uid>/backups/`.
-- Device-only settings (audio, graphics, key bindings) stay in `localStorage` per device on purpose.
-
-## Latest session (v260–v307, 2026-11-02 to 11-05)
+### v260–v307 summary
 Per-version detail is in **Recent versions** below. The big themes:
 - **Battle replays:** 60 FPS work and crash fixes (v260, v268, v269); unique Cube and monster map animations (v262); Dreadnought three-beam salvo and Reaper swarm + flak (v265–v269); every capital ship has a second battery (v290); big replays (60+ squadrons) no longer go black (v291, a temporal-dead-zone bug from v265).
 - **Map:** walkers route round buildings (v263); smooth planet switching via `mapShaderWarm` and worker-made clouds (v274, fixed to actually run in v278); fleets keep one size at every zoom (v274); Cube model always drawn in battles even with a finder on (v275); formation rebuild budget (v276); invisible fleet NaN fix (v278); steadier cinematic for fast fleets (v295); HUD stays up for the neighbourhood tour (v292).
@@ -943,41 +972,7 @@ Per-version detail is in **Recent versions** below. The big themes:
 - **Other:** login art (v263); tutorial starts with naming commander and homeworld (v296); cards and pages scroll vertically only (v297); Supabase bandwidth cut (v293).
 - Another session in parallel shipped v280–v289 (bot curve reverted in v285, recycling buttons, sounds, music loading, avatars, owner-only tests, feedback screenshots). Always `git fetch && git rebase origin/main` before patching.
 
-## Testing
-**Quick offline harness (used for v260–v297):**
-- `python3 tools/dbg_build.py docs/index.html <dir>/index.html` builds an offline copy with `window.__dbg` (`S`, `G`, `ACT`, `G3`, `playBattle`, `duelBattle`, `closeAll`, and `ev(code)`, which runs code inside the game's scope, so top-level `let/const`/functions can be read or replaced).
-- Copy `docs/art`, `docs/avatars`, `docs/skins` next to it, route `**/three.min.js` to a local three.js r128 file and abort Google Fonts, open with Playwright (`file://`), wait for `__dbg.S`, remove `#authw,#adv`, then drive it with `__dbg.ev(...)`.
-- Headless Chromium uses SwiftShader: absolute FPS is meaningless (the map runs ~1–3 FPS), so compare before/after, count shader programs (`G3.renderer.info.programs`), long tasks and errors. `--disable-accelerated-2d-canvas` gives steadier battle numbers.
-- The duel and 10 vs 10 tests are owner-only since v288: set `__dbg.G.owner = true` first.
-- `tools/fixture_r708_cube_joint_strike.json` is a real 25-commander, 317-squadron saved report (the black-replay case): `__dbg.playBattle(JSON.parse(...))`.
-
-**Mock-server tests (older):**
-Playwright + Chrome are available in the cloud workspace. Pattern used this session:
-- Serve `docs/` with `python3 -m http.server`, route `cdn.jsdelivr.net/**` to `tools/mock-supabase.js`, abort other external requests, sign up through the in-game form, wait ~9 s.
-- Game variables are top-level `let/const` inside the page script, so they are **not** on `window`. `tools/test_supabase.py` and `tools/test_v205.py` reference a `window.__T` hook that no longer exists in `index.html`; to test, inject one when serving the page (e.g. replace `function saveSoon() {` with `window.__T={get S(){return S},store,…};function saveSoon() {` in the served HTML).
-- The mock exposes `window.__sbRows` (server rows) and `window.__sbServerWrite(path, data)` (simulate another device's write).
-- Fold 6 unfolded viewport: 884 × 1030, `device_scale_factor` 2.1, `is_mobile`, `has_touch`.
-
-## Not yet verified / open items
-- **v293 bandwidth fix on the real server:** confirm with Supabase edge logs (no `col=eq` gaps, save uploads ~70 KB, no echo) after the owner plays; watch Usage → Egress. Hand-off between devices now takes up to 30 s (poll) unless the tab is reopened.
-- **v271 call-to-arms / v273 SOS** were tested with fake data only; they need two real alliance accounts.
-- **iOS "closed unexpectedly after: battle closed"** crash reports keep appearing (v257–v290); v268 mitigations are unverified on device.
-- Only the owner is active (4 accounts; the other three are Lv.1–2).
-- **Transport button: tested end to end (2026-11-12, after v498)** in the gt harness with a second world claimed the way empWorlds does: Fleets → Transport, 20 Large Cargo with 100K crystal + Max metal (550K/550K; the form blocks 650K/550K and offers Add cargo ships to fit) → resources leave home, arrive at the colony (450K m + 100K c), holds empty, all ships home; Deploy 5 → they stay in the colony garrison; colony → home 3 ships with 80K metal (100K blocked at 82.5K space) → +80K at home, ships back in the garrison, the colony pays the gas. No bug found. Not yet seen on a real two-planet account.
-- **Simultaneous play on two devices:** a tap made in the ~1 s before the other device's save arrives can still be lost. Normal switching is covered.
-- Leaving a page relies on an async save on `visibilitychange`/`pagehide`; with `saveSoon()` the gap is ~1 s.
-- Google sign-in on Supabase is off (`google: false`).
-- `README.md` updated for Supabase (2026-11-12).
-- `tools/test_*.py` need the `__T` hook restored or the injection approach above.
-
-## Release checklist
-1. Edit `docs/index.html` (add a `/* vNNN: … */` note by the change).
-2. Bump `CACHE` in `docs/sw.js`, **and bump `GAME_V` in `docs/index.html` and `docs/version.json` to the same new number.** Open games check `version.json` every 2 minutes and when the tab comes back, and show an "Update now" bar when it's newer than their `GAME_V` (v220).
-3. Run a Playwright check at phone (390 × 844) and Fold (884 × 1030) sizes.
-4. `git fetch origin main && git rebase origin/main`, commit, push to `main`.
-5. Publish the same game to the claude.ai artifact (https://claude.ai/artifact/YSphcWgn5cKuSSYNPhD8hP): `python3 tools/to_artifact.py docs/index.html artifact.html`, then publish that file to the artifact URL. If the publish is refused because another session published, check the diff is only your change and publish again.
-
-## Recent versions
+### Older versions
 - **v215:** the Citadel Supercarrier launches twice as many, smaller fighters (16–28).
 - **v216:** Cube champion titles (`allyGlory`, `gloryPill`, `gloryBanner`) on the alliance page, alliance list and sheet, Rankings and profile cards; a "Holding the Cube" badge during a live battle.
 - **v217–v219:** the Void Concord bot pact is disbanded. Each player's 30 nearest bots (`FRIEND_BOTS`, `S.friendBots`, the same as `allyBots()`) are friendly and join joint strikes; the other 970 are hostile to everyone and raid colonies. (v218 was taken by an app build that changed only `sw.js`.)
