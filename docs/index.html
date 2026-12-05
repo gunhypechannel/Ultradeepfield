@@ -18123,7 +18123,7 @@ setInterval(() => { try { const C = G.lastCrash; if (!G.lastCrashFresh || G.cras
 } catch (e) {} }, 5000);
 let CRUMBS = (() => { try { return JSON.parse(localStorage.getItem(CRUMB_K) || "null"); } catch (e) { return null; } })();
 G.lastCrash = (() => { try { if (CRUMBS && CRUMBS.open && CRUMBS.ev && CRUMBS.ev.length) { localStorage.setItem(CRUMB_K + ".last", JSON.stringify(CRUMBS)); G.lastCrashFresh = 1; G.crashBoot = 1; return CRUMBS; } return JSON.parse(localStorage.getItem(CRUMB_K + ".last") || "null"); } catch (e) { return null; } })();
-CRUMBS = { open: true, t0: Date.now(), ev: [] }; try { localStorage.setItem(CRUMB_K, JSON.stringify(CRUMBS)); } catch (e) {} /* fb-20261112: the dead session is reported once */
+CRUMBS = { open: !document.hidden, t0: Date.now(), ev: [] }; /* fb-20261205 a page started in the background is not a live session yet */ try { localStorage.setItem(CRUMB_K, JSON.stringify(CRUMBS)); } catch (e) {} /* fb-20261112: the dead session is reported once */
 /* v373 health reports: a queue kept on the device (udf.hq) and sent one by one whenever the game is signed in and online */
 const HQ_K = "udf.hq", PF_K = "udf.pf", hqDev = () => navigator.userAgent.slice(0, 200);
 function hqPush(r) { try { const q = JSON.parse(localStorage.getItem(HQ_K) || "[]"); r.id = r.id || r.kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); q.push(r); localStorage.setItem(HQ_K, JSON.stringify(q.slice(-14))); } catch (e) {} }
@@ -18133,6 +18133,7 @@ setInterval(hqFlush, 7000);
 /* v379: the app was in the background and then started fresh: on iPhone that is usually iOS closing it to free memory */
 try { const bg = JSON.parse(localStorage.getItem("udf.bg") || "null"); localStorage.removeItem("udf.bg"); if (bg && bg.t && !(G.lastCrashFresh)) { const gone = Date.now() - bg.t; if (bg.v && typeof GAME_V !== "undefined" && bg.v !== GAME_V && gone < 60e3) throw 0; /* v402: an update reload, not a kill */
   if (gone < 30 * 60e3) hqPush({ kind: "crash", status: "new", at: Date.now(), now: typeof GAME_V !== "undefined" ? GAME_V : 0, bg: 1, text: `Restarted after ${Math.round(gone / 60000)} min in the background (on ${bg.view || "?"})`, beat: JSON.stringify(bg).slice(0, 1500), device: hqDev(), w: innerWidth, h: innerHeight }); } } catch (e) {}
+try { if (document.hidden) localStorage.setItem("udf.bg", JSON.stringify({ t: Date.now(), v: typeof GAME_V !== "undefined" ? GAME_V : 0, view: "started in the background" })); } catch (e) {} /* fb-20261205 */
 document.addEventListener("visibilitychange", () => { try { if (document.hidden && window.__udfLeaving) return; if (document.hidden) localStorage.setItem("udf.bg", JSON.stringify(Object.assign({ t: Date.now() }, CRUMBS.beat || {}, { t: Date.now() }))); else localStorage.removeItem("udf.bg"); } catch (e) {} });
 addEventListener("pagehide", e => { try { if (!e.persisted) { window.__udfLeaving = 1; localStorage.removeItem("udf.bg"); } } catch (er) {} }); /* v402: reloads fire pagehide before the hidden event */
 addEventListener("pageshow", () => { window.__udfLeaving = 0; });
@@ -18170,7 +18171,7 @@ setInterval(() => { if (!document.hidden) pfSave(); }, 15000);
 document.addEventListener("visibilitychange", () => { try { frame.raw = 0; } catch (e) {} if (document.hidden) pfSend("background"); });
 addEventListener("pagehide", () => pfSend("closed"));
 function crumbSave() { try { localStorage.setItem(CRUMB_K, JSON.stringify(CRUMBS)); } catch (e) {} }
-function crumb(msg) { CRUMBS.open = true; CRUMBS.ev.push([Date.now(), String(msg).slice(0, 160)]); /* v178: 160, room for an error's stack line or a stress-test result */ if (CRUMBS.ev.length > 24) CRUMBS.ev.splice(0, CRUMBS.ev.length - 24); crumbSave(); }
+function crumb(msg) { if (!document.hidden) CRUMBS.open = true; /* fb-20261202 a crumb in the background keeps the session closed */ CRUMBS.ev.push([Date.now(), String(msg).slice(0, 160)]); /* v178: 160, room for an error's stack line or a stress-test result */ if (CRUMBS.ev.length > 24) CRUMBS.ev.splice(0, CRUMBS.ev.length - 24); crumbSave(); }
 /* fb-20261115 memory readout for crash reports (MB, estimated): textures per 3D world, cached ship pictures, decoded paintings, canvases */
 function memEst() { try { const T = Date.now(); if (G.memEst && T - G.memEst.t < 12000) return G.memEst.v;
   const px = im => !im ? 0 : Array.isArray(im) ? im.reduce((a, x) => a + px(x), 0) : (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0), v = {};
