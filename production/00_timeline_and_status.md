@@ -31,7 +31,7 @@ Investigation date: 2026-12-05. Source: the live build (v1030). Its data tables,
 * Apart from the first Omen finale and the Great Stars, every story in this brief is in this server's future.
 * Films about Anima, the Choir and the Pantheon cannot be "what happened". They are either **trailers or prophecies** (shown before the season), or **Chronicles** (unlocked after the season, in the edition this server lived: held, partial or lost).
 * The chapter films already work the Chronicle way: they unlock when the story ends, in this server's edition.
-* **Decision needed from the owner:** which of the two these films are. My recommendation is Chronicles with every edition built, exactly like the chapter films, plus a short spoiler-free teaser for each.
+* **Decided (owner, 2026-12-05: "make the most logical choice everywhere"):** Chronicles with every edition built, exactly like the chapter films, plus a short spoiler-free teaser for each.
 
 ## The correct order of the Omen finales
 
