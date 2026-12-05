@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1023** on `main`. Work branch `wip-v884-harvest`: **v1030**, not released. Nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1030** on `main` (released 2026-12-05, owner: "release it all so i can test it"). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,11 +15,11 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | v1023, `8d26fd2b Release v1023`, offline cache udf-v789 |
-| Work branch | `wip-v884-harvest`, GAME_V 1030, pushed |
+| Live (`main`) | **v1030**, offline cache udf-v790 (before it: v1023, `8d26fd2b`) |
+| Work branch | `wip-v884-harvest` (everything in it is now live) |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
-### What v1030 adds (on wip, not live)
+### What v1030 added (live since 2026-12-05)
 **Cinematic Chronicle**
 * 263 new voice clips (ElevenLabs): the Advisor's narration across the Proto-Molecule film and all 10 chapter films, Ilsa Varn, Oren Hale, the Architect logs and fleet traffic. Installed in `docs/voice/`. The source bundle is `udf_voice_b19.bin` in the owner's Downloads.
 * Narration is wired through the Proto-Molecule (PM) film and the chapters: an opening line, a pre-week line, a pre-finale line, a held or cracked ledger line, and a handoff line to the next chapter. The chapters also carry the Lantern and fleet transmissions.
@@ -75,7 +75,7 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    * a tap made while two devices play at once can be lost
    * `settle_fight` phase 3
    * Google sign-in is off (`google: false`)
-10. **Release (when the owner says "release it"):** follow section 5.
+10. **After the v1030 release:** confirm the flicker fix in the owner's perf rows (`errs` empty) and his test of Anima's cry and the Titan banners.
 
 ## 4. Rules the owner set (keep them)
 * **Never upload, publish or print:**
