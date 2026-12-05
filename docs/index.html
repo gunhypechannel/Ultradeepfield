@@ -11074,7 +11074,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1030;
+const GAME_V = 1031;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -24930,7 +24930,7 @@ function mountColony() {
   const use3 = TH && !C3fail;
   if (!colHost) { const d = document.createElement("div"); d.innerHTML = `<section class="planet colony" id="colwrap">${use3 ? '<canvas id="col3d"></canvas><canvas id="colfx" aria-label="Your base. Drag to look around, pinch or scroll to zoom, tap a building to upgrade it."></canvas>' : '<canvas id="planet"></canvas>'}<div class="meta" id="cmeta"></div></section>`; colHost = d.firstElementChild; }
   if (slot) slot.replaceWith(colHost);
-  if (!colHost.dataset.init) { colHost.dataset.init = "1"; if (use3) { if (IOS && G3) worldDrop("gal", "before the base is built"); /* v580 */ if (IOS && G.glWait && performance.now() < G.glWait) { colHost.dataset.init = ""; if (!colHost.querySelector(".glwait")) { crumb("base waits for the map to be freed"); colHost.insertAdjacentHTML("beforeend", '<div class="glwait"><i></i><span>Opening your base…</span></div>'); } clearTimeout(G.glWaitT); G.glWaitT = setTimeout(() => { try { if (view === "base") { const w = colHost && colHost.querySelector(".glwait"); if (w) w.remove(); render(true); } } catch (e) {} }, G.glWait - performance.now() + 30); } /* v588 */ else { C3 = initColony(colHost); if (C3) bindColony(colHost.querySelector("#colfx")); else colHost.innerHTML = '<canvas id="planet"></canvas><div class="meta" id="cmeta"></div>'; } } }
+  if (!colHost.dataset.init) { colHost.dataset.init = "1"; if (use3) { if (IOS && G3) worldDrop("gal", "before the base is built"); /* v580 */ if (ANDROID && !IOS && G3 && ((memEst() || {}).gal || 0) > 100) worldDrop("gal", "before the base is built"); /* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */ if (IOS && G.glWait && performance.now() < G.glWait) { colHost.dataset.init = ""; if (!colHost.querySelector(".glwait")) { crumb("base waits for the map to be freed"); colHost.insertAdjacentHTML("beforeend", '<div class="glwait"><i></i><span>Opening your base…</span></div>'); } clearTimeout(G.glWaitT); G.glWaitT = setTimeout(() => { try { if (view === "base") { const w = colHost && colHost.querySelector(".glwait"); if (w) w.remove(); render(true); } } catch (e) {} }, G.glWait - performance.now() + 30); } /* v588 */ else { C3 = initColony(colHost); if (C3) bindColony(colHost.querySelector("#colfx")); else colHost.innerHTML = '<canvas id="planet"></canvas><div class="meta" id="cmeta"></div>'; } } }
   const bt = baseTarget(), hp = bt.p, cm = colHost.querySelector("#cmeta"), isHome = bt.key === "home";
   if (cm) cm.innerHTML = `<div><h1>${esc(isHome ? S.homeName : hp.name)}</h1><div class="coords">${isHome ? "Homeworld" : TYPE_N[hp.type] + " colony"}${hp ? ` · Orbit ${Math.round(hp.r)}` : ""}${C3 ? " · tap a building" : ""}</div></div><div class="score">${isHome ? `Score<b>${fmt(score())}</b>` : `Fields<b>${usedOf(hp)}/${fieldsOf(hp)}</b>`}</div>`;
 }
@@ -25699,12 +25699,17 @@ function mapMount(m) {
     }
 }
 /* v383: build the map quietly before the first tap: after 6 s of calm on the base, park it off-screen, build it and draw a few frames */
-function mapPrewarm() { if (IOS) return; /* v537 one world at a time on iPhone/iPad */ if (mapHost || G3 || !TH || G3fail || view === "galaxy" || battle || sheet || document.hidden || !G.ready) return;
+function mapPrewarm() { if (IOS) return; /* v537 one world at a time on iPhone/iPad */ if (ANDROID && C3 && ((memEst() || {}).col || 0) > 100) return; /* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */ if (mapHost || G3 || !TH || G3fail || view === "galaxy" || battle || sheet || document.hidden || !G.ready) return;
   const pk = document.createElement("div"); pk.id = "mappark"; pk.setAttribute("aria-hidden", "true"); { const vr = ($("#view") || document.body).getBoundingClientRect(); /* the map's exact box (view width, full height): a different size would mean a full resize on the first frame */ pk.style.cssText = `position:fixed;left:${vr.left}px;top:0;width:${vr.width}px;height:${innerHeight}px;display:flex;flex-direction:column;visibility:hidden;pointer-events:none;z-index:-1;overflow:hidden`; /* the map box is a flex child */ } document.body.appendChild(pk);
   const t0 = performance.now(); try { mapMount(pk); } catch (e) { try { crumb("map prewarm failed: " + e.message); } catch (er) {} }
   let n = 0; const step = () => { if (!G3 || view === "galaxy" || !$("#mappark") || !$("#mappark").firstChild) return; if (sheet || battle || document.hidden || performance.now() - (G.lastIn || 0) < 2500) { setTimeout(() => requestAnimationFrame(step), 700); return; } /* v409: each step compiles shaders (a stall); never while a panel is open or the player is tapping */ try { draw3D(performance.now()); if (n === 6 && !G3.warmed) { G3.warmed = 1; mapWarm(performance.now()); } } catch (e) {} if (++n < 10 || (G3.compSkip > 0 && n < 120)) setTimeout(() => requestAnimationFrame(step), n < 10 ? 300 : 120); /* v530 until every shader is ready */ else try { crumb(`map ready in the background (${Math.round(performance.now() - t0)} ms)`); } catch (e) {} };
   requestAnimationFrame(step); }
 setInterval(() => { try { if (mapHost || !G.ready || view !== "base" || sheet || battle || document.hidden || advLines) { G.mpCalm = 0; return; } if (++G.mpCalm >= 3) (window.requestIdleCallback || setTimeout)(mapPrewarm, { timeout: 1500 }); } catch (e) {} }, 2000);
+/* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */
+setInterval(() => { try { if (!ANDROID || IOS || !G.ready || document.hidden) return; const T = Date.now(); if (view === "galaxy") G.lastGal = T; if (view === "base") G.lastCol = T;
+  if (battle || !G3 || !C3) return; const v = memEst() || {}; if ((v.gal || 0) + (v.col || 0) <= 250) return; const lg = G.lastGal || 0, lc = G.lastCol || 0;
+  if (view !== "galaxy" && T - lg > 8000 && (view === "base" || lc > lg)) worldDrop("gal", "two big worlds on Android");
+  else if (view !== "base" && T - lc > 8000 && (view === "galaxy" || lg > lc)) worldDrop("col", "two big worlds on Android"); } catch (e) {} }, 2000);
 /* v537 one 3D world at a time on iPhone/iPad: 8 s after you leave a world for the other it is released; away from both, the last used stays */
 setInterval(() => { try { if (!IOS || !G.ready || document.hidden) return; const T = Date.now(); if (view === "galaxy") G.lastGal = T; if (view === "base") G.lastCol = T;
   if (!battle) { const lg = G.lastGal || 0, lc = G.lastCol || 0;
@@ -25722,6 +25727,7 @@ function render(keepScroll) {
   if (view === "galaxy") {
     m.classList.add("full");
     if (IOS && !mapHost && C3) worldDrop("col", "before the map is built"); /* v580 never two worlds at a cold build */
+    if (ANDROID && !IOS && !mapHost && C3 && ((memEst() || {}).col || 0) > 150) worldDrop("col", "before the map is built"); /* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */
     const glw = IOS && !mapHost && G.glWait && performance.now() < G.glWait; /* v588 let Safari free the base first */
     if (glw) { if (!m.querySelector(".glwait")) { crumb("map waits for the base to be freed"); m.innerHTML = '<div class="glwait"><i></i><span>Opening the galaxy…</span></div>'; } clearTimeout(G.glWaitT); G.glWaitT = setTimeout(() => { try { if (view === "galaxy") render(true); } catch (e) {} }, G.glWait - performance.now() + 30); }
     else { mapMount(m); { const pk = $("#mappark"); if (pk && !pk.firstChild) pk.remove(); } /* v383: a map built in the background just moves on screen */

@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1030** on `main` (released 2026-12-05, owner: "release it all so i can test it"). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1031** on `main` (released 2026-12-05, owner: "release it"; v1030 the same day: "release it all so i can test it"). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,8 +15,8 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1030**, offline cache udf-v790 (before it: v1023, `8d26fd2b`) |
-| Work branch | `wip-v884-harvest` (everything in it is now live) |
+| Live (`main`) | **v1031**, offline cache udf-v791 (before it: v1030, `dc17f000`) |
+| Work branch | `wip-v884-harvest` (everything in it is live). v1031 adds `p_fb20261129_andworlds.py` + `p1031_wire.py` on top of v1030; wip lacks them, so start new work from `main` (or rebase wip onto it) and number the next patch p1032. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
 ### What v1030 added (live since 2026-12-05)
@@ -206,6 +206,9 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
 ## 11. Version history (reference, newest first)
+### v1031
+- **v1031 (2026-12-05)** Crash fix from player feedback (Bacon Tempest, Android 10, v1023: closed after "freeze 1.2 s on galaxy" with map ~237 MB + base ~204 MB built, ~488 MB). Released branch fb-20261205-1521 = v1030 + `tools/patches/p_fb20261129_andworlds.py` (unchanged from the unreleased fb-20261129-0323): on Android, a cold map build frees a base over 150 MB, a cold base build frees a map over 100 MB, no map prewarm behind a base over 100 MB, and when both are built and pass 250 MB the one not on screen goes 8 s after you leave it (never in a battle). `p1031_wire.py` bumps GAME_V. Checked: patches reproduce from v1030 main, node --check passes, boots with no page errors at 384×688 (Android UA). To confirm: no more Android crash rows with both `gal` and `col` large in `beat.mx`.
+
 ### v737–v1023
 - **v1023 (2026-12-04)** Batch 18 story voices: 106 of 138 Advisor lines (flow 2LKDIqsLzSgjZFlock2A) installed via voice_conv.py; the other 32 failed when ElevenLabs credits ran out — listed in tools/voice_pending/b18_failed.json to regenerate after the credit reset (~Dec 26). Verified on the sharp boss layer at iPhone size: the Kraken (Carcinid), Alpha Sovereign (hunt) and Anima (Celestial Crown).
 - **v1022 (2026-12-04)** Vaelthar's neck/tail/wings and every boss sharp (p1022_wire.py + p1022_hd.js). Vaelthar: chain rings use sculpt vae_seg.bin (six-sided armoured band, gold rim, scutes) via segs.geometry swap, collars hidden, seams scaled 1.12 and their running light faster with acc/fire; wing tips gold bone spikes; membranes alphaMap tears (vae_tear). Every boss sharp: drawSq split into drawSq/drawSq0, bossHd(ctx,b,q) proxies BOSSK/PN_M/MON formations (not qtz, not superSide) onto the bwb layer with k-scaled transforms; layer cleared per drawBattle frame (WBHD.fr); Titans render finer (PNR.want x k, pnPupW cap 2200 iOS / 2400 Android / 3200 desktop).
