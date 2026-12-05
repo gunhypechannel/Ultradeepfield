@@ -1,7 +1,7 @@
 #!/bin/bash
-# Rebuild the wip game from main's v1023 build plus the wip patches (p1024..p1030), and write docs/test2.html (same page with
-# window.__E = eval exposed) for the headless film/probe scripts. Base = docs/index.html on origin/main (Release v1023).
-cd "$(dirname "$0")/../.." && git show origin/main:docs/index.html > docs/index.html && for n in 1024 1025 1026 1027 1028 1029 1030; do python3 tools/patches/p${n}_wire.py docs/index.html >/dev/null; done && python3 - <<'P'
+# Rebuild the game: main's v1031 build (Release v1031, commit c94c2caf) plus the wip patch p1032, and write docs/test2.html (same page with
+# window.__E = eval exposed) for the headless film/probe scripts.
+cd "$(dirname "$0")/../.." && git show c94c2caf:docs/index.html > docs/index.html && for n in 1032; do python3 tools/patches/p${n}_wire.py docs/index.html >/dev/null; done && python3 - <<'P'
 s=open('docs/index.html').read(); a='function pnFight(x, f) {'
 open('docs/test2.html','w').write(s.replace(a,'window.__E = c => eval(c);\n'+a,1))
 P
