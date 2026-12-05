@@ -43776,6 +43776,28 @@ function fmAnima(good) { const base = fmChapter(0, "held"), vo = l => (Array.isA
 setTimeout(() => { try { ACT.fmAnLab = () => { if (!duelOwner()) return; try { closeSheet(); } catch (e) {} chrPlay(fmAnima(true)); };
   const l0 = labAllHTML; labAllHTML = function (T) { const html = l0(T); if (!/class="labtabs"/.test(html) || ((sheet && sheet.labTab) || "films") !== "films") return html; const i = html.indexOf('<h2 class="sec" id="lab-f'), j = html.indexOf(">After the Seals</h2>"); if (j < 0) return html;
     const k = html.indexOf('<div class="strows">', j) + '<div class="strows">'.length; return html.slice(0, k) + `<div class="strow"><div style="flex:1;min-width:0"><b>🎬 The Neverending Punishment · Anima</b><div class="note">the chains at the heart of the galaxy · about 2 min</div></div><button class="btn ghost" data-act="fmAnLab">▶ Watch</button></div>` + html.slice(k); }; } catch (e) {} }, 0);
+/* ---------- the super boss films: Vaelthar, Aexion, Khezaroth, Medusara, each from its Archives record: the fragment of the original
+   record, the Advisor's reading of it over the old painting and the boss's own, how it was met, and what it left behind. ---------- */
+const FM_SB = { vae: ["Vaelthar", "the Celestial Ruin"], aex: ["Aexion", "the Warform Sovereign"], khz: ["Khezaroth", "the Dark Matter Sphinx"], med: ["Medusara", "the Petrified Star"] };
+function fmSuper(k) { const A = ARCH[k], m = FM_SB[k]; if (!A || !m) return null; const base = fmChapter(0, "held"), vo = l => (Array.isArray(l) ? l : [l]).filter(x => typeof x === "string" && chrVo(x)), shots = [];
+  const P1 = `art/arch/${k}.webp`, P2 = A.img ? `art/boss/${A.img}.webp` : P1, cam = u => ({ p: chrP(1150, 760, u * .2), l: [0, 0, 0], fov: 44 });
+  const art = (id, src, kb, min, enter, lines) => ({ id, min, bl: .4, enter: (O) => { fmArt(src, 1); O.artT = performance.now(); if (enter) enter(O); }, tick: (O, u) => fmArtMove(u, kb[0], kb[1]), lines, cam });
+  shots.push({ id: "device", min: 9500, enter: (O) => { rmVeil(.7, .01); fmDevice(`<div class="hd">${esc((A.civ || "THE ARCHIVES").toUpperCase())} · ${esc((A.era || "").toUpperCase())}</div><div class="fr big" data-t="${esc(A.frag || "")}"></div>`); chrFx(O.au, "pulse"); O.au && O.au.padOn(.1); },
+    tick: (O, u) => { const f = $("#chr .fmdev .fr"); if (f && f.dataset.t) { const t = f.dataset.t; f.textContent = t.slice(0, Math.round(t.length * clamp(u * 1.3, 0, 1))); } }, lines: () => vo(A.interp || []), cam });
+  shots.push(art("title", P1, [[1.04, 0, 0], [1.16, 0, -2]], 7000, (O) => { fmDevice(null); rmVeil(0, 1.2); chrTitle("Super boss", `${m[0]}, ${m[1]}`, A.t || ""); chrFx(O.au, "boom"); O.au && O.au.padOn(.35); rmAt(O, 5200, () => chrTitle("", "", "")); }));
+  shots.push(art("record", P1, [[1.2, 2, 0], [1.06, -2, 1]], 9000, null, () => vo(A.adv || [])));
+  shots.push(art("arrival", P2, [[1.08, 0, 2], [1.24, 0, -2]], 10000, (O) => { rmFlash(.3); chrFx(O.au, "rumble"); O.kick = .4; }, () => vo(A.enc || []).slice(0, 2)));
+  shots.push(art("fight", P2, [[1.28, -2, -1], [1.1, 2, 1]], 9000, (O) => { chrFx(O.au, "boom"); }, () => vo(A.enc || []).slice(2)));
+  shots.push(art("after", P1, [[1.1, 0, 1], [1.02, 0, 0]], 10000, (O) => { O.au && O.au.padTo(base.pal.pad.map(f => f * .9), .4); }, () => vo(A.def || [])));
+  shots.push({ id: "close", min: 6000, enter: (O) => { fmArt(null, 0); rmVeil(.9, 1); fmDevice(`<div class="ttl"><small>Super boss</small><h1>${esc(m[0])}</h1><h2>${esc(m[1])} · ${esc(A.t || "")}</h2></div>`); chrFx(O.au, "chime"); }, cam });
+  const b0 = base.build, t0 = base.tidy; base.build = (W, O) => { b0(W, O); try { O.g.visible = false; } catch (e) {} }; base.tidy = (W, O) => { fmArt(null, 0); t0(W, O); };
+  base.shots = shots; return base; }
+setTimeout(() => { try { ACT.fmSbLab = d => { if (!duelOwner()) return; const F = fmSuper(String(d.k || "")); if (!F) return; try { closeSheet(); } catch (e) {} chrPlay(F); };
+  const l0 = labAllHTML; labAllHTML = function (T) { const html = l0(T); if (!/class="labtabs"/.test(html) || ((sheet && sheet.labTab) || "films") !== "films") return html; const j = html.indexOf(">Season finale reels</h2>"); if (j < 0) return html; const k = html.lastIndexOf('<h2 class="sec"', j);
+    const rows = Object.keys(FM_SB).map(x => `<div class="strow"><div style="flex:1;min-width:0"><b>🎬 ${esc(FM_SB[x][0])}, ${esc(FM_SB[x][1])}</b><div class="note">${esc((ARCH[x] || {}).t || "")} · about 1½ min</div></div><button class="btn ghost" data-act="fmSbLab" data-k="${x}">▶ Watch</button></div>`).join("");
+    const d = document.createElement("div"); d.innerHTML = html.slice(0, k) + `<h2 class="sec">The super bosses</h2><div class="strows">${rows}</div>` + html.slice(k);
+    const H = [...d.querySelectorAll("h2.sec")]; H.forEach((h, i) => h.id = "lab-f" + i); const idx = d.querySelector(".labidx"); if (idx) idx.innerHTML = H.map((h, i) => `<button class="btn ghost sm" data-act="labJump" data-k="${i}">${esc(h.textContent.replace(/ · .*$/, ""))}</button>`).join("");
+    const tb = d.querySelector('.labtabs [data-k="films"] small'); if (tb) tb.textContent = d.querySelectorAll(".strow").length; return d.innerHTML; }; } catch (e) {} }, 0);
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
