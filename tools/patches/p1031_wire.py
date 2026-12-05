@@ -8,7 +8,7 @@ def rep(a, b, n=1):
     c = s.count(a); assert c == n, (c, a[:160]); s = s.replace(a, b)
 D = os.path.dirname(os.path.abspath(__file__))
 rep("const GAME_V = 1030;", "const GAME_V = 1031;")
-js = open(os.path.join(D, "p1031_films.js"), encoding="utf-8").read()
+js = open(os.path.join(D, "p1031_films.js"), encoding="utf-8").read() + "\n" + open(os.path.join(D, "p1031_tex.js"), encoding="utf-8").read()
 a = "/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use"
 rep(a, js + a)
 open(p, "w", encoding="utf-8").write(s); print("ok")

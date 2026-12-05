@@ -72,3 +72,9 @@ setTimeout(() => { try { ACT.fmSbLab = d => { if (!duelOwner()) return; const F 
     const d = document.createElement("div"); d.innerHTML = html.slice(0, k) + `<h2 class="sec">The super bosses</h2><div class="strows">${rows}</div>` + html.slice(k);
     const H = [...d.querySelectorAll("h2.sec")]; H.forEach((h, i) => h.id = "lab-f" + i); const idx = d.querySelector(".labidx"); if (idx) idx.innerHTML = H.map((h, i) => `<button class="btn ghost sm" data-act="labJump" data-k="${i}">${esc(h.textContent.replace(/ · .*$/, ""))}</button>`).join("");
     const tb = d.querySelector('.labtabs [data-k="films"] small'); if (tb) tb.textContent = d.querySelectorAll(".strow").length; return d.innerHTML; }; } catch (e) {} }, 0);
+/* v1031: in every film the soundtrack dips under each spoken line, the way the game's music already does (the film score ran on its own bus and
+   never ducked, so the Advisor was buried under it, above all on phone speakers) */
+(() => { try { const a0 = chrAu; chrAu = function () { const A = a0.apply(this, arguments); if (A) { CHR_AUL = A; A.fx0 = A.fx.gain.value; } return A; };
+  const t0 = voiceTalk; voiceTalk = function (on) { t0.apply(this, arguments); try { const A = CHR_AUL; if (!A || !A.c || A.c.state === "closed") return; const t = A.c.currentTime;
+      A.mus.gain.cancelScheduledValues(t); A.mus.gain.setTargetAtTime(on ? A.base * .3 : A.base, t, on ? .12 : .6); A.fx.gain.setTargetAtTime(on ? A.fx0 * .55 : A.fx0, t, on ? .12 : .6); } catch (e) {} }; } catch (e) {} })();
+var CHR_AUL = null;
