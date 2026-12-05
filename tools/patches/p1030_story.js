@@ -86,3 +86,9 @@ function fmScoutTick(O) { const S = O.scout; if (!S) return; const on = O.F.shot
       if (s.id === "ledger") { s.lines = () => fmNarVo([held ? N.held : N.cracked]).concat((L0 ? L0() : []).filter(l => !chrVo(l) ? false : true).slice(0, 1)); continue; }
       if (pre.length || post.length) s.lines = () => fmNarVo(pre).concat(L0 ? L0() : []).concat(fmNarVo(post)); }
     return R; }; })();
+/* the shelf tells you when there is something new to watch, and every chapter's weeks can be replayed from its card */
+function fmNewCheck() { try { if (!S || G.owner) return; S.fmSeen = S.fmSeen || {}; for (const f of fmLib()) { if (!f.on || S.fmSeen[f.k]) continue; S.fmSeen[f.k] = 1; dirty();
+      advLog(`🎬 New in the Cinematic Chronicle: ${f.n}. ${f.out}.`, "news"); toast(`🎬 New film in the Archives: ${f.n}`, "win"); } } catch (e) {} }
+setInterval(fmNewCheck, 60000); setTimeout(fmNewCheck, 20000);
+setTimeout(() => { try { const h0 = fmLibHTML; fmLibHTML = function () { let h = h0(); for (const f of fmLib()) { if (!f.on || f.k === "pm") continue; const c = f.k.split(":")[1], b = `data-act="fmWatch" data-k="${f.k}"`; const i = h.indexOf(b); if (i < 0) continue; const j = h.indexOf("</em>", i); if (j < 0) continue; h = h.slice(0, j + 5) + `<button class="fmwk" data-act="fmWkLab2" data-k="${c}">▶ The season, week by week</button>` + h.slice(j + 5); } return h; };
+    ACT.fmWkLab2 = d => { const c = +(d.k || 0), f = fmLib().find(x => x.k === "c:" + c); if (!f || !f.on) return; try { closeSheet(); } catch (e) {} chrPlay(fmWeeks(c)); }; } catch (e) {} }, 0);
