@@ -6,4 +6,5 @@ p=8950
 for c in 100 101 102 14 22 23 24 25 26; do
   case $c in 100) n="Prologue 1 - Omens";; 101) n="Prologue 2 - The Countdown";; 102) n="Prologue 3 - The Signal";; 14) n="The Hollow Choir - The Stars Go Out";; 22) n="Pantheon 1 - The Firstborn Wake";; 23) n="Pantheon 2 - Aurelion";; 24) n="Pantheon 3 - Shivara";; 25) n="Pantheon 4 - Quetzalcoatl";; 26) n="Pantheon 5 - Judgment of the Firstborn";; esac
   run sea$c "ACT.fmSeaLab({k:'$c:won'})" "$O/films/$n.mp4" $p; p=$((p+1)); done
+run anima "ACT.fmAnLab()" "$O/films/The Neverending Punishment - Anima.mp4" $p
 echo ALLDONE >> queue2.log

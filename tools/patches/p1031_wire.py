@@ -1,4 +1,4 @@
-"""v1031: the season films (the Omens prologue in three parts, the Hollow Choir, the five Firstborn Pantheon seasons) told from their own
+"""v1031: the Anima film and the season films (the Omens prologue in three parts, the Hollow Choir, the five Firstborn Pantheon seasons) told from their own
 records, on the Boss Lab's Films & videos tab (p1031_films.js)."""
 import sys, os
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
