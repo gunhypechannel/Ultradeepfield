@@ -3,7 +3,7 @@
    film, and the opening music made in code).
    A brand-new commander's first launch is one continuous camera journey through the galaxy map's own renderer: its starfield, nebulae,
    binary suns, the Gargantua black hole and the Cube, with the film's set pieces added for the length of the film: the spiral of the
-   galaxy, the Architects' pyramids lighting up, the five seals, glimpses of the Wardens (an eye, a wing, the Judge), ruins and the
+   galaxy, the Architects' pyramids lighting up, the five seals, glimpses of the Wardens (the Pyramid Overlord, the Orbital Devourer, the Void Warden), ruins and the
    Concord's fleets (where you choose your House), the Rim pyramid where she wakes as a hologram, the Hive's ambush and the pods, and your
    world; then a dive through its clouds onto your base, where the camera settles into the base's own view and the interface fades in.
    Every line is one she already speaks, all voiced. The music and effects are synthesized. It plays once; Skip is there from the first
@@ -77,6 +77,9 @@ function opnFx(kind, a) { const A = G.opn && G.opn.au; if (!A) return; const c =
     else if (kind === "swarm") { const n = noise(5), f = c.createBiquadFilter(), am = c.createGain(), lf = c.createOscillator(), lfg = c.createGain(); f.type = "bandpass"; f.frequency.value = 1300; f.Q.value = 3; lf.frequency.value = 23; lfg.gain.value = .5; am.gain.value = .5; lf.connect(lfg); lfg.connect(am.gain); n.connect(f); f.connect(am); env(am, t, .5, 5, 1.2); n.start(t); lf.start(t); lf.stop(t + 5); }
     else if (kind === "boom") { const n = noise(1.6), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.2); n.connect(f); env(f, t, (a || .6), 1.5, .005); n.start(t);
       const o = c.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(32, t + .6); env(o, t, .5 * (a || .6), .8, .005); o.start(t); o.stop(t + .9); }
+    else if (kind === "zap") { const o = c.createOscillator(), f = c.createBiquadFilter(); o.type = "square"; o.frequency.setValueAtTime(1500 + Math.random() * 300, t); o.frequency.exponentialRampToValueAtTime(420, t + .13); f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 1.5; o.connect(f); env(f, t, (a || .12), .16, .003); o.start(t); o.stop(t + .18); }
+    else if (kind === "hzap") { const o = c.createOscillator(), f = c.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(340 + Math.random() * 80, t); o.frequency.exponentialRampToValueAtTime(110, t + .22); f.type = "lowpass"; f.frequency.value = 900; o.connect(f); env(f, t, (a || .1), .26, .004); o.start(t); o.stop(t + .28); }
+    else if (kind === "flak") { const n = noise(.35), f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2200; f.Q.value = .8; n.connect(f); env(f, t, (a || .16), .3, .002); n.start(t); }
     else if (kind === "whoosh") { const n = noise(2.4), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2400, t + 1.1); f.frequency.exponentialRampToValueAtTime(400, t + 2.2); n.connect(f); env(f, t, .22, 2.3, .9); n.start(t); }
     else if (kind === "holo") { for (const [fr, d] of [[880, 0], [1318.5, .12], [1760, .24]]) { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = fr; env(o, t + d, .06, 1.6, .02); o.start(t + d); o.stop(t + d + 1.7); } }
     else if (kind === "win") { [523.25, 659.26, 783.99, 1046.5].forEach((fr, i) => { const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = fr; env(o, t + i * .09, .12, 1.4, .01); o.start(t + i * .09); o.stop(t + i * .09 + 1.5); }); }
@@ -229,7 +232,11 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
       x.fillStyle = "rgba(225,250,255,1)"; for (const ex of [.475, .525]) { x.beginPath(); x.ellipse(w * (ex * .96 + .02), h * (.1 * .96 + .03), 4, 1.4, 0, 0, TAU); x.fill(); }
       const gr = x.createRadialGradient(w * .975, h * .385, 0, w * .975, h * .385, 24); gr.addColorStop(0, "rgba(255,255,235,1)"); gr.addColorStop(.3, "rgba(170,255,210,.75)"); gr.addColorStop(1, "rgba(160,255,200,0)"); x.fillStyle = gr; x.fillRect(w - 30, h * .385 - 26, 30, 52); });
     const p3 = opnOrb(1250, 120, aG + 1.18); O.judB = add(new TH.Sprite(glowMat("90,140,220", 0x5d8ad8, 0))); O.judB.position.set(...p3); O.judB.scale.setScalar(760);
-    O.jud = add(new TH.Mesh(new TH.PlaneGeometry(190, 380), new TH.MeshBasicMaterial({ map: judT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide }))); O.jud.position.set(p3[0], p3[1], p3[2]); O.judP = p3; try { if (typeof pnPupLoad === "function") pnPupLoad("pn_niva"); } catch (e) {} }
+    O.jud = add(new TH.Mesh(new TH.PlaneGeometry(190, 380), new TH.MeshBasicMaterial({ map: judT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide }))); O.jud.position.set(p3[0], p3[1], p3[2]); O.judP = p3; /* v1025 the three Wardens a new commander meets first, each in its own light: the Pyramid Overlord in a dark cloud, the Orbital
+       Devourer across a star, the Void Warden against the blue at the edge of the galaxy (owner's choice) */
+    O.wd = []; try { BOSS3D.init(TH); BOSS3D.paint = 0; BOSS3D.lod = tier ? 1 : 0; const pD = opnOrb(760, 150, aG + 1.0); O.star.position.set(pD[0] * 1.18, pD[1] + 40, pD[2] * 1.18); O.starP = pD; [["ovl", p1, 150, 0xc58bff], ["dev", pD, 105, 0xffa860], ["war", p3, 300, 0x7ab8ff]].forEach(([k, p, h, col]) => { const b = BOSS3D.prep(BOSS3D[WB[k].m3](), wbEnv(W.renderer)); if (b.own && k !== "ovl") for (const o of b.own) o.visible = false; b.grp.visible = true;
+      const gp = add(new TH.Group()), inner = new TH.Group(); inner.add(b.grp); gp.add(inner); b.grp.updateMatrixWorld(true); const bb = new TH.Box3(), vis = o => { for (let q = o; q && q !== b.grp; q = q.parent) if (!q.visible) return false; return true; }; b.grp.traverse(o => { if (o.isMesh && o.geometry && vis(o)) { o.geometry.computeBoundingBox && !o.geometry.boundingBox && o.geometry.computeBoundingBox(); if (o.geometry.boundingBox) bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); if (bb.isEmpty()) bb.setFromObject(b.grp); const c = bb.getCenter(new TH.Vector3()), hh = Math.max(bb.max.y - bb.min.y, bb.max.x - bb.min.x, bb.max.z - bb.min.z, 1); b.grp.position.sub(c); gp.scale.setScalar(h / hh); gp.position.set(...p); gp.visible = false;
+      const back = add(new TH.PointLight(col, 0, h * 5, 1.2)), key = add(new TH.PointLight(0xfff2e0, 0, h * 5, 1.2)); back.position.set(p[0] * 1.12, p[1] + h * .6, p[2] * 1.12); key.position.set(p[0] * .86, p[1] + h * .3, p[2] * .86); O.wd.push({ k, b, gp, inner, p, back, key, h }); }); } catch (e) { console.warn(e); } }
   /* 6. ruins drifting along an arm, for the flyover */
   { const n = [70, 50, 32][tier], K = opnKit(tier), rm = new TH.MeshStandardMaterial({ map: K.rock.map, normalMap: K.rock.nrm, roughness: .94, metalness: .06 }), M = new TH.Matrix4(), Q = new TH.Quaternion(), E = new TH.Euler();
     const rocks = [0, 1, 2].map(v => { const gi = new TH.IcosahedronGeometry(1, tier === 2 ? 2 : 3), P = gi.attributes.position, nz = opnNoise(500 + v), tmp = new TH.Vector3();
@@ -275,6 +282,10 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
     O.hive = add(new TH.InstancedMesh(geo, new TH.MeshStandardMaterial({ map: opnKit(tier).chitin.map, normalMap: opnKit(tier).chitin.nrm, emissiveMap: opnKit(tier).chitin.emi, roughness: .4, metalness: .6, emissive: 0xffffff, emissiveIntensity: 1.1, side: TH.DoubleSide }), n)); O.hive.frustumCulled = false; O.hive.visible = false;
     O.hv = Array.from({ length: n }, (_, i) => ({ src: r(), side: r() < .5 ? -1 : 1, d: r() * 2600, rad: 18 + r() * 42, ph: r() * TAU, w: (.5 + r() * .6) * (r() < .5 ? -1 : 1), hy: (r() - .5) * 26, s: .55 + r() * .5 }));
     O.ex = Array.from({ length: 22 }, () => { const s = add(new TH.Sprite(glowMat("255,170,80", 0xffb060, 0))); s.visible = false; return { s, t0: -1e9, sz: 10 }; }); O.exI = 0;
+    /* v1025 the fight in the dark: bolts both ways, muzzle and impact flashes, the arks' shields */
+    { const nb = [60, 46, 30][tier], mk = col => { const bg = new TH.BoxGeometry(.26, .26, 1); bg.translate(0, 0, -.5); const bm = add(new TH.InstancedMesh(bg, new TH.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, blending: AB, depthWrite: false }), nb)); bm.frustumCulled = false; const M0 = new TH.Matrix4().makeScale(.0001, .0001, .0001); for (let i = 0; i < nb; i++) bm.setMatrixAt(i, M0); return { m: bm, n: nb, L: Array.from({ length: nb }, () => ({ on: 0 })), i: 0 }; };
+      O.boltH = mk(0x8dff3a); O.boltF = mk(0x6fd4ff); O.boltG = mk(0xffc860); O.bolt = O.boltF; O.bolts = [O.boltH, O.boltF, O.boltG]; O.fl = Array.from({ length: 24 }, () => { const s2 = add(new TH.Sprite(glowMat("210,235,255", 0xd8ecff, 0))); s2.visible = false; return { s: s2, t0: -1e9, sz: 3 }; }); O.flI = 0;
+      O.shd = add(new TH.Sprite(glowMat("120,200,255", 0x8fd4ff, 0))); O.shd.visible = false; }
     const pn = 26; O.pod = add(new TH.InstancedMesh(opnPodGeo(), new TH.MeshStandardMaterial({ map: opnKit(tier).pod.map, normalMap: opnKit(tier).pod.nrm, emissiveMap: opnKit(tier).pod.emi, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .45, metalness: .55 }), pn)); O.pod.visible = false; O.pod.frustumCulled = false;
     const pa = new Float32Array(pn * 3), pgeo = new TH.BufferGeometry(); pgeo.setAttribute("position", new TH.BufferAttribute(pa, 3)); O.podG = add(new TH.Points(pgeo, new TH.PointsMaterial({ size: 1.6, map: glowTex("255,226,170", 1), color: 0xffd090, transparent: true, depthWrite: false, blending: AB })));
     O.podG.visible = false; O.podG.frustumCulled = false; O.pv = Array.from({ length: pn }, (_, i) => ({ a: r() * TAU, b: (r() - .5) * 1.2, sp: 10 + r() * 22, ark: i % 2, d: r() * 900, hl: i % 3, got: 2000 + i * 190 + r() * 300 })); }
@@ -294,13 +305,17 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
   g.traverse(o => o.layers.enable(OPN_LY));
   const keep = [W.scene.userData.sky, ...(W.scene.userData.neb || []), W.bhDisk, W.bhLens, ...(W.bhJets || []), ...(W.binaries || []).map(b => b.grp)].filter(Boolean);
   for (const o of keep) o.traverse(q => q.layers.enable(OPN_LY)); for (const o of W.scene.children) if (o.isLight) o.layers.enable(OPN_LY);
+  { const ks = new Set(keep); for (const o of W.scene.children) if (o !== g && !ks.has(o) && !o.isLight) o.traverse(q => { if (q.layers.mask & (1 << OPN_LY)) { q.layers.disable(OPN_LY); (O.unLy = O.unLy || []).push(q); } }); } /* v1025 the map's own bosses (drawn on every layer) stay out of the film */
   O.camMask = W.camera.layers.mask; W.camera.layers.set(OPN_LY); O.fov0 = W.camera.fov;
 }
 /* the count on the Cube's ring: 60 marks, lit up to n */
 function opnCount(O, n) { if (O.cntN === n) return; O.cntN = n; const x = O.cntCv.getContext("2d"), w = 512; x.clearRect(0, 0, w, w); x.save(); x.translate(w / 2, w / 2);
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU - Math.PI / 2, on = i < n; x.strokeStyle = on ? "rgba(170,255,200,1)" : "rgba(120,200,160,.22)"; x.lineWidth = on ? 7 : 4; x.beginPath(); x.moveTo(Math.cos(a) * 200, Math.sin(a) * 200); x.lineTo(Math.cos(a) * (i % 5 ? 222 : 236), Math.sin(a) * (i % 5 ? 222 : 236)); x.stroke(); }
   x.strokeStyle = "rgba(150,255,190,.5)"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 190, 0, TAU); x.stroke(); x.restore(); O.cntTx.needsUpdate = true; }
-function opnBoom(O, p, sz) { const e = O.ex[O.exI++ % O.ex.length]; e.s.position.set(p.x, p.y, p.z); e.t0 = O.T; e.sz = sz || 12; e.s.visible = true; }
+function opnFlash(O, p, sz, col) { const f = O.fl[O.flI++ % O.fl.length]; f.s.position.set(p.x != null ? p.x : p[0], p.y != null ? p.y : p[1], p.z != null ? p.z : p[2]); f.t0 = O.T; f.sz = sz || 3; f.s.material.color.setHex(col || 0xd8ecff); f.s.visible = true; }
+function opnShoot(O, a, b, col, spd, o) { const B = col === 0x9dff4a ? O.boltH : col === 0xffd27a ? O.boltG : O.boltF; if (!B) return null; const k = B.i++ % B.n, x = B.L[k], A = new TH.Vector3(a.x != null ? a.x : a[0], a.y != null ? a.y : a[1], a.z != null ? a.z : a[2]), Bp = new TH.Vector3(b.x != null ? b.x : b[0], b.y != null ? b.y : b[1], b.z != null ? b.z : b[2]);
+  Object.assign(x, { on: 1, a: A, b: Bp, t0: O.T, d: Math.max(140, A.distanceTo(Bp) / spd * 1000), len: Math.min(6, A.distanceTo(Bp) * .12), cut: 1, h: null, ark: null, pod: 0 }, o || {}); opnFlash(O, A, o && o.mz || 2.4, col); return x; }
+function opnBoom(O, p, sz) { if ((sz || 12) >= 14) O.kick = performance.now(); const e = O.ex[O.exI++ % O.ex.length]; e.s.position.set(p.x, p.y, p.z); e.t0 = O.T; e.sz = sz || 12; e.s.visible = true; }
 /* ---------- the shots: each starts from wherever the camera is and blends into its own move ---------- */
 function opnShots(O) { const C = O.C, H = O.H, din = O.din, aH = O.aH, aG = O.aG, side = [-din[2], 0, din[0]];
   const at = (B, f, s, u) => [B[0] + din[0] * f + side[0] * s, B[1] + u, B[2] + din[2] * f + side[2] * s];
@@ -312,10 +327,11 @@ function opnShots(O) { const C = O.C, H = O.H, din = O.din, aH = O.aH, aG = O.aG
     { id: 4, min: 8500, lines: ["a1"], fx: [[200, "rise"]], bl: .12, cam: u => { const k = opnE(u), a = Math.atan2(50, 14) + .9 * k; return { p: opnOrb(52 + 380 * k, 9 + 290 * k, a), l: [0, 0, 0], fov: 33 + 9 * k }; } },
     { id: 5, min: 6000, bl: .1, cam: u => { const k = opnE(u), a = Math.atan2(50, 14) + .9 + 1.3 * k; return { p: opnOrb(432 - 322 * k, 299 - 271 * k, a), l: [0, 8 * k, 0], fov: 42 - 2 * k }; } },
     { id: 6, min: 5600, lines: ["a2"], bl: .25, cam: u => { const k = opnE(u), a = Math.atan2(50, 14) + 2.2 + .5 * k; return { p: opnLerp(opnOrb(110, 28, a), [C[0] + Math.cos(a + .4) * 92, C[1] + 22, C[2] + Math.sin(a + .4) * 92], k), l: opnLerp([0, 8, 0], C, k), fov: 40 }; } },
-    { id: 7, min: 8200, lines: ["a3"], bl: .12, cam: u => { const k1 = opnE(clamp(u / .28, 0, 1)), k2 = clamp((u - .28) / .72, 0, 1), a0 = aG, R0 = opnOrb(480, 52, a0);
-      if (u < .28) return { p: opnLerp(O.p6 || [60, 60, 0], R0, k1), l: opnLerp(C, O.eyeP, k1), fov: 40 };
-      const a = a0 + 1.12 * k2, p = opnOrb(480 - 10 * k2, 52 - 12 * k2, a), w1 = clamp(1 - Math.abs(k2 - .12) / .3, 0, 1), w2 = clamp(1 - Math.abs(k2 - .5) / .3, 0, 1), w3 = clamp(1 - Math.abs(k2 - .9) / .32, 0, 1), sw = w1 + w2 + w3 || 1;
-      const l = [0, 1, 2].map(j => (O.eyeP[j] * w1 + O.starP[j] * w2 + O.judP[j] * w3) / sw); return { p, l, fov: 42 }; } },
+    { id: 7, min: 11500, lines: ["a3"], bl: .1, cam: u => { const Wd = O.wd || [], k1 = opnE(clamp(u / .2, 0, 1)), pose = j => { const w = Wd[j]; if (!w) return { p: opnOrb(480, 52, aG), l: C }; const p = w.p, r = Math.hypot(p[0], p[2]), d = w.h * [3.4, 3.6, 3.3][j], f = (r - d) / r, sa = [.35, -.3, .2][j]; return { p: [p[0] * f - p[2] / r * d * sa, p[1] + w.h * [1.1, .3, .2][j], p[2] * f + p[0] / r * d * sa], l: [p[0], p[1] - w.h * .04, p[2]] }; };
+      /* v1025 one beat per Warden: the camera comes to each and holds while it wakes */
+      if (u < .2) { const P0 = pose(0); return { p: opnLerp(O.p6 || [60, 60, 0], P0.p, k1), l: opnLerp(C, P0.l, k1), fov: 40 }; }
+      const sg = (u - .2) / .8 * 3, jn = Math.min(2, Math.floor(sg)), f = sg - jn, A = pose(jn), Bp = pose(Math.min(2, jn + 1)), m = jn < 2 ? opnE(clamp((f - .62) / .38, 0, 1)) : 0, push = 1 - .1 * opnE(f);
+      const P = opnLerp(A.p, Bp.p, m), L = opnLerp(A.l, Bp.l, m); return { p: [L[0] + (P[0] - L[0]) * push, L[1] + (P[1] - L[1]) * push, L[2] + (P[2] - L[2]) * push], l: L, fov: 40 }; } },
     { id: 8, min: 7200, lines: ["c1"], bl: .3, cam: u => { const k = opnE(u), p = opnCR(O.path8, k * .96), q = opnCR(O.path8, Math.min(1, k * .96 + .06)); return { p: [p[0], p[1] + 4, p[2]], l: [q[0], q[1] + 1, q[2]], fov: 46 }; } },
     { id: 9, min: 2600, pick: 1, bl: .35, cam: (u, e) => { const F = O.F9, a = Math.atan2(F[2], F[0]) + Math.sin(e * .00025) * .12; return { p: [F[0] + Math.cos(a) * 96, F[1] + 74, F[2] + Math.sin(a) * 96], l: [F[0], F[1] - 6, F[2]], fov: 44 }; } },
     { id: 10, min: 5400, lines: ["c2"], bl: .4, cam: u => { const k = opnE(u), F = O.F9, d = Math.hypot(F[0], F[2]), ux = F[0] / d, uz = F[2] / d; return { p: [ux * (230 - 60 * k), 70 - 10 * k, uz * (230 - 60 * k)], l: opnLerp([F[0] * .7, 0, F[2] * .7], C, Math.min(1, k * 1.6)), fov: 42 - 6 * k }; } },
@@ -389,12 +405,15 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   /* the Cube's count: it starts in shot 6 and jumps in shot 10 */
   if (id >= 6) { const n = id === 6 ? Math.floor(4 + O.u * 10) : id < 10 ? 14 : id === 10 ? Math.floor(14 + opnE(O.u) * 38) : 52; if (n !== O.cntN) opnFx("tick", n % 2); opnCount(O, n); O.cnt.material.opacity = id >= 6 && id <= 11 ? .85 : .5; O.cnt.material.rotation = -sec * .05; if (O.cube) O.cube.rotation.y = sec * .12; }
   /* the Wardens, glimpsed along the Rim */
-  if (id === 7) { const k2 = clamp((O.u - .28) / .72, 0, 1); if (!O.wf1 && k2 > .05) { O.wf1 = 1; opnFx("warden"); }
-    const eo = opnE(clamp((k2 - .04) / .16, 0, 1)) * (1 - opnE(clamp((k2 - .36) / .12, 0, 1))); O.eye.material.opacity = eo; O.eye.scale.set(70, 1 + 34 * eo, 1); O.eyeC.material.opacity = .85 * clamp(k2 * 4, 0, 1);
-    O.star.material.opacity = clamp((k2 - .25) * 4, 0, 1) * (1 - clamp((k2 - .8) * 5, 0, 1)); const wk = clamp((k2 - .34) / .32, 0, 1); O.wing.material.opacity = wk > 0 && wk < 1 ? .96 : 0; O.wing.position.set(O.starP[0], O.starP[1] - 60 + 120 * wk, O.starP[2]); O.wing.rotation.z = -.4 + .5 * wk; O.wing.lookAt(cp);
-    if (!O.wf2 && k2 > .7) { O.wf2 = 1; opnFx("warden"); } const jo = clamp((k2 - .66) / .2, 0, 1); O.jud.material.opacity = jo; O.judB.material.opacity = .55 * jo; O.jud.lookAt(cp.x, O.judP[1], cp.z); opnNiv(O, jo, cp); }
-  else if (O.eye.material.opacity) { O.eye.material.opacity = O.eyeC.material.opacity = O.star.material.opacity = O.wing.material.opacity = 0; }
-  if (id >= 8 && id <= 9 && O.jud.material.opacity) { O.jud.material.opacity = Math.max(0, O.jud.material.opacity - .02); O.judB.material.opacity = O.jud.material.opacity * .55; opnNiv(O, O.jud.material.opacity); }
+  if (id === 7) { const k2 = clamp((O.u - .2) / .8, 0, 1); if (!O.wf1 && k2 > .05) { O.wf1 = 1; opnFx("warden"); }
+    O.eye.material.opacity = 0; O.wing.material.opacity = 0; O.jud.material.opacity = 0; O.eyeC.material.opacity = .85 * clamp(k2 * 4, 0, 1);
+    O.star.material.opacity = clamp((k2 - .25) * 4, 0, 1) * (1 - clamp((k2 - .8) * 5, 0, 1)) * .8;
+    if (!O.wf2 && k2 > .7) { O.wf2 = 1; opnFx("warden"); } const jo = clamp((k2 - .62) / .2, 0, 1); O.judB.material.opacity = .45 * jo;
+    /* each Warden wakes as the camera reaches it: its light comes up, it turns to look at you */
+    (O.wd || []).forEach((w, j) => { const a0 = [-.1, .22, .55][j], on = opnE(clamp((k2 - a0) / .12, 0, 1)); w.gp.visible = on > .01; w.back.intensity = 3.2 * on; w.key.intensity = (j === 1 ? 2.4 : 1.1) * on; if (!w.gp.visible) return; w.gp.lookAt(cp.x, w.p[1], cp.z); w.inner.rotation.y = Math.sin(sec * .25 + j) * .12; try { w.b.tick(performance.now()); } catch (e) {} if (!w.lyT || performance.now() - w.lyT > 500) { w.lyT = performance.now(); w.gp.traverse(o => o.layers.enable(OPN_LY)); } /* parts a model adds as it moves join the film's layer */ if (on > .5 && !w.act) { w.act = 1; try { w.b.act("roar"); } catch (e) {} } }); }
+  else if (O.eyeC.material.opacity) { O.eye.material.opacity = O.eyeC.material.opacity = O.star.material.opacity = O.wing.material.opacity = 0; }
+  if (id !== 7 && O.wd) for (const w of O.wd) { if (!w.gp.visible) continue; const f = Math.max(0, w.back.intensity - .08); w.back.intensity = f; w.key.intensity = f * .35; if (f <= 0 || id > 9) w.gp.visible = false; }
+  if (id >= 8 && id <= 9 && O.judB.material.opacity) { O.judB.material.opacity = Math.max(0, O.judB.material.opacity - .015); }
   /* the Concord's lanes along the arm */
   { const on = id >= 7 && id <= 9; O.lanes.grp.visible = on; O.ruin.visible = on || id === 10; for (const a of O.arcs) a.visible = O.ruin.visible;
     if (on) { O.lanes.items.forEach(it => { if (!it) return; const lu = ((sec * (.012 + it.lane * .003) + it.j / 6 + it.lane * .13) % 1), p = opnCR(O.path8, lu), q = opnCR(O.path8, Math.min(1, lu + .01)), off = [(it.lane - 1) * 17, 5 + it.lane * 5 + Math.sin(it.j) * 2];
@@ -413,7 +432,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   if (O.expF) { const F = O.expF, H = O.H, din = O.din, sd = [-din[2], 0, din[0]], k12 = id === 12 ? opnE(O.u) : id > 12 ? 1 : 0, ctr = [H[0] + din[0] * (260 - 120 * k12), 8, H[2] + din[2] * (260 - 120 * k12)]; O.expP = ctr; O.expF.grp.visible = id >= 12;
     const out = [-din[0], 0, -din[2]];
     F.items.forEach((it, i) => { if (!it) return; const o = it.o; let p = [ctr[0] + sd[0] * o[0] + out[0] * o[2], ctr[1] + o[1], ctr[2] + sd[2] * o[0] + out[2] * o[2]], dir = out;
-      if (id >= 13 && it.war && it.on) { const dieAt = 900 + i * 520; if (O.T - O.hT0 > dieAt) { it.on = 0; opnBoom(O, new TH.Vector3(...p), it.len * 2.2); opnFx("boom", .45); } }
+      if (id >= 13 && it.war && it.on) { const dieAt = 2200 + i * 1500; if (O.T - O.hT0 > dieAt) { it.on = 0; opnBoom(O, new TH.Vector3(...p), it.len * 2.2); opnFx("boom", .45); } }
       if (it.hl != null && id >= 15) { const k = opnE(clamp(e / 4200, 0, 1)), c = O.podC || ctr; p = opnLerp(p, [c[0] + (it.hl - 1) * 9, c[1] + 2, c[2] + 6], k); if (id === 16) p = opnLerp(p, O.HP, opnE(O.u) * .7); O.hlP = it.hl === 1 ? p : O.hlP; }
       if (it.ark != null && id === 16) p = opnLerp(p, O.HP, opnE(O.u) * .7);
       it.pos.set(p[0], p[1], p[2]); it.dir.set(dir[0], 0, dir[2]); }); O.flSync(F);
@@ -432,7 +451,30 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
     O.hv.forEach((h, i) => { const src = [H[0] - din[0] * 120 + sd[0] * h.side * (80 + h.src * 160), 30 + h.hy * 2, H[2] - din[2] * 120 + sd[2] * h.side * (80 + h.src * 160)], k = opnE(clamp((he - h.d) / 2600, 0, 1)), a = h.ph + he * .0006 * h.w;
       const orb = [c[0] + Math.cos(a) * h.rad, c[1] + h.hy + Math.sin(he * .001 + h.ph) * 3, c[2] + Math.sin(a) * h.rad]; let p = opnLerp(src, orb, k); if (leave) p = opnLerp(p, src, leave);
       const prev = h.p || p; V1.set(p[0], p[1], p[2]); V2.set(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); if (V2.lengthSq() < 1e-6) V2.set(Math.cos(a + 1.57), 0, Math.sin(a + 1.57)); h.p = p;
-      Mq.lookAt(V2.normalize(), z0, up); Q.setFromRotationMatrix(Mq); Sv.setScalar(he < h.d ? .0001 : h.s); M.compose(V1, Q, Sv); O.hive.setMatrixAt(i, M); }); O.hive.instanceMatrix.needsUpdate = true; }
+      Mq.lookAt(V2.normalize(), z0, up); Q.setFromRotationMatrix(Mq); Sv.setScalar(he < h.d || h.dead ? .0001 : h.s); M.compose(V1, Q, Sv); O.hive.setMatrixAt(i, M); }); O.hive.instanceMatrix.needsUpdate = true; }
+  /* v1025 the fight: the swarm fires on the arks, the warships and (once they are out) the pods; the warships fire back, and their
+     point defence cuts down bolts aimed at the pods. A third of the swarm can be shot down; the rest keep circling */
+  if (id >= 13 && id <= 15 && O.expF && O.bolt && O.hive.visible) { const F = O.expF, he = O.T - O.hT0, ships = F.items.filter(x => x && x.on), war0 = ships.filter(x => x.war), war = war0.length ? war0 : ships, arks = ships.filter(x => x.ark != null), live = O.hv.filter(h => h.p && !h.dead && he > h.d + 1600), dead = O.hv.length - O.hv.filter(h => !h.dead).length, pa = O.podG && O.podG.geometry.attributes.position.array;
+    const rate = id === 15 ? .55 : 1;
+    for (let vq = 0, vn = O.T > (O.nxH || 0) && live.length && ships.length ? 2 + (Math.random() * 2 | 0) : 0; vq < vn; vq++) { O.nxH = O.T + (90 + Math.random() * 150) / rate; const h = live[Math.random() * live.length | 0]; let tp = null, pod = 0, ark = null;
+      if (id >= 14 && pa && Math.random() < .55) { const j = Math.random() * O.pv.length | 0; if (!O.pv[j].gone && pa[j * 3 + 2] < 1e4) { tp = [pa[j * 3], pa[j * 3 + 1], pa[j * 3 + 2]]; pod = 1; } }
+      if (!tp) { const s2 = (Math.random() < .6 && arks.length ? arks : ships)[Math.random() * (Math.random() < .6 && arks.length ? arks.length : ships.length) | 0] || ships[0]; tp = s2.pos; ark = s2.ark != null ? s2 : null; }
+      const x = opnShoot(O, h.p, tp, 0x9dff4a, 150, { ark, pod, mz: 1.6 }); if (x && O.T > (O.zH || 0)) { O.zH = O.T + 260; opnFx("hzap", .07); }
+      /* point defence: a warship close by cuts the bolt down halfway */
+      if (x && pod && war.length && Math.random() < .7) { const s3 = war[Math.random() * war.length | 0], m = x.a.clone().lerp(x.b, .5); x.cut = .5; const y = opnShoot(O, s3.pos, m, 0x8fdcff, 300, { mz: 1.8 }); if (y) { y.d = x.d * .5; y.icp = 1; } } }
+    for (let vq = 0, vn = O.T > (O.nxF || 0) && war.length && live.length ? 1 + (Math.random() * 2 | 0) : 0; vq < vn; vq++) { O.nxF = O.T + (70 + Math.random() * 110) / rate; const s2 = war[Math.random() * war.length | 0]; let h = live[Math.random() * live.length | 0];
+      if (id >= 14 && O.podC) { for (let q = 0; q < 4; q++) { const h2 = live[Math.random() * live.length | 0], c = O.podC; if (Math.hypot(h2.p[0] - c[0], h2.p[2] - c[2]) < Math.hypot(h.p[0] - c[0], h.p[2] - c[2])) h = h2; } }
+      const x = opnShoot(O, s2.pos, h.p, Math.random() < .5 ? 0x7fd8ff : 0xffd27a, 280, { h: dead < O.hv.length * .34 ? h : null, mz: 2.6 }); if (x && O.T > (O.zF || 0)) { O.zF = O.T + 180; opnFx("zap", .06); } } }
+  if (O.bolts) for (const B of O.bolts) { const M = O._BM || (O._BM = new TH.Matrix4()), Mq = O._BMq || (O._BMq = new TH.Matrix4()), Q = O._BQ || (O._BQ = new TH.Quaternion()), V = O._BV || (O._BV = new TH.Vector3()), Sv = O._BS || (O._BS = new TH.Vector3()), up = O._up || new TH.Vector3(0, 1, 0); let dirty = 0;
+    B.L.forEach((x, i) => { if (!x.on) { if (x.was) { x.was = 0; M.makeScale(.0001, .0001, .0001); B.m.setMatrixAt(i, M); dirty = 1; } return; } x.was = 1; dirty = 1; const k = (O.T - x.t0) / x.d;
+      if (k >= x.cut || id > 15) { x.on = 0; M.makeScale(.0001, .0001, .0001); B.m.setMatrixAt(i, M); if (id > 15) return; V.copy(x.a).lerp(x.b, Math.min(1, x.cut));
+        if (x.cut < 1 || x.icp) { opnFlash(O, V, 5, 0xfff0c0); if (O.T > (O.zK || 0)) { O.zK = O.T + 200; opnFx("flak", .1); } }
+        else { opnFlash(O, V, x.h ? 4 : 3, x.h ? 0xffe0a0 : 0xd8ffc0); if (x.h && !x.h.dead && Math.random() < .4) { x.h.dead = 1; opnBoom(O, new TH.Vector3(...x.h.p), 6); if (O.T > (O.zB || 0)) { O.zB = O.T + 300; opnFx("boom", .14); } } if (x.ark) { O.shd.visible = true; O.shd.position.copy(x.ark.pos); O.shd.t0 = O.T; O.shd.sz = (x.ark.len || 10) * 2.6; } }
+        return; }
+      V.copy(x.a).lerp(x.b, k); Mq.lookAt(x.b, x.a, up); Q.setFromRotationMatrix(Mq); Sv.set(1, 1, x.len); M.compose(V, Q, Sv); B.m.setMatrixAt(i, M); });
+    if (dirty) B.m.instanceMatrix.needsUpdate = true; }
+  if (O.fl) { for (const f of O.fl) { if (!f.s.visible) continue; const k = (O.T - f.t0) / 260; if (k >= 1) { f.s.visible = false; continue; } f.s.material.opacity = 1 - k; f.s.scale.setScalar(f.sz * (.6 + k * 1.2)); }
+    if (O.shd.visible) { const k = (O.T - O.shd.t0) / 500; if (k >= 1) O.shd.visible = false; else { O.shd.material.opacity = .55 * (1 - k); O.shd.scale.setScalar(O.shd.sz * (1 + k * .15)); } } }
   /* explosions */
   for (const x of O.ex) { if (!x.s.visible) continue; const k = (O.T - x.t0) / 900; if (k >= 1) { x.s.visible = false; continue; } x.s.material.opacity = (1 - k) * (k < .1 ? k * 10 : 1); x.s.scale.setScalar(x.sz * (.4 + 1.4 * opnEo(k))); }
   /* your world turns */
@@ -446,6 +488,7 @@ function opnCam(W, t) { const O = G.opn; if (!O || !O.ready || !O.g) return; try
   if (s && O.camFrom && s.bl) { const k = opnE(clamp((O.u || 0) / s.bl, 0, 1)); if (k < 1) P = { p: opnLerp(O.camFrom.p, P.p, k), l: opnLerp(O.camFrom.l, P.l, k), fov: O.camFrom.fov + (P.fov - O.camFrom.fov) * k, roll: (P.roll || 0) * k }; }
   O.camNow = P; if (s && s.id === 6) O.p6 = P.p;
   let px = P.p[0], py = P.p[1], pz = P.p[2]; if (s && s.shake && !reduced) { const a = Math.min(1, (performance.now() - O.s0) / 1500) * 1.1, tt = performance.now() * .001; px += (Math.sin(tt * 13.1) + Math.sin(tt * 7.3)) * a * .5; py += Math.sin(tt * 11.7) * a * .5; pz += Math.cos(tt * 9.4) * a * .5; }
+  if (O.kick && !reduced) { const kk = 1 - (performance.now() - O.kick) / 700; if (kk > 0) { const tt = performance.now() * .001, am = kk * kk * 1.4; px += Math.sin(tt * 41) * am; py += Math.sin(tt * 37 + 1) * am; pz += Math.cos(tt * 43) * am; } } /* v1025 a hit shakes the camera */
   W.camera.position.set(px, py, pz); const r = P.roll || 0; W.camera.up.set(Math.sin(r), Math.cos(r), 0); W.camera.lookAt(P.l[0], P.l[1], P.l[2]); W.camera.up.set(0, 1, 0);
   if (Math.abs(W.camera.fov - P.fov) > .01) { W.camera.fov = P.fov; W.camera.updateProjectionMatrix(); }
   if (s && s.dive && O.u > .62 && !O.diveGo) { O.diveGo = 1; opnDive(); } }
@@ -494,7 +537,7 @@ function opnSkip() { const O = G.opn; if (!O) return; try { voiceStop(); } catch
     $("#app").classList.remove("cine", "opnon", "opndive"); if (w) { w.classList.add("bye"); setTimeout(() => { try { w.remove(); } catch (e) {} }, 900); }
     if (O.o.replay) return; if (!S.faction) { S.intro = true; openSheet({ type: "faction" }); const iv = setInterval(() => { if (S.faction || !(sheet && sheet.type === "faction")) { clearInterval(iv); opnFinish(); } }, 400); } else opnFinish(); }, 450); }
 /* take the film's pieces back out of the map */
-function opnTear() { const O = G.opn, W = G3; if (!O) return; if (W && O.g) { try { W.scene.remove(O.g); O.g.traverse(o => { if (o.geometry && !(o.isMesh && O.cube && isChildOf(o, O.cube))) try { o.geometry.dispose(); } catch (e) {} }); } catch (e) {} if (O.camMask != null) W.camera.layers.mask = O.camMask; if (O.fov0) { W.camera.fov = O.fov0; W.camera.updateProjectionMatrix(); } W.camera.up.set(0, 1, 0); } O.g = null; }
+function opnTear() { const O = G.opn, W = G3; if (!O) return; for (const q of O.unLy || []) try { q.layers.enable(OPN_LY); } catch (e) {} O.unLy = null; if (W && O.g) { try { W.scene.remove(O.g); O.g.traverse(o => { if (o.geometry && !(o.isMesh && O.cube && isChildOf(o, O.cube))) try { o.geometry.dispose(); } catch (e) {} }); } catch (e) {} if (O.camMask != null) W.camera.layers.mask = O.camMask; if (O.fov0) { W.camera.fov = O.fov0; W.camera.updateProjectionMatrix(); } W.camera.up.set(0, 1, 0); } O.g = null; }
 function isChildOf(o, p) { for (let q = o; q; q = q.parent) if (q === p) return true; return false; }
 function opnAuStop() { const O = G.opn; const A = O && O.au; if (!A) return; try { const t = A.c.currentTime; A.mus.gain.setTargetAtTime(0, t, .6); A.fx.gain.setTargetAtTime(0, t, 1.5); setTimeout(() => { for (const o of A.osc) try { o.stop(); } catch (e) {} try { A.mus.disconnect(); A.fx.disconnect(); } catch (e) {} }, 5000); } catch (e) {} O.au = null; }
 
