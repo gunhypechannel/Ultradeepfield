@@ -2510,6 +2510,11 @@ small.xsfeed{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 #chr .fmdev.on{opacity:1}
 #chr .fmdev .advz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,86vw);padding:18px 20px;border:1px solid rgba(255,120,100,.55);background:rgba(20,6,6,.72);box-shadow:0 0 40px rgba(255,80,60,.25)}
 #chr .fmdev .advz .hd{position:static;color:#ff9a88;letter-spacing:.18em;margin-bottom:10px}
+.labtabs{display:flex;gap:6px;margin:12px 0 8px;position:sticky;top:0;z-index:3}
+.labtabs button{flex:1;padding:10px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:700 13px system-ui}
+.labtabs button.on{background:rgba(255,211,107,.14);border-color:rgba(255,211,107,.6);color:#ffd36b}
+.labtabs small{opacity:.7;font-weight:600;margin-left:4px}
+.labidx{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
 .fmcard .fmwk{margin-top:4px;align-self:flex-start;padding:5px 10px;border-radius:999px;border:1px solid rgba(226,196,138,.4);background:rgba(226,196,138,.08);color:#e2c48a;font:600 11.5px system-ui}
 #chr .fmdev .advz .fr.big{position:static;color:#ffe0d8;text-shadow:0 0 14px rgba(255,90,70,.5);font-size:14px}
 #chr .fmdev::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
@@ -36298,7 +36303,7 @@ function fx590Ult(ctx, b, t, W, H, d, scr, vs, vtx, vty) { const u = b.ult590; i
   const k = age / L, inA = Math.min(1, age / 140), outA = k > .7 ? 1 - (k - .7) / .3 : 1, A = inA * outA, S0 = scr[u.i], cx = S0 ? S0.x * vs + vtx : W / 2, cy = S0 ? S0.y * vs + vty : H / 2;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   /* the flash: white first, then the weapon's colour */
-  const fl = Math.max(0, 1 - age / 260); if (fl > 0) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,255,255,${.55 * fl})`; ctx.fillRect(0, 0, W, H); }
+  const fl = age < 160 ? age / 160 : Math.max(0, 1 - (age - 160) / 520); if (fl > 0) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,255,255,${.14 * fl})`; ctx.fillRect(0, 0, W, H); }
   ctx.globalCompositeOperation = "lighter"; const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * .9); rg.addColorStop(0, `rgba(${u.col},${.32 * A})`); rg.addColorStop(.35, `rgba(${u.col},${.1 * A})`); rg.addColorStop(1, `rgba(${u.col},0)`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   /* speed lines rushing in toward the Titan */
   const n = 34, R0 = Math.hypot(W, H) * .62; for (let i = 0; i < n; i++) { const a = i / n * TAU + ((i * 7919) % 100) / 100 * .18, ph = ((age / 520) + ((i * 37) % 11) / 11) % 1, r1 = R0 * (1 - ph * .55), r2 = r1 - R0 * (.18 + ((i * 13) % 7) / 40), w = (1.2 + (i % 3)) * d;
@@ -36780,7 +36785,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       x.fillStyle = "#fffaf0"; x.beginPath(); x.arc(sx, sy, 3.5 * d, 0, TAU); x.fill(); x.globalCompositeOperation = "source-over"; }
     b.atP = bpAt(r); /* v864 */ if (b.atP) { try { bpPaint(x, r, W, H, pcx, pcy, pr); } catch (e) { drawPlanetBody(x, { type: r.ptype || "terran", v: 0 }, pcx, pcy, pr, -.8, -.7); } } else bpSpace(x, W, H);
     }
-  b.shake *= .88; const shx = reduced ? 0 : (Math.random() - .5) * b.shake, shy = reduced ? 0 : (Math.random() - .5) * b.shake;
+  b.shake = Math.min(b.shake || 0, 16) * .93; const shT = performance.now() * .001, shA = Math.min(b.shake, 10) * .45, shx = reduced ? 0 : shA * (Math.sin(shT * 8.3) * .6 + Math.sin(shT * 5.1 + 1.7) * .4), shy = reduced ? 0 : shA * (Math.sin(shT * 7.1 + .9) * .6 + Math.sin(shT * 4.3 + 2.3) * .4);
   /* v78 camera director: one view transform over the whole battlefield (backdrop, ships and every effect move together, so nothing
      slides). AUTO lets the director punch in on capital-ship kills and shield collapses, then ease back to the tactical view; FREE is
      the player's own pan and zoom (drag, pinch, wheel); the overview button returns to the full tactical view */
@@ -37253,10 +37258,10 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     ctx.restore(); ctx.globalAlpha = 1; } else bglHide(b);
   /* v76 HDR grade: the frame is blended over itself in soft-light, deepening the blacks and lifting the highlights (filmic contrast),
      Skipped in low FX and once the adaptive quality has stepped down */
-  if (!lo && !WEAK && !(b.glOn && MOBILE) && b.tier < 1 && b.qs >= 1.5) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = busy ? .35 : .5; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  { const on = !lo && !WEAK && !(b.glOn && MOBILE) && b.tier < 1 && b.qs >= 1.5, tg = on ? (busy ? .35 : .5) : 0; b.slA = (b.slA == null ? tg : b.slA + (tg - b.slA) * .03); if (b.slA > .01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = b.slA; ctx.drawImage(cv, 0, 0); ctx.restore(); } }
   // a big blast lights up the whole screen for a moment
-  if (busy) b.flash = Math.min(b.flash, .22); if (b.glOn) b.glFlash = b.flash > .01 && !reduced ? Math.min(.6, b.flash * .5) : 0; /* v732 the flash is added on the GPU layer */
-  else if (b.flash > .01 && !reduced) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,236,210,${Math.min(.6, b.flash * .5)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (busy) b.flash = Math.min(b.flash, .22); { const f0 = b.flashS || 0, tg = Math.min(b.flash, .5); b.flashS = f0 + (tg - f0) * (tg > f0 ? .09 : .05); } if (b.glOn) b.glFlash = b.flashS > .01 && !reduced ? Math.min(.12, b.flashS * .28) : 0; /* v732 the flash is added on the GPU layer; v1030 eased and soft */
+  else if (b.flashS > .01 && !reduced) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = `rgba(255,236,210,${Math.min(.12, b.flashS * .28)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   b.flash *= .88;
   ctx.setTransform(1, 0, 0, 1, shx, shy);
   if (!lo) { // the colour grade and vignette (v252: the big dark foreground rocks are gone)
@@ -37274,8 +37279,8 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   if (intro || (ra >= 0 && ra < 1)) { const k = intro ? 1 - Math.max(0, b.intro - 900) / 300 : ra < .15 ? ra / .15 : ra > .75 ? (1 - ra) / .25 : 1, mid = (top + bot) / 2, bh = 46 * d, slide = intro ? 0 : (1 - Math.min(1, ra / .15)) * W * .3;
     ctx.globalAlpha = clamp(k, 0, 1); const g = ctx.createLinearGradient(0, mid - bh / 2, 0, mid + bh / 2); g.addColorStop(0, "rgba(16,60,90,0)"); g.addColorStop(.5, "rgba(16,60,90,.85)"); g.addColorStop(1, "rgba(16,60,90,0)"); ctx.fillStyle = g; ctx.fillRect(0, mid - bh / 2, W, bh);
     ctx.strokeStyle = "rgba(95,208,255,.6)"; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.moveTo(0, mid - bh * .32); ctx.lineTo(W, mid - bh * .32); ctx.moveTo(0, mid + bh * .32); ctx.lineTo(W, mid + bh * .32); ctx.stroke();
-    ctx.font = `italic 800 ${26 * d}px Oxanium, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#5fd9ff"; ctx.fillText("VS", W * .36 - slide, mid + 9 * d);
-    ctx.font = `italic 700 ${15 * d}px Oxanium, sans-serif`; ctx.fillStyle = "#e8fdff"; ctx.fillText(intro ? (b.heroN || "COMBAT START") : `ROUND ${rnd_}`, W * .62 + slide, mid + 6 * d); ctx.globalAlpha = 1; }
+    ctx.font = `italic 800 ${26 * d}px Oxanium, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#5fd9ff"; ctx.fillText(intro && pnRiseN(b) ? "RISE" : "VS", W * .36 - slide, mid + 9 * d); if (intro && pnRiseN(b) === "ANIMA") anCry(b);
+    ctx.font = `italic 700 ${15 * d}px Oxanium, sans-serif`; ctx.fillStyle = "#e8fdff"; ctx.fillText(intro ? (pnRiseN(b) || b.heroN || "COMBAT START") : `ROUND ${rnd_}`, W * .62 + slide, mid + 6 * d); ctx.globalAlpha = 1; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (t - b.hudAt > 140) { b.hudAt = t; battleHUD(b, pos); }
   if (!b.done && !b.ending && T >= b.end && b.intro <= 0) { b.hold += real; if ((b.hold > 900 && !(b.hold < 4500 && (b.pend.length || b.fx.some(f => f.last && !f.hit && f.v && f.v.dead > 0)))) || b.paused) { /* v235: let the killing shot land and the last ship blow up before the ending */ settleBattle(b); battleHUD(b, Q.map((q, i) => bPos(b, i, b.end))); endingStart(b, t, W, H, d); } }
@@ -43681,6 +43686,38 @@ setTimeout(() => { try { const h0 = fmLibHTML; fmLibHTML = function () { let h =
     ACT.fmWkLab2 = d => { const c = +(d.k || 0), f = fmLib().find(x => x.k === "c:" + c); if (!f || !f.on) return; try { closeSheet(); } catch (e) {} chrPlay(fmWeeks(c)); }; } catch (e) {} }, 0);
 /* other commanders' cosmetics as they arrive: only real items of the right kind */
 function cosPubClean(v) { if (!v || typeof v !== "object") return null; const o = {}, K = { b: "banner", f: "frame", t: "trail", a: "aura", l: "laser", x: "skinx" }; for (const k in K) { const id = v[k]; if (typeof id !== "string" || id.length > 24) continue; const d = cosDef(id); if (d && d.k === K[k]) o[k] = id; } return Object.keys(o).length ? o : null; }
+/* Quetzalcoatl's lightning: each bolt still strikes and re-strikes, but its light on his scales and on the field rises and falls
+   smoothly (no more strobing the whole screen), and the key light is far softer */
+(() => { try { qzFlick = function (e, u) { const f = e.flk || [0]; const s0 = f[0] || 0, d = u - s0; if (d < 0) return 0; const env = d < .06 ? d / .06 : Math.max(0, 1 - (d - .06) / .7); let rip = 0; for (let j = 1; j < f.length; j++) { const dj = u - f[j]; if (dj >= 0 && dj < .2) rip = Math.max(rip, .15 * (1 - dj / .2)); } return Math.min(1, env * .85 + rip); };
+  const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const r = l0.apply(this, arguments); try { const L = PNR.qzFl; if (L) { const tg = Math.min(2.2, L.intensity); PNR.qzFlS = (PNR.qzFlS || 0) + (tg - (PNR.qzFlS || 0)) * .1; L.intensity = PNR.qzFlS; } } catch (e) {} return r; }; } catch (e) {} })();
+/* ---------- the Boss Lab, organised: two tabs. Films & videos holds every cinematic in story order (the opening, the Proto-Molecule
+   film, the ten chapter films and their weeks, the Living Chronicle season by season, the finale reels, the event cinematics);
+   Battles & events holds every fight and event preview, grouped by arc, with an index to jump straight to one. ---------- */
+setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { const html = l0(T), d = document.createElement("div"); d.innerHTML = html;
+    const secs = []; let cur = null; for (const el of [...d.children]) { if (el.matches("h2.sec")) { cur = { h: el, title: el.textContent.trim(), rows: [] }; secs.push(cur); } else if (cur) { if (el.classList.contains("strows")) cur.rows.push(...el.children); else cur.rows.push(el); } }
+    const find = re => { for (const s of secs) { const i = s.rows.findIndex(r => re.test(r.textContent)); if (i >= 0) return s.rows.splice(i, 1)[0]; } return null; };
+    const sec = re => secs.find(s => re.test(s.title));
+    const row = (ic, n, sub, btns) => { const e = document.createElement("div"); e.className = "strow"; e.innerHTML = `<div style="flex:1;min-width:0"><b>${ic} ${esc(n)}</b><div class="note">${sub}</div></div>${btns}`; return e; };
+    /* every chapter film also plays its season week by week */
+    const ch = sec(/chapter films/); if (ch) ch.rows.forEach((r, c) => { const m = /Chapter (\d+)/.exec(r.textContent); if (m) r.insertAdjacentHTML("beforeend", `<button class="btn ghost" data-act="fmWkLab" data-k="${+m[1] - 1}">▶ Weeks</button>`); });
+    const ev = [find(/The Great Molting · cinematics/), find(/The Leviathan's fate/), find(/Omega: The Convergence/), find(/Worthy/), find(/^\s*👁 The Judge/)].filter(Boolean);
+    const F = [["The opening", [row("🎬", "The opening", "The game's opening film, as a new commander sees it", `<button class="btn ghost" data-act="replayIntro">▶ Play</button>`)]],
+      ["The Proto-Molecule", (sec(/^Cinematic Chronicle/) || { rows: [] }).rows], ["The Ten Seals · chapter films", ch ? ch.rows : []],
+      ["The Living Chronicle · every season", (sec(/Living Chronicle/) || { rows: [] }).rows], ["Season finale reels", (sec(/finale reels/) || { rows: [] }).rows], ["Event cinematics", ev]];
+    const used = new Set(["Cinematic Chronicle", ch && ch.title, (sec(/Living Chronicle/) || {}).title, (sec(/finale reels/) || {}).title]);
+    const B = secs.filter(s => !used.has(s.title) && s.rows.length);
+    const tab = (sheet && sheet.labTab) || "films", wrap = (L, id) => L.map(([t, rows], i) => `<h2 class="sec" id="lab-${id}${i}">${esc(t)}</h2><div class="strows">${rows.map(r => r.outerHTML).join("")}</div>`).join("");
+    const nF = F.reduce((n, [, r]) => n + r.length, 0), nB = B.reduce((n, s) => n + s.rows.length, 0);
+    const idx = L => `<div class="labidx">${L.map(([t], i) => `<button class="btn ghost sm" data-act="labJump" data-k="${i}">${esc(t.replace(/ · .*$/, ""))}</button>`).join("")}</div>`;
+    const BL = B.map(s => [s.title, s.rows]);
+    return `<div class="labtabs"><button class="${tab === "films" ? "on" : ""}" data-act="labTab" data-k="films">🎬 Films &amp; videos <small>${nF}</small></button><button class="${tab === "fights" ? "on" : ""}" data-act="labTab" data-k="fights">⚔ Battles &amp; events <small>${nB}</small></button></div>`
+      + (tab === "films" ? idx(F) + wrap(F, "f") : idx(BL) + wrap(BL, "b")); };
+  Object.assign(ACT, { labTab: d => { if (!sheet) return; sheet.labTab = d.k === "fights" ? "fights" : "films"; renderSheet(); },
+    labJump: d => { const id = `lab-${(sheet && sheet.labTab) === "fights" ? "b" : "f"}${+d.k}`, e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } }); } catch (e) {} }, 0);
+/* the Titan in a fight, by name, for its opening banner */
+function pnRiseN(b) { if (!b) return ""; if (b.riseN !== undefined) return b.riseN; let n = ""; try { if (b.r && AN_SGO.some(o => o.mon === b.r.mon)) return b.riseN = "ANIMA"; for (const q of b.Q || []) { const k = q && q.k; if (!k || !/^pn_/.test(k)) continue; const D = PN_DEF.find(D => D.m === k || ("pn_" + D.k) === k || (D.forms || []).some(f => f.m === k)); if (D) { n = D.n.toUpperCase(); break; } } } catch (e) {} return b.riseN = n; }
+/* Anima's cry: when "RISE ANIMA" comes up, he screams */
+function anCry(b) { try { if (!b || b.anCry || !AU || AU.muted || !AU.sfxOn) return; b.anCry = 1; const a = anCry.el || (anCry.el = new Audio()); a.setAttribute("playsinline", ""); a.src = "sfx/anima_cry.mp3?v=1"; a.volume = Math.min(1, AU.sfxVol != null ? Math.max(.5, AU.sfxVol) : 1); a.play().catch(() => {}); } catch (e) {} }
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };

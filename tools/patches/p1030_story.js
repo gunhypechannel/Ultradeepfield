@@ -94,3 +94,35 @@ setTimeout(() => { try { const h0 = fmLibHTML; fmLibHTML = function () { let h =
     ACT.fmWkLab2 = d => { const c = +(d.k || 0), f = fmLib().find(x => x.k === "c:" + c); if (!f || !f.on) return; try { closeSheet(); } catch (e) {} chrPlay(fmWeeks(c)); }; } catch (e) {} }, 0);
 /* other commanders' cosmetics as they arrive: only real items of the right kind */
 function cosPubClean(v) { if (!v || typeof v !== "object") return null; const o = {}, K = { b: "banner", f: "frame", t: "trail", a: "aura", l: "laser", x: "skinx" }; for (const k in K) { const id = v[k]; if (typeof id !== "string" || id.length > 24) continue; const d = cosDef(id); if (d && d.k === K[k]) o[k] = id; } return Object.keys(o).length ? o : null; }
+/* Quetzalcoatl's lightning: each bolt still strikes and re-strikes, but its light on his scales and on the field rises and falls
+   smoothly (no more strobing the whole screen), and the key light is far softer */
+(() => { try { qzFlick = function (e, u) { const f = e.flk || [0]; const s0 = f[0] || 0, d = u - s0; if (d < 0) return 0; const env = d < .06 ? d / .06 : Math.max(0, 1 - (d - .06) / .7); let rip = 0; for (let j = 1; j < f.length; j++) { const dj = u - f[j]; if (dj >= 0 && dj < .2) rip = Math.max(rip, .15 * (1 - dj / .2)); } return Math.min(1, env * .85 + rip); };
+  const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const r = l0.apply(this, arguments); try { const L = PNR.qzFl; if (L) { const tg = Math.min(2.2, L.intensity); PNR.qzFlS = (PNR.qzFlS || 0) + (tg - (PNR.qzFlS || 0)) * .1; L.intensity = PNR.qzFlS; } } catch (e) {} return r; }; } catch (e) {} })();
+/* ---------- the Boss Lab, organised: two tabs. Films & videos holds every cinematic in story order (the opening, the Proto-Molecule
+   film, the ten chapter films and their weeks, the Living Chronicle season by season, the finale reels, the event cinematics);
+   Battles & events holds every fight and event preview, grouped by arc, with an index to jump straight to one. ---------- */
+setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { const html = l0(T), d = document.createElement("div"); d.innerHTML = html;
+    const secs = []; let cur = null; for (const el of [...d.children]) { if (el.matches("h2.sec")) { cur = { h: el, title: el.textContent.trim(), rows: [] }; secs.push(cur); } else if (cur) { if (el.classList.contains("strows")) cur.rows.push(...el.children); else cur.rows.push(el); } }
+    const find = re => { for (const s of secs) { const i = s.rows.findIndex(r => re.test(r.textContent)); if (i >= 0) return s.rows.splice(i, 1)[0]; } return null; };
+    const sec = re => secs.find(s => re.test(s.title));
+    const row = (ic, n, sub, btns) => { const e = document.createElement("div"); e.className = "strow"; e.innerHTML = `<div style="flex:1;min-width:0"><b>${ic} ${esc(n)}</b><div class="note">${sub}</div></div>${btns}`; return e; };
+    /* every chapter film also plays its season week by week */
+    const ch = sec(/chapter films/); if (ch) ch.rows.forEach((r, c) => { const m = /Chapter (\d+)/.exec(r.textContent); if (m) r.insertAdjacentHTML("beforeend", `<button class="btn ghost" data-act="fmWkLab" data-k="${+m[1] - 1}">▶ Weeks</button>`); });
+    const ev = [find(/The Great Molting · cinematics/), find(/The Leviathan's fate/), find(/Omega: The Convergence/), find(/Worthy/), find(/^\s*👁 The Judge/)].filter(Boolean);
+    const F = [["The opening", [row("🎬", "The opening", "The game's opening film, as a new commander sees it", `<button class="btn ghost" data-act="replayIntro">▶ Play</button>`)]],
+      ["The Proto-Molecule", (sec(/^Cinematic Chronicle/) || { rows: [] }).rows], ["The Ten Seals · chapter films", ch ? ch.rows : []],
+      ["The Living Chronicle · every season", (sec(/Living Chronicle/) || { rows: [] }).rows], ["Season finale reels", (sec(/finale reels/) || { rows: [] }).rows], ["Event cinematics", ev]];
+    const used = new Set(["Cinematic Chronicle", ch && ch.title, (sec(/Living Chronicle/) || {}).title, (sec(/finale reels/) || {}).title]);
+    const B = secs.filter(s => !used.has(s.title) && s.rows.length);
+    const tab = (sheet && sheet.labTab) || "films", wrap = (L, id) => L.map(([t, rows], i) => `<h2 class="sec" id="lab-${id}${i}">${esc(t)}</h2><div class="strows">${rows.map(r => r.outerHTML).join("")}</div>`).join("");
+    const nF = F.reduce((n, [, r]) => n + r.length, 0), nB = B.reduce((n, s) => n + s.rows.length, 0);
+    const idx = L => `<div class="labidx">${L.map(([t], i) => `<button class="btn ghost sm" data-act="labJump" data-k="${i}">${esc(t.replace(/ · .*$/, ""))}</button>`).join("")}</div>`;
+    const BL = B.map(s => [s.title, s.rows]);
+    return `<div class="labtabs"><button class="${tab === "films" ? "on" : ""}" data-act="labTab" data-k="films">🎬 Films &amp; videos <small>${nF}</small></button><button class="${tab === "fights" ? "on" : ""}" data-act="labTab" data-k="fights">⚔ Battles &amp; events <small>${nB}</small></button></div>`
+      + (tab === "films" ? idx(F) + wrap(F, "f") : idx(BL) + wrap(BL, "b")); };
+  Object.assign(ACT, { labTab: d => { if (!sheet) return; sheet.labTab = d.k === "fights" ? "fights" : "films"; renderSheet(); },
+    labJump: d => { const id = `lab-${(sheet && sheet.labTab) === "fights" ? "b" : "f"}${+d.k}`, e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } }); } catch (e) {} }, 0);
+/* the Titan in a fight, by name, for its opening banner */
+function pnRiseN(b) { if (!b) return ""; if (b.riseN !== undefined) return b.riseN; let n = ""; try { if (b.r && AN_SGO.some(o => o.mon === b.r.mon)) return b.riseN = "ANIMA"; for (const q of b.Q || []) { const k = q && q.k; if (!k || !/^pn_/.test(k)) continue; const D = PN_DEF.find(D => D.m === k || ("pn_" + D.k) === k || (D.forms || []).some(f => f.m === k)); if (D) { n = D.n.toUpperCase(); break; } } } catch (e) {} return b.riseN = n; }
+/* Anima's cry: when "RISE ANIMA" comes up, he screams */
+function anCry(b) { try { if (!b || b.anCry || !AU || AU.muted || !AU.sfxOn) return; b.anCry = 1; const a = anCry.el || (anCry.el = new Audio()); a.setAttribute("playsinline", ""); a.src = "sfx/anima_cry.mp3?v=1"; a.volume = Math.min(1, AU.sfxVol != null ? Math.max(.5, AU.sfxVol) : 1); a.play().catch(() => {}); } catch (e) {} }
