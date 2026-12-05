@@ -41,8 +41,8 @@ def build(c, held=True):
                     parts=[(pa, .6)])
     def who(k, lines, name):
         if os.path.exists(CHARS[k]):
-            if k == 'varn': return comms(CHARS[k], 8, lines=lines, who='Keeper Ilsa Varn', where='Lantern Nine · Rim relay', col=(255, 214, 150), c0=(.42, .45), c1=(.44, .43), name=name, parts=[(pa, .5)], fog=FG)
-            return comms(CHARS[k], 8, lines=lines, who='Captain Oren Hale', where='Concord fleet channel', col=(170, 210, 255), c0=(.45, .45), c1=(.47, .43), name=name, parts=[(pa, .5)], fog=FG)
+            if k == 'varn': return comms(CHARS[k], 8, lines=lines, who='Keeper Ilsa Varn', where='Lantern Nine · Rim relay', col=(255, 214, 150), c0=(.37, .42), c1=(.39, .40), name=name, parts=[(pa, .5)], fog=FG)
+            return comms(CHARS[k], 8, lines=lines, who='Captain Oren Hale', where='Concord fleet channel', col=(170, 210, 255), c0=(.45, .42), c1=(.47, .40), name=name, parts=[(pa, .5)], fog=FG)
         sh = plate('ln/l0.webp', 8, c0=(.45, .5), c1=(.5, .5), z0=1.0, z1=1.1, par=.04, look=dict(tint=(1, .95, .85), sat=.9, exp=.8, vig=.5), parts=[(pa, 1.)], fog=FG,
                    texts=T_label('Lantern Nine · Rim relay · Keeper Ilsa Varn' if k == 'varn' else 'Concord fleet channel · Captain Oren Hale', (255, 220, 160)), lines=lines, name=name)
         sh.radio = True; return sh

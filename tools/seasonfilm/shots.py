@@ -145,7 +145,7 @@ def scanlines():
     if not _SCAN:
         y = np.arange(H, dtype=np.float32); s = .92 + .08 * np.sin(y * 1.9); _SCAN.append(s[:, None, None].astype(np.float32))
     return _SCAN[0]
-def comms(portrait, dur, lines=(), who='', where='', col=(255, 210, 150), c0=(.5, .42), c1=(.5, .4), z0=1.15, z1=1.25, look=None, parts=(), tin=.5, name='comms', mood='build', fog=None):
+def comms(portrait, dur, lines=(), who='', where='', col=(255, 210, 150), c0=(.5, .42), c1=(.5, .4), z0=1.0, z1=1.08, look=None, parts=(), tin=.5, name='comms', mood='build', fog=None):
     """a field log as a transmission: the speaker's portrait, slow push, scanlines and a faint flicker, their name and post"""
     look = look or dict(sat=.92, con=1.08, bloom=.25, vig=.55)
     def ov(img, t, sh):
