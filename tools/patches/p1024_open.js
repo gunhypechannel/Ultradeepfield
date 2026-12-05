@@ -70,8 +70,8 @@ function opnFx(kind, a) { const A = G.opn && G.opn.au; if (!A) return; const c =
     else if (kind === "seal") { const f = [196, 246.94, 293.66, 349.23, 392][a % 5]; for (const [m, g] of [[1, .32], [2.01, .12], [3.98, .05]]) { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f * m; env(o, t, g, 3.2 / m + .6, .005); o.start(t); o.stop(t + 4); } }
     else if (kind === "py") { const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = 110 * [1, 1.5, 2, 1.25][a % 4]; env(o, t, .07, 1.2, .01); o.start(t); o.stop(t + 1.3); }
     else if (kind === "tick") { const o = c.createOscillator(), f = c.createBiquadFilter(); o.type = "square"; o.frequency.value = a ? 1700 : 1250; f.type = "highpass"; f.frequency.value = 900; o.connect(f); env(f, t, .09, .06, .002); o.start(t); o.stop(t + .08); }
-    else if (kind === "warden") { const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 6; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(620, t + 1); f.frequency.linearRampToValueAtTime(210, t + 2.6);
-      for (const fr of [64, 96.5, 129]) { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * .82, t + 2.6); o.connect(f); o.start(t); o.stop(t + 2.8); } env(f, t, .55, 2.8, .5); }
+    else if (kind === "warden") { const pm = [1, .8, .64, 1.15][a || 0] || 1, f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 6; f.frequency.setValueAtTime(260 * pm, t); f.frequency.linearRampToValueAtTime(620 * pm, t + 1); f.frequency.linearRampToValueAtTime(210 * pm, t + 2.6);
+      for (const fr of [64 * pm, 96.5 * pm, 129 * pm]) { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * .82, t + 2.6); o.connect(f); o.start(t); o.stop(t + 2.8); } env(f, t, .55, 2.8, .5); }
     else if (kind === "signal") { const g = c.createGain(); g.gain.value = 0; const tr = c.createOscillator(), tg = c.createGain(); tr.frequency.value = 7; tg.gain.value = .5; tr.connect(tg); tg.connect(g.gain); tr.start(t); tr.stop(t + 4);
       for (const fr of [329.63, 493.88, 659.26]) { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = fr; o.connect(g); o.start(t); o.stop(t + 4); } env(g, t, .14, 4, .6); }
     else if (kind === "swarm") { const n = noise(5), f = c.createBiquadFilter(), am = c.createGain(), lf = c.createOscillator(), lfg = c.createGain(); f.type = "bandpass"; f.frequency.value = 1300; f.Q.value = 3; lf.frequency.value = 23; lfg.gain.value = .5; am.gain.value = .5; lf.connect(lfg); lfg.connect(am.gain); n.connect(f); f.connect(am); env(am, t, .5, 5, 1.2); n.start(t); lf.start(t); lf.stop(t + 5); }
@@ -285,7 +285,10 @@ function opnBuild(W) { const O = G.opn, g = new TH.Group(), r = rnd(1024), low =
     /* v1025 the fight in the dark: bolts both ways, muzzle and impact flashes, the arks' shields */
     { const nb = [60, 46, 30][tier], mk = col => { const bg = new TH.BoxGeometry(.26, .26, 1); bg.translate(0, 0, -.5); const bm = add(new TH.InstancedMesh(bg, new TH.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, blending: AB, depthWrite: false }), nb)); bm.frustumCulled = false; const M0 = new TH.Matrix4().makeScale(.0001, .0001, .0001); for (let i = 0; i < nb; i++) bm.setMatrixAt(i, M0); return { m: bm, n: nb, L: Array.from({ length: nb }, () => ({ on: 0 })), i: 0 }; };
       O.boltH = mk(0x8dff3a); O.boltF = mk(0x6fd4ff); O.boltG = mk(0xffc860); O.bolt = O.boltF; O.bolts = [O.boltH, O.boltF, O.boltG]; O.fl = Array.from({ length: 24 }, () => { const s2 = add(new TH.Sprite(glowMat("210,235,255", 0xd8ecff, 0))); s2.visible = false; return { s: s2, t0: -1e9, sz: 3 }; }); O.flI = 0;
-      O.shd = add(new TH.Sprite(glowMat("120,200,255", 0x8fd4ff, 0))); O.shd.visible = false; }
+      O.shd = add(new TH.Sprite(glowMat("120,200,255", 0x8fd4ff, 0))); O.shd.visible = false;
+      { const nd = [60, 45, 27][tier], dm = add(new TH.InstancedMesh(new TH.TetrahedronGeometry(1, 0), new TH.MeshStandardMaterial({ color: 0x5a5f69, roughness: .55, metalness: .7, emissive: 0xff6a20, emissiveIntensity: .18 }), nd)); dm.frustumCulled = false; const M0 = new TH.Matrix4().makeScale(.0001, .0001, .0001); for (let i = 0; i < nd; i++) dm.setMatrixAt(i, M0); O.deb = { m: dm, n: nd, L: Array.from({ length: nd }, () => ({ on: 0 })), i: 0 }; }
+      /* Vael'Khor, seen once: the Queen's painting as a green ghost behind the swarm (owner-approved) */
+      try { const vt = new TH.TextureLoader().load("art/chron/c4.webp"); vt.encoding = TH.sRGBEncoding; O.vk = add(new TH.Sprite(new TH.SpriteMaterial({ map: vt, color: 0x7dff9a, transparent: true, opacity: 0, blending: AB, depthWrite: false }))); O.vk.visible = false; } catch (e) {} }
     const pn = 26; O.pod = add(new TH.InstancedMesh(opnPodGeo(), new TH.MeshStandardMaterial({ map: opnKit(tier).pod.map, normalMap: opnKit(tier).pod.nrm, emissiveMap: opnKit(tier).pod.emi, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .45, metalness: .55 }), pn)); O.pod.visible = false; O.pod.frustumCulled = false;
     const pa = new Float32Array(pn * 3), pgeo = new TH.BufferGeometry(); pgeo.setAttribute("position", new TH.BufferAttribute(pa, 3)); O.podG = add(new TH.Points(pgeo, new TH.PointsMaterial({ size: 1.6, map: glowTex("255,226,170", 1), color: 0xffd090, transparent: true, depthWrite: false, blending: AB })));
     O.podG.visible = false; O.podG.frustumCulled = false; O.pv = Array.from({ length: pn }, (_, i) => ({ a: r() * TAU, b: (r() - .5) * 1.2, sp: 10 + r() * 22, ark: i % 2, d: r() * 900, hl: i % 3, got: 2000 + i * 190 + r() * 300 })); }
@@ -315,6 +318,7 @@ function opnCount(O, n) { if (O.cntN === n) return; O.cntN = n; const x = O.cntC
 function opnFlash(O, p, sz, col) { const f = O.fl[O.flI++ % O.fl.length]; f.s.position.set(p.x != null ? p.x : p[0], p.y != null ? p.y : p[1], p.z != null ? p.z : p[2]); f.t0 = O.T; f.sz = sz || 3; f.s.material.color.setHex(col || 0xd8ecff); f.s.visible = true; }
 function opnShoot(O, a, b, col, spd, o) { const B = col === 0x9dff4a ? O.boltH : col === 0xffd27a ? O.boltG : O.boltF; if (!B) return null; const k = B.i++ % B.n, x = B.L[k], A = new TH.Vector3(a.x != null ? a.x : a[0], a.y != null ? a.y : a[1], a.z != null ? a.z : a[2]), Bp = new TH.Vector3(b.x != null ? b.x : b[0], b.y != null ? b.y : b[1], b.z != null ? b.z : b[2]);
   Object.assign(x, { on: 1, a: A, b: Bp, t0: O.T, d: Math.max(140, A.distanceTo(Bp) / spd * 1000), len: Math.min(6, A.distanceTo(Bp) * .12), cut: 1, h: null, ark: null, pod: 0 }, o || {}); opnFlash(O, A, o && o.mz || 2.4, col); return x; }
+function opnDebris(O, p, len) { const D = O.deb; if (!D) return; for (let i = 0; i < 9; i++) { const x = D.L[D.i++ % D.n], v = new TH.Vector3(Math.random() - .5, (Math.random() - .3) * .7, Math.random() - .5).normalize().multiplyScalar(.012 + Math.random() * .03); Object.assign(x, { on: 1, p: new TH.Vector3(p[0], p[1], p[2]), v, ax: new TH.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), w: .002 + Math.random() * .006, s: (len || 6) * (.035 + Math.random() * .06), t0: O.T, tr: 0 }); } }
 function opnBoom(O, p, sz) { if ((sz || 12) >= 14) O.kick = performance.now(); const e = O.ex[O.exI++ % O.ex.length]; e.s.position.set(p.x, p.y, p.z); e.t0 = O.T; e.sz = sz || 12; e.s.visible = true; }
 /* ---------- the shots: each starts from wherever the camera is and blends into its own move ---------- */
 function opnShots(O) { const C = O.C, H = O.H, din = O.din, aH = O.aH, aG = O.aG, side = [-din[2], 0, din[0]];
@@ -337,7 +341,9 @@ function opnShots(O) { const C = O.C, H = O.H, din = O.din, aH = O.aH, aG = O.aG
     { id: 10, min: 5400, lines: ["c2"], bl: .4, cam: u => { const k = opnE(u), F = O.F9, d = Math.hypot(F[0], F[2]), ux = F[0] / d, uz = F[2] / d; return { p: [ux * (230 - 60 * k), 70 - 10 * k, uz * (230 - 60 * k)], l: opnLerp([F[0] * .7, 0, F[2] * .7], C, Math.min(1, k * 1.6)), fov: 42 - 6 * k }; } },
     { id: 11, min: 6000, lines: ["c3"], bl: .3, cam: u => { const k = opnE(u); return { p: opnLerp(at(H, 300, 60, 70), at(H, 190, 30, 40), k), l: opnLerp([H[0], 10, H[2]], [H[0], 22 + 40 * opnE(clamp((u - .45) / .55, 0, 1)), H[2]], k), fov: 40 }; } },
     { id: 12, min: 10500, lines: ["h1", "h2"], bl: .3, cam: u => { const k = opnE(u), f = O.expP || at(H, 150, 0, 8); return { p: opnLerp(at(f, 40, 16, 16), at(O.hp, 40, 9, 9), k), l: opnLerp([H[0], 16, H[2]], [O.hp[0], O.hp[1] + 11, O.hp[2]], k), fov: 42 - 4 * k }; } },
-    { id: 13, min: 6800, lines: ["h3"], fx: [[1200, "swarm"]], bl: .25, shake: 1, cam: u => { const k = opnE(u), f = O.expP || at(H, 120, 0, 8); return { p: opnLerp(at(f, 60, 44, 26), at(f, 80, 36, 36), k), l: [f[0], f[1] - 2, f[2]], fov: 48 }; } },
+    { id: 13, min: 8800, lines: ["h3"], fx: [[1200, "swarm"]], bl: .12, shake: 1, cam: u => { const f = O.expP || at(H, 120, 0, 8), base = { p: opnLerp(at(f, 60, 44, 26), at(f, 80, 36, 36), opnE(clamp((u - .3) / .7, 0, 1))), l: [f[0], f[1] - 2, f[2]], fov: 48 };
+      /* v1025 riding in with the swarm: behind one of them, the fleet ahead */ const h = O.rideH || (O.hv && (O.rideH = O.hv.slice().sort((a, b) => a.d - b.d)[3])); if (!h || !h.p || u > .42) return base; const m = opnE(clamp((u - .28) / .14, 0, 1)), hp = h.p, dx = f[0] - hp[0], dz = f[2] - hp[2], dl = Math.hypot(dx, dz) || 1, rp = [hp[0] - dx / dl * 14, hp[1] + 4, hp[2] - dz / dl * 14];
+      return { p: opnLerp(rp, base.p, m), l: opnLerp(f, base.l, m), fov: 56 - 8 * m }; } },
     { id: 14, min: 3000, lines: ["p1", "p2"], pod: 1, bl: .3, cam: (u, e) => { const c = O.podC || O.expP || at(H, 120, 0, 8), a = e * .00005 + O.aH; return { p: [c[0] + Math.cos(a) * 52, c[1] + 18, c[2] + Math.sin(a) * 52], l: c, fov: 44 }; } },
     { id: 15, min: 9200, lines: ["r1", "r2"], fx: [[300, "whoosh"]], bl: .3, cam: (u, e) => { const c = O.podC || at(H, 120, 0, 8), hp = O.hlP || c; return { p: [hp[0] + 22, hp[1] + 12, hp[2] - 18], l: opnLerp(c, O.HP, opnE(clamp((u - .55) / .45, 0, 1)) * .4), fov: 46 }; } },
     { id: 16, min: 7000, dive: 1, fx: [[0, "whoosh"]], bl: .25, cam: u => { const k = opnE(u), HP = O.HP, R = O.HR, v0 = O.podC || at(H, 120, 0, 8), dir = [v0[0] - HP[0], v0[1] - HP[1], v0[2] - HP[2]], dl = Math.hypot(...dir) || 1, n = dir.map(x => x / dl);
@@ -378,7 +384,7 @@ function opnExpBuild(W) { const O = G.opn; if (O.expF) return; const fac = facOf
   for (let j = 0; j < 3; j++) L.push({ fac, k: "hauler", len: 4.4, o: [(j - 1) * 7, -7, -28], hl: j });
   O.expF = O.mkFleet ? O.mkFleet(L) : null; }
 
-function opnTick(W, t) { const O = G.opn; if (!O || !O.ready) return; const now = performance.now(), dt = Math.min(80, now - (O.T || now)); O.T = now; if (!O.t0 || !O.shots) { opnIdle(W, t); return; }
+function opnTick(W, t) { const O = G.opn; if (!O || !O.ready) return; const now = performance.now(), rdt = Math.min(80, now - (O.Tr || now)); O.Tr = now; const slow = O.slowT && now < O.slowT ? .25 + .75 * Math.pow(1 - (O.slowT - now) / 1400, 3) : 1, dt = rdt * slow; O.T = (O.T || now) + dt; /* v1025 the scene's clock can slow */ if (!O.t0 || !O.shots) { opnIdle(W, t); return; }
   const s = O.shots[O.sh]; if (!s) return; const e = now - O.s0;
   { const A = O.au; if (A) { const tg = A.musB * (AU.duck < 1 ? .4 : 1); if (A.musT !== tg) { A.musT = tg; try { A.mus.gain.setTargetAtTime(tg, A.c.currentTime, tg < A.musB ? .12 : .6); } catch (e) {} } } }
   /* the timeline: lines in order; the shot ends when its time is up and she has finished */
@@ -389,7 +395,7 @@ function opnTick(W, t) { const O = G.opn; if (!O || !O.ready) return; const now 
   const blocked = (s.pick && (!O.picked || now - O.pickT < 1900)) || (s.pod && !O.podDone) || O.lineT;
   O.u = Math.max(O.u || 0, Math.min(1, e / O.D)); if (!blocked && e >= O.D && !s.dive) opnNext();
   if (O.duckT) { const k = clamp((now - O.duckT) / 4000, 0, 1); try { AU.cduck = Math.max(.0001, k); applyAudio(); } catch (er) {} if (k >= 1) O.duckT = 0; }
-  opnAnim(W, t, s, e); }
+  O.dt = dt; opnAnim(W, t, s, e); }
 function opnIdle(W, t) { const O = G.opn; O.camNow = { p: [70, 470, 350], l: [0, -20, 0], fov: 40 }; }
 
 /* the set pieces' own motion */
@@ -405,12 +411,12 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   /* the Cube's count: it starts in shot 6 and jumps in shot 10 */
   if (id >= 6) { const n = id === 6 ? Math.floor(4 + O.u * 10) : id < 10 ? 14 : id === 10 ? Math.floor(14 + opnE(O.u) * 38) : 52; if (n !== O.cntN) opnFx("tick", n % 2); opnCount(O, n); O.cnt.material.opacity = id >= 6 && id <= 11 ? .85 : .5; O.cnt.material.rotation = -sec * .05; if (O.cube) O.cube.rotation.y = sec * .12; }
   /* the Wardens, glimpsed along the Rim */
-  if (id === 7) { const k2 = clamp((O.u - .2) / .8, 0, 1); if (!O.wf1 && k2 > .05) { O.wf1 = 1; opnFx("warden"); }
+  if (id === 7) { const k2 = clamp((O.u - .2) / .8, 0, 1); 
     O.eye.material.opacity = 0; O.wing.material.opacity = 0; O.jud.material.opacity = 0; O.eyeC.material.opacity = .85 * clamp(k2 * 4, 0, 1);
     O.star.material.opacity = clamp((k2 - .25) * 4, 0, 1) * (1 - clamp((k2 - .8) * 5, 0, 1)) * .8;
-    if (!O.wf2 && k2 > .7) { O.wf2 = 1; opnFx("warden"); } const jo = clamp((k2 - .62) / .2, 0, 1); O.judB.material.opacity = .45 * jo;
+    const jo = clamp((k2 - .62) / .2, 0, 1); O.judB.material.opacity = .45 * jo;
     /* each Warden wakes as the camera reaches it: its light comes up, it turns to look at you */
-    (O.wd || []).forEach((w, j) => { const a0 = [-.1, .22, .55][j], on = opnE(clamp((k2 - a0) / .12, 0, 1)); w.gp.visible = on > .01; w.back.intensity = 3.2 * on; w.key.intensity = (j === 1 ? 2.4 : 1.1) * on; if (!w.gp.visible) return; w.gp.lookAt(cp.x, w.p[1], cp.z); w.inner.rotation.y = Math.sin(sec * .25 + j) * .12; try { w.b.tick(performance.now()); } catch (e) {} if (!w.lyT || performance.now() - w.lyT > 500) { w.lyT = performance.now(); w.gp.traverse(o => o.layers.enable(OPN_LY)); } /* parts a model adds as it moves join the film's layer */ if (on > .5 && !w.act) { w.act = 1; try { w.b.act("roar"); } catch (e) {} } }); }
+    (O.wd || []).forEach((w, j) => { const a0 = [-.1, .22, .55][j], on = opnE(clamp((k2 - a0) / .12, 0, 1)); w.gp.visible = on > .01; w.back.intensity = 3.2 * on; w.key.intensity = (j === 1 ? 2.4 : 1.1) * on; if (!w.gp.visible) return; w.gp.lookAt(cp.x, w.p[1], cp.z); w.inner.rotation.y = Math.sin(sec * .25 + j) * .12; try { w.b.tick(performance.now()); } catch (e) {} if (!w.lyT || performance.now() - w.lyT > 500) { w.lyT = performance.now(); w.gp.traverse(o => o.layers.enable(OPN_LY)); } /* parts a model adds as it moves join the film's layer */ if (on > .5 && !w.act) { w.act = 1; try { w.b.act("roar"); } catch (e) {} opnFx("warden", j); } }); }
   else if (O.eyeC.material.opacity) { O.eye.material.opacity = O.eyeC.material.opacity = O.star.material.opacity = O.wing.material.opacity = 0; }
   if (id !== 7 && O.wd) for (const w of O.wd) { if (!w.gp.visible) continue; const f = Math.max(0, w.back.intensity - .08); w.back.intensity = f; w.key.intensity = f * .35; if (f <= 0 || id > 9) w.gp.visible = false; }
   if (id >= 8 && id <= 9 && O.judB.material.opacity) { O.judB.material.opacity = Math.max(0, O.judB.material.opacity - .015); }
@@ -432,7 +438,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
   if (O.expF) { const F = O.expF, H = O.H, din = O.din, sd = [-din[2], 0, din[0]], k12 = id === 12 ? opnE(O.u) : id > 12 ? 1 : 0, ctr = [H[0] + din[0] * (260 - 120 * k12), 8, H[2] + din[2] * (260 - 120 * k12)]; O.expP = ctr; O.expF.grp.visible = id >= 12;
     const out = [-din[0], 0, -din[2]];
     F.items.forEach((it, i) => { if (!it) return; const o = it.o; let p = [ctr[0] + sd[0] * o[0] + out[0] * o[2], ctr[1] + o[1], ctr[2] + sd[2] * o[0] + out[2] * o[2]], dir = out;
-      if (id >= 13 && it.war && it.on) { const dieAt = 2200 + i * 1500; if (O.T - O.hT0 > dieAt) { it.on = 0; opnBoom(O, new TH.Vector3(...p), it.len * 2.2); opnFx("boom", .45); } }
+      if (id >= 13 && it.war && it.on) { const dieAt = 2200 + i * 1500; if (O.T - O.hT0 > dieAt) { it.on = 0; opnBoom(O, new TH.Vector3(...p), it.len * 2.2); opnFx("boom", .45); opnDebris(O, p, it.len); if (!O.slowDone) { O.slowDone = 1; O.slowT = performance.now() + 1400; } } }
       if (it.hl != null && id >= 15) { const k = opnE(clamp(e / 4200, 0, 1)), c = O.podC || ctr; p = opnLerp(p, [c[0] + (it.hl - 1) * 9, c[1] + 2, c[2] + 6], k); if (id === 16) p = opnLerp(p, O.HP, opnE(O.u) * .7); O.hlP = it.hl === 1 ? p : O.hlP; }
       if (it.ark != null && id === 16) p = opnLerp(p, O.HP, opnE(O.u) * .7);
       it.pos.set(p[0], p[1], p[2]); it.dir.set(dir[0], 0, dir[2]); }); O.flSync(F);
@@ -475,6 +481,11 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
     if (dirty) B.m.instanceMatrix.needsUpdate = true; }
   if (O.fl) { for (const f of O.fl) { if (!f.s.visible) continue; const k = (O.T - f.t0) / 260; if (k >= 1) { f.s.visible = false; continue; } f.s.material.opacity = 1 - k; f.s.scale.setScalar(f.sz * (.6 + k * 1.2)); }
     if (O.shd.visible) { const k = (O.T - O.shd.t0) / 500; if (k >= 1) O.shd.visible = false; else { O.shd.material.opacity = .55 * (1 - k); O.shd.scale.setScalar(O.shd.sz * (1 + k * .15)); } } }
+  if (O.deb) { const D = O.deb, M = O._DM || (O._DM = new TH.Matrix4()), Q = O._DQ || (O._DQ = new TH.Quaternion()), Sv = O._DS || (O._DS = new TH.Vector3()); let any = 0;
+    D.L.forEach((x, i) => { if (!x.on) return; any = 1; const age = O.T - x.t0; if (age > 4200 || id > 15) { x.on = 0; M.makeScale(.0001, .0001, .0001); D.m.setMatrixAt(i, M); return; } x.p.addScaledVector(x.v, O.dt || 16); Q.setFromAxisAngle(x.ax, age * x.w); Sv.setScalar(x.s); M.compose(x.p, Q, Sv); D.m.setMatrixAt(i, M);
+      if (O.T - x.tr > 160 && age < 2600) { x.tr = O.T; opnFlash(O, x.p, 1.6 + Math.random(), 0xff9a50); } }); if (any) D.m.instanceMatrix.needsUpdate = true; }
+  /* Vael'Khor over the swarm while it turns on the fleet */
+  if (O.vk) { const on = id === 13 ? Math.sin(clamp((O.u - .3) / .6, 0, 1) * Math.PI) : 0; O.vk.visible = on > .01; if (O.vk.visible) { const H = O.H, din = O.din, c = O.expP || H; O.vk.position.set(c[0] - din[0] * 150, c[1] + 70, c[2] - din[2] * 150); O.vk.scale.set(260, 260, 1); O.vk.material.opacity = .32 * on; } }
   /* explosions */
   for (const x of O.ex) { if (!x.s.visible) continue; const k = (O.T - x.t0) / 900; if (k >= 1) { x.s.visible = false; continue; } x.s.material.opacity = (1 - k) * (k < .1 ? k * 10 : 1); x.s.scale.setScalar(x.sz * (.4 + 1.4 * opnEo(k))); }
   /* your world turns */

@@ -20,6 +20,8 @@ rep("return w >= 4 * PRO && w % 4 === 3; };", "return w >= SEA_W * PRO && w % SE
 # ---- the twelve omens over the prologue's 24 weeks: the four already shown keep their weeks, the other eight share the remaining twenty
 rep("const omenWk = T => Math.floor((T - ROT_SEA0) / WEEK), omenKey = T => { const w = omenWk(T); return w >= 0 && w < 4 * PRO ? OMEN_K[w] : null; }, omenWk0 = T => ROT_SEA0 + omenWk(T) * WEEK;",
     "const omenWkRaw = T => Math.floor((T - ROT_SEA0) / WEEK), OMEN_W = () => SEA_W * PRO, omenWk = T => { const w = omenWkRaw(T); return w < 4 ? w : w >= OMEN_W() ? 4 * PRO + w - OMEN_W() : 4 + Math.floor((w - 4) * (4 * PRO - 4) / (OMEN_W() - 4)); }, /* v1025 the omen's index, stretched over eight-week seasons */ omenKey = T => { const w = omenWk(T); return w >= 0 && w < 4 * PRO ? OMEN_K[w] : null; }, omenWk0 = T => { const j = omenWk(T); return ROT_SEA0 + (j < 4 ? j : j >= 4 * PRO ? OMEN_W() + j - 4 * PRO : 4 + Math.ceil((j - 4) * (OMEN_W() - 4) / (4 * PRO - 4))) * WEEK; };")
+# ---- a Chronicle opening shows its season's map arc while it plays
+rep("function arcState(T) { const p = S && S.arcPrev;", "function arcState(T) { if (G.chrArc) return { cyc: G.chrArc.cyc, w: G.chrArc.w, u: .6, prev: 1, si: -1 }; /* v1025 */ const p = S && S.arcPrev;")
 # ---- the owner's map-arc preview covers all eight weeks
 rep("[0, 1, 2, 3, 4].map(w => b(\"arcPrev\", c + \":\" + w, w ? \"W\" + w : \"Teaser\"))", "[0, 1, 2, 3, 4, 5, 6, 7, 8].map(w => b(\"arcPrev\", c + \":\" + w, w ? \"W\" + w : \"Teaser\"))")
 # ---- the finale preview can run longer (the Chronicle's Watch preview uses three minutes)

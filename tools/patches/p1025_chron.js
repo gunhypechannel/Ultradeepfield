@@ -33,14 +33,14 @@ function chrAuStop(A) { if (!A) return; try { const t = A.c.currentTime; A.mus.g
 /* ---------- the runner: a film is a list of shots; each shot holds the camera for its time and its lines (voiced), whichever is longer ---------- */
 function chrPlay(F, opt) { if (G.chr || G.opn) return; opt = opt || {}; if (!TH || G3fail) { if (opt.done) opt.done(); return; }
   const O = G.chr = { F, opt, sh: -1, T: performance.now(), lines: [], li: -1, built: 0, mode: F.watch ? "watch" : "film" };
-  try { closeSheet(); } catch (e) {} if (view !== "galaxy") { view = "galaxy"; try { render(); } catch (e) {} } G.cineOn = 1;
+  try { closeSheet(); } catch (e) {} try { cineEnd(); } catch (e) {} if (view !== "galaxy") { view = "galaxy"; try { render(); } catch (e) {} } G.cineOn = 1;
   const w = chrDom(); w.className = "on " + (F.cls || ""); w.style.setProperty("--chc", F.col || "#ffb070"); $("#app").classList.add("opnon"); chrSub(""); chrBand(""); $("#chr .chgoal").innerHTML = "";
   O.au = chrAu(F.pal || { root: 55, pad: [220, 261.6, 329.6] }); const go = n => { if (G.chr !== O) return; const W = G3; if (!W || !W.scene) { if (n < 120) return setTimeout(() => go(n + 1), 100); return chrStop(false); }
     O.W = W; O.tier = chrTier(); try { if (F.build) F.build(W, O); } catch (e) { console.warn(e); } if (F.iso && O.g) { O.g.traverse(o => o.layers.enable(CHR_LY)); const keep = [W.scene.userData.sky, ...(W.scene.userData.neb || []), W.bhDisk, W.bhLens, ...(W.bhJets || [])].filter(Boolean); O.keep = keep; for (const o of keep) o.traverse(q => q.layers.enable(CHR_LY)); for (const o of W.scene.children) if (o.isLight) o.layers.enable(CHR_LY); O.mask0 = W.camera.layers.mask; W.camera.layers.set(CHR_LY); }
     O.fov0 = W.camera.fov; O.built = 1; O.t0 = performance.now(); if (!F.watch) chrNext(); };
   setTimeout(() => go(0), 60); return O; }
 function chrNext() { const O = G.chr; if (!O) return; O.sh++; const s = O.F.shots[O.sh]; if (!s) return chrStop(false, true); O.s0 = performance.now(); O.u = 0; O.camFrom = O.camNow ? { p: O.camNow.p.slice(), l: O.camNow.l.slice(), fov: O.camNow.fov } : null;
-  O.lines = (s.lines || []).slice(); O.li = -1; O.lineT = 0; O.D = Math.max(s.min || 6000, O.lines.reduce((a, l) => a + l.length * 62 + 900, 0) + 800); O.fxDone = {}; try { if (s.enter) s.enter(O, O.W); } catch (e) { console.warn(e); } chrLine(); }
+  O.lines = (typeof s.lines === "function" ? s.lines() : s.lines || []).slice(); O.li = -1; O.lineT = 0; O.D = Math.max(s.min || 6000, O.lines.reduce((a, l) => a + l.length * 62 + 900, 0) + 800); O.fxDone = {}; try { if (s.enter) s.enter(O, O.W); } catch (e) { console.warn(e); } chrLine(); }
 function chrLine() { const O = G.chr; O.li++; const l = O.lines[O.li]; if (!l) { if (O.li > 0) setTimeout(() => { if (G.chr === O && !O.lineT) chrSub(""); }, 1200); O.lineT = 0; return; } O.lineT = performance.now(); O.lineMin = l.length * 52 + 900; chrSub(l);
   try { document.documentElement.dataset.advMood = advMood(l); } catch (e) {} if (O.mute !== l) try { speak(l); } catch (e) {} }
 function chrTalking() { const O = G.chr; if (!O.lineT) return false; const a = VOICE.au, el = performance.now() - O.lineT; if (el < O.lineMin) return true; if (el > O.lineMin * 2.6 + 3000) return false; return !!(a && !a.paused && !a.ended && (a.currentTime > 0 || el < 2500)); }
@@ -171,18 +171,81 @@ CHR[0].wedFilm = { col: "#ffb340", cls: "wed", pal: { root: 49, pad: [196, 233.0
     { id: "in", min: 9000, bl: .3, lines: ["Whatever woke the Leviathan is still waiting beyond the black hole. And the next seal is already shaking."], cam: (u) => { const k = chrE(u); return { p: opnLerp(chrP(300, 160, 2.6), [60, 40, 90], k), l: [0, 0, 0], fov: 44 }; } },
     { id: "void", min: 6000, bl: .3, enter: (O) => { chrTitle("The Wall Breaks · Wednesday", "Khezaroth", "The Dark Matter Sphinx"); chrFx(O.au, "boom"); }, cam: (u) => ({ p: [40 - u * 10, 26, 64 - u * 8], l: [0, 6, 0], fov: 40 }) } ] };
 
+/* =====================================================================================================================================
+   SEASONS 2-10: one config each; the engine builds their films from it. Each opening tours the season's own map arc (forced on for the
+   film, so the galaxy shows that season's changes), narrated with the season's voiced lines; each great event with a set piece gets a
+   Watch film and a shared goal; the other finale day gets a link film (owner-approved links, text until they are recorded)
+   ===================================================================================================================================== */
+const CHR_SEA = [
+  null,
+  { c: 1, gk: "dv", ok: "ovl", nm: "The Count Speeds Up", sea: "Season of the Cube", pal: { root: 61.7, pad: [246.94, 293.66, 369.99] }, a0: .7, link: "The Pyramid Overlord is the pyramids' failsafe. It's firing early, because the count is wrong." },
+  { c: 2, gk: "conv", ok: "war", nm: "The Five Seals", sea: "Season of the Pentarch", pal: { root: 58.3, pad: [233.08, 277.18, 349.23] }, a0: 1.4, link: "The Void Warden can feel the seals loosening. It's drawn to them, Commander." },
+  { c: 3, gk: "brd", ok: "aex", nm: "The Cult", sea: "Season of the Starhive", pal: { root: 51.9, pad: [207.65, 246.94, 311.13] }, a0: 2.1, link: "The Starhive's shockwave cracked time itself. And something is coming to look.", goal: ["Burn the nests", "Every nest burned thins the swarm before it fuses.", "Send a strike crew · 2,000 metal"] },
+  { c: 4, gk: "krk", ok: "med", nm: "The Vault Seal", sea: "Season of the Mimic", pal: { root: 46.25, pad: [185, 220, 277.18] }, a0: 2.8, link: "Medusara is watching the vault, Commander. If Omega wakes, she means to freeze it, and us with it." },
+  { c: 5, gk: "wym", ok: "vae", nm: "The Door", sea: "Season of the Wyrm", pal: { root: 43.65, pad: [174.61, 207.65, 261.63] }, a0: 3.5, link: "The dark is drawing in the ruins of everyone who failed it. Vaelthar is coming.", goal: ["Relight the beacons", "Every beacon lit lets the galaxy see the segments in the dark.", "Light a beacon · 2,000 metal"] },
+  { c: 6, gk: "aex", ok: "tyr", nm: "Echoes of Every Eclipse", sea: "Season of the Aeon", pal: { root: 65.4, pad: [261.63, 329.63, 392] }, a0: 4.2, link: "That machine is from a fallen age, Commander. The time fracture thawed it early.", goal: ["Break the echoes", "Every echo broken frees a frozen sector.", "Send a breaker crew · 2,000 metal"] },
+  { c: 7, gk: "vae", ok: "col", nm: "What Failure Looks Like", sea: "Season of the Ruin", pal: { root: 55, pad: [220, 277.18, 329.63] }, a0: 4.9, link: "The Shard Colossus is built from the same ruins Vaelthar carries.", goal: ["Salvage the ruins", "Every ruin salvaged is one stone fewer for the cathedral.", "Send a salvage crew · 2,000 metal"] },
+  { c: 8, gk: "khz", ok: "war", nm: "The Last Gate", sea: "Season of the Sphinx", pal: { root: 49, pad: [196, 246.94, 293.66] }, a0: 5.6, link: "The Void Warden stands at the back of the last gate. It always has.", goal: ["Hold the glyph rings", "Every crew sent holds a ring a little longer before it breaks.", "Send a crew · 2,000 metal"] },
+  { c: 9, gk: "med", ok: "dev", nm: "The Gaze", sea: "Season of the Petrified Star", pal: { root: 41.2, pad: [164.81, 196, 246.94] }, a0: 6.3, link: "The Orbital Devourer is running from her gaze, straight across the galaxy.", goal: ["Shield the worlds", "Every shield keeps a world from turning to stone.", "Raise a shield · 2,000 metal"] } ];
+const chrVo = l => typeof l === "string" && VOICE && VOICE.clips && !!VOICE.clips[voiceKey(l)];
+const chrBossN = k => (WB[k] && WB[k].n) || (SBX[k] && SBX[k].n) || (FIN_EV[k] && FIN_EV[k].n) || k;
+/* an opening film from a season's config: four shots over its map arc */
+function chrOpenGen(D) { const M = MARC[D.c] || {}, say = M.say || {}, A = ARCH["c_" + (D.c + 1)] || {}, a0 = D.a0, col = (FIN_EV[D.gk] && FIN_EV[D.gk].col) || "#ffb070";
+  const pick = (...L) => L.filter(chrVo).slice(0, 1);
+  return { col, cls: "open", pal: D.pal, tidy: () => { G.chrArc = null; },
+    build(W, O) { G.chrArc = { cyc: D.c, w: SEA_W - 1 }; },
+    shots: [
+      { id: "far", min: 8000, enter: (O) => { O.au && O.au.padOn(.4); chrFx(O.au, "rumble"); }, lines: () => pick(say[1], say[0]), cam: (u) => { const k = chrE(u); return { p: opnLerp(chrP(1150, 820, a0), chrP(720, 470, a0 + .35), k), l: [0, 0, 0], fov: 44 }; } },
+      { id: "rim", min: 9000, bl: .25, lines: () => pick(say[3], say[2]), cam: (u) => ({ p: chrP(470 - u * 40, 110, a0 + 1.25 - u * .3), l: chrP(160, 0, a0 + 1.6 - u * .3), fov: 46 }) },
+      { id: "core", min: 8000, bl: .25, enter: (O) => chrFx(O.au, "pulse"), lines: () => pick(A.frag, say[4]), cam: (u) => ({ p: [Math.cos(a0) * (80 - u * 14), 24 + u * 4, Math.sin(a0) * (80 - u * 14) + 30], l: [0, 4, 0], fov: 42 }) },
+      { id: "pull", min: 10000, bl: .3, enter: (O) => { setTimeout(() => { if (G.chr === O) { chrTitle(`The Ten Seals · Chapter ${D.c + 1}`, D.nm, D.sea); chrFx(O.au, "boom"); } }, 4000); O.au && O.au.padTo(D.pal.pad.map(f => f * .75), .55); },
+        lines: () => pick(say[5], say[6], A.adv), cam: (u) => { const k = chrE(u); return { p: opnLerp(chrP(210, 150, a0 + 2), chrP(640, 920, a0 + 2.3), k), l: [0, 0, 0], fov: 44 }; } } ] }; }
+/* the link film: from the great event's place to the other finale day's boss, with the approved line */
+function chrLinkGen(D) { const A = ARCH["c_" + (D.c + 1)] || {}, G0 = FIN_EV[D.gk], first = G0 && G0.typ === "wb", col = (G0 && G0.col) || "#ffb070", pos = () => { try { const T = now(), s0 = finLast(D.gk, T) || finWinOf(D.gk, Math.max(0, finN(T)))[0], q = finP1(D.gk, s0); return [q.x, q.y, q.z]; } catch (e) { return [300, 20, 0]; } };
+  return { col, cls: "wed", pal: { root: D.pal.root * .9, pad: D.pal.pad }, shots: [
+      { id: "scar", min: 7000, enter: (O) => { O.P = pos(); O.au && O.au.padOn(.4); chrFx(O.au, "rumble"); }, lines: () => (first ? (A.def || []).slice(0, 1) : (A.enc || []).slice(0, 1)).filter(chrVo), cam: (u, e, O) => { const P = O.P || [300, 20, 0], a = Math.atan2(P[2], P[0]), r = Math.hypot(P[0], P[2]); return { p: chrP(r * .55 + u * 20, P[1] + 90, a + .3 - u * .1), l: P, fov: 44 }; } },
+      { id: "link", min: 8000, bl: .3, enter: (O) => { O.mute = D.link; }, lines: [D.link], cam: (u, e, O) => { const P = O.P || [300, 20, 0], k = chrE(u); return { p: opnLerp([P[0] * .6, P[1] + 110, P[2] * .6], [60, 40, 90], k), l: opnLerp(P, [0, 0, 0], k), fov: 44 }; } },
+      { id: "name", min: 6000, bl: .3, enter: (O) => { chrTitle(`${D.nm} · ${first ? "Wednesday" : "Monday"}`, chrBossN(D.ok), (SBX[D.ok] && SBX[D.ok].t) || ""); chrFx(O.au, "boom"); }, cam: (u) => ({ p: [40 - u * 10, 26, 64 - u * 8], l: [0, 6, 0], fov: 40 }) } ] }; }
+/* generic Watch beats for every other set piece: they look at the set piece's own focus (X.foc), the way the Watch button flies */
+function chrBeatsGen() { const F0 = X => X.foc || X.pos || X.P1 || { x: 300, y: 20, z: 0 }, A = X => { const f = F0(X); return [f.x, f.y, f.z, Math.atan2(f.z, f.x), Math.hypot(f.x, f.z), X.dist || 700]; };
+  const wide = (X, u) => { const [x, y, z, a, r, D] = A(X); return { p: chrP(Math.max(120, r * .35), D * .55, a + .55 + u * .15), l: [x, y, z], fov: 44 }; },
+    near = (X, u) => { const [x, y, z, a, r, D] = A(X); return { p: chrP(Math.max(60, r - D * .28), y + D * .14, a + .2 - u * .08), l: [x, y, z], fov: 42 }; },
+    orbit = (X, u) => { const [x, y, z, a, r, D] = A(X), b = a + 2.4 + u * .7; return { p: [x + Math.cos(b) * D * .32, y + D * .1, z + Math.sin(b) * D * .32], l: [x, y, z], fov: 44 }; },
+    gal = (X, u) => { const [, , , a] = A(X); return { p: chrP(760, 640, a + 1.3 + u * .1), l: [0, 0, 0], fov: 46 }; };
+  return { def: [wide, near, orbit, gal], fight: [near, orbit] }; }
+CHR_SEA.forEach(D => { if (!D) return; CHR[D.c] = { n: D.nm, ch: D.c + 1, col: (FIN_EV[D.gk] && FIN_EV[D.gk].col) || "#ffb070", open: chrOpenGen(D), linkFilm: chrLinkGen(D), D };
+  if (FIN_SET[D.gk] && FIN_EV[D.gk].st) { const B = chrBeatsGen(), goal = D.goal ? { id: D.gk + "_goal", n: D.goal[0], d: D.goal[1], btn: D.goal[2], cost: { m: 2000 }, target: 400, cdMs: 25000, simS: 170 } : null;
+    CHR_W[D.gk] = { pal: D.pal, beatMs: 12000, holdFight: 7000, beats: B,
+      stage(O, st, X, W) { const L = FIN_EV[D.gk].st, i = L.findIndex(x => x[1] === st); if (i === 0 && goal) chrGoalOn(O, goal); if (i === 0) chrFx(O.au, "rumble"); else if (i === L.length - 2) chrFx(O.au, "rise"); else chrFx(O.au, "pulse");
+        if (st === "fight") { O.goalOff = 1; chrGoalDraw(O); const A = ARCH["c_" + (D.c + 1)]; if (A && chrVo(A.adv)) { O.lines = [A.adv]; O.li = -1; setTimeout(() => { if (G.chr === O) chrLine(); }, 5200); } } },
+      tick(O) { if (O.goal && !O.goalOff && (!O.goalT || performance.now() - O.goalT > 1000)) { O.goalT = performance.now(); chrGoalDraw(O); } } }; } });
+/* the Eclipse at the year's end, filmed over its own stages (the Judge, the columns of the year's seals, the verdict) */
+CHR_W.ecl = { pal: { root: 36.7, pad: [146.83, 174.61, 220] }, beatMs: 14000, holdFight: 5000, beats: { def: [ (X, u) => ({ p: chrP(820 - u * 80, 700, 2.2 + u * .2), l: [0, 0, 0], fov: 46 }), (X, u) => ({ p: chrP(260, 120, 2.6 + u * .3), l: [0, 30, 0], fov: 44 }), (X, u) => ({ p: [60 - u * 10, 14, 90 - u * 10], l: [0, 6, 0], fov: 40 }) ] },
+  stage(O, st) { chrFx(O.au, st === "verdict" ? "boom" : "rumble"); if (st === "silence" && O.au) O.au.padOn(.25); } };
+/* Season 1 gets the same link film as the others (its link was approved with the rest) */
+CHR[0].linkFilm = CHR[0].wedFilm; CHR[0].D = { c: 0, gk: "lev", ok: "khz" };
+CHR[0].wedFilm.shots[1].lines = ["Whatever woke the Leviathan is still waiting beyond the black hole. And the next seal is already shaking.", "When the Leviathan broke the wall, Khezaroth stirred. Every Warden feels the one before it fail."];
+CHR[0].wedFilm.shots[1].min = 12000; CHR[0].wedFilm.shots[1].enter = (O) => { O.mute = "When the Leviathan broke the wall, Khezaroth stirred. Every Warden feels the one before it fail."; };
+/* the link film plays once on the other finale day, when that day's boss comes */
+function chrLinkTick(T) { const si = vpSeason(T), x = seaCyc(si), C = CHR[x]; if (!C || !C.linkFilm || !C.D) return false; const w = SEA_W * si + SEA_W - 2, wed = ROT0 + w * WEEK, mon = satOf(w), G0 = FIN_EV[C.D.gk], t0 = G0 && G0.typ === "wb" ? wed : mon;
+  if (T < t0 || T > t0 + 12 * 3600e3) return false; S.chrLink = S.chrLink || {}; if (S.chrLink[si]) return false; S.chrLink[si] = 1; dirty(); chrPlay(C.linkFilm); return true; }
 /* ---------- the director: the season's opening plays once in week 1; Watch takes over the existing Watch button for a finale that has a film ---------- */
-function chrDirTick() { try { if (!S || !G.ready || G.chr || G.opn || battle || sheet || view !== "galaxy" || G.finSim || !G3) return; const T = now(), si = vpSeason(T), x = seaCyc(si), C = CHR[x]; if (!C || !C.open) return;
-  const st = arcState(T); if (st.si !== si || st.w !== 1) return; S.chrSeen = S.chrSeen || {}; if (S.chrSeen[si]) return; if (finNow(T)) return; S.chrSeen[si] = 1; dirty(); chrPlay(C.open); } catch (e) {} }
+function chrDirTick() { try { if (!S || !G.ready || G.chr || G.opn || battle || sheet || view !== "galaxy" || G.finSim || !G3) return; const T = now(), si = vpSeason(T), x = seaCyc(si), C = CHR[x]; if (!C) return;
+  if (chrLinkTick(T)) return; const st = arcState(T); if (st.si !== si || st.w !== 1) return; if (!C.open) return; S.chrSeen = S.chrSeen || {}; if (S.chrSeen[si]) return; if (finNow(T)) return; S.chrSeen[si] = 1; dirty(); chrPlay(C.open); } catch (e) {} }
 { const fw0 = finWatchGo; finWatchGo = function (k, n) { if (!n && CHR_W[k] && !G.chr && TH && !G3fail) { const F = finNow(now()); if (F && F.k === k && F.e < FIN_EV[k].set) { if (chrWatch(k)) return; } } return fw0(k, n); }; }
 setInterval(chrDirTick, 4000);
 
 /* ---------- the Boss Lab: preview every part without waiting for the dates ---------- */
 function chrLabHTML() { const row = (ic, n, sub, btns) => `<div class="strow"><div style="flex:1;min-width:0"><b>${ic} ${esc(n)}</b>${sub ? `<div class="note">${sub}</div>` : ""}</div>${btns}</div>`, b = (k, lbl) => `<button class="btn ghost" data-act="chrLab" data-k="${k}">${lbl}</button>`;
-  return `<h2 class="sec">The Living Chronicle · Season 1 preview</h2><div class="strows">${row("≋", "The Wall Breaks · opening film", "Week 1 of the season, once; about 50 s on the real map", b("open", "▶ Play"))}${row("≋", "Monday · The Leviathan Rises, filmed", "The whole 150-minute set piece in three minutes, with the shared goal; ends in the fight", b("mon", "▶ Watch"))}${row("☥", "Wednesday · the aftershock, then Khezaroth", "Links back to Monday, then Khezaroth's arrival preview", b("wed", "▶ Play"))}${row("◐", "Both days back to back", "Monday's film, the fight hand-off, then Wednesday", b("both", "▶ Play"))}</div>`; }
-function chrLabMon(done) { if (!duelOwner()) return; G.finSaid = {}; G.finSim = { k: "lev", t0: performance.now(), s0: Math.floor(now() / 60000) * 60000, L: 180 }; setTimeout(() => { if (!chrWatch("lev", { sim: 1, done })) toast("The Watch film could not start."); }, 300); }
-function chrLabWed() { chrPlay(CHR[0].wedFilm, { done: (sk) => { if (!sk) try { sbSimStart("khz"); } catch (e) {} } }); }
+  let h = row("◐", "Season 1 · both finale days back to back", "Monday's Leviathan film, the fight hand-off, then Wednesday", b("both", "▶ Play"));
+  for (let c = 0; c < 10; c++) { const C = CHR[c]; if (!C) continue; const gk = c === 0 ? "lev" : C.D.gk, ok = c === 0 ? "khz" : C.D.ok, E = FIN_EV[gk];
+    h += row(E ? E.ic : "◈", `Season ${c + 1} · ${C.n}`, `Opening film · ${CHR_W[gk] ? `${esc(E.n)} filmed in three minutes${c ? "" : " with its shared goal"} · ` : ""}link film to ${esc(chrBossN(ok))}`, b("o" + c, "▶ Opening") + (CHR_W[gk] ? b("w" + c, "▶ Watch") : "") + b("l" + c, "▶ Link")); }
+  h += row(FIN_EV.ecl.ic, "The Eclipse · The Verdict", "The year's end, filmed over its stages in three minutes", b("w11", "▶ Watch"));
+  return `<h2 class="sec">The Living Chronicle · every season</h2><div class="strows">${h}</div>`; }
+function chrLabMon(done, k) { if (!duelOwner()) return; k = k || "lev"; G.finSaid = {}; G.finSim = { k, t0: performance.now(), s0: Math.floor(now() / 60000) * 60000, L: 180 }; setTimeout(() => { if (!chrWatch(k, { sim: 1, done })) toast("The Watch film could not start."); }, 300); }
+function chrLabWed(c) { c = c || 0; const C = CHR[c], ok = c ? C.D.ok : "khz"; chrPlay(C.linkFilm, { done: (sk) => { if (sk) return; try { if (SBX[ok]) sbSimStart(ok); else if (WB[ok]) { G.wbShow = ok; WBN = null; clearTimeout(G.wbShowT); G.wbShowT = setTimeout(() => { G.wbShow = null; WBN = null; }, 5 * 60e3); cineObjStart("wb_" + ok); } } catch (e) {} } }); }
 setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { return chrLabHTML(T) + l0(T); }; } catch (e) {}
   Object.assign(ACT, { chrLab: d => { if (!duelOwner()) return; const k = d.k; try { closeSheet(); } catch (e) {}
-    if (k === "open") chrPlay(CHR[0].open); else if (k === "mon") chrLabMon(); else if (k === "wed") chrLabWed();
+    const c = +String(k).slice(1); if (k === "open") chrPlay(CHR[0].open); else if (k === "mon") chrLabMon(); else if (k === "wed") chrLabWed();
+    else if (k[0] === "o" && CHR[c]) chrPlay(CHR[c].open); else if (k === "w11") chrLabMon(null, "ecl"); else if (k[0] === "w" && CHR[c]) chrLabMon(null, c ? CHR[c].D.gk : "lev"); else if (k[0] === "l" && CHR[c]) chrLabWed(c);
     else if (k === "both") chrLabMon((sk) => { if (sk) return; setTimeout(() => { if (!G.chr) chrLabWed(); }, 14000); }); } }); }, 0);
