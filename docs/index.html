@@ -43537,6 +43537,20 @@ function fmChOut(c) { try { const D = fmChD(c), s0 = finLast(D.gk, now()); if (s
 setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { const rows = []; for (let c = 0; c <= 9; c++) { const D = fmChD(c); if (!D) continue; rows.push(`<div class="strow"><div style="flex:1;min-width:0"><b>🎬 Chapter ${c + 1} · ${esc(D.nm)}</b><div class="note">${esc(D.sea)} · about 3½ min</div></div><button class="btn ghost" data-act="fmChLab" data-k="${c}:held">▶ Held</button><button class="btn ghost" data-act="fmChLab" data-k="${c}:cracked">▶ Cracked</button></div>`); }
       return `<h2 class="sec">The Ten Seals · chapter films</h2><div class="strows">${rows.join("")}</div>` + l0(T); }; } catch (e) {}
   ACT.fmChLab = d => { if (!duelOwner()) return; const [c, e] = String(d.k || "0:held").split(":"); fmChPlay(+c, e); }; }, 0);
+/* ---------- Tier 2, the weekly chapter films (30–40 s each): one per map stage. Each opens on its chapter's device, shows the galaxy as it was,
+   then the week's change on the real map with its voiced line, a field log where the season has one, and the week's card. Rendered as one
+   reel per chapter and cut at the week boundaries. ---------- */
+function fmWeeks(c) { const base = fmChapter(c, "held"), D = fmChD(c), M = (MARC[c] || {}).say || {}, st = (STORY[c] && STORY[c].chr) || [], vo = l => (Array.isArray(l) ? l : [l]).filter(x => typeof x === "string" && chrVo(x)), dev = FM_DEV[c] || {};
+  const cam = base.shots.filter(s => /^w\d$/.test(s.id)).map(s => s.cam), shots = [];
+  for (let w = 0; w <= 8; w++) { const cm = cam[w % cam.length] || cam[0];
+    shots.push({ id: `k${w}dev`, wk: w, min: 3400, enter: (O) => { chrTitle("", "", ""); fmTx(null); rmVeil(.45, .01); G.chrArc = w ? { cyc: c, w: w - 1 } : null; fmDevice(`<div class="dv ${dev.cls || ""}"><div class="hd">${esc(dev.h || "")}</div><div class="fr big" data-t=""></div></div>`); O.au && O.au.padOn(.15); chrFx(O.au, "pulse"); }, cam: u => cm(u * .2) },
+      { id: `k${w}before`, wk: w, min: 5200, bl: .3, enter: (O) => { fmDevice(null); rmVeil(0, 1.2); chrTitle(`The Ten Seals · Chapter ${c + 1}`, `Week ${w + 1}`, D.nm); rmAt(O, 3800, () => chrTitle("", "", "")); }, cam: u => cm(.2 + u * .2) },
+      { id: `k${w}change`, wk: w, min: 9000, bl: .3, enter: (O) => { G.chrArc = { cyc: c, w }; rmFlash(.35); chrFx(O.au, w === 8 ? "boom" : "rise"); O.kick = .4; O.au && O.au.padOn(.45); }, lines: () => vo(M[w] || ""), cam: u => cm(.4 + u * .45) },
+      { id: `k${w}log`, wk: w, min: 7500, bl: .3, enter: (O) => { const L = st[w % 2]; fmTx(L ? [[L[0], L[0] === "Ilsa Varn" ? "Lantern Nine · Rim relay" : "Concord fleet channel", L[1]]] : null); }, tick: (O, u) => fmTxType(u), cam: u => cm(.85 + u * .15) },
+      { id: `k${w}end`, wk: w, min: 3600, iso: 1, enter: (O) => { fmTx(null); rmVeil(.9, .6); fmDevice(`<div class="ttl"><small>The Ten Seals · Chapter ${c + 1}</small><h1>Week ${w + 1}</h1><h2>${esc(D.nm)} · ${esc(D.sea)}</h2></div>`); chrFx(O.au, "chime"); }, cam: (u, e, O) => ({ p: [O.H[0], O.H[1] + 400, O.H[2] + 900], l: O.H, fov: 40 }) }); }
+  for (const s of shots) { const c0 = s.cam; s.cam = (u, e, O) => { const P = c0(u, e, O), kk = O.kick || 0; if (kk > .01) { const j = 1.6 * kk; P.p = [P.p[0] + (Math.random() - .5) * j, P.p[1] + (Math.random() - .5) * j, P.p[2] + (Math.random() - .5) * j]; } return P; }; }
+  base.shots = shots; return base; }
+setTimeout(() => { ACT.fmWkLab = d => { if (!duelOwner()) return; try { closeSheet(); } catch (e) {} chrPlay(fmWeeks(+(d.k || 0))); }; }, 0);
 /* ---------- v1028 the Cinematic Chronicle shelf in the Ancient Archives: every historical film, its poster, runtime, synopsis,
    release, the outcome this server lived, and replay. A film unlocks when its story has ended here (the owner sees every one). ---------- */
 function fmLib() { const T = now(), own = !!G.owner, L = [];
