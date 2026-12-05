@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1030** on `main` (released 2026-12-05, owner: "release it all so i can test it"). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1032** on `main` (released 2026-12-05, owner: "Finish the rest, release it all"; v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,8 +15,8 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1030**, offline cache udf-v790 (before it: v1023, `8d26fd2b`) |
-| Work branch | `wip-v884-harvest` (everything in it is now live) |
+| Live (`main`) | **v1032**, offline cache udf-v792 (before it: v1031, `c94c2caf`) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + `p1032_wire.py`; number the next patch p1033. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
 ### What v1030 added (live since 2026-12-05)
@@ -57,14 +57,13 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    * The calm-screen changes (softer flash and shake) are on top of that.
    * To confirm after release: `kind='perf'` rows with an empty `errs`.
 4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
-5. **Story films: built in v1031 (wip, not yet released).** They are built from canon already in the game (the Architect logs, the week lines, the transmissions, the closes, the Archives records), all voiced. On the Boss Lab's Films & videos tab:
-   * the Prologue in 3 parts (Omens, Countdown, Signal)
-   * the Hollow Choir
-   * the five Firstborn Pantheon seasons
-   * Anima (The Neverending Punishment)
-   * the four super bosses
-
-   Renders: `tools/film/queue2.sh` (run after `queue.sh`; `tools/film/runall.sh` runs both). Still to do: the Great Stars and the Judge, which are small.
+5. **Missing story films** (owner to approve), most important first:
+   1. The Neverending Punishment (Anima)
+   2. The Firstborn Pantheon
+   3. The Hollow Choir
+   4. The Omens prologue (Seasons 1–2, leading into Chapter 1)
+   5. The four super bosses
+   6. The Great Stars and the Judge
 6. **The 32 batch-18 Advisor lines: done** (voiced Dec 5, bundle `udf_voice_b20.bin`, installed with `tools/film/voice_b20_install.py`).
 7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
    * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
@@ -207,6 +206,12 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
 ## 11. Version history (reference, newest first)
+### v1032
+- **v1032 (2026-12-05)** `p1032_wire.py` (+ `p1032_films.js`, `p1032_tex.js`, `p1032_lab.js`; was numbered p1031 on wip). Season films on the Boss Lab Films tab (Omens prologue, Hollow Choir, Pantheon seasons); every live-event set piece textured (Wyrm chitin segments, Aeon faceted crystals, Hive nest sacs + drone swarm, rmKit texture on every plain material; owner: "no soft solid color objects"). **The Ten Seals · new Chronicle films** at the top of the Films tab (owner: "update the battle lab with all videos so I can audit them"): keys 0 Proto-Molecule, 1-10 chapters, 11 Play Store trailer; files `docs/films/chN.mp4` (540p, ~14 MB, made by `/tmp/sf/lite.sh` from the full film) listed in `docs/films/index.json` {key: version}, fetched when the Lab opens, so a new film appears by committing the mp4 + index.json without a new build. Watch opens a full-screen video; the music bus is muted while it plays. Keep the copies small: GitHub Pages limit ~1 GB, docs ~850 MB. Film compositor: `tools/seasonfilm/`. Voice batch 21 (8 film lines). Checked at 400x800 and Fold 884x1030: section, play, close, no page errors.
+
+### v1031
+- **v1031 (2026-12-05)** Crash fix from player feedback (Bacon Tempest, Android 10, v1023: closed after "freeze 1.2 s on galaxy" with map ~237 MB + base ~204 MB built, ~488 MB). Released branch fb-20261205-1521 = v1030 + `tools/patches/p_fb20261129_andworlds.py` (unchanged from the unreleased fb-20261129-0323): on Android, a cold map build frees a base over 150 MB, a cold base build frees a map over 100 MB, no map prewarm behind a base over 100 MB, and when both are built and pass 250 MB the one not on screen goes 8 s after you leave it (never in a battle). `p1031_wire.py` bumps GAME_V. Checked: patches reproduce from v1030 main, node --check passes, boots with no page errors at 384×688 (Android UA). To confirm: no more Android crash rows with both `gal` and `col` large in `beat.mx`.
+
 ### v737–v1023
 - **v1023 (2026-12-04)** Batch 18 story voices: 106 of 138 Advisor lines (flow 2LKDIqsLzSgjZFlock2A) installed via voice_conv.py; the other 32 failed when ElevenLabs credits ran out — listed in tools/voice_pending/b18_failed.json to regenerate after the credit reset (~Dec 26). Verified on the sharp boss layer at iPhone size: the Kraken (Carcinid), Alpha Sovereign (hunt) and Anima (Celestial Crown).
 - **v1022 (2026-12-04)** Vaelthar's neck/tail/wings and every boss sharp (p1022_wire.py + p1022_hd.js). Vaelthar: chain rings use sculpt vae_seg.bin (six-sided armoured band, gold rim, scutes) via segs.geometry swap, collars hidden, seams scaled 1.12 and their running light faster with acc/fire; wing tips gold bone spikes; membranes alphaMap tears (vae_tear). Every boss sharp: drawSq split into drawSq/drawSq0, bossHd(ctx,b,q) proxies BOSSK/PN_M/MON formations (not qtz, not superSide) onto the bwb layer with k-scaled transforms; layer cleared per drawBattle frame (WBHD.fr); Titans render finer (PNR.want x k, pnPupW cap 2200 iOS / 2400 Android / 3200 desktop).
