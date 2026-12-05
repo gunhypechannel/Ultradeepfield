@@ -38,3 +38,14 @@ const TX31 = { kit() { return rmKit(MOBILE ? 1 : 0); },
       D.set(x - X.drP[q], y - X.drP[q + 1], z - X.drP[q + 2]); if (D.lengthSq() > 1e-6) Q.setFromUnitVectors(Z, D.normalize()); S.setScalar(4.2); M.compose(V, Q, S); X.dr.setMatrixAt(i, M); X.drP[q] = x; X.drP[q + 1] = y; X.drP[q + 2] = z; }
     X.dr.instanceMatrix.needsUpdate = true; };
 } catch (e) { console.warn("p1031 tex", e); } })();
+
+/* every other piece of every set piece: whatever plain material it was built with gets the surface kit's texture and relief. Lit materials
+   take stone (cool colours) or metal (warm, gold); unlit glow shapes (rings, discs, beams) take the stone grain as their map so they read as
+   energy with structure rather than flat paint. Sprites and point clouds (light) are left alone. Runs again whenever the piece adds meshes. */
+TX31.tex = function (X) { if (!X || !X.grp) return; const n = X.grp.children.length; if (X.txN === n) return; X.txN = n; const K = TX31.kit().K, seen = X.txSeen || (X.txSeen = new Set());
+  X.grp.traverse(o => { if (!(o.isMesh || o.isInstancedMesh) || o.isSprite || o.isPoints) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => { if (!m || seen.has(m) || m.map || m.userData.tx31) return; seen.add(m); m.userData.tx31 = 1; const c = m.color ? m.color : new TH.Color(1, 1, 1), warm = c.r > c.b * 1.15;
+      if (m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial) { const S = warm ? K.metal : K.stone; m.map = S.map; m.normalMap = S.nrm; if (m.normalScale) m.normalScale.set(1.4, 1.4); if (m.emissive && m.emissive.getHex() && !m.emissiveMap) { m.emissiveMap = S.map; m.emissiveIntensity = Math.max(m.emissiveIntensity || 1, 1) * 3.5; } }
+      else if (m.isMeshBasicMaterial) { m.map = K.stone.map; }
+      m.needsUpdate = true; }); }); };
+(() => { try { for (const k of ["lev", "krk", "vae", "khz", "med", "wym", "aex", "brd"]) { const f0 = FIN_SET[k]; if (!f0) continue; FIN_SET[k] = function (W, t, F) { f0(W, t, F); try { TX31.tex(W.fin); } catch (e) {} }; } } catch (e) { console.warn("p1031 tex2", e); } })();
