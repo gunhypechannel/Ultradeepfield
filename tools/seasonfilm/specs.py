@@ -1,0 +1,75 @@
+# each chapter's own look: art, crops (c0 -> c1 window centres, z0 -> z1 zoom), particles, colour, beats
+def s(art, c0=(.5, .5), c1=None, z0=1.05, z1=1.18, **k):
+    d = dict(art=art, c0=c0, c1=c1 or c0, z0=z0, z1=z1); d.update(k); return d
+FIRE = dict(tint=(1.05, .92, .78), sat=1.05, con=1.1, bloom=.45, vig=.45)
+CUBE = dict(tint=(.85, 1.05, .9), sat=.95, con=1.12, bloom=.45, vig=.5)
+ELEM = dict(tint=(1, .96, 1.05), sat=1.1, con=1.08, bloom=.5, vig=.45)
+MIMC = dict(tint=(.82, .98, 1.08), sat=1.05, con=1.1, bloom=.5, vig=.5)
+WYRM = dict(tint=(1.04, .88, .78), sat=.95, con=1.15, bloom=.4, vig=.55)
+AEON = dict(tint=(.85, .95, 1.1), sat=1.0, con=1.1, bloom=.5, vig=.45)
+RUIN = dict(tint=(1.0, .9, 1.02), sat=.85, con=1.12, bloom=.4, vig=.55)
+SPHX = dict(tint=(1.02, .94, 1.05), sat=1.0, con=1.1, bloom=.45, vig=.5)
+STON = dict(tint=(.98, .95, .98), sat=.8, con=1.12, bloom=.4, vig=.5)
+SPECS = {
+ 0: dict(pose1='p_alarm', pose2='p_closed', live_dir='lev_live2', gk='lev', col=(255, 140, 70), look=FIRE, part='ember', part2='ember', warden='The Leviathan', next_art='mon/cube.webp', fallback='w4',
+         shots=dict(cold=s('lore/deep.webp', (.27, .45), (.3, .45), 1.05, 1.18), title=s('arch/lev.webp', (.42, .5), (.46, .5), 1.0, 1.1),
+                    begin=s('lore/deep.webp', (.64, .5), (.72, .5), 1.0, 1.08), w0=s('arch/lev.webp', (.24, .36), (.27, .38), 1.6, 1.9),
+                    w4=s('arch/lev.webp', (.7, .62), (.66, .6), 1.4, 1.6), rise=s('arch/lev.webp', (.26, .4), (.3, .42), 2.0, 1.4, par=.14, sway=(.6, .7)),
+                    banner=s('arch/lev.webp', (.27, .4), (.27, .39), 1.5, 1.6), held=s('arch/lev.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 'w0'), (1, 1225), (None, 'varn'), (4, 'w4'), (7, 1925)], live_f=dict(burn=560, hunt=1575, breach=2300, tide=2780), fight_f=2480, fight_speed=.8),
+ 1: dict(pose1='p_cube', pose2='p_explain', gk='dv', col=(93, 255, 106), look=CUBE, part='green', warden='The Omega Cube', prev_art='arch/lev.webp', next_art='arch/epx.webp', fallback='w1',
+         shots=dict(cold=s('mat/cube-bg.webp', (.5, .62), (.5, .52), 1.0, 1.15), title=s('mon/cube.webp', (.5, .5), (.5, .48), 1.1, 1.25),
+                    begin=s('mat/cube-bg.webp', (.5, .3), (.5, .36), 1.2, 1.35), w1=s('mon/cube.webp', (.6, .4), (.58, .42), 1.8, 2.1),
+                    w7=s('mat/cube-bg.webp', (.5, .8), (.5, .75), 1.4, 1.6), rise=s('mon/cube.webp', (.5, .5), (.5, .5), 1.7, 1.0, par=.12, sway=(.4, .6)),
+                    banner=s('mon/cube.webp', (.5, .45), (.5, .45), 1.3, 1.4), held=s('mat/cube-bg.webp', (.5, .5), (.5, .55), 1.15, 1.0)),
+         weeks=[(0, 300), (1, 'w1'), (None, 'varn'), (5, 1800), (7, 'w7')], live_beats=[600, 1800, 3000], fight_f=3600),
+ 2: dict(pose1='p_point', pose2='p_closed', gk='conv', col=(200, 168, 255), look=ELEM, part='multi', warden='The Pentarch', prev_art='mon/cube.webp', next_art='arch/brd.webp', fallback='w0',
+         shots=dict(cold=s('arch/est.webp', (.5, .5), (.5, .46), 1.3, 1.5), title=s('lore/seals.webp', (.5, .4), (.5, .38), 1.4, 1.55),
+                    begin=s('arch/epx.webp', (.5, .5), (.5, .48), 1.0, 1.12), w0=s('arch/efi.webp', (.5, .45), (.5, .5), 1.1, 1.25),
+                    w1=s('arch/eic.webp', (.5, .5), (.5, .45), 1.1, 1.25), w3=s('arch/eli.webp', (.5, .5), (.5, .45), 1.1, 1.25), w5=s('arch/ena.webp', (.5, .45), (.5, .5), 1.1, 1.25),
+                    rise=s('lore/seals.webp', (.5, .38), (.5, .38), 1.8, 1.4, par=.1), banner=s('arch/epx.webp', (.5, .5), (.5, .5), 1.2, 1.3), held=s('lore/seals.webp', (.5, .4), (.5, .42), 1.5, 1.4)),
+         weeks=[(0, 'w0'), (1, 'w1'), (None, 'varn'), (3, 'w3'), (5, 'w5')], live_beats=[600, 1800, 3000], fight_f=3600),
+ 3: dict(pose1='p_explain', pose2='p_closed', gk='brd', col=(168, 255, 58), look=dict(tint=(.92, 1.04, .82), lift=(0, .01, 0), sat=1.08, con=1.1, bloom=.35, vig=.45), part='green', part2='spore', warden='The Brood Matriarch', prev_art='arch/epx.webp', next_art='mimic/nexus.webp', fallback='w4', live_dir='brd_live2',
+         shots=dict(cold=s('arch/brd.webp', (.30, .80), (.33, .74), 2.6, 2.9), title=s('arch/brd.webp', (.5, .5), (.48, .46), 1.0, 1.12),
+                    begin=s('arch/lev.webp', (.5, .5), (.56, .5), 1.0, 1.1, look=dict(tint=(1, .9, .75), sat=.9, con=1.08, exp=.8, vig=.5), p2=1), w0=s('arch/brd.webp', (.72, .22), (.68, .26), 2.2, 2.5, p2=1),
+                    w1=s('arch/brd.webp', (.25, .86), (.30, .82), 2.4, 2.9), w4=s('arch/brd.webp', (.66, .70), (.62, .66), 2.0, 2.4),
+                    rise=s('arch/brd.webp', (.44, .36), (.47, .42), 1.95, 1.3, par=.14, sway=(.6, .8)), banner=s('arch/brd.webp', (.45, .32), (.45, .30), 1.5, 1.62),
+                    held=s('arch/brd.webp', (.5, .5), (.5, .55), 1.15, 1.0)),
+         weeks=[(0, 'w0'), (1, 'w1'), (None, 'varn'), (4, 'w4'), (6, 560), (7, 1750)], live_f=dict(ignite=180, migrate=1480, fuse=2900, rise=3300), fight_f=3930),
+ 4: dict(pose1='p_alarm', pose2='p_welcome', gk='krk', col=(95, 216, 255), look=MIMC, part='cyan', warden='Omega', prev_art='arch/brd.webp', next_art='arch/wym.webp', fallback='w1',
+         shots=dict(cold=s('mimic/hive.webp', (.5, .5), (.5, .48), 1.1, 1.3), title=s('mimic/nexus.webp', (.5, .45), (.5, .43), 1.0, 1.12),
+                    begin=s('mimic/hive.webp', (.3, .5), (.35, .5), 1.3, 1.45), w1=s('mimic/nexus.webp', (.5, .75), (.5, .72), 1.6, 1.9),
+                    w6=s('arch/krk.webp', (.5, .45), (.5, .42), 1.1, 1.3), rise=s('arch/krk.webp', (.5, .45), (.5, .4), 1.7, 1.15, par=.14, sway=(.6, .7)),
+                    banner=s('arch/krk.webp', (.5, .4), (.5, .4), 1.2, 1.3), held=s('mimic/nexus.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 300), (1, 'w1'), (None, 'varn'), (4, 1500), (6, 'w6')], live_beats=[500, 1500, 2600], fight_f=3600),
+ 5: dict(pose1='p_ready', pose2='p_closed', live_dir='wym_live2', gk='wym', col=(255, 150, 90), look=WYRM, part='ember', warden='The Wyrm', prev_art='mimic/nexus.webp', next_art='arch/aex.webp', fallback='w2',
+         shots=dict(cold=s('arch/wym.webp', (.5, .55), (.5, .52), 1.4, 1.6), title=s('arch/wym.webp', (.5, .5), (.5, .48), 1.0, 1.1),
+                    begin=s('lore/deep.webp', (.3, .45), (.33, .45), 1.0, 1.1), w2=s('arch/wym.webp', (.62, .28), (.6, .3), 1.6, 1.85),
+                    w7=s('lore/deep.webp', (.72, .5), (.68, .5), 1.1, 1.2), rise=s('arch/wym.webp', (.6, .3), (.58, .34), 1.9, 1.3, par=.14, sway=(.6, .7)),
+                    banner=s('arch/wym.webp', (.6, .25), (.6, .25), 1.4, 1.5), held=s('arch/wym.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 1600), (2, 'w2'), (None, 'varn'), (5, 1790), (7, 'w7')], live_f=dict(dies=1580, eclipse=2650, hunt=1760, brood=3330), fight_f=3460, fight_speed=.7),
+ 6: dict(pose1='p_explain', pose2='p_salute', live_dir='aex_live2', gk='aex', col=(130, 200, 255), look=AEON, part='crystal', warden='Aexion', prev_art='arch/wym.webp', next_art='arch/vae.webp', fallback='w1',
+         shots=dict(cold=s('boss/aexion-ship.webp', (.5, .32), (.5, .3), 1.4, 1.55), title=s('arch/aex.webp', (.5, .5), (.5, .47), 1.0, 1.12),
+                    begin=s('boss/aexion-warform.webp', (.5, .5), (.5, .46), 1.05, 1.2), w1=s('arch/aex.webp', (.4, .3), (.42, .32), 1.7, 1.95),
+                    w7=s('boss/aexion-warform.webp', (.55, .35), (.52, .33), 1.6, 1.8), rise=s('boss/aexion-warform.webp', (.5, .42), (.5, .4), 1.6, 1.05, par=.12, sway=(.5, .7)),
+                    banner=s('arch/aex.webp', (.5, .4), (.5, .4), 1.3, 1.4), held=s('arch/aex.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 340), (1, 'w1'), (None, 'varn'), (4, 2900), (7, 'w7')], live_f=dict(stutter=200, shock=1080, frozen=1560, reverse=2640), fight_f=3990, fight_speed=.6),
+ 7: dict(pose1='p_point', pose2='p_defeated', live_dir='vae_live2', gk='vae', col=(210, 160, 255), look=RUIN, part='ash', warden='Vaelthar', prev_art='arch/aex.webp', next_art='arch/khz.webp', fallback='w2',
+         shots=dict(cold=s('arch/vae.webp', (.5, .8), (.52, .78), 1.5, 1.7), title=s('arch/vae.webp', (.5, .5), (.5, .47), 1.0, 1.12),
+                    begin=s('boss/vaelthar.webp', (.5, .72), (.5, .68), 1.3, 1.45), w2=s('arch/vae.webp', (.3, .4), (.33, .4), 1.6, 1.85),
+                    w7=s('boss/vaelthar.webp', (.5, .3), (.5, .28), 1.5, 1.7), rise=s('boss/vaelthar.webp', (.5, .4), (.5, .38), 1.5, 1.0, par=.12, sway=(.5, .7)),
+                    banner=s('arch/vae.webp', (.5, .35), (.5, .35), 1.3, 1.4), held=s('arch/vae.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 300), (2, 'w2'), (None, 'varn'), (5, 1500), (7, 'w7')]),
+ 8: dict(pose1='p_command', pose2='p_salute', live_dir='khz_live2', gk='khz', col=(255, 210, 120), look=SPHX, part='gold', warden='Khezaroth', prev_art='arch/vae.webp', next_art='arch/med.webp', fallback='w2',
+         shots=dict(cold=s('boss/khezaroth-rings.webp', (.5, .5), (.5, .47), 1.2, 1.38), title=s('arch/khz.webp', (.5, .5), (.5, .47), 1.0, 1.12),
+                    begin=s('boss/khezaroth.webp', (.5, .75), (.5, .72), 1.3, 1.45), w2=s('boss/khezaroth-rings.webp', (.4, .3), (.42, .32), 1.5, 1.75),
+                    w7=s('arch/khz.webp', (.5, .3), (.5, .28), 1.6, 1.8), rise=s('boss/khezaroth.webp', (.5, .4), (.5, .38), 1.5, 1.0, par=.12, sway=(.5, .7)),
+                    banner=s('arch/khz.webp', (.5, .35), (.5, .35), 1.3, 1.4), held=s('arch/khz.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 300), (2, 'w2'), (None, 'varn'), (5, 1500), (7, 'w7')]),
+ 9: dict(pose1='p_alarm', pose2='p_closed', live_dir='med_live2', gk='med', col=(255, 120, 110), look=STON, part='stone', part2='violet', warden='Medusara', prev_art='arch/khz.webp', next_art='lore/deep.webp', next_c=(.27, .45), fallback='w2',
+         shots=dict(cold=s('boss/medusara-face.webp', (.5, .45), (.5, .43), 1.3, 1.45), title=s('arch/med.webp', (.5, .5), (.5, .47), 1.0, 1.12),
+                    begin=s('boss/medusara.webp', (.5, .5), (.5, .47), 1.05, 1.2), w2=s('boss/medusara-face.webp', (.36, .4), (.38, .4), 1.8, 2.05, p2=1),
+                    w7=s('arch/med.webp', (.6, .5), (.57, .48), 1.2, 1.35), rise=s('boss/medusara-face.webp', (.5, .42), (.5, .4), 1.6, 1.0, par=.12, sway=(.5, .7)),
+                    banner=s('arch/med.webp', (.5, .4), (.5, .4), 1.3, 1.4), held=s('arch/med.webp', (.5, .5), (.5, .52), 1.15, 1.0)),
+         weeks=[(0, 300), (2, 'w2'), (None, 'varn'), (5, 1500), (7, 'w7')]),
+}
