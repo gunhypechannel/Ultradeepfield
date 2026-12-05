@@ -2,7 +2,7 @@
    historical feature films on the Chronicle engine. Every shot is built from the game's own story records: the voiced Advisor lines,
    the Archive entries, the field logs of Keeper Varn and Captain Hale, the painted key frames. Nothing is invented: the two bridges the
    owner approved (the Concord relay screens and the flotilla) use only established names and the game's own ship models.
-   First film: Protocol Molecule: The Birth of a New Era (the Aetherion saga). ---------- */
+   First film: Proto-Molecule: The Birth of a New Era (the Aetherion saga). ---------- */
 const FM_LY = CHR_LY;
 /* ---------- textures ---------- */
 const FMT = {};
@@ -123,7 +123,7 @@ function fmV(O, k, u) { const v = O[k]; return v ? (O.sh === v[2] ? v[0] + (v[1]
 function fmCard(h, sub) { chrTitle(sub || "", h || "", ""); }
 /* ---------- the film ---------- */
 const FILMS = {
-  pm: { n: "Protocol Molecule", sub: "The Birth of a New Era", col: "#5fe8d0", pal: { root: 55, pad: [220, 277.18, 329.63, 415.3] }, poster: "art/aet/c_aperture.webp", syn: "A warm fragment from the Cube's debris wakes Vesper Station. The station crosses the galaxy, goes into Nhalis, and the planet rebuilds itself into the First Aperture.", ch: "The Aetherion Records" } };
+  pm: { n: "Proto-Molecule", sub: "The Birth of a New Era", col: "#5fe8d0", pal: { root: 55, pad: [220, 277.18, 329.63, 415.3] }, poster: "art/aet/c_aperture.webp", syn: "A warm fragment from the Cube's debris wakes Vesper Station. The station crosses the galaxy, goes into Nhalis, and the planet rebuilds itself into the First Aperture.", ch: "The Aetherion Records" } };
 function fmLines(k) { const L = (typeof ADV_SAY1 !== "undefined" && ADV_SAY1[k]) || []; return L.filter(chrVo); }
 function fmArch(k, f) { try { const A = ARCH[k]; const v = A && A[f]; return (Array.isArray(v) ? v : [v]).filter(l => typeof l === "string" && chrVo(l)); } catch (e) { return []; } }
 function fmStory(i) { try { return (STORY[i] && STORY[i].chr) || []; } catch (e) { return []; } }

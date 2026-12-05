@@ -1,4 +1,4 @@
-"""v1028 (wip): the Cinematic Chronicle feature films (p1028_film.js/.css), first Protocol Molecule: The Birth of a New Era."""
+"""v1028 (wip): the Cinematic Chronicle feature films (p1028_film.js/.css), first Proto-Molecule: The Birth of a New Era."""
 import sys, os
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
 s = open(p, encoding="utf-8").read()
