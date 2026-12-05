@@ -43,10 +43,7 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 * Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
 
 ## 3. Open items, most urgent first
-1. **Anima's cry.** Four takes were generated (ElevenLabs flow `aA0DNZ4qMQQAsy9RCyFs`).
-   * The owner picks one (1–4) and approves the browser save of `udf_anima_cry.bin`.
-   * Then extract the chosen take, trim and normalise it, save it as `docs/sfx/anima_cry.mp3`, and commit. Until then the cry is silent.
-   * The signed URLs expire Dec 5, 15:00 UTC; after that, get fresh ones with `creative_get_flow_run_status`.
+1. **Anima's cry: installed** as take 1, the deepest roar into a screech (`docs/sfx/anima_cry.mp3`, about 6 s, -15 LUFS). All four takes are in `tools/sfx_src/`; swap it if the owner prefers another. Checked: an Anima lab fight resolves to RISE ANIMA and loads the cry.
 2. **Film re-renders with the new voices.** `tools/film/queue.sh` renders, in order:
    * the Proto-Molecule film
    * chapter films 1–10
@@ -67,7 +64,7 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    4. The Omens prologue (Seasons 1–2, leading into Chapter 1)
    5. The four super bosses
    6. The Great Stars and the Judge
-6. **32 Advisor lines from batch 18** failed when ElevenLabs credits ran out. They're listed in `tools/voice_pending/b18_failed.json`; regenerate them.
+6. **The 32 batch-18 Advisor lines: done** (voiced Dec 5, bundle `udf_voice_b20.bin`, installed with `tools/film/voice_b20_install.py`).
 7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
    * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
    * Read the newest `kind='perf'` feedback rows (`frz`, `ft`) before changing anything.
