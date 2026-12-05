@@ -57,13 +57,14 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    * The calm-screen changes (softer flash and shake) are on top of that.
    * To confirm after release: `kind='perf'` rows with an empty `errs`.
 4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
-5. **Missing story films** (owner to approve), most important first:
-   1. The Neverending Punishment (Anima)
-   2. The Firstborn Pantheon
-   3. The Hollow Choir
-   4. The Omens prologue (Seasons 1–2, leading into Chapter 1)
-   5. The four super bosses
-   6. The Great Stars and the Judge
+5. **Story films: built in v1031 (wip, not yet released).** They are built from canon already in the game (the Architect logs, the week lines, the transmissions, the closes, the Archives records), all voiced. On the Boss Lab's Films & videos tab:
+   * the Prologue in 3 parts (Omens, Countdown, Signal)
+   * the Hollow Choir
+   * the five Firstborn Pantheon seasons
+   * Anima (The Neverending Punishment)
+   * the four super bosses
+
+   Renders: `tools/film/queue2.sh` (run after `queue.sh`; `tools/film/runall.sh` runs both). Still to do: the Great Stars and the Judge, which are small.
 6. **The 32 batch-18 Advisor lines: done** (voiced Dec 5, bundle `udf_voice_b20.bin`, installed with `tools/film/voice_b20_install.py`).
 7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
    * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
