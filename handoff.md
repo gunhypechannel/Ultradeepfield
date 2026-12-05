@@ -1,8 +1,118 @@
 # Ultra Deep Field — handoff
 
-Last updated: 2026-12-02 (America/Phoenix). Current game version: **v1023** (`GAME_V` in `docs/index.html`, and `docs/version.json`). Offline cache: **udf-v789**. (v582–v584 had left version.json at 580 and the cache at udf-v380; v586 bumps both.)
+Last updated: 2026-12-05 (America/Phoenix). Live game version: **v1023**; work branch `wip-v884-harvest` is at **v1030** (not released) (`GAME_V` in `docs/index.html`, and `docs/version.json`). Offline cache: **udf-v789**. (v582–v584 had left version.json at 580 and the cache at udf-v380; v586 bumps both.)
 
 **This repo is the master copy of the game.** The claude.ai artifact is `docs/index.html` without the website-only head lines and the service-worker line at the bottom. The Android app and the Desktop launcher are being switched to load this live site. Don't overwrite `docs/index.html` with an older copy from anywhere else.
+
+## Latest status: Dec 5, 2026 (read this first)
+### Where things stand
+
+| | |
+|---|---|
+| **Live (main)** | **v1023** (`8d26fd2b Release v1023`). Nothing goes to main until the owner says **"release it"**. |
+| **Work branch** | `wip-v884-harvest`, **GAME_V 1030**, pushed. Latest commit `706b9b2a`. |
+| **Repo** | github.com/gunhypechannel/Ultradeepfield (local clone in the session at `/home/claude/ultradeepfield`; the owner's copy is `UDF-github`) |
+| **Backend** | Supabase project `slubtpfnimxtrfcozvhk` ("Ultradeepfield"). Player saves are in `docs`, path `data/users/<uid>/save` (the `json` field is a string); public profiles are `players/<uid>`. |
+
+### How the wip build is made
+
+`docs/index.html` on wip = main's v1023 build plus the patches `tools/patches/p1024_wire.py` … `p1030_wire.py`, applied in order.
+
+```
+bash tools/film/rebuild.sh     # rebuilds docs/index.html + docs/test2.html, then syntax-checks every <script>
+```
+
+* Each `pNNNN_wire.py` bumps GAME_V. It makes exact-string replacements (`rep(a, b)` asserts each string matches exactly once). It inserts its JS (`pNNNN_*.js`) just before the marker `/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use`. Its CSS goes after `#chr .fmdev.on{opacity:1}`.
+* **Add new work as a new patch (p1031…) or append it to p1030; never edit docs/index.html by hand.** Then rerun rebuild.sh, test, and commit both the patch and the built index.html.
+* `docs/test2.html` is the same page with `window.__E = eval` exposed. The headless scripts in `tools/film/` use it (Playwright + swiftshader, phone viewport 390×844).
+
+### What v1030 added (all on wip, not live)
+
+**Cinematic Chronicle**
+* 263 new voice clips (ElevenLabs): the Advisor's narration across the Proto-Molecule film and all 10 chapter films, Ilsa Varn, Oren Hale, the Architect logs and fleet traffic. Installed in `docs/voice/`. The source bundle is `udf_voice_b19.bin` in the owner's Downloads.
+* Narration is wired through the Proto-Molecule (PM) film and the chapters: an opening line, a pre-week line, a pre-finale line, a held or cracked ledger line, and a handoff line to the next chapter. The chapters also carry the Lantern and fleet transmissions.
+* **New scout scene** in the PM film (after the impact art): a Concord survey corvette goes down for a closer look. Lattice tendrils grow up, and the ship is taken apart nose to tail. Then a red **CONCORD FLEET ADVISORY · Nhalis exclusion zone** card.
+* **Crash debris remastered:** torn hull plates with panel seams, rivets, lit windows, scorch and glowing edges, plus girders. No more flat-coloured chips.
+* In-game, Lantern and fleet transmissions are now spoken, not just logged.
+* Archives: a notice when a new film unlocks, and a "season, week by week" button on each unlocked chapter card.
+
+**Fixes the owner reported**
+* **Poses:** every pose now reaches the profile. It used to publish only poses 0 and 1, so Royal Presence (seated) showed standing.
+* **Wheel themes** now restyle the whole wheel (wedges, ticks, inner ring, background). Before, they only touched the rim; Omens looked unchanged.
+* **Chamber look and cosmetics** (banner, frame, trail, aura, laser, skin) were never sent to other players. They're now published and validated (`cosPubClean`).
+* **Companion** now appears in the victory moment too.
+
+**Boss and Titan fights**
+* **Calm screen:** the big-hit flash is eased in and out, capped at about 12%, and can't strobe. The shake is a smooth, slow rumble. The soft-light contrast pass eases instead of popping. Titan ultimates give a soft bloom. Quetzalcoatl's lightning light rises and falls smoothly at a 2.2 cap (was a 5.5 strobe).
+  * **Not yet confirmed on a real phone.** Headless tests couldn't reproduce the flicker, even on the old build. Ask the owner to test Quetzalcoatl.
+* **Opening banner:** every Titan fight opens on **RISE <NAME>**; Anima's fights open on **RISE ANIMA** and play `docs/sfx/anima_cry.mp3`.
+
+**Battle Lab**
+* Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
+
+### Open items, most urgent first
+
+1. **Anima's cry file is missing.** Four takes were generated (ElevenLabs flow `aA0DNZ4qMQQAsy9RCyFs`). The owner must pick one (1–4) and approve the browser save of `udf_anima_cry.bin` (bundle format below). Then extract the chosen take, trim and normalise it, save it as `docs/sfx/anima_cry.mp3`, and commit. Until then the cry is silent. Its signed URLs expire Dec 5, 15:00 UTC; after that, fetch fresh ones with `creative_get_flow_run_status`.
+2. **Film re-renders with voices.** These run in the session's temporary workspace, which is container-only and not durable. If that workspace is lost, use the copies in `tools/film/`.
+   * The queue (`tools/film/queue.sh`) renders, in order:
+     * PM → `films/Proto-Molecule - The Birth of a New Era.mp4`
+     * chapters 1–10 → `films/Chapter N - <name>.mp4`
+     * weekly films → `weekly/Chapter N Week W.mp4`
+   * Each render runs cap3 (frame-exact capture) → mux3 (audio) → fin.
+   * The first PM render **crashed at frame 1950** ("Target crashed"), probably from running probes in parallel. It reruns automatically, because the queue skips only finished files.
+   * About 30 minutes per film on 2 CPUs.
+   * **Don't run headless probes while it renders.**
+   * A reminder is scheduled for about 11:59 UTC to restart the queue and send finished films.
+3. **Vaelthar "not updated":** waiting on the owner to say where the old look appears (map, fight or lab). His sculpted remaster went live in v1021–1022.
+4. **Missing story films** (owner to approve before building), most important first:
+   1. The Neverending Punishment (Anima)
+   2. The Firstborn Pantheon
+   3. The Hollow Choir
+   4. The Omens prologue (S1–2, leading into Chapter 1)
+   5. The four super bosses
+   6. The Great Stars and the Judge
+5. **Release:** when the owner says "release it", merge wip → main, bump the release, and verify live the way players see it.
+6. Smaller leftovers:
+   * Architect-log clips could get an archive-radio filter.
+   * Archives subtitles and playback controls (subtitles already show via `chrSub`).
+   * Music for the films.
+   * A hosting decision for the films.
+
+### Pipelines
+
+**Voices**
+* Key: `voiceKey(line) = FNV-1a hash(line).toString(36)`.
+* Install: `python3 tools/voice_conv.py <dir of <key>.mp3> <lines.json [{key,where,line}]>` trims and normalises (now in two passes with `-nostdin`; one pass hung on some clips), writes the mouth envelopes, and updates index.json and the voice lab.
+* `tools/film/voice_bundle_install.py <bundle>` unpacks a bundle and runs the installer.
+
+**Bundle format** (how audio gets out of the browser pane): a 10-digit header length, then JSON `[[key,size],...]`, then the mp3 bytes back to back.
+1. The browser pane (origin elevenlabsusercontent.com, tab-1) fetches the clips and saves a blob download. **The owner must approve the save.**
+2. The file lands in the owner's Downloads.
+3. `device_stage_files` copies it into the session.
+
+Neither the container nor the device shell can reach elevenlabsusercontent.com directly.
+
+**Testing scripts**
+* `tools/film/probe2.py`: runs a JSON list of `[js, waitMs]` steps and takes a screenshot after each.
+* `scout.py`: jumps to a PM film shot.
+* `flick2.py`: plays a boss fight (`BK=pn_qtz`) and logs per-frame screen brightness to measure flicker.
+
+### Standing rules (owner's)
+
+* Never upload, publish or print:
+  * the Android keystore, keystore-password.txt, the PWABuilder signing.keystore, signing-key-info.txt or netlify-token.txt
+  * the VAPID private key, the cron secret or ElevenLabs keys
+* Never commit seed.json. Never type passwords. Don't extract auth tokens from the browser.
+* ElevenLabs generations need the owner's go-ahead (given for "voice everything" and for Anima's cry). **No voice for Anima** (his cry is a creature sound, which the owner asked for).
+* Leave the Meshy files alone. Elemental videos use only the code-built models.
+* New lore needs owner approval.
+* In Supabase SQL, avoid the words "drop" and "delete".
+* Verify things the way players see them, fix things once, and don't call something fixed without checking.
+* Keep motion slow and realistic.
+* Before the owner goes to bed, front-load anything that needs them (downloads, picks).
+* Work on the wip branch; nothing goes to main without "release it".
+
+---
 
 ## Start here: handing off to a new assistant (written 2026-11-13, v528)
 
