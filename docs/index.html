@@ -9044,7 +9044,7 @@ function pnBack(ctx, b, W, H, t, T, d, lo) { const A = pnbInit(b); if (!A) retur
   if (big) { h = Math.max(port ? H * .9 : H * 1.02, W * 1.02 / ar) * br; w = h * ar; const fy = H * (port ? .27 : .3); cx = clamp(W / 2 + (.5 - fp[0]) * w, W - w / 2, w / 2); cy = fy + (.5 - fp[1]) * h + bob; }
   else { h = Math.min(port ? H * .5 : H * .66, (port ? W * 1.15 : W * .72) / ar) * br; w = h * ar; cx = W / 2 + (.5 - F[1][0]) * w; cx = clamp(cx, Math.min(w / 2, W - w / 2), Math.max(w / 2, W - w / 2)); cy = H * (port ? .27 : .32) + (.5 - F[1][1]) * h + bob; }
   ctx.save(); ctx.globalAlpha = fade * (A.rev ? clamp((T - .2) / 2.4, 0, 1) : 1);
-  if (img) ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); else { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glowSprite(`rgba(${F[2]},1)`), W * .1, H * .02, W * .8, H * .6); ctx.globalCompositeOperation = "source-over"; }
+  if (img) { ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); if (F[0] === "anima_sealed_upper") try { anEyeDraw(ctx, { img, cx, cy, bw: w, bh: h }, "sup", ctx.globalAlpha, t, d); } catch (e) {} } else { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glowSprite(`rgba(${F[2]},1)`), W * .1, H * .02, W * .8, H * .6); ctx.globalCompositeOperation = "source-over"; }
   const ex = cx + (fp[0] - .5) * w, ey = cy + (fp[1] - .5) * h;
   if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fade * (.1 + .05 * Math.sin(t * .0009) + .25 * A.lean); ctx.drawImage(glowSprite(`rgba(${F[2]},1)`), ex - m0 * .45, ey - m0 * .35, m0 * .9, m0 * .7); }
   /* a second form's reveal: a slow white flash out of which the new body rises */
@@ -11065,7 +11065,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1028;
+const GAME_V = 1029;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -43562,6 +43562,23 @@ function fmLibHTML() { const L = fmLib(), d = t => t ? new Date(t).toLocaleDateS
   return `<h2 class="sec arsec">The Cinematic Chronicle</h2><p class="note">The history of this galaxy, as it happened here. Each film unlocks when its story ends, in the edition this server lived.</p><div class="fmlib">${L.map(f => `<div class="fmcard${f.on ? "" : " lock"}"><div class="fmp" style="background-image:url('${f.img}')">${f.on ? `<button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Play ${esc(f.n)}">▶</button>` : `<i>🔒</i>`}</div><b>${esc(f.n)}</b><small>${esc(f.sub)} · ${esc(f.rt)}</small>${f.on ? `<p>${esc(f.syn)}</p><em>${esc(f.out)}${f.rel ? ` · ${d(f.rel)}` : ""}</em>` : `<p class="lk">${esc(f.lock)}</p>`}</div>`).join("")}</div>`; }
 setTimeout(() => { try { const a0 = shArch; shArch = function () { const h = a0.apply(this, arguments); if (sheet && sheet.id) return h; const i = h.indexOf('<div class="colsum">'); return i < 0 ? h : h.slice(0, i) + fmLibHTML() + h.slice(i); }; } catch (e) {}
   ACT.fmWatch = d => { const k = String(d.k || ""); const f = fmLib().find(x => x.k === k); if (!f || !f.on) return; try { closeSheet(); } catch (e) {} if (k === "pm") filmPlay("pm"); else { const c = +k.split(":")[1]; fmChPlay(c, fmChOut(c) || "held"); } }; }, 0);
+/* ---------- v1029 Anima's eye (owner, circling it on the Celestial Crown fight: "Animas eye"). On the sealed form's painting the eye in
+   the crown is only a few pixels of smudged white at battle zoom. A living eye is drawn over it, fixed to the painting: a dark almond
+   socket, a violet-white iris that breathes slowly, a slit pupil and a glint. Slow, so it watches rather than flickers. ---------- */
+const AN_EYE = { sup: [.516, .149, .034] };
+function anEyeDraw(ctx, Pl, f, a, t, d) { const E = AN_EYE[f]; if (!E || !Pl || !Pl.img || a <= 0) return; const x = Pl.cx - Pl.bw / 2 + E[0] * Pl.bw, y = Pl.cy - Pl.bh / 2 + E[1] * Pl.bh, w = E[2] * Pl.bw, h = w * .46, br = .5 + .5 * Math.sin(t * .00055), lk = Math.sin(t * .00021) * w * .08;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-.32);
+  const almond = () => { ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(0, -h, w / 2, 0); ctx.quadraticCurveTo(0, h * .95, -w / 2, 0); ctx.closePath(); };
+  /* the socket and the lid's gold rim */
+  almond(); ctx.fillStyle = "rgba(14,8,26,.94)"; ctx.fill(); ctx.lineWidth = Math.max(1, w * .06); ctx.strokeStyle = "rgba(255,206,120,.85)"; ctx.stroke();
+  ctx.save(); almond(); ctx.clip();
+  const ir = h * .78, g = ctx.createRadialGradient(lk, 0, 0, lk, 0, ir); g.addColorStop(0, `rgba(255,250,255,${.95})`); g.addColorStop(.28, `rgba(214,170,255,${.9})`); g.addColorStop(.7, `rgba(120,70,220,${.85})`); g.addColorStop(1, "rgba(40,16,90,.9)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lk, 0, ir, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(8,2,18,.95)"; ctx.beginPath(); ctx.ellipse(lk, 0, ir * .14, ir * .72, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(lk - ir * .32, -ir * .3, ir * .14, 0, TAU); ctx.fill(); ctx.restore();
+  /* the glow it casts, breathing */
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * (.35 + .35 * br); ctx.drawImage(glowSprite("rgba(190,140,255,1)"), lk - w * 1.1, -w * 1.1, w * 2.2, w * 2.2); ctx.restore(); }
+setTimeout(() => { try { const b0 = anBack; anBack = function (ctx, b, W, H, t, T, d, lo) { b0.apply(this, arguments); try { const A = anbInit(b); if (!A || !A.pl) return; for (const [f, Pl, a] of A.pl) anEyeDraw(ctx, Pl, f, (A.fade == null ? 1 : A.fade) * a, t, d); } catch (e) {} }; } catch (e) {} }, 0);
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };
