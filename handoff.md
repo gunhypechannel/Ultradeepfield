@@ -53,7 +53,12 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    * the weekly films
 
    The first Proto-Molecule render crashed at frame 1950, probably from running probes in parallel. The queue skips finished films, so a rerun redoes it. Each film takes about 30 minutes on 2 CPUs; don't run probes while it renders.
-3. **Flicker fixes need a real-phone check** (Quetzalcoatl first). Headless tests couldn't reproduce the flicker, even on the old build.
+3. **Flicker: root cause found and fixed on wip.** The owner's perf reports (Fold, iPhone and PC, all on v1023) show `battle frame` exceptions many times per fight.
+   * The cause: `rs603Draw` draws a hex-shield ripple ring with a negative radius whenever a hit is scheduled slightly ahead of the replay clock, and the canvas throws.
+   * Each throw aborts the frame, resets the canvases and steps the effects down a tier. That is the flicker.
+   * The fix: the ring's radius is clamped, and canvas `ellipse`, `arc`, `createRadialGradient` and `addColorStop` no longer accept negative or out-of-range values.
+   * The calm-screen changes (softer flash and shake) are on top of that.
+   * To confirm after release: `kind='perf'` rows with an empty `errs`.
 4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
 5. **Missing story films** (owner to approve), most important first:
    1. The Neverending Punishment (Anima)

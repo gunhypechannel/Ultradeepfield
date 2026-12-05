@@ -36374,7 +36374,7 @@ function rs603Draw(ctx, b, t, d, W, H, pos) {
     for (let gx = gx0 - cols; gx <= gx0 + cols && cnt < (boss ? (WBR.slow ? 40 : 70) : 34); gx++) for (let gy = gy0 - rows; gy <= gy0 + rows; gy++) { const hx = gx * hs * 1.5, hy = gy * hs * 1.732 + (gx & 1 ? hs * .866 : 0), dd = Math.hypot(hx - px, hy - py); if (dd > R) continue; const e = Math.pow((hx - cx) / rx, 2) + Math.pow((hy - cy) / ry, 2); if (e > 1) continue;
       const band = Math.max(0, 1 - Math.abs(dd - wave * .85) / (hs * 2.2)), I = (band * .9 + (1 - dd / R) * .35) * a * (.6 + .4 * Math.sqrt(e)); if (I < .05) continue; cnt++;
       ctx.globalAlpha = Math.min(1, I); ctx.strokeStyle = band > .8 ? "#e8fff6" : `rgb(${col})`; ctx.beginPath(); for (let v = 0; v < 6; v++) { const an = v / 6 * TAU, x = hx + Math.cos(an) * hs * .9, y = hy + Math.sin(an) * hs * .9; v ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); ctx.stroke(); if (band > .7) { ctx.globalAlpha = Math.min(.12, I * .12); ctx.fillStyle = `rgb(${col})`; ctx.fill(); } }
-    for (const [f, w] of [[1, 2.2], [.55, 1.2]]) { const rr = rx * (boss ? .9 : 1.4) * k * f; ctx.globalAlpha = a * .7; ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = w * d; ctx.beginPath(); ctx.ellipse(px, py, rr, rr * .8, 0, 0, TAU); ctx.stroke(); }
+    for (const [f, w] of [[1, 2.2], [.55, 1.2]]) { const rr = Math.max(0, rx * (boss ? .9 : 1.4) * k * f); ctx.globalAlpha = a * .7; ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = w * d; ctx.beginPath(); ctx.ellipse(px, py, rr, rr * .8, 0, 0, TAU); ctx.stroke(); }
     ctx.restore();
     /* the strike */
     const fr = (boss ? rx * .14 : rx * .32) * (h.crit ? 1.5 : 1) * (1 - k * .5); ctx.globalAlpha = a; ctx.drawImage(glowSprite(`rgba(${col},1)`), px - fr, py - fr, fr * 2, fr * 2); ctx.globalAlpha = a * (k < .3 ? 1 : 0); ctx.drawImage(glowSprite("#ffffff"), px - fr * .4, py - fr * .4, fr * .8, fr * .8);
@@ -43718,6 +43718,12 @@ setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { cons
 function pnRiseN(b) { if (!b) return ""; if (b.riseN !== undefined) return b.riseN; let n = ""; try { if (b.r && AN_SGO.some(o => o.mon === b.r.mon)) return b.riseN = "ANIMA"; for (const q of b.Q || []) { const k = q && q.k; if (!k || !/^pn_/.test(k)) continue; const D = PN_DEF.find(D => D.m === k || ("pn_" + D.k) === k || (D.forms || []).some(f => f.m === k)); if (D) { n = D.n.toUpperCase(); break; } } } catch (e) {} return b.riseN = n; }
 /* Anima's cry: when "RISE ANIMA" comes up, he screams */
 function anCry(b) { try { if (!b || b.anCry || !AU || AU.muted || !AU.sfxOn) return; b.anCry = 1; const a = anCry.el || (anCry.el = new Audio()); a.setAttribute("playsinline", ""); a.src = "sfx/anima_cry.mp3?v=1"; a.volume = Math.min(1, AU.sfxVol != null ? Math.max(.5, AU.sfxVol) : 1); a.play().catch(() => {}); } catch (e) {} }
+/* a ring, arc or glow with a negative size draws nothing instead of throwing and aborting the whole battle frame */
+(() => { try { const P = CanvasRenderingContext2D.prototype, e0 = P.ellipse, a0 = P.arc, g0 = P.createRadialGradient, n = v => (v > 0 ? v : 0);
+  P.ellipse = function (x, y, rx, ry, ...r) { return e0.call(this, x, y, n(rx), n(ry), ...r); };
+  P.arc = function (x, y, r, ...q) { return a0.call(this, x, y, n(r), ...q); };
+  P.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return g0.call(this, x0, y0, n(r0), x1, y1, n(r1)); };
+  const s0 = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o, c) { return s0.call(this, o > 1 ? 1 : o > 0 ? o : 0, c); }; } catch (e) {} })();
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
   const T = { pn_niv: ["#9fe6ff", "#ffffff", "ion", "beam"], pn_niva: ["#bfe8ff", "#e8f8ff", "beam", "ion"], pn_vor: ["#ffc83a", "#fff0b0", "laser", "missile"], pn_vora: ["#ffb020", "#ffe080", "plasma", "missile"] };

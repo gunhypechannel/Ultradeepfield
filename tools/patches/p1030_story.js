@@ -126,3 +126,9 @@ setTimeout(() => { try { const l0 = labAllHTML; labAllHTML = function (T) { cons
 function pnRiseN(b) { if (!b) return ""; if (b.riseN !== undefined) return b.riseN; let n = ""; try { if (b.r && AN_SGO.some(o => o.mon === b.r.mon)) return b.riseN = "ANIMA"; for (const q of b.Q || []) { const k = q && q.k; if (!k || !/^pn_/.test(k)) continue; const D = PN_DEF.find(D => D.m === k || ("pn_" + D.k) === k || (D.forms || []).some(f => f.m === k)); if (D) { n = D.n.toUpperCase(); break; } } } catch (e) {} return b.riseN = n; }
 /* Anima's cry: when "RISE ANIMA" comes up, he screams */
 function anCry(b) { try { if (!b || b.anCry || !AU || AU.muted || !AU.sfxOn) return; b.anCry = 1; const a = anCry.el || (anCry.el = new Audio()); a.setAttribute("playsinline", ""); a.src = "sfx/anima_cry.mp3?v=1"; a.volume = Math.min(1, AU.sfxVol != null ? Math.max(.5, AU.sfxVol) : 1); a.play().catch(() => {}); } catch (e) {} }
+/* a ring, arc or glow with a negative size draws nothing instead of throwing and aborting the whole battle frame */
+(() => { try { const P = CanvasRenderingContext2D.prototype, e0 = P.ellipse, a0 = P.arc, g0 = P.createRadialGradient, n = v => (v > 0 ? v : 0);
+  P.ellipse = function (x, y, rx, ry, ...r) { return e0.call(this, x, y, n(rx), n(ry), ...r); };
+  P.arc = function (x, y, r, ...q) { return a0.call(this, x, y, n(r), ...q); };
+  P.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return g0.call(this, x0, y0, n(r0), x1, y1, n(r1)); };
+  const s0 = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o, c) { return s0.call(this, o > 1 ? 1 : o > 0 ? o : 0, c); }; } catch (e) {} })();
