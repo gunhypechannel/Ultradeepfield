@@ -68,4 +68,13 @@ s = s[:_a] + open(os.path.join(D, "p1039_vorcan.txt"), encoding="utf-8").read() 
 # 11. ships never go invisible: empty hull pictures (a lost studio context) are never kept, the studio is rebuilt, and battles clear them
 a = "/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use"
 rep(a, open(os.path.join(D, "p1039_art.js"), encoding="utf-8").read() + "\n" + a)
+# 12. effects drawn over a Titan use the size it is really drawn at (owner: "quetzalcoatl has some kind of face glow that is way far off the
+#     left of his face and you can see it come in and out of frame on the left side of the screen as he rotates"): the Titan is drawn at
+#     a size fitted to its picture (v959), but the wrappers that draw over it (his eye trails, storm, lightning) still placed their
+#     effects with the unfitted size, so anything away from the centre landed in the wrong place, swinging as he turned
+rep("{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F = q && PN_FILL[q.k]; if (!F || !(Math.max(F.fx, F.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);",
+    "{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F = q && PN_FILL[q.k]; PNR.fitQ = null; if (!F || !(Math.max(F.fx, F.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);")
+rep("Lr = Math.min(Lw, Lh) / (z * k);", "Lr = Math.min(Lw, Lh) / (z * k); PNR.fitQ = q; PNR.fitLr = Lr;")
+rep("{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);",
+    "{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */", 8)
 open(p, "w", encoding="utf-8").write(s); print("ok")
