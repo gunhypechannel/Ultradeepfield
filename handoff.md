@@ -56,6 +56,11 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 * Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
 
 ## 3. Open items, most urgent first
+0. **Titan music (p1040, not built or released yet).** The owner made two remixes of the game's song in SampleAll for the Titans (Dec 6). They are `docs/music_titan_a.mp3` (65 BPM, driving) and `docs/music_titan_b.mp3` (70 BPM, open and ominous). Each is a 16-beat seamless loop, four times over, at -14 LUFS like the other themes. `tools/patches/p1040_wire.py` + `p1040_titan.js` wire them:
+   * every Titan fight plays one: each Titan has its own, and a two-form Titan's second form switches to the other;
+   * a Titan fight takes over from the boss, Cube and Convergence themes and the owner's song;
+   * the Firstborn Pantheon page plays B when no event theme is on.
+   Build with `WIRES="1032 1033 1034 1035 1036 1037 1038 1039 1040" bash tools/film/rebuild.sh` (p1040 sets GAME_V 1040 and applies on top of p1039). Tested headless: all 17 Titan forms pick their track and play, the song ducks to 0 and returns, a live super-boss theme hands over and comes back, no page errors. Not yet heard on a phone.
 1. **Anima's cry: installed** as take 1, the deepest roar into a screech (`docs/sfx/anima_cry.mp3`, about 6 s, -15 LUFS). All four takes are in `tools/sfx_src/`; swap it if the owner prefers another. Checked: an Anima lab fight resolves to RISE ANIMA and loads the cry.
 2. **Film re-renders with the new voices.** `tools/film/queue.sh` renders, in order:
    * the Proto-Molecule film
