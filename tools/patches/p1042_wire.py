@@ -26,4 +26,6 @@ function wbFitC(b, W, H, mx, my) { const wbk = b.r.wb || b.r.sbk || (b.r.omega ?
   const x = W < H || aw > W * .6 ? W / 2 : clamp(mx, aw / 2 + W * .02, W - aw / 2 - W * .02), y0 = Math.min(ah * .46 + H * .02, H / 2), y1 = Math.max(H - ah * .5, H / 2);
   return [x, clamp(my, y0, Math.min(y1, H * .72))]; }
 """ + a)
+# 3. on a wide screen the Titans stood taller than the field and their heads, horns and crowns were cut off at the top
+rep('Lh = Hd * (Hd > Wd ? .88 : 1.08) * (', 'Lh = Hd * (Hd > Wd ? .88 : .86) * (')
 open(p, "w", encoding="utf-8").write(s); print("ok")
