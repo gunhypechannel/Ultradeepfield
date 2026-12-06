@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1033** on `main` (released 2026-12-05; owner: "release it all", "Build it all"; v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1034** on `main` (released 2026-12-05; owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,7 +15,7 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1033**, offline cache udf-v793 (before it: v1032, `d198b517`) |
+| Live (`main`) | **v1034**, offline cache udf-v794 (before it: v1033, `d92530eb`) |
 | Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + `p1032_wire.py` + `p1033_wire.py`; number the next patch p1034. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
@@ -206,6 +206,9 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
 ## 11. Version history (reference, newest first)
+### v1034
+- **v1034 (2026-12-05, released)** `p1034_wire.py` + `p1034_cubex.js`. Owner: "We need to put a close button on this window for cube, cant close it" and "I have to keep closing the app just to exit the 'scan cube' option". The Cube Live panel gets a ✕ (with the Cube strip up its own header is hidden, so it could not be closed); Inspect / Scan the Cube now shows a Back button while the camera is parked at the Cube, and the phone's Back gesture does the same (a history entry is pushed for the scan); both return the camera to where it was. Tested at 412×915: ✕ closes, the strip reopens, Back and the Back gesture both restore the view.
+
 ### v1033
 - **v1033 (2026-12-05, released)** `p1033_wire.py` + `p1033_direct.js`. Owner: "a lot of the omen videos pan around the map a lot but should mix that with more panning around the subject or change they are describing ... make all of this easier to understand and follow ... seeing some map glitching when doing the pan sweep around the map". `fmSeason` (Prologue 100/102/101, Choir, Pantheon) and `fmChapter` (Ten Seals in-engine) are wrapped by `fmDirect`: week shots get `fmFocCam` (wide establishing, then in and slowly round the subject: `FM_FOCW` per Prologue cycle reads the live arc objects (comet heads, filmed side-on and enlarged on film; ring/marks/Signal source and beam); other seasons use `fmCentroid` of what is lit in `W.arc.grp`), a label under the week number (`FM_WLBL`), cuts via a short veil dip instead of the camera flying across the galaxy (the sweeps went through planets/flares: the glitching), silent weeks dropped (Prologue had 4 empty weeks), the Cube hidden in Prologue films, and `chrSub` skips a line already shown typed on the device or in a transmission panel. Voices: the 46 Keeper Varn / Captain Hale clips normalised to about -17 LUFS (were -20; owner: too low to hear). Checked by capturing Prologue Parts 1, 2 and 3 (labels match lines for all nine weeks) (`/tmp/sf/lib/capscene.py`, now with `EVERY=n` frame skipping).
 
