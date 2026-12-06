@@ -8,5 +8,5 @@ def rep(a, b, n=1):
     c = s.count(a); assert c == n, (c, a[:160]); s = s.replace(a, b)
 s, k = re.subn(r"const GAME_V = 10\d\d;", "const GAME_V = 1043;", s); assert k == 1
 rep("aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1))", "aw = Math.min(Lc * 2.6 * big, W * (big > 1 && !tl ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1))", 2)
-rep('y0 = Math.min(ah * (wbk === "omg" ? .62 : .5) + H * .03, H / 2)', 'y0 = Math.min(ah * (wbk === "omg" ? .62 : tl ? .58 : .5) + H * .03, H / 2)')
+rep('y0 = Math.min(ah * (wbk === "omg" ? .62 : .5) + H * .03, H / 2)', 'y0 = Math.min(ah * (wbk === "omg" ? (tl ? .8 : .62) : tl ? .58 : .5) + H * .03, H / 2)')
 open(p, "w", encoding="utf-8").write(s); print("ok")
