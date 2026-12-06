@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1036** on `main` (released 2026-12-05 late; owner: "release"; before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1038** on `main` (released 2026-12-06 00:35; owner: "release it"; before it v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,9 +15,13 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1036**, offline cache udf-v795 (before it: v1034, cache udf-v794) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (the release build stops at p1036: p1037, Aexion's remaster, is not visually checked yet); number the next patch p1038. |
+| Live (`main`) | **v1038**, offline cache udf-v796 (before it: v1036, cache udf-v795) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (release builds skip p1037, Aexion's remaster, not visually checked yet: `WIRES="1032 1033 1034 1035 1036 1038" bash tools/film/rebuild.sh`); number the next patch p1039. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
+
+### What v1038 added (live since 2026-12-06)
+* **Battle reports no longer lost between devices** (owner: "my joint strike on the cube battle report is gone"). `flush()` wrote the separate reports record (`data/users/<uid>/reps`) before the save; a second device opened on an older copy wrote its older list first and only then had its save turned away, overwriting the newer list. The reports record is now written only after the save is accepted.
+* **Missing joint strike reports restored** (`p1038_rep.js`, `repRescue`): 20 s after launch and every 15 min, done `assaults` from the last 3 days that list you as a member and carry a report you don't have are put back into Mail (once per strike, `S.repRes`, so a deleted report stays deleted).
 
 ### What v1035 and v1036 added (live since 2026-12-05, late)
 * **Cube panel made simple** (`p1035_cube.js`): a "Your ships" section with one big Recall button for ships holding the Cube and one for fleets flying to it (tap, then "Yes, recall"); the Cube's state in three lines; two big actions; the extras in one small row; the close button from v1034 kept.
