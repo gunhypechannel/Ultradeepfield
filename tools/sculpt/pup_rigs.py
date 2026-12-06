@@ -230,15 +230,15 @@ RIGS['niv_d'] = niv('d'); RIGS['niv_a'] = niv('a')
 # ---- v1004 Vorakh, the Iron Sovereign: the chest (root), the hull that swings below it, the head on its neck, the reactor that spins, the
 # two chest plates that swing open for the overdrive, each canister tower turning on its shoulder, arms at shoulder, elbow and wrist
 import vor_body as VB
-def vor(form):
+def vor(form):   # v1036 remaster: parts named by group prefix, R/L, number (pn_vor.py)
     HD = VB.HEAD; HC = np.array((HD[0] - .25, HD[1] - 1.0, 0))
-    L = [P('torso', None, (0, 1.2, 0)), P('hull', 'torso', (.1, -.3, 0), rx(r'hull|hp-?1\d|hl\d|keel')),
-         P('head', 'torso', tuple(HC), rx(r'frame|face|nose|brw-?1|ey-?1|ck-?1|ear-?1|mouth|hair|visor|ant-?1|hb-?1|neck')),
-         P('rx', 'torso', (1.2, 1.3, 0), rx(r'rx|rxr|rxs\d|rxc|rxk'))]
+    L = [P('torso', None, (0, 1.2, 0)), P('hull', 'torso', (.1, -.3, 0), rx(r'hu\d+')),
+         P('head', 'torso', tuple(HC), rx(r'hd[RL]?\d+')), P('rx', 'torso', (1.2, 1.3, 0), rx(r'rx\d+'))]
     for s in (1, -1):
-        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; Sh, El, Wr, Fc = VB.arm(s)
-        L += [P('cp' + n, 'torso', (1.12, 1.3, 1.15 * s), rx(rf'cp{S}')), P('tw' + n, 'torso', (0, 3.0, 2.15 * s), rx(rf'tw{S}|tws{S}\d|twc{S}|twl{S}|twr{S}|twa{S}|twp{S}')),
-              P('au' + n, 'torso', tuple(Sh), rx(rf'ua{S}|up{S}|sj{S}')), P('af' + n, 'au' + n, tuple(El), rx(rf'el{S}|elg{S}|fa{S}|fl{S}\d|fb{S}|fs{S}')),
-              P('fi' + n, 'af' + n, tuple(Wr), rx(rf'wr{S}|fi{S}|kn{S}\d|fg{S}\d|fy{S}|fr{S}'))]
-    return {'script': 'pn_vor.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 140000, 'gtris': 8000, 'err': .03}
+        S = 'R' if s > 0 else 'L'; Sh, El, Wr, Fc = VB.arm(s)
+        L += [P('cp' + S, 'torso', (1.12, 1.3, 1.15 * s), rx(rf'cp{S}\d+')), P('tw' + S, 'torso', (0, 3.0, 2.15 * s), rx(rf'tw{S}\d+')),
+              P('au' + S, 'torso', tuple(Sh), rx(rf'ua{S}\d+')), P('af' + S, 'au' + S, tuple(El), rx(rf'fa{S}\d+')),
+              P('fi' + S, 'af' + S, tuple(Wr), rx(rf'fi{S}\d+'))]
+    import pn_lib
+    return {'script': 'pn_vor.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 160000, 'gtris': 9000, 'err': .025, 'paintfn': lambda S: pn_lib.PAINT_FN['vor'](S)}
 RIGS['vor_d'] = vor('d'); RIGS['vor_a'] = vor('a')
