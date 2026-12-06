@@ -65,4 +65,7 @@ rep("if (!b.ord) b.ord = Q.map((q, i) => i).sort((i, j) => b.z[i] - b.z[j]);",
 D = os.path.dirname(os.path.abspath(__file__))
 _a = s.index('    if (m.a === "lances") { n5Once(m, "s", () => vrSnd("charge"));   /* Annihilation Cannons */'); _b = s.index('    else if (m.a === "rain") { n5Once(m, "s", () => vrSnd("barrage"));   /* Iron Barrage */', _a)
 s = s[:_a] + open(os.path.join(D, "p1039_vorcan.txt"), encoding="utf-8").read() + s[_b:]
+# 11. ships never go invisible: empty hull pictures (a lost studio context) are never kept, the studio is rebuilt, and battles clear them
+a = "/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use"
+rep(a, open(os.path.join(D, "p1039_art.js"), encoding="utf-8").read() + "\n" + a)
 open(p, "w", encoding="utf-8").write(s); print("ok")
