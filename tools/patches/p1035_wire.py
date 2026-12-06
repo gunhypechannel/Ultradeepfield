@@ -15,6 +15,17 @@ rep('const right = `<b class="bncnt">${fmt(have)}</b>`', 'const right = `<b clas
 rep('right: `<b class="bncnt">${fmt(have)}</b>`', 'right: `<b class="bncnt${String(Math.floor(have)).length > 6 ? " l" : ""}">${Math.floor(have).toLocaleString("en-US")}</b>`')
 rep('"Owned"}: <b>${fmt(owned)}</b>', '"Owned"}: <b>${Math.floor(owned).toLocaleString("en-US")}</b>')
 rep(".bncnt{font-family:var(--f-display);font-size:17px;color:#fff}", ".bncnt{font-family:var(--f-display);font-size:17px;color:#fff}.bncnt.l{font-size:13px;letter-spacing:-.02em}")
+# The Super Cube back to its code-built hull (owner: "the super cube looks pretty see through all over, can we fix that or put it back to
+# the old one?"): since v912 the Omega Cube's Meshy model was laid over the Super Cube too (the master cube, seed 4242), and it shows
+# holes and gaps all over; the map's Cube and the Battle for the Cube boss are the solid plated cube again (the Omega Cube keeps its model)
+rep('borgCube = (S0, detail, seed, red) => { const g = b(S0, detail, seed, red); if (seed !== 4242 || red) return g; const w = new TH.Group(); w.add(g); skinLater({ grp: w }, "omega"); return w; };',
+    'borgCube = (S0, detail, seed, red) => b(S0, detail, seed, red); /* v1035 the Super Cube keeps its own solid hull */')
+# Vaelthar's live event blacked out the screen (owner: "vaelthar live event makes the screen go completely black multiple times"): his
+# Divine Annihilation lays a plasma sheet over the whole galaxy, and its wavefront was written pow(x, 2.) with x below zero inside the
+# wave; phone GPUs return NaN for that, which paints every covered pixel black. Squared by hand here, and in the other shaders that did
+# the same (a boss hit ripple, the black hole's photon ring, two glow rings)
+for a in ["(d - uHit.z * 6.) / .8", "(dd - R.z * 7.5) / (.3 + R.z * .5)", "(d - uR) / 30.", "(rho - 1.03) / .014", "(r - .42) * 9.", "(hd - t1 * 4.) * 1.5", "(hd - t2 * 4.) * 1.5"]:
+    rep("exp(-pow(" + a + ", 2.))", "exp(-((" + a + ") * (" + a + ")))")
 a = "/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use"
 rep(a, open(os.path.join(D, "p1035_cube.js"), encoding="utf-8").read() + "\n" + a)
 open(p, "w", encoding="utf-8").write(s); print("ok")
