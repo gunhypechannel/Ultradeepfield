@@ -1,6 +1,14 @@
 # FILM 01: THE NEVERENDING PUNISHMENT
 
-**Screenplay v1. FOR OWNER APPROVAL. No visual or audio production starts until this is approved.**
+**Screenplay v1. APPROVED 2026-12-05 by the owner ("I approved everything ... make the most logical choice everywhere").**
+
+Decisions taken under that approval:
+1. Screenplay approved as written. Runtime held to ~4:40 by trimming shot 6 to 16 s and shot 12 to 20 s (the manifest's own trim targets).
+2. A Chronicle in three editions (Complete victory / Partial / Defeat; only the last ~40 s differ) plus a spoiler-free 45 s teaser (Act I only).
+3. Anima's cry stays his single sound, once, in shot 17.
+4. The in-game Anima lore and lines (v898 "drafts") are treated as approved canon.
+5. The "names" in shot 8 are unreadable script; no names are invented.
+6. The same model applies to every Lost Chronicles film: Chronicle editions + teaser.
 
 * Runtime target: 4:40.
 * Three acts.

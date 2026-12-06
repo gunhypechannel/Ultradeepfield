@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1032** on `main` (released 2026-12-05, owner: "Finish the rest, release it all"; v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1033** on `main` (released 2026-12-05; owner: "release it all", "Build it all"; v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,8 +15,8 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1032**, offline cache udf-v792 (before it: v1031, `c94c2caf`) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + `p1032_wire.py`; number the next patch p1033. |
+| Live (`main`) | **v1033**, offline cache udf-v793 (before it: v1032, `d198b517`) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + `p1032_wire.py` + `p1033_wire.py`; number the next patch p1034. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
 ### What v1030 added (live since 2026-12-05)
@@ -206,6 +206,9 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
 ## 11. Version history (reference, newest first)
+### v1033
+- **v1033 (2026-12-05, released)** `p1033_wire.py` + `p1033_direct.js`. Owner: "a lot of the omen videos pan around the map a lot but should mix that with more panning around the subject or change they are describing ... make all of this easier to understand and follow ... seeing some map glitching when doing the pan sweep around the map". `fmSeason` (Prologue 100/102/101, Choir, Pantheon) and `fmChapter` (Ten Seals in-engine) are wrapped by `fmDirect`: week shots get `fmFocCam` (wide establishing, then in and slowly round the subject: `FM_FOCW` per Prologue cycle reads the live arc objects (comet heads, filmed side-on and enlarged on film; ring/marks/Signal source and beam); other seasons use `fmCentroid` of what is lit in `W.arc.grp`), a label under the week number (`FM_WLBL`), cuts via a short veil dip instead of the camera flying across the galaxy (the sweeps went through planets/flares: the glitching), silent weeks dropped (Prologue had 4 empty weeks), the Cube hidden in Prologue films, and `chrSub` skips a line already shown typed on the device or in a transmission panel. Voices: the 46 Keeper Varn / Captain Hale clips normalised to about -17 LUFS (were -20; owner: too low to hear). Checked by capturing Prologue Parts 1, 2 and 3 (labels match lines for all nine weeks) (`/tmp/sf/lib/capscene.py`, now with `EVERY=n` frame skipping).
+
 ### v1032
 - **v1032 (2026-12-05)** `p1032_wire.py` (+ `p1032_films.js`, `p1032_tex.js`, `p1032_lab.js`; was numbered p1031 on wip). Season films on the Boss Lab Films tab (Omens prologue, Hollow Choir, Pantheon seasons); every live-event set piece textured (Wyrm chitin segments, Aeon faceted crystals, Hive nest sacs + drone swarm, rmKit texture on every plain material; owner: "no soft solid color objects"). **The Ten Seals · new Chronicle films** at the top of the Films tab (owner: "update the battle lab with all videos so I can audit them"): keys 0 Proto-Molecule, 1-10 chapters, 11 Play Store trailer; files `docs/films/chN.mp4` (540p, ~14 MB, made by `/tmp/sf/lite.sh` from the full film) listed in `docs/films/index.json` {key: version}, fetched when the Lab opens, so a new film appears by committing the mp4 + index.json without a new build. Watch opens a full-screen video; the music bus is muted while it plays. Keep the copies small: GitHub Pages limit ~1 GB, docs ~850 MB. Film compositor: `tools/seasonfilm/`. Voice batch 21 (8 film lines). Checked at 400x800 and Fold 884x1030: section, play, close, no page errors.
 
