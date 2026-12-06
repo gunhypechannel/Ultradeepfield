@@ -23,7 +23,7 @@ a = "function drawBattle("
 rep(a, """/* v1042 where a world boss or super boss sits so that all of it is on screen */
 function wbFitC(b, W, H, mx, my) { const wbk = b.r.wb || b.r.sbk || (b.r.omega ? "omg" : "scb"), big = wbk === "omg" ? 1.35 : wbk === "vae" ? 1.2 : wbk === "khz" || wbk === "med" ? 1.25 : 1, Lc = Math.min(W, H) * .62, tl = H > W * 1.1;
   const aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1)), ah = tl ? aw * .85 : aw / 2;
-  const x = W < H || aw > W * .6 ? W / 2 : clamp(mx, aw / 2 + W * .02, W - aw / 2 - W * .02), y0 = Math.min(ah * .46 + H * .02, H / 2), y1 = Math.max(H - ah * .5, H / 2);
+  const x = W < H || aw > W * .6 ? W / 2 : clamp(mx, aw / 2 + W * .02, W - aw / 2 - W * .02), y0 = Math.min(ah * (wbk === "omg" ? .62 : .5) + H * .03, H / 2), y1 = Math.max(H - ah * .5, H / 2);
   return [x, clamp(my, y0, Math.min(y1, H * .72))]; }
 """ + a)
 # 3. on a wide screen the Titans stood taller than the field and their heads, horns and crowns were cut off at the top
