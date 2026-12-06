@@ -13,6 +13,7 @@
 (function () {
   for (const f in HULL_F) { if (LIV_K[f] == null) LIV_K[f] = HULL_F[f].met >= .8 ? 0 : 1; if (!LIV_C[f]) LIV_C[f] = HULL_F[f].col; }
   if (!LIV_K.eternal) LIV_K.eternal = 0; LIV_C.eternal = "#120e08";
+  HULL_F.ruby.ts = .32; HULL_F.emerald.ts = .32; HULL_F.diamond.ts = .4;   /* larger facets: at battle size the fine pattern read as red-and-black camouflage, not cut gem */
   HULL_F.eternal.d = "Forged at the Celestial Forge"; HULL_F.continuum && (HULL_F.continuum.d = "From the Continuum season"); HULL_F.carcinid && (HULL_F.carcinid.d = "From the Abyssal Breach");
   HULL_F.mimic && (HULL_F.mimic.d = "From the Mimic Forge");
 })();
