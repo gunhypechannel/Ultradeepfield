@@ -1,0 +1,24 @@
+    if (m.a === "lances") {   /* Annihilation Cannons, v1039 (owner: "for vorakh i wish we could make some animation that forms his Annihilation cannons since there is no weapon bay for them to come from"):
+       each cannon is built in the air over his shoulder: seven gunmetal barrel rings fly in from around him one after another and lock
+       home along the line to the target, gold seams lighting as each one seats; the muzzle charges, both fire, and the barrels come apart */
+      const aU = clamp(u / .26, 0, 1), chU = clamp((u - .24) / .18, 0, 1), dis = clamp((u - .86) / .14, 0, 1), NSEG = 7, Lc = m0 * .2, rc = m0 * .03;
+      if (aU > .02) n5Once(m, "a", () => { try { vrSnd("charge"); } catch (e) {} });
+      const guns = [1, -1].map((s, j) => { const P = sh(s), Tg = fx.length ? fx[(j * 3) % fx.length] : { x: mx + s * 60 * d, y: my }, dx = Tg.x - P.x, dy = Tg.y - P.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const B = { x: P.x - s * m0 * .02, y: P.y - m0 * .03 }; return { s, j, Tg, ux, uy, B, M: { x: B.x + ux * Lc, y: B.y + uy * Lc }, an: Math.atan2(uy, ux) }; });
+      for (const G of guns) { const { s, j, ux, uy, B, an } = G;
+        for (let i = 0; i < NSEG; i++) { const t0 = i / NSEG * .62, e = clamp((aU - t0) / .38, 0, 1), ee = 1 - Math.pow(1 - e, 3); if (e <= 0) continue;
+          const ra = h976(i * 7 + j, 61) * TAU, rd = m0 * (.28 + .2 * h976(i * 7 + j, 62)), fxp = Math.cos(ra) * rd * (1 - ee) + dis * Math.cos(ra) * m0 * .3 * dis, fyp = Math.sin(ra) * rd * (1 - ee) + dis * Math.sin(ra) * m0 * .3 * dis;
+          const along = (i + .5) / NSEG * Lc, x = B.x + ux * along + fxp, y = B.y + uy * along + fyp, sl = Lc / NSEG * .86, w = rc * (1.15 - .4 * i / NSEG), spin = (1 - ee) * (h976(i, 63) - .5) * 6, al = fade * (1 - dis);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(an + spin); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = al;
+          const gr = ctx.createLinearGradient(0, -w, 0, w); gr.addColorStop(0, "#5b5446"); gr.addColorStop(.45, "#c9b27a"); gr.addColorStop(.55, "#8d7d58"); gr.addColorStop(1, "#2a2620"); ctx.fillStyle = gr;
+          ctx.fillRect(-sl / 2, -w, sl, w * 2); ctx.fillStyle = "#1c1a16"; ctx.fillRect(-sl / 2, -w * .32, sl, w * .64);   /* the bore */
+          ctx.globalCompositeOperation = "lighter"; const lock = e >= 1 ? Math.max(0, 1 - (aU - t0 - .38) * 6) : 0, seam = (e >= 1 ? .55 + .45 * chU : .25) + lock;
+          ctx.globalAlpha = al * Math.min(1, seam); ctx.strokeStyle = VR_G; ctx.lineWidth = 1.6 * d; ctx.strokeRect(-sl / 2, -w, sl, w * 2); ctx.globalAlpha = al * Math.min(1, seam) * .8; ctx.fillStyle = VR_W; ctx.fillRect(sl / 2 - 1.2 * d, -w, 2.4 * d, w * 2);
+          if (lock > .05) gl(VR_W, 0, 0, w * 3 * lock, lock * al); ctx.restore(); } }
+      ctx.globalCompositeOperation = "lighter";
+      if (u > .24 && dis < 1) for (const G of guns) { gl(VR_G, G.M.x, G.M.y, m0 * (.02 + .07 * chU), .85 * fade * (1 - dis)); gl(VR_W, G.M.x, G.M.y, m0 * .02 * (1 + chU * 1.5), fade * (1 - dis)); }   /* the muzzles charge */
+      if (u > .42) { n5Once(m, "f", () => { vrSnd("cannon"); big(16); }); const k = clamp((u - .42) / .12, 0, 1), A = fade * (u < .82 ? 1 : Math.max(0, (.9 - u) / .08));
+        for (const G of guns) { const P = G.M, Tg = G.Tg, ex = P.x + (Tg.x - P.x) * k, ey = P.y + (Tg.y - P.y) * k;
+          for (const [w, c, a] of [[30, VR_D, .25], [14, VR_G, .55], [5, VR_W, .95]]) { ctx.globalAlpha = a * A; ctx.strokeStyle = c; ctx.lineWidth = w * d * (1 + .15 * Math.sin(t * .05)); ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(ex, ey); ctx.stroke(); }
+          if (k >= 1) gl(VR_W, Tg.x, Tg.y, 40 * d, .7 * A); gl(VR_W, P.x, P.y, m0 * .05 * A, A); }
+        n5Hit(b, m, "h", fx, foes, p => k >= 1 && Math.hypot(p.x - mx, p.y - my) < m0 * .25, t, 1.8, 1); } }
