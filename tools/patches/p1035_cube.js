@@ -50,3 +50,12 @@ cubePanelHTML = function () {
     + "#cubepanel .cpsmall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#cubepanel .cpsmall button{flex:1 1 auto;background:none;border:1px solid rgba(255,255,255,.18);color:#cfe;border-radius:8px;padding:7px 8px;font-size:11px;cursor:pointer}";
   document.head.appendChild(st);
 })();
+/* ---------- v1035 the sculpted super bosses always show (owner: "why did we make a video with vaelthar's old model? wasn't he updated?").
+   Vaelthar's and Khezaroth's sculpted heads and bodies (v1021-v1022) load the first time the boss is built; until they arrive the old parts
+   show, and when they landed only the world bosses (WB) were rebuilt, never the super bosses (SBW): a first fight of the session kept the
+   old Vaelthar to the end. Now every boss whose model the sculpt belongs to is rebuilt when it lands (battle and map), and the sculpts are
+   fetched a few seconds after the game opens, before anyone needs them. ---------- */
+{ const s0 = wbSculptSwap; wbSculptSwap = function (b) { s0(b); try { const ks = Object.keys(typeof SBW !== "undefined" ? SBW : {}).filter(k => SBW[k].m3 === b);
+      if (typeof WBR !== "undefined" && WBR.key && (ks.includes(WBR.key) || (WBR.b && WBR.b.m3 === b))) WBR.key = null;
+      if (G3 && G3.wbM) for (const k of Object.keys(G3.wbM)) { const M = G3.wbM[k]; if (M && M.b && !M.pd && ((SBW[k] && SBW[k].m3 === b) || M.m3 === b)) { try { G3.scene.remove(M.b.grp); } catch (e) {} delete G3.wbM[k]; } } } catch (e) {} };
+  setTimeout(() => { try { for (const b of Object.keys(WB_SC)) wbSculpt(b); } catch (e) {} }, 4000); }

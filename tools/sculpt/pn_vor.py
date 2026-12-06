@@ -21,7 +21,7 @@ BLK = mat((.03, .03, .035), .36, .78)                       # black machinery
 YEL = mat((.8, .56, .05), .33, .5, a=(.45, .01))            # hazard yellow armour (worn at the edges: paint below)
 CHR = mat((.66, .66, .68), .09, 1.0)                        # bare steel: pistons, rings, bolts
 BRS = mat((.6, .42, .16), .18, 1.0)                         # brass fittings
-LIT = mat((.5, .24, 0) if AW else (.16, .12, .05), .3, 0, e=(1.0 * k, .46 * k, 0))      # the yellow light (the game drives it past 1 for him: p1036 vorMat)
+LIT = mat((.5, .24, 0) if AW else (.16, .12, .05), .3, 0, e=(.8 * k, .36 * k, 0))      # the yellow light (the game drives it past 1 for him: p1036 vorMat)
 LIH = mat((.6, .45, .15) if AW else (.2, .16, .08), .3, 0, e=(1.0 * k, .72 * k, .2 * k))     # white-hot cores
 VIS = mat((.6, .16, .02), .25, .1, e=(1.0 * max(k, .6), .4 * max(k, .6), .05))            # the visor never quite goes out
 SKIN = mat((.44, .23, .14), .5, 0)
@@ -95,8 +95,8 @@ for s in SIDES:
     M.add(nm('tw', s, 0), lambda p, tc=tc: cyl(p, tc, 'y', .74, .72, .03), BLK)
     for q in range(11):
         a = (q - 5) * .27
-        M.add(nm('tw', s, 10 + q), lambda p, tc=tc, a=a: box(p, (tc[0] + np.cos(a) * .74, tc[1], tc[2] + np.sin(a) * .74), (.04, .56, .065), .01, rot('y', -a)), LIT)
-        M.add(nm('tw', s, 60 + q), lambda p, tc=tc, a=a: box(p, (tc[0] + np.cos(a + .135) * .76, tc[1], tc[2] + np.sin(a + .135) * .76), (.05, .58, .03), .008, rot('y', -a - .135)), GUD)
+        M.add(nm('tw', s, 10 + q), lambda p, tc=tc, a=a: box(p, (tc[0] + np.cos(a) * .74, tc[1], tc[2] + np.sin(a) * .74), (.04, .56, .034), .01, rot('y', -a)), LIT)
+        M.add(nm('tw', s, 60 + q), lambda p, tc=tc, a=a: box(p, (tc[0] + np.cos(a + .135) * .76, tc[1], tc[2] + np.sin(a + .135) * .76), (.06, .58, .05), .008, rot('y', -a - .135)), GUD)
     for j in range(2): M.add(nm('tw', s, 30 + j), lambda p, tc=tc, j=j: ring(p, (tc[0], tc[1] - .76 + j * 1.52, tc[2]), 'y', .77, .05, .05), CHR)
     M.add(nm('tw', s, 32), lambda p, tc=tc: smin(cyl(p, (tc[0], tc[1] + .82, tc[2]), 'y', .7, .1, .02), ell(p, (tc[0], tc[1] + .92, tc[2]), (.55, .32, .55)), .06), GUN)
     for q in range(10): M.add(nm('tw', s, 40 + q), lambda p, tc=tc, q=q: sphere(p, (tc[0] + np.cos(q * .628) * .66, tc[1] + .84, tc[2] + np.sin(q * .628) * .66), .035), CHR)
@@ -137,7 +137,7 @@ for s in SIDES:
         hx = x0 + ix * .17; hy = y0 - iy * .3; hole = np.sqrt((p[..., 0] - hx) ** 2 + (p[..., 1] - hy) ** 2) - .045
         return np.maximum(d, -np.maximum(hole, np.abs(p[..., 2] - (E[2] + .62 * s)) - .08))
     M.add(nm('fa', s, 2), fcan, YEL)
-    for q in range(5): M.add(nm('fa', s, 10 + q), lambda p, E=tuple(E), W=tuple(W), q=q: box(p, (E[0] + .67, (E[1] + W[1]) / 2, E[2] + (q - 2) * .2), (.045, (E[1] - W[1]) / 2 - .32, .055), .012), LIT)
+    for q in range(5): M.add(nm('fa', s, 10 + q), lambda p, E=tuple(E), W=tuple(W), q=q: box(p, (E[0] + .67, (E[1] + W[1]) / 2, E[2] + (q - 2) * .2), (.045, (E[1] - W[1]) / 2 - .32, .032), .01), LIT)
     M.add(nm('fa', s, 3), lambda p, E=tuple(E), W=tuple(W): box(p, (E[0] + .63, (E[1] + W[1]) / 2, E[2]), (.03, (E[1] - W[1]) / 2 - .26, .5), .01), BLK)   # the window the tubes sit in
     M.add(nm('fa', s, 20), lambda p, E=tuple(E), W=tuple(W), s=s: cyl(p, (E[0] - .3, (E[1] + W[1]) / 2, E[2] - .6 * s), 'y', .26, .75, .02), BLK)   # the hydraulic drum
     for j in range(4): M.add(nm('fa', s, 30 + j), lambda p, E=tuple(E), W=tuple(W), s=s, j=j: ring(p, (E[0] - .3, (E[1] + W[1]) / 2 - .6 + j * .4, E[2] - .6 * s), 'y', .27, .03, .03), CHR)

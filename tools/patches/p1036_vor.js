@@ -6,7 +6,8 @@
    trails, turn over high above and dive onto the fleet; each lands with a fireball, a shockwave ring and debris, and the smoke hangs. ---------- */
 const VR_K = k => k === "pn_vor" || k === "pn_vora";
 BMV_DUR.vdb = 4.2;
-for (const k of ["pn_vor", "pn_vora"]) { if (BMV[k]) BMV[k].seq = BMV[k].seq.map(a => a === "rain" ? "vdb" : a); if (BMV_NM[k]) BMV_NM[k].vdb = "Doomsday Barrage"; try { PN_FX[k][3][1][0] = "Doomsday Barrage"; } catch (e) {} }
+/* applied once Vorakh's tables exist (this patch loads before the v1004 block that builds them) */
+setTimeout(() => { for (const k of ["pn_vor", "pn_vora"]) { if (BMV[k]) BMV[k].seq = BMV[k].seq.map(a => a === "rain" ? "vdb" : a); if (BMV_NM[k]) BMV_NM[k].vdb = "Doomsday Barrage"; try { PN_FX[k][3][1][0] = "Doomsday Barrage"; } catch (e) {} } }, 0);
 function vdbSnd(kind, n) { try { if (!SFX.ok()) return; const c = AU.ctx, t = c.currentTime, R = Math.random, o = efxOut(t, 0, .45, 6); if (!o) return;
     if (kind === "klaxon") { for (let i = 0; i < 3; i++) { const tt = t + i * .32; efxOsc(o, tt, "square", 520, 520, .035, .01, .22); efxOsc(o, tt + .11, "square", 390, 390, .035, .01, .2); } efxOsc(o, t, "sine", 48, 60, .2, .4, 1.2); }   /* the pods opening: a warning, the doors' hum */
     else if (kind === "lock") { for (let i = 0; i < (n || 6); i++) efxOsc(o, t + i * .06, "sine", 1800 + i * 90, 1800 + i * 90, .025, .002, .06); }   /* target locks */
