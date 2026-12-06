@@ -11074,7 +11074,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1036;
+const GAME_V = 1038;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17177,8 +17177,7 @@ async function flush() {
   if (cloudOk) {
     store.writing = true;
     try { if (store.paused) { store.writing = false; return; } const seq = (store.seq || 0) + 1, z = empSize(S), shrink = !!store.shrinkOk; /* v205: seq = save order number, checked by the server */
-      if (reps) { await store.db.doc(`data/users/${store.uid}/reps`).set({ v: 1, at: S.savedAt, json: reps }); store.repsJ = reps; } // v293: reports first, so a device that loads this save finds them
-      await store.db.doc(`data/users/${store.uid}/save`).set({ v: 3, savedAt: S.savedAt, json, sig, sess: SESS, seq, gv: GAME_V, lv: z.lv, ships: z.ships, shrink }); /* v697 gv: the server refuses saves from versions before 697 */ store.lastW = Date.now(); store.seq = seq; cseqSet(seq); if (shrink) store.shrinkOk = false; store.mode = "cloud"; srvBackup(json, sig); }
+      await store.db.doc(`data/users/${store.uid}/save`).set({ v: 3, savedAt: S.savedAt, json, sig, sess: SESS, seq, gv: GAME_V, lv: z.lv, ships: z.ships, shrink }); /* v697 gv: the server refuses saves from versions before 697 */ store.lastW = Date.now(); store.seq = seq; if (reps) { await store.db.doc(`data/users/${store.uid}/reps`).set({ v: 1, at: S.savedAt, json: reps }); store.repsJ = reps; } /* v1038 the reports only once the save is accepted: a device turned away no longer overwrites the newer list */ cseqSet(seq); if (shrink) store.shrinkOk = false; store.mode = "cloud"; srvBackup(json, sig); }
     catch (e) { let why = null; /* v205: a refused save: find out whether another device saved first or this copy would have wiped progress */
       if (e && e.code === "not_granted") try { const s4 = await store.db.doc(`data/users/${store.uid}/save`).get(), v = s4.exists ? s4.data() : null;
         if (v) { if (v.sess && v.sess !== SESS && (+v.seq || 0) >= (store.seq || 0)) why = "other"; else if (v.sess === SESS && (+v.seq || 0) !== (store.seq || 0)) { store.seq = +v.seq || 0; why = "retry"; } else if ((+v.lv || 0) >= 10 && empSize(S).lv * 2 < (+v.lv || 0)) why = "shrink"; else if ((+v.seq || 0) !== (store.seq || 0)) { store.seq = +v.seq || 0; why = "retry"; } } } catch (e2) {}
@@ -44132,6 +44131,24 @@ function vdbDraw(ctx, b, T, W, H, d, lo, t) { const G = vdbGeo(b, W, H), { m0, c
 { const d0 = bmvDraw; bmvDraw = (ctx, b, scr, T, W, H, d, lo, t) => { const r = d0(ctx, b, scr, T, W, H, d, lo, t);
     try { const k = epicKey(b); if (b.scC && VR_K(k)) { b.scr = scr; vdbAmbient(ctx, b, T, W, H, d, lo, t); vdbDraw(ctx, b, T, W, H, d, lo, t); } } catch (e) {} return r; }; }
 { const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { if (q && VR_K(q.k)) { try { vdbAura(ctx, b, cx, cy, Lr, q.k); } catch (e) {} } return s0(ctx, b, q, i, cx, cy, Lr, T, real); }; }
+
+/* ---------- v1038 battle reports kept across devices (owner: "my joint strike on the cube battle report is gone, i didnt delete it?").
+   Cause: the reports live in their own cloud record, written just before the save. A second device opened with an older copy wrote its
+   older report list first, and only then was its save turned away (the other device had saved more recently), so the newer list,
+   with the joint strike in it, was overwritten. Now the report list is written only after the save itself is accepted.
+   And any joint strike you took part in during the last three days whose report is missing is put back from the strike's own record
+   (each strike once, so a report you delete stays deleted). ---------- */
+async function repRescue() { try { if (!G.db || !G.me || G.mode !== "online" || !S || !Array.isArray(S.reports)) return; S.repRes = S.repRes || {};
+    const sn = await G.db.collection("assaults").where("status", "==", "done").limit(300).get(), T = now(); let n = 0;
+    for (const d of sn.docs || []) { const a = d.data ? d.data() : null, id = d.id; if (!a || !id || !a.members || !a.members[G.me] || !a.result || !a.result.rep || S.repRes[id]) continue;
+      const r0 = a.result.rep, at = +r0.at || 0; if (!at || T - at > 3 * 864e5) continue; S.repRes[id] = at;
+      const has = S.reports.concat(S.savedReps || []).some(r => r && r.title === r0.title && Math.abs((+r.at || 0) - at) < 5000); if (has) continue;
+      const rep = Object.assign({ id: "r" + (S.seq++), loot: { m: 0, c: 0, g: 0 } }, r0, { rescued: 1 }); if (a.result.loot && a.result.loot[G.me]) rep.loot = a.result.loot[G.me];
+      let i = S.reports.findIndex(r => (+r.at || 0) < at); if (i < 0) i = S.reports.length; S.reports.splice(i, 0, rep); if (S.reports.length > 25) S.reports.length = 25; n++; }
+    for (const k in S.repRes) if (T - S.repRes[k] > 6 * 864e5) delete S.repRes[k];
+    if (n) { dirty(); softRender(); try { toast(n === 1 ? "A missing joint strike report was restored to your Mail." : `${n} missing joint strike reports were restored to your Mail.`, "win"); } catch (e) {} }
+  } catch (e) {} }
+setTimeout(repRescue, 20000); setInterval(repRescue, 15 * 60e3);
 
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
