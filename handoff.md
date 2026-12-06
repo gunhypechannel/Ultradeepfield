@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1038** on `main` (released 2026-12-06 00:35; owner: "release it"; before it v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1042** on `main` (released 2026-12-06 10:45; owner: "release it all"; before it v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,9 +15,17 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1038**, offline cache udf-v796 (before it: v1036, cache udf-v795) |
+| Live (`main`) | **v1042**, offline cache udf-v797 (before it: v1038, cache udf-v796) |
 | Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (release builds skip p1037, Aexion's remaster, not visually checked yet: `WIRES="1032 1033 1034 1035 1036 1038" bash tools/film/rebuild.sh`); number the next patch p1039. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
+
+### What v1039 to v1042 added (live since 2026-12-06)
+* **v1039 battles** (`p1039_wire.py`): one fixed, pulled-back camera for the whole fight (no punch-ins, shake capped); the layout is sized once from the starting forces and locked (nothing reshuffles as ships die); grander Titans (`Lw`/`Lh` fit), bosses drawn behind the fleets (`b.ord`); render scale chosen once per fight and only ever stepped down (steadier frame rate); fuller field (`fitT`/`half`); Leviathan's finale rings set back from the wall; Vorakh's Annihilation Cannons assembled in the air (`p1039_vorcan.txt`); a Boss Lab preview boss can no longer be attacked or shown as live; the hunt schedule searches 110 cycles. Effects drawn over a Titan use its fitted size (`PNR.fitLr`: Quetzalcoatl's eye glow sat far off his face).
+* **v1039 ships never go invisible** (`p1039_art.js`): an empty hull picture (lost studio WebGL context) is never cached; the studio is rebuilt and the picture redrawn (3 tries); every battle purges empty ones first.
+* **v1040 Titan music** (other session, `p1040_titan.js`): the owner's two remixes for Titan fights and the Firstborn Pantheon page.
+* **v1041 hull finishes** (`p1041_hull.js`): Eternal Judgment had no livery entry (`LIV_K`/`LIV_C`), so the first imported hull wearing it threw inside `onBeforeCompile`; the half-built ship stayed in the studio scene and every later hull picture failed, so all finished hulls fell back to plain grey. Every finish now gets a livery entry, a failed picture leaves nothing in the studio scene, and a finished hull that fails is drawn in standard plating. Eternal Judgment has its plate texture `art/hull/eternal.webp` (obsidian plates, gold trim, blue seams; `HULL_TV` 2). Ruby/emerald/diamond use larger facets (`ts`). The picker (`hullSection`) is one panel: preview, Whole fleet / One ship type (`S.hullScope`), one row of wearable finishes, one line of locked ones, trim behind a switch.
+* **v1042 battle framing** (`p1042_wire.py`): no health bar across super bosses; world and super bosses always fit on screen (`wbFitC`, size capped by field height); Titans fit wide screens; the Omega Cube sits lower. Found by the full battle audit (`/tmp/qa/audit.sh`: every boss, PC 1280×720 and phone 412×915).
+* **v1037 Aexion remaster** (`p1037_aex.js`) is now in release builds too.
 
 ### What v1038 added (live since 2026-12-06)
 * **Battle reports no longer lost between devices** (owner: "my joint strike on the cube battle report is gone"). `flush()` wrote the separate reports record (`data/users/<uid>/reps`) before the save; a second device opened on an older copy wrote its older list first and only then had its save turned away, overwriting the newer list. The reports record is now written only after the save is accepted.
@@ -56,6 +64,11 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 * Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
 
 ## 3. Open items, most urgent first
+0. **Titan music (p1040, not built or released yet).** The owner made two remixes of the game's song in SampleAll for the Titans (Dec 6). They are `docs/music_titan_a.mp3` (65 BPM, driving) and `docs/music_titan_b.mp3` (70 BPM, open and ominous). Each is a 16-beat seamless loop, four times over, at -14 LUFS like the other themes. `tools/patches/p1040_wire.py` + `p1040_titan.js` wire them:
+   * every Titan fight plays one: each Titan has its own, and a two-form Titan's second form switches to the other;
+   * a Titan fight takes over from the boss, Cube and Convergence themes and the owner's song;
+   * the Firstborn Pantheon page plays B when no event theme is on.
+   Build with `WIRES="1032 1033 1034 1035 1036 1037 1038 1039 1040" bash tools/film/rebuild.sh` (p1040 sets GAME_V 1040 and applies on top of p1039). Tested headless: all 17 Titan forms pick their track and play, the song ducks to 0 and returns, a live super-boss theme hands over and comes back, no page errors. Not yet heard on a phone.
 1. **Anima's cry: installed** as take 1, the deepest roar into a screech (`docs/sfx/anima_cry.mp3`, about 6 s, -15 LUFS). All four takes are in `tools/sfx_src/`; swap it if the owner prefers another. Checked: an Anima lab fight resolves to RISE ANIMA and loads the cry.
 2. **Film re-renders with the new voices.** `tools/film/queue.sh` renders, in order:
    * the Proto-Molecule film
