@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1034** on `main` (released 2026-12-05; owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1036** on `main` (released 2026-12-05 late; owner: "release"; before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,9 +15,18 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1034**, offline cache udf-v794 (before it: v1033, `d92530eb`) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + `p1032_wire.py` + `p1033_wire.py`; number the next patch p1034. |
+| Live (`main`) | **v1036**, offline cache udf-v795 (before it: v1034, cache udf-v794) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (the release build stops at p1036: p1037, Aexion's remaster, is not visually checked yet); number the next patch p1038. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
+
+### What v1035 and v1036 added (live since 2026-12-05, late)
+* **Cube panel made simple** (`p1035_cube.js`): a "Your ships" section with one big Recall button for ships holding the Cube and one for fleets flying to it (tap, then "Yes, recall"); the Cube's state in three lines; two big actions; the extras in one small row; the close button from v1034 kept.
+* **Aexion's fight line** says "warship" (he only becomes the war-mech mid-fight); voice clip `eiy592` re-voiced.
+* **Sculpted super bosses always show:** `wbSculptSwap` now also rebuilds the super bosses (SBW: Vaelthar, Khezaroth) and their map models when a sculpt lands, and every `WB_SC` sculpt is fetched 4 s after launch. Before, a first fight of the session kept the old Vaelthar to the end (and the Chapter 8 film was recorded that way).
+* **Shipyard shows exact counts** (11,234, not 11.2K) on ship and defense cards, colony cards and the unit page's Owned line; long numbers get `.bncnt.l` (smaller type).
+* **Super Cube back to its code-built hull:** v912 had laid the Omega Cube's Meshy model over the master cube (seed 4242), which showed holes all over; `borgCube` no longer skins it (map and Battle for the Cube). `BOSS3D.omega` keeps its model.
+* **Vaelthar's storm no longer blacks out phones:** shaders wrote `exp(-pow(x, 2.))` with x below zero; phone GPUs return NaN, painting every covered pixel black (his Annihilation's galaxy-wide plasma sheet did it each cycle). Seven such squares are written `x * x` now. Other `pow(1. - abs(dot(...)), k)` uses were left as they are.
+* **Vorakh remastered** (v1036, `pn_vor.py`, `p1036_vor.js`): sharper metallic sculpt, exhausts, yellow emissive glow and aura, and the **Doomsday Barrage** (40 missiles on curved paths, locks, smoke, fireballs) in place of his rain attack.
 
 ### What v1030 added (live since 2026-12-05)
 **Cinematic Chronicle**
