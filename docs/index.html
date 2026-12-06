@@ -11074,7 +11074,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1038;
+const GAME_V = 1042;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -11288,7 +11288,7 @@ const HULL_F = { copper: { n: "Copper", t: 1, col: "#e8763e", rim: "#ffa070", me
   continuum: { n: "Continuum Black Chrome", t: 99, col: "#0c0d10", rim: "#ff3346", met: .95, rough: .18, k: .9, gl: 1.3, sw: "linear-gradient(135deg,#030304,#16171c 40%,#ff3346 52%,#08080a 64%,#5fd0ff)" }, /* v745 forged */
   mimic: { n: "Mimic Bioweave", t: 99, col: "#1a2836", rim: "#5fd8ff", met: .8, rough: .22, k: .85, gl: 1.25, sw: "linear-gradient(135deg,#05080c,#1a2836 40%,#5fd8ff 52%,#0a121a 64%,#3a6a80)" }, /* v668 forged */
   glyph: { n: "Glyph Holo", t: 16, col: "#30e8ff", rim: "#7afcff", met: .3, rough: .15, k: 1.1, tm: .3, gl: 1.6, sw: "linear-gradient(135deg,rgba(3,42,48,.55),rgba(58,240,255,.75) 30%,rgba(200,110,255,.7) 50%,rgba(255,210,90,.7) 68%,rgba(120,255,170,.75) 85%,rgba(200,252,255,.6))" } };
-const HULL_TEX = {}, HULL_TV = 1;
+const HULL_TEX = {}, HULL_TV = 2; /* v1041 the Eternal Judgment plate */
 const finHas = (key, f) => { const m = /~h([a-z.]+)/.exec(String(key)); return !!m && m[1].split(".").includes(f); };
 function hullTex(f) { const e = HULL_TEX[f]; if (e) return e.t || null; if (!TH) return null; HULL_TEX[f] = {};
   new TH.TextureLoader().load(`art/hull/${f}.webp?v=${HULL_TV}`, t => { t.wrapS = t.wrapT = TH.MirroredRepeatWrapping; t.anisotropy = 4; HULL_TEX[f].t = t;
@@ -13073,7 +13073,7 @@ const wbPrev = k => G.wbShow && WB[k] ? (G.wbShow === k || (G.wbShow === "ovl" &
 const wbOn = (k, T = now()) => { const pv = wbPrev(k); if (pv !== null) return pv; const w = wbWin(k, wbCycOf(k, T)); return !!w && T >= w[0] && T < w[1]; };
 const wbUp = (k, T = now()) => wbOn(k, T) && wbAlive(k, T) && !(k === "epx" && wbSwept(T));
 const wbLiveEnd = (k, T = now()) => { const w = wbWin(k, wbCycOf(k, T)); return w ? w[1] : T; };
-const wbNext = (k, T = now()) => { const c = wbCycOf(k, T); for (let i = 0; i < 14; i++) { const w = wbWin(k, c + i); if (w && T < w[1]) return T >= w[0] ? w[1] : w[0]; } return T + WEEK; }; // end of this hunt, or the start of its next
+const wbNext = (k, T = now()) => { const c = wbCycOf(k, T); for (let i = 0; i < 110; i++) { const w = wbWin(k, c + i); if (w && T < w[1]) return T >= w[0] ? w[1] : w[0]; } return T + WEEK; }; // end of this hunt, or the start of its next
 const wbGroupOn = (g, T = now()) => wbMain(g).some(k => wbOn(k, T)), wbGroupEnd = (g, T = now()) => Math.max(...wbMain(g).filter(k => wbOn(k, T)).map(k => wbLiveEnd(k, T)), T), wbGroupNext = (g, T = now()) => Math.min(...wbMain(g).map(k => wbNext(k, T)));
 /* v402: the Elementals that survived to the fusion, and those still in the Pentarch (not yet torn loose) */
 const wbFusedIn = st => WB_EL.filter(k => (st.hp[k] | 0) > 0), wbPentLive = st => wbFusedIn(st).filter(k => !(st.shed || []).includes(k));
@@ -14052,10 +14052,10 @@ function levSet(W, t, F) { const D = FIN_EV.lev, e = F.e, E = D.st.map(s => s[0]
     X.tide = finRing(X, 0xff7a2a, 192); X.emb = finPts(W, X, 500, 7, "255,170,80");
     X.flash = finSpr(W, X, "255,150,60", 0xffa050); X.flash.position.set(Math.cos(X.aB) * X.RW, 20, Math.sin(X.aB) * X.RW); X.halo = finSpr(W, X, "255,110,30", 0xff7a2a); X.b = finModel(W, X, "lev"); X.pos = new TH.Vector3(); X.foc = X.pos; X.dist = 1000; }
   const u1 = fseg(e, E[1], E[2]), u2 = fseg(e, E[2], E[3]), u3 = fseg(e, E[3], E[4]), fade = 1 - fsm((e - E[4]) / 60e3);
-  let a = X.aB - TAU, r = X.R + 90, y = 40, sc = 0;
-  if (e >= E[1] && e < E[2]) { a = X.aB - TAU * (1 - u1); sc = fsm(u1 * 12); y = 34 + 10 * Math.sin(u1 * TAU * 3); } else if (e >= E[2]) { a = X.aB; const k = fsm(u2 * 1.4); r = X.R + 90 + (X.rB - X.R - 90) * k; y = 40 + (X.yB + 14 - 40) * k; sc = 1; }
+  let a = X.aB - TAU, r = X.R + 150, y = 40, sc = 0;
+  if (e >= E[1] && e < E[2]) { a = X.aB - TAU * (1 - u1); sc = fsm(u1 * 12); y = 34 + 10 * Math.sin(u1 * TAU * 3); } else if (e >= E[2]) { a = X.aB; const k = fsm(u2 * 1.4); r = X.R + 150 + (X.rB - X.R - 150) * k; y = 40 + (X.yB + 14 - 40) * k; sc = 1; }
   X.pos.set(Math.cos(a) * r, y, Math.sin(a) * r);
-  if (X.b) { finHand(X, X.b, e, D.set, 6 * sc, WB.lev.sc * 1.6, X.pos); X.b.grp.rotation.y = -a - Math.PI / 2; if (X.b.N) { const R0 = X.R + 60; X.b.ring = { R0, Rh: r, a, y: 30, yh: y, k: sc, s: TAU * .465 * R0 / X.b.N * .57 }; X.b.grp.position.set(0, 0, 0); X.b.grp.rotation.set(0, 0, 0); X.b.grp.scale.setScalar(1); } /* v617 round the wall */ X.b.tick(t);
+  if (X.b) { finHand(X, X.b, e, D.set, 6 * sc, WB.lev.sc * 1.6, X.pos); X.b.grp.rotation.y = -a - Math.PI / 2; if (X.b.N) { const R0 = X.R + 120; X.b.ring = { R0, Rh: r, a, y: 30, yh: y, k: sc, s: TAU * .465 * R0 / X.b.N * .57 }; X.b.grp.position.set(0, 0, 0); X.b.grp.rotation.set(0, 0, 0); X.b.grp.scale.setScalar(1); } /* v617 round the wall */ X.b.tick(t);
     if (t > X.nx) { if (e >= E[3] && e < E[4]) { X.b.act("lens"); X.nx = t + 3600; } else if (e >= E[1] && e < E[3]) { X.b.act(Math.random() < .5 ? "coil" : "sweep"); X.nx = t + 6000 + Math.random() * 5000; } else X.nx = t + 2000; } }
   const hs = e < D.set ? sc * (1 - fsm((e - (D.set - 40e3)) / 40e3)) : 0; X.halo.position.copy(X.pos); X.halo.scale.setScalar(320 * hs); X.halo.material.opacity = .55 * hs * (.85 + .15 * Math.sin(t * .004));
   if (X.grief == null) { X.grief = 1; try { const ps = finLast("wym", F.s0); if (ps != null && F.s0 - ps < FIN_YEAR && finOutcome("wym", ps, F.s0) === "held") X.grief = 1.55; } catch (er) {} } /* v877 it felt the loss */
@@ -14279,7 +14279,7 @@ function om1Set(W, t, F) { const D = FIN_EV.om1, e = F.e, E = D.st.map(s => s[0]
   const u = fseg(e, E[1], E[2]), pass = e >= E[1] && e < E[2], end = 1 - fsm((e - D.set) / 50e3), sink = fsm((u - .84) / .16);
   const a = X.aB - 1.4 + 2.8 * Math.max(0, Math.min(1, u)), r = X.R + 240 - 70 * Math.sin(Math.PI * Math.max(0, Math.min(1, u))); let y = 30 + 18 * Math.sin(u * TAU * 2) - 300 * sink, sc = pass ? 7 * fsm(u * 9) * (1 - sink) : 0;
   if (pass) X.pos.set(Math.cos(a) * r, y, Math.sin(a) * r);
-  if (X.b) { X.b.grp.visible = sc > .03; if (X.b.N) { const R0 = X.R + 60; X.b.ring = { R0, Rh: r, a, y: 30 - 300 * sink, yh: y, k: Math.max(.04, sc / 7), s: TAU * .465 * R0 / X.b.N * .57 }; X.b.grp.position.set(0, 0, 0); X.b.grp.rotation.set(0, 0, 0); X.b.grp.scale.setScalar(1); } else { X.b.grp.position.copy(X.pos); X.b.grp.scale.setScalar(Math.max(.01, sc)); X.b.grp.rotation.y = -a - Math.PI / 2; } /* v684 it swims the wall laid out, as on the map (v617), not coiled */ X.b.tick(t); if (t > X.nx) { X.b.act("sweep"); X.nx = t + 7000 + Math.random() * 5000; } }
+  if (X.b) { X.b.grp.visible = sc > .03; if (X.b.N) { const R0 = X.R + 120; X.b.ring = { R0, Rh: r, a, y: 30 - 300 * sink, yh: y, k: Math.max(.04, sc / 7), s: TAU * .465 * R0 / X.b.N * .57 }; X.b.grp.position.set(0, 0, 0); X.b.grp.rotation.set(0, 0, 0); X.b.grp.scale.setScalar(1); } else { X.b.grp.position.copy(X.pos); X.b.grp.scale.setScalar(Math.max(.01, sc)); X.b.grp.rotation.y = -a - Math.PI / 2; } /* v684 it swims the wall laid out, as on the map (v617), not coiled */ X.b.tick(t); if (t > X.nx) { X.b.act("sweep"); X.nx = t + 7000 + Math.random() * 5000; } }
   { const k = sc / 7, cam = W.camera; if (cam) { X.cv.copy(X.pos).sub(cam.position).normalize(); X.back.position.copy(X.pos).addScaledVector(X.cv, 160); X.back.position.y -= 20; } X.back.scale.setScalar(620 * k); X.back.material.opacity = .42 * k * (.85 + .15 * Math.sin(t * .003));
     X.eye.position.copy(X.pos); X.eye.position.y += 14 * k; X.eye.scale.setScalar(70 * k); X.eye.material.opacity = .9 * k * (Math.sin(t * .0011) > .96 ? .15 : 1); }
   { const c = X.ring.C, base = (.22 + .5 * fsm(e / (5 * 60e3))) * end * (1 - .6 * fsm((e - E[2]) / (4 * 60e3))); for (let i = 0; i < X.N; i++) { const fl = .7 + .3 * Math.sin(t * .006 + i * 1.7), d = Math.abs(Math.atan2(Math.sin(X.ang[i] - a), Math.cos(X.ang[i] - a))); let b = base * fl; if (pass) b += 1.6 * Math.exp(-d * 9) * (1 - sink) * fl * fsm(u * 9); c[i * 3] = b; c[i * 3 + 1] = b * .45; c[i * 3 + 2] = b * .14; } X.ring.up(); } }
@@ -28979,7 +28979,7 @@ function genSpace() {
 /* v402 the Convergence theme, generated: a drum and drone always, and one layer per element (ice bells, fire brass, a choir of light,
    a storm arpeggio, a nature pluck). It plays while you watch the Convergence (a scan, the fusion, a replay of its battles), under
    your own track, and each element's layer drops out when that element falls. */
-function convWant() { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || bossWant() || cubeWant()) return null; const k = G.wbScan && G.wbScan.key, rb = typeof battle !== "undefined" && battle && battle.r && battle.r.wb;
+function convWant() { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || bossWant() || cubeWant() || titanBattle()) return null; /* v1040 */ const k = G.wbScan && G.wbScan.key, rb = typeof battle !== "undefined" && battle && battle.r && battle.r.wb;
   if (!(G.fuseRep || (k && wbG3(k)) || (rb && wbG3(rb)))) return null; const st = wbState(), T = now(); return wbOn("epx", T) || k === "epx" || rb === "epx" || G.fuseRep ? (wbPentLive(st).length || G.elePrev ? (G.elePrev && !wbFusedIn(st).length ? WB_EL : wbPentLive(st)) : []) : WB_EL.filter(x => st.hp[x] > 0 || G.elePrev); }
 function convTheme() { const want = convWant(), c = AU.ctx; if (!c) return; /* v414 the game's song, reworked deeper and cinematic */
   if (!want) { if (AU.conv) { const C = AU.conv; AU.conv = null; C.out.gain.setTargetAtTime(0, c.currentTime, .8); setTimeout(() => { try { if (!(AU.conv && AU.conv.el === C.el)) C.el.pause(); } catch (e) {} try { C.out.disconnect(); } catch (e) {} }, 4000); AU.cduck = AU.cnt || AU.boss || AU.cube ? 0 : 1; applyAudio(); } return; }
@@ -28987,7 +28987,7 @@ function convTheme() { const want = convWant(), c = AU.ctx; if (!c) return; /* v
     const out = c.createGain(); out.gain.value = 0; out.connect(AU.master); if (AU.convSrc) { try { AU.convSrc.disconnect(); } catch (e) {} AU.convSrc.connect(out); } try { el.currentTime = 0; } catch (e) {} el.play().catch(() => {}); AU.conv = { out, el }; AU.cduck = 0; applyAudio(); }
   const vv = AU.musicOn && !AU.muted ? .12 * gainOf(AU.mv) / gainOf(50) * (AU.duck || 1) : 0; AU.conv.out.gain.setTargetAtTime(vv, c.currentTime, AU.conv.on ? .3 : 2); if (!AU.convSrc) AU.conv.el.volume = clamp(vv * 8, 0, 1); AU.conv.on = 1; }
 setInterval(() => { try { convTheme(); } catch (e) {} }, 1000);
-function bossWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready) return false; if (cubeWant() || cntWant()) return false; if (G.sbSim) return true; const k = sbLiveKey(); return !!(k && sbOn(k)); } catch (e) { return false; } }
+function bossWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready) return false; if (cubeWant() || cntWant() || titanBattle()) return false; if (G.sbSim) return true; const k = sbLiveKey(); return !!(k && sbOn(k)); } catch (e) { return false; } }
 function bossTheme() { const c = AU.ctx; if (!c) return; /* v457 the boss battle theme */
   if (!bossWant()) { if (AU.boss) { const B = AU.boss; AU.boss = null; B.out.gain.setTargetAtTime(0, c.currentTime, .9); setTimeout(() => { try { if (!(AU.boss && AU.boss.el === B.el)) B.el.pause(); } catch (e) {} try { B.out.disconnect(); } catch (e) {} }, 4500); AU.cduck = AU.cnt || AU.conv || AU.cube ? 0 : 1; applyAudio(); } return; }
   if (!AU.boss) { let el = AU.bossEl; if (!el) { el = AU.bossEl = new Audio("music_boss.mp3?v=457"); el.loop = true; el.preload = "auto"; try { AU.bossSrc = c.createMediaElementSource(el); } catch (e) { AU.bossSrc = null; } }
@@ -28996,7 +28996,7 @@ function bossTheme() { const c = AU.ctx; if (!c) return; /* v457 the boss battle
   if (AU.boss.el.paused && !AU.boss.tried) { AU.boss.tried = 1; AU.boss.el.play().catch(() => { AU.boss.tried = 0; }); } }
 setInterval(() => { try { bossTheme(); } catch (e) {} }, 1000);
 /* v719 the Cube Devastation's own theme: the choral/orchestral piece, for the whole event and its preview */
-function cubeWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready || cntWant()) return false; return !!(G.dvSim || dvNow(now())); } catch (e) { return false; } }
+function cubeWant() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready || cntWant() || titanBattle()) return false; return !!(G.dvSim || dvNow(now())); } catch (e) { return false; } }
 function cubeTheme() { const c = AU.ctx; if (!c) return;
   if (!cubeWant()) { if (AU.cube) { const B = AU.cube; AU.cube = null; B.out.gain.setTargetAtTime(0, c.currentTime, .9); setTimeout(() => { try { if (!(AU.cube && AU.cube.el === B.el)) B.el.pause(); } catch (e) {} try { B.out.disconnect(); } catch (e) {} }, 4500); AU.cduck = AU.cnt || AU.conv || AU.boss ? 0 : 1; applyAudio(); } return; }
   if (!AU.cube) { let el = AU.cubeEl; if (!el) { el = AU.cubeEl = new Audio("music_cube.mp3?v=720"); el.loop = true; el.preload = "auto"; try { AU.cubeSrc = c.createMediaElementSource(el); } catch (e) { AU.cubeSrc = null; } }
@@ -29015,9 +29015,9 @@ function cntTheme() { const c = AU.ctx; if (!c) return;
 setInterval(() => { try { cntTheme(); } catch (e) {} }, 1000);
 function applyAudio() {
   if (!AU.ctx) return; const t = AU.ctx.currentTime;
-  AU.master.gain.setTargetAtTime(AU.muted ? 0 : gainOf(AU.vol) * 1.45, t, .05); AU.mus.gain.setTargetAtTime(AU.musicOn ? .1 * gainOf(AU.mv) / gainOf(50) * (AU.duck || 1) * (AU.cduck == null ? 1 : AU.cduck) : 0, t, AU.duck < 1 ? .12 : AU.ducked ? .55 : .15); AU.ducked = AU.duck < 1; // v334: ducked under the Advisor's voice
+  AU.master.gain.setTargetAtTime(AU.muted ? 0 : gainOf(AU.vol) * 1.45, t, .05); AU.mus.gain.setTargetAtTime(AU.musicOn ? .1 * gainOf(AU.mv) / gainOf(50) * (AU.duck || 1) * (AU.titan ? 0 : AU.cduck == null ? 1 : AU.cduck) : 0, t, AU.duck < 1 ? .12 : AU.ducked ? .55 : .15); AU.ducked = AU.duck < 1; // v334: ducked under the Advisor's voice
   AU.sfx.gain.setTargetAtTime(AU.sfxOn ? gainOf(AU.sv) * 1.17 : 0, t, .05); /* v629 */
-  if (AU.file) { if (AU.direct) AU.file.volume = clamp((AU.muted ? 0 : gainOf(AU.vol) * 1.45) * (.1 * gainOf(AU.mv) / gainOf(50)) * 1.6 * (AU.duck || 1) * (AU.cduck == null ? 1 : AU.cduck), 0, 1); /* v119: played directly on file:// pages */ if (AU.muted || !AU.musicOn || AU.track !== "file") AU.file.pause(); else AU.file.play().catch(() => {}); }
+  if (AU.file) { if (AU.direct) AU.file.volume = clamp((AU.muted ? 0 : gainOf(AU.vol) * 1.45) * (.1 * gainOf(AU.mv) / gainOf(50)) * 1.6 * (AU.duck || 1) * (AU.titan ? 0 : AU.cduck == null ? 1 : AU.cduck), 0, 1); /* v119: played directly on file:// pages */ if (AU.muted || !AU.musicOn || AU.track !== "file") AU.file.pause(); else AU.file.play().catch(() => {}); }
   if (AU.spaceOut) AU.spaceOut.gain.setTargetAtTime(AU.track === "file" ? 0 : .6, t, .6);
 }
 function audioStart() {
@@ -29052,7 +29052,7 @@ const startFileTrack = () => musicLoad();
 function unlockAudio() {
   audioStart(); if (!AU.ctx) return; if (AU.mFail) { AU.mTry = 2; musicRetry(); } /* v284: each tap gets one more try, inside the tap so phones allow it to play */ if (!SB.busy && !unlockAudio.prep) { unlockAudio.prep = 1; setTimeout(() => { try { sbPrep(); } catch (e) {} }, 5000); } // battle sounds made in the background, before the first fight
   if (AU.ctx.state !== "running") AU.ctx.resume().catch(() => {});
-  for (const X of [AU.boss, AU.conv, AU.cube]) if (X && X.el.paused) X.el.play().catch(() => {}); /* v457 the event themes start inside a tap too */
+  for (const X of [AU.boss, AU.conv, AU.cube, AU.titan]) if (X && X.el.paused) X.el.play().catch(() => {}); /* v1040 the Titan theme too */ /* v457 the event themes start inside a tap too */
   if (AU.file && AU.file.paused && AU.musicOn && !AU.muted && !document.hidden && AU.track === "file") AU.file.play().catch(() => {});
 }
 let NOISE = null, lastZap = 0;
@@ -33516,7 +33516,7 @@ pnPupLive = function (k, t, T, b) { if (!PN_PUP[k]) return null; pnPupLoad(k); c
     const s = t / 1000; pnPupPose(PNR.o, kk, s, a); try { pnFx3(kk, PNR.o, pnPupJ(PNR.o), s, a); } catch (e) {} PNR.r.render(PNR.sc, PNR.cam); return PNR.r.domElement; } catch (e) { return null; } };
 { const f0 = pnPupLiveFree; pnPupLiveFree = () => { try { if (PNR.M) for (const k in PNR.M) PNR.M[k].o.traverse(c => { if (c.isSprite && c.material) c.material.dispose(); }); } catch (e) {} f0(); }; }
 /* over the live Titan: the transformation's fire, the Avatar's embers and heat, the dagger's rift */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (!r || q.k !== "pn_shvf" || !PNR.r) return r;
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */ if (!r || q.k !== "pn_shvf" || !PNR.r) return r;
     const t = performance.now(), A = pnAtkPh(b, T), L = Lr * MBF_Z * (1 + .05 * A.st), lx = -(A.st * .07 - A.wu * .025) * Lr, X = cx + lx, Y = cy + A.st * Lr * .015, lo = b.lowFx, gl = (c, x, y, rr, al) => { ctx.globalAlpha = clamp(al, 0, 1); ctx.drawImage(glowSprite(c), x - rr, y - rr, rr * 2, rr * 2); };
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     /* the transformation */
@@ -33726,7 +33726,7 @@ function solSig(b, T) { for (const m of (b && b.bmA) || []) { if (!m.sig) contin
 /* the fight's own moment, handed to the star while it is drawn */
 { const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { PNR.solCtx = k === "pn_sol" ? { T, b } : null; try { return l0(k, t, T, b); } finally { PNR.solCtx = null; } }; }
 /* over him on the battle screen: letterbox bars for the opening and the Nova, light rays, a lens flare, the Nova's shockwave */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (!r || q.k !== "pn_sol" || !PNR.r) return r;
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */ if (!r || q.k !== "pn_sol" || !PNR.r) return r;
     const t = performance.now(), A = pnAtkPh(b, T), L = Lr * MBF_Z * (1 + .05 * A.st), X0 = cx - (A.st * .07 - A.wu * .025) * Lr, Y0 = cy + A.st * Lr * .015, lo = b.lowFx, cvs = ctx.canvas, W = cvs.clientWidth || cvs.width, H = cvs.clientHeight || cvs.height, u = solSig(b, T);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     if (!lo) { /* light rays turning slowly off the star */ const R0 = L * .26, n = 12; for (let j = 0; j < n; j++) { const an = j / n * TAU + t * .00004 * (j % 2 ? 1 : -1), len = L * (.9 + .5 * Math.sin(t * .0006 + j * 1.7)) * (1 + A.st * .6), w = L * .025;
@@ -34051,10 +34051,10 @@ function pnFit(k, o, cam) { o.updateMatrixWorld(true); cam.updateMatrixWorld(tru
 { const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const r = PNR.r; if (!r) return l0(k, t, T, b); const R0 = r.render;
     r.render = function (sc, cam) { if (sc === PNR.sc && PNR.o && cam) { try { pnFit(k, PNR.o, cam); } catch (e) {} } return R0.call(r, sc, cam); };
     try { return l0(k, t, T, b); } finally { r.render = R0; } }; }
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F = q && PN_FILL[q.k]; if (!F || !(Math.max(F.fx, F.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F = q && PN_FILL[q.k]; PNR.fitQ = null; if (!F || !(Math.max(F.fx, F.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);
     try { const m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, Wd = ctx.canvas.width / sx, Hd = ctx.canvas.height / sx, z = typeof MBF_Z !== "undefined" ? MBF_Z : 1, k = q.k === "pn_ves" ? .84 : 1;
       /* the picture is 2L wide and L tall; the Titan fills fx of its half-width and fy of its half-height */
-      const Lw = Wd * .92 / (2 * F.fx), Lh = Hd * (q.k === "pn_shvf" ? .52 : q.k === "pn_ves" ? .46 : q.k === "pn_ifx" || q.k === "pn_ifxf" ? .49 : .38) / F.fy; /* v972 Ifryx stands taller */ /* v971 Vespera steady at her larger size */ /* v959; v962 the Eclipse Arbiter looms larger */ Lr = Math.min(Lw, Lh) / (z * k); if (q.k === "pn_ves") cx -= Lr * .1; /* her v944 sideways shift is no longer needed: she is centred and whole */ } catch (e) {}
+      const Lw = Wd * (Hd > Wd ? .96 : 1) / (2 * F.fx), Lh = Hd * (Hd > Wd ? .88 : .86) * (q.k === "pn_shvf" ? .64 : q.k === "pn_ves" ? .58 : q.k === "pn_ifx" || q.k === "pn_ifxf" ? .62 : .52) / F.fy; /* v1039 grander: on a phone the full width, on a computer more of the height */ /* v972 Ifryx stands taller */ /* v971 Vespera steady at her larger size */ /* v959; v962 the Eclipse Arbiter looms larger */ Lr = Math.min(Lw, Lh) / (z * k); PNR.fitQ = q; PNR.fitLr = Lr; if (q.k === "pn_ves") cx -= Lr * .1; /* her v944 sideways shift is no longer needed: she is centred and whole */ } catch (e) {}
     return s0(ctx, b, q, i, cx, cy, Lr, T, real); }; }
 
 /* ---------- v958 every Titan crisp like the Void Warden (owner: "How do we make them all look like sharper cleaner finished texture like
@@ -34102,7 +34102,7 @@ function pnStage(b, scr, W, H) { if (!b.pnTF || !b.Q) return; const Q = b.Q, ti 
   for (const i of A) { const p = scr[i], u = (p.x - S.x0) / Math.max(1, S.x1 - S.x0), v = (p.y - S.y0) / Math.max(1, S.y1 - S.y0), g = PN_GIANT(Q[i].k);
     scr[i] = Object.assign({}, p, { x: g ? W * (.5 + .3 * (clamp(u, 0, 1) - .5)) : W * (.08 + .84 * clamp(u, -.05, 1.05)), y: H * (g ? .79 : .6 + .17 * clamp(v, -.05, 1.05)), s: p.s }); /* v968 ships at their usual size, as in every other boss fight */ } }
 /* the haze between the layers, in the Titan's colour, drawn just after the Titan (before the fleet) */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     try { if (b && b.pnTF && q && (TT[q.k] || MON[q.k]) && !b.lowFx) { const c = TT[q.k] ? TT[q.k].ac : MON[q.k].rgb.split(",").map(v => v / 255), /* v967 */ m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, W = ctx.canvas.width / sx, H = ctx.canvas.height / sx, col = `${Math.round(c[0] * 120)},${Math.round(c[1] * 120)},${Math.round(c[2] * 160)}`;
         const g = ctx.createLinearGradient(0, H * .44, 0, H * .72); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.55, `rgba(${col},.2)`); g.addColorStop(1, `rgba(${col},0)`); ctx.save(); ctx.fillStyle = g; ctx.fillRect(-W, H * .44, W * 3, H * .28); ctx.restore(); } } catch (e) {}
     return r; }; }
@@ -34129,7 +34129,7 @@ function qtzLights(c) { const S = PNR.sc; if (!S) return; let L = PNR.qtzL;
     if (c > 0) a = Object.assign({}, a, { wu: Math.max(a.wu || 0, c * .9) }); else if (un < 1) a = Object.assign({}, a, { st: Math.max(a.st || 0, Math.sin(Math.PI * un) * .8) });
     q0(J, s, a, k); }; PN_ANIM.qtz_r = PN_ANIM.qtz_f = PN_ANIM.qtz; }
 /* over the live Titan: the storm turning */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     if (!r || !q || q.k !== "pn_qtzf" || !b || !b.r || b.noTr || T > QTZ_TR[1] + 1) return r;
     try { const t = performance.now(), L = Lr * (typeof MBF_Z !== "undefined" ? MBF_Z : 1), X = cx, Y = cy, lo = b.lowFx, gl = (c, x, y, rr, al) => { ctx.globalAlpha = clamp(al, 0, 1); ctx.drawImage(glowSprite(c), x - rr, y - rr, rr * 2, rr * 2); };
       const bu = clamp((T - 1.4) / 2.6, 0, 1) * (T < QTZ_TR[0] ? 1 : Math.max(0, 1 - (T - QTZ_TR[0]) / 1.4)), fl = T > QTZ_TR[0] - .35 ? Math.max(0, 1 - Math.abs(T - QTZ_TR[0]) / .5) : 0;
@@ -34163,7 +34163,7 @@ function qtzLights(c) { const S = PNR.sc; if (!S) return; let L = PNR.qtzL;
         if (J.head) { (W[n] || (W[n] = new TH.Vector3())); J.head.getWorldPosition(W[n]); n++; } W.n = n; PNR.qtzFam = fam; }
       else if (PNR.qtzW) PNR.qtzW.n = 0; } catch (e) {}
     return r; }; }
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     if (!r || !q || (q.k !== "pn_qtz" && q.k !== "pn_qtzf") || !PNR.qtzW || !(PNR.qtzW.n > 3) || !PNR.cam) return r;
     try { if (qzStorm(ctx, b, cx, cy, Lr, T)) return r; /* v1001 */ const t = performance.now(), L = Lr * (typeof MBF_Z !== "undefined" ? MBF_Z : 1), lo = b && b.lowFx, ab = PNR.qtzFam === "qtz_f", v = new TH.Vector3();
       const S = []; for (let j = 0; j < PNR.qtzW.n; j++) { v.copy(PNR.qtzW[j]).project(PNR.cam); S.push([cx - v.x * L, cy - v.y * L * .5]); }
@@ -34322,7 +34322,7 @@ function ifxLights(r, g, al) { const S = PNR.sc; if (!S) return; let L = PNR.ifx
 { const d0 = bmvDraw; bmvDraw = (ctx, b, scr, T, W, H, d, lo, t) => { if (!ifxOn(b) || ifxForm(b, T) !== "c") return d0(ctx, b, scr, T, W, H, d, lo, t);
     const P = BMV.pn_ifxf, c0 = P.col; P.col = BMV.pn_ifx.col; try { return d0(ctx, b, scr, T, W, H, d, lo, t); } finally { P.col = c0; } }; }
 /* over the live Titan: the change itself */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     if (!r || !q || !b) return r; const own = q.k === "pn_ifxf" && ifxOn(b), tz = q.k === "pn_ifx" && ifxTz(b); if (!own && !tz) return r;
     ctx.save(); try { const t = performance.now(), L = Lr * (typeof MBF_Z !== "undefined" ? MBF_Z : 1), X = cx, Y = cy, lo = b.lowFx, gl = (c, x, y, rr, al) => { if (al <= 0) return; ctx.globalAlpha = clamp(al, 0, 1); ctx.drawImage(glowSprite(c), x - rr, y - rr, rr * 2, rr * 2); };
       const H1 = (a, x) => { const v = Math.sin(a * 127.1 + x * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -34435,7 +34435,7 @@ function aliveWrap(ctx, b, t, lo, fn) { const D0 = CanvasRenderingContext2D.prot
 /* 2. the Titans' shields */
 const TSH_HIT = 650;
 function tshTP(b) { const end = b.end || 20; return [end * .36, Math.max(end * .68, end * .36 + 2.8)]; } /* the fight's two turning points, as the banners have them */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     if (!r || !q || !b || !real || !PN_FX[q.k] || !BMV[q.k] || b.lowFx) return r;
     try { const t = performance.now(), L = Lr * (typeof MBF_Z !== "undefined" ? MBF_Z : 1), rx = L * .6, ry = L * .78, X = cx, Y = cy - L * .04, C = PN_FX[q.k][2], [tp1, tp2] = tshTP(b);
       const sh = T < tp2 ? 1 : clamp((T - tp2 - 1.2) / 2, 0, 1) * .55; /* after the last stand: what is left of it, weak */
@@ -36741,17 +36741,22 @@ function bpPaint(x, r, W, H, pcx, pcy, pr) { const type = PAL[r.ptype] ? r.ptype
 // open space where the fight has no world: a far nebula and a faint dust lane where the world used to sit, so the frame stays balanced
 function bpSpace(x, W, H) { const g = x.createRadialGradient(W * .9, H * .92, 0, W * .9, H * .92, W * .7); g.addColorStop(0, "rgba(80,60,150,.2)"); g.addColorStop(.5, "rgba(40,50,120,.08)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const r = rnd(77); x.save(); x.globalCompositeOperation = "lighter"; for (let i = 0; i < 60; i++) { const u = r(), px = W * (.35 + u * .75), py = H * (1.05 - u * .55) + (r() - .5) * H * .12, s = W * (.03 + r() * .08), gg = x.createRadialGradient(px, py, 0, px, py, s); gg.addColorStop(0, `rgba(120,110,190,${.025 + r() * .03})`); gg.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gg; x.fillRect(px - s, py - s, s * 2, s * 2); } x.restore(); }
+/* v1042 where a world boss or super boss sits so that all of it is on screen */
+function wbFitC(b, W, H, mx, my) { const wbk = b.r.wb || b.r.sbk || (b.r.omega ? "omg" : "scb"), big = wbk === "omg" ? 1.35 : wbk === "vae" ? 1.2 : wbk === "khz" || wbk === "med" ? 1.25 : 1, Lc = Math.min(W, H) * .62, tl = H > W * 1.1;
+  const aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1)), ah = tl ? aw * .85 : aw / 2;
+  const x = W < H || aw > W * .6 ? W / 2 : clamp(mx, aw / 2 + W * .02, W - aw / 2 - W * .02), y0 = Math.min(ah * (wbk === "omg" ? .62 : .5) + H * .03, H / 2), y1 = Math.max(H - ah * .5, H / 2);
+  return [x, clamp(my, y0, Math.min(y1, H * .72))]; }
 function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for the sharp layer */
   const b = battle, cv = $("#bcv"); if (!cv) return; try { harbBattle(b); } catch (e) {} /* v718 the Harbinger's heart under the fight */
   /* v66 adaptive quality: phones start at 1.5x resolution (not 2x); if frames run long the battle steps down to 1.25x then 1x */
-  if (!b.qs) b.qs = Math.min(window.devicePixelRatio || 1, WEAK ? 1.5 : IOS ? (b.Q.length > 20 ? 1.5 : 2) : MOBILE ? 2 : 2.5); /* v229: iPhones and iPads draw big battles (20+ squadrons) at 1.5x to stay under iOS memory limits */ /* v79: start at a resolution the device can hold */ /* v76 ultra HD: native resolution, the adaptive step-down below keeps it smooth */
+  if (!b.qs) b.qs = Math.min(window.devicePixelRatio || 1, WEAK ? 1.5 : IOS ? (b.Q.length > 20 ? 1.5 : 2) : MOBILE ? (b.Q.length > 24 ? 1.75 : 2) : (b.Q.length > 24 ? 1.5 : 2)); /* v1039 */ /* v229: iPhones and iPads draw big battles (20+ squadrons) at 1.5x to stay under iOS memory limits */ /* v79: start at a resolution the device can hold */ /* v76 ultra HD: native resolution, the adaptive step-down below keeps it smooth */
   /* v83 quality tiers: 0 everything, 1 no sunlit rim, glints, contrast pass or extra bloom passes, 2 also no explosion light on hulls
      and fewer particles. Slow frames raise the tier first and only then lower the resolution; fast frames earn it back */
   if (b.tier == null) b.tier = WEAK ? 2 : MOBILE ? 1 : 0;
   { const dt = b.lastF ? Math.min(100, t - b.lastF) : 16; b.lastF = t; b.ft = b.ft ? b.ft * .94 + dt * .06 : dt; b.fc = (b.fc || 0) + 1;
     b.fms = (b.fms || 0) + dt; /* v730 steps on a clock (0.8 s), not every 45 frames: at 10 fps that was 4.5 s a step and most of a battle */
-    if (b.fc > 8 && b.fms > 800 && b.ft > 19) { /* v734 steps down below ~52 fps (was 45), so a battle holds 60 */ if (b.tier < 2) b.tier++; else if (b.qs > 1) b.qs = Math.max(1, b.qs - (b.ft > 45 ? .5 : .25)); b.fc = 0; b.fms = 0; }
-    else if (b.fms > 5000 && b.ft < 13.5) { if (b.tier > (MOBILE ? 1 : 0)) b.tier--; /* v734 phones never climb back to tier 0: on a 120 Hz screen they earned it, then its full-screen passes made the next seconds stutter, over and over */ b.fc = 0; b.fms = 0; } }
+    if (b.fc > 8 && b.fms > 800 && b.ft > 19 && (b.tier < 2 || (b.simT || 0) < 8)) { b.dn = 1; /* v734 steps down below ~52 fps (was 45), so a battle holds 60 */ if (b.tier < 2) b.tier++; else if (b.qs > 1) b.qs = Math.max(1, b.qs - (b.ft > 45 ? .5 : .25)); b.fc = 0; b.fms = 0; }
+    else if (!b.dn && b.fms > 5000 && b.ft < 13.5) { if (b.tier > (MOBILE ? 1 : 0)) b.tier--; /* v734 phones never climb back to tier 0: on a 120 Hz screen they earned it, then its full-screen passes made the next seconds stutter, over and over */ b.fc = 0; b.fms = 0; } }
   const d = b.qs, cwid = Math.round(cv.clientWidth * d), chei = Math.round(cv.clientHeight * d); if (cv.width !== cwid || cv.height !== chei) { cv.width = cwid; cv.height = chei; }
   const W = cv.width, H = cv.height, mainCtx = cv.getContext("2d"); let ctx = mainCtx; if (W < 8 || H < 8) return;
   const real = b.last ? Math.min(80, t - b.last) : 16; b.last = t;
@@ -36790,13 +36795,13 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       x.fillStyle = "#fffaf0"; x.beginPath(); x.arc(sx, sy, 3.5 * d, 0, TAU); x.fill(); x.globalCompositeOperation = "source-over"; }
     b.atP = bpAt(r); /* v864 */ if (b.atP) { try { bpPaint(x, r, W, H, pcx, pcy, pr); } catch (e) { drawPlanetBody(x, { type: r.ptype || "terran", v: 0 }, pcx, pcy, pr, -.8, -.7); } } else bpSpace(x, W, H);
     }
-  b.shake = Math.min(b.shake || 0, 16) * .93; const shT = performance.now() * .001, shA = Math.min(b.shake, 10) * .45, shx = reduced ? 0 : shA * (Math.sin(shT * 8.3) * .6 + Math.sin(shT * 5.1 + 1.7) * .4), shy = reduced ? 0 : shA * (Math.sin(shT * 7.1 + .9) * .6 + Math.sin(shT * 4.3 + 2.3) * .4);
+  b.shake = Math.min(b.shake || 0, 6) * .9; /* v1039 a light tremor at most: the frame stays put */ const shT = performance.now() * .001, shA = Math.min(b.shake, 10) * .45, shx = reduced ? 0 : shA * (Math.sin(shT * 8.3) * .6 + Math.sin(shT * 5.1 + 1.7) * .4), shy = reduced ? 0 : shA * (Math.sin(shT * 7.1 + .9) * .6 + Math.sin(shT * 4.3 + 2.3) * .4);
   /* v78 camera director: one view transform over the whole battlefield (backdrop, ships and every effect move together, so nothing
      slides). AUTO lets the director punch in on capital-ship kills and shield collapses, then ease back to the tactical view; FREE is
      the player's own pan and zoom (drag, pinch, wheel); the overview button returns to the full tactical view */
   const vw = b.vw || (b.vw = { s: 1, x: .5, y: .5, ts: 1, tx: .5, ty: .5, mode: "auto" });
   if (vw.mode === "free" && b.pnTF && performance.now() - (vw.lt || 0) > 2500) { vw.mode = "auto"; try { battleCtl(); } catch (e) {} } /* v948 a Titan fight comes back to the wide shot */
-  if (vw.mode === "auto") { if (b.cine) try { cineDirect(b, t, T, W, H); } catch (e) {} /* v678 the director */ const fo = b.focus && t < b.focus.until ? b.focus : null; vw.ts = fo ? fo.s : 1; vw.tx = fo ? fo.x : .5; vw.ty = fo ? fo.y : .5; if (b.pnTF == null) b.pnTF = !!(b.Q || []).some(q => q && q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]); if (b.pnTF) { vw.ts = 1; vw.tx = .5; vw.ty = .5; } /* v947 a Titan fight holds the wide shot */ }
+  if (vw.mode === "auto") { vw.ts = 1; vw.tx = .5; vw.ty = .5; /* v1039 one fixed, pulled-back shot: the whole field in frame for the whole fight */ if (b.pnTF == null) b.pnTF = !!(b.Q || []).some(q => q && q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]); if (b.pnTF) { vw.ts = 1; vw.tx = .5; vw.ty = .5; } /* v947 a Titan fight holds the wide shot */ }
   { const ke = reduced ? 1 : Math.min(1, real / (vw.mode === "auto" ? (b.cine ? 950 : 520) : 70)); vw.s += (vw.ts - vw.s) * ke; vw.x += (vw.tx - vw.x) * ke; vw.y += (vw.ty - vw.y) * ke; }
   const vs = vw.s, vtx = clamp(W / 2 - vs * vw.x * W, W * (1 - vs), 0), vty = clamp(H / 2 - vs * vw.y * H, H * (1 - vs), 0);
   /* v87 positional sound: the camera is the listener. Events in view play full and panned to their place; zooming in brings them
@@ -36829,12 +36834,12 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   let alive = 0; Q.forEach((q, i) => { if (b.n[i] > 0 && !(pos[i].fl & 6)) alive++; });
   /* v738 wide screens (a computer): ships and their effects are sized from the field's height, not its width, so a landscape window no longer blows every hull up (a Cube Destroyer filled the whole field) */
   const wdk = b.wdk = clamp(H * .8 / W, .4, 1);
-  const crowd = clamp(Math.sqrt(22 / Math.max(22, alive)), .46, .92), fitOf = sd => (b.fitS && b.fitS[sd]) || b.fit || crowd, zy = (bot - top) * (alive > 30 ? .27 : .14), busy = alive > 30; // v75: the fit scale (below) sizes every ship to the free space
+  if (b.al0 == null && alive) b.al0 = alive; const alive0 = b.al0 || alive; /* v1039 sized from the forces at the start */ const crowd = clamp(Math.sqrt(22 / Math.max(22, alive0)), .46, .92), fitOf = sd => (b.fitS && b.fitS[sd]) || b.fit || crowd, zy = (bot - top) * (alive0 > 30 ? .27 : .14), busy = alive0 > 30; // v75: the fit scale (below) sizes every ship to the free space
   // squadrons of the same type from different commanders share a position in the simulation: fan them apart on screen
   if (!b.jx) { b.jx = Q.map((q, i) => (hash("jx" + i + q.own) % 1000) / 1000 - .5); b.jy = Q.map((q, i) => (hash("jy" + i + q.own) % 1000) / 1000 - .5); b.jitA = 0; }
-  b.jitA += (clamp((alive - 16) / 24, 0, 1) - b.jitA) * Math.min(1, real / 1500);
+  b.jitA += (clamp(((b.al0 || alive) - 16) / 24, 0, 1) - b.jitA) * Math.min(1, real / 1500);
   const scr = pos.map((p, i) => ({ x: X(p.x + b.jx[i] * (11 + 5 * b.jitA) * Math.max(.35, b.jitA)), y: Y(p.y + b.jy[i] * (7 + 3 * b.jitA) * Math.max(.35, b.jitA)) + Math.sin(t * .0016 + i * 1.7) * 1.4 * d + (b.z[i] - .5) * zy, s: fitOf(Q[i].side) * (.66 + .54 * b.z[i]) * wdk }));
-  if (!b.ord) b.ord = Q.map((q, i) => i).sort((i, j) => b.z[i] - b.z[j]);
+  if (!b.ord) { const bk = i => { const q = Q[i]; return BOSSK[q.k] || q.role === "station" || q.k === "worldbreaker" || (MON[q.k] && bBig(q.k)) ? 1 : 0; }; b.ord = Q.map((q, i) => i).sort((i, j) => (bk(j) - bk(i)) || (b.z[i] - b.z[j])); } /* v1039 bosses behind the fleets */
   if (!lo) { b.dustL = b.dustL || dustLayer(W, H, d); const dr = reduced ? 0 : Math.sin(t * .00009) * W * .02; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .55; ctx.drawImage(b.dustL, -W * .05 + dr, -H * .04 + dr * .3, W * 1.1, H * 1.08); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
   // big fights: same-type squadrons of one side flying in the same patch of sky are drawn as one formation with their combined count
   const grp = new Map(), tot = [], rep = [], giant = k => k === "worldbreaker" || !!TITAN_LEN[k]; { const cell = W * (W < H ? .3 : .21); for (let o = b.ord.length - 1; o >= 0; o--) { const i = b.ord[o], q = Q[i]; if (b.n[i] <= 0 || (pos[i].fl & 6)) continue; if (!busy && !giant(q.k)) continue; /* v660 a side's giants are always one ship */
@@ -36847,12 +36852,12 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     const fk = FOOTK(q.k); return [L * fk * (.62 + .32 * Math.min(vc - 1, 3)), L * fk * (.36 + .26 * Math.min(vc - 1, 2)) + 9 * d, 1]; }; /* v86: giants claim the room they are drawn at */
   { const reps = b.ord.filter(i => !(pos[i].fl & 6) && (b.n[i] > 0 || (b.deadAt[i] != null && T - b.deadAt[i] < .5)) && !(tot[i] === -1));
     let A0 = 0; for (const i of reps) { const [rx, ry] = fpOf(i); A0 += rx * ry * 4; }
-    const fitT = A0 ? clamp(crowd * Math.sqrt((W * .88 * (bot - top)) * (busy ? .44 : .42) / A0), .4, 1.85) : crowd;
-    b.fit = b.fit ? b.fit + (fitT - b.fit) * Math.min(1, real / 700) : fitT;
+    const fitT = A0 ? clamp(crowd * Math.sqrt((W * .88 * (bot - top)) * (busy ? .6 : .58) / A0), .4, 2.3) : crowd; /* v1039 */
+    if (!b.fitLk) b.fit = b.fit ? b.fit + (fitT - b.fit) * Math.min(1, real / 700) : fitT; if (!b.fitLk && b.intro <= 0 && T > 1.2) b.fitLk = 1; /* v1039 then held */
     { /* v659 each side fitted to its own half; both share the smaller, a boss side may be up to 2.2x bigger */ const Ar = { a: 0, d: 0 }; for (const i of reps) { const [rx, ry] = fpOf(i); Ar[Q[i].side] += rx * ry * 4; }
-      const half = W * .88 * (bot - top) * .5 * (busy ? .52 : .5), fs = sd => Ar[sd] ? clamp(fitOf(sd) * Math.sqrt(half / Ar[sd]), .35, 2.4) : null, ta = fs("a"), td = fs("d"), com = Math.min(ta || td || crowd, td || ta || crowd);
-      const boss = sd => reps.some(i => Q[i].side === sd && (BOSSK[Q[i].k] || bBig(Q[i].k) || Q[i].k === "sphere" || Q[i].k === "cdrone")), tgt = { a: boss("a") ? Math.min(ta || com, com * 2.2) : com, d: boss("d") ? Math.min(td || com, com * 2.2) : com };
-      const F0 = b.fitS || (b.fitS = { a: tgt.a, d: tgt.d }), ek = Math.min(1, real / 700); F0.a += (tgt.a - F0.a) * ek; F0.d += (tgt.d - F0.d) * ek; }
+      const half = W * .88 * (bot - top) * .5 * (busy ? .68 : .66), fs = sd => Ar[sd] ? clamp(fitOf(sd) * Math.sqrt(half / Ar[sd]), .35, 2.8) : null, ta = fs("a"), td = fs("d"), com = Math.min(ta || td || crowd, td || ta || crowd);
+      const boss = sd => reps.some(i => Q[i].side === sd && (BOSSK[Q[i].k] || bBig(Q[i].k) || Q[i].k === "sphere" || Q[i].k === "cdrone")), tgt = { a: boss("a") ? Math.min((ta || com) * 1.35, com * 3.2) : com, d: boss("d") ? Math.min((td || com) * 1.35, com * 3.2) : com }; /* v1039 */
+      const F0 = b.fitS || (b.fitS = { a: tgt.a, d: tgt.d }), ek = Math.min(1, real / 700); if (!b.fitLk) { F0.a += (tgt.a - F0.a) * ek; F0.d += (tgt.d - F0.d) * ek; } }
     const lay = b.lay || (b.lay = Q.map(() => ({ x: 0, y: 0 }))), P = b.lastP = reps.map(i => { const [rx, ry, w] = fpOf(i); return { i, x: scr[i].x + lay[i].x, y: scr[i].y + lay[i].y, rx, ry, w }; }), x0 = W * .03, x1 = W * .97, y0 = top - (bot - top) * .02, y1 = bot + (bot - top) * .04;
     for (const p of P) { const q = Q[p.i]; if (q.k !== "worldbreaker" || b.superSide === q.side) continue; /* v531 the Cube Destroyer holds the rear; v821 against bosses too */
       let mo = 0, no = 0, me = 0, ne = 0; for (const o of P) { if (o.i === p.i) continue; if (Q[o.i].side === q.side) { mo += o.x; no++; } else { me += o.x; ne++; } }
@@ -36872,7 +36877,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   // v109 the Super Cube: its whole side is one colossal Cube; every one of its squads fires from, and is hit on, that one hull
   if (b.superSide) { const sd = b.superSide, idx = Q.map((q, i) => q.side === sd ? i : -1).filter(i => i >= 0), live = idx.filter(i => b.n[i] > 0), use = live.length ? live : idx;
     // v126: the Cube follows the battle camera: its centre is the live defenders' centre in this frame's view, eased, kept on screen
-    const mx = use.reduce((a, i) => a + scr[i].x, 0) / use.length, my = use.reduce((a, i) => a + scr[i].y, 0) / use.length, tx = b.r.wb && W < H ? W / 2 : clamp(mx, W * .22, W * .78), ty = clamp(my, H * .28, H * .72);
+    const mx = use.reduce((a, i) => a + scr[i].x, 0) / use.length, my = use.reduce((a, i) => a + scr[i].y, 0) / use.length; let tx, ty; [tx, ty] = (b.r.wb || b.r.sbk || b.r.omega) ? wbFitC(b, W, H, mx, my) : [b.r.wb && W < H ? W / 2 : clamp(mx, W * .22, W * .78), clamp(my, H * .28, H * .72)];
     if (!b.scC) b.scC = { x: tx, y: ty }; else { const k = Math.min(1, real / 500); b.scC.x += (tx - b.scC.x) * k; b.scC.y += (ty - b.scC.y) * k; }
     const R0 = Math.min(W, H) * .2; idx.forEach((i, k) => { const a = k * 2.399, rr = R0 * (.25 + .55 * ((k * .618) % 1)); scr[i] = { x: b.scC.x + Math.cos(a) * rr, y: b.scC.y + Math.sin(a) * rr * .8, s: 1 }; }); }
   /* v78 light sources this frame (from the effects already on screen): blasts, beam impacts and muzzle flashes */
@@ -36888,11 +36893,11 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       const fade = alive.length ? 1 : clamp(1 - (T - lastDead) / 1.6, 0, 1); if (fade <= 0) return;
       const wbk = b.r.wb || b.r.sbk || (b.r.omega ? "omg" : b.superSide ? "scb" : null), art = wbk ? null : shipArtSoon("cube", b.acc[b.superSide], "side"), Lc = Math.min(W, H) * .62, cx = b.scC.x, cy = b.scC.y + Math.sin(t * .0008) * Lc * .01, hp = idx.reduce((s, k) => s + Math.max(0, b.n[k]), 0) / Math.max(1, b.r.wb ? WB_SEG : idx.reduce((s, k) => s + Q[k].n0, 0));
       ctx.save(); ctx.globalAlpha = fade; if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .35 * fade; { const gx = wbk && WBHD.k > 1.2 ? wbHdCtx(ctx, t) : null, gc = gx || ctx; if (gx) gx.globalCompositeOperation = "lighter"; gc.drawImage(glowSprite(wbk && wbk !== "scb" && wbk !== "omg" ? "rgba(180,92,255,1)" : "rgba(93,255,106,1)"), cx - Lc * 1.1, cy - Lc * .9, Lc * 2.2, Lc * 1.8); if (gx) gx.globalCompositeOperation = "source-over"; } /* v1021 the glow under the boss, on its layer */ ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
-      ctx.translate(cx, cy); ctx.rotate(Math.sin(t * .0003) * .04); if (wbk) { const big = wbk === "omg" ? 1.35 : wbk === "vae" ? 1.2 : wbk === "khz" || wbk === "med" ? 1.25 : 1, tl = H > W * 1.1, aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96)), ah = tl ? aw * .85 : aw / 2; const fe = frame.rawEma || 16.7; if (fe > 22) WBR.slow = 1; else if (fe < 15) WBR.slow = 0; /* v604 a slow device redraws the boss every other frame */
+      ctx.translate(cx, cy); ctx.rotate(Math.sin(t * .0003) * .04); if (wbk) { const big = wbk === "omg" ? 1.35 : wbk === "vae" ? 1.2 : wbk === "khz" || wbk === "med" ? 1.25 : 1, tl = H > W * 1.1, aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1)), ah = tl ? aw * .85 : aw / 2; /* v1042 never taller than the field */ const fe = frame.rawEma || 16.7; if (fe > 22) WBR.slow = 1; else if (fe < 15) WBR.slow = 0; /* v604 a slow device redraws the boss every other frame */
           let SA = null; if (WBR.slow && WBR.soft && WBR.softKey === wbk && ((b.wbFr = (b.wbFr || 0) + 1) & 1)) SA = WBR.soft; else { WBHD.k = wbHdK(); WBHD.on = 1; const A = wbArt(wbk, aw * WBHD.k, ah * WBHD.k, t, { hp, live: alive.length > 0, tg: Q.map((q2, k) => q2.side !== b.superSide && b.n[k] > 0 && scr[k] ? (scr[k].x - cx) / W : null).filter(v => v != null) }); WBHD.on = 0; if (A) { SA = wbSoft(A); WBR.softKey = wbk; } }
           if (SA) { const hx = SA.width > aw * 1.2 ? wbHdCtx(ctx, t) : null; if (hx) hx.drawImage(SA, -aw / 2, -ah / 2, aw, ah); else ctx.drawImage(SA, -aw / 2, -ah / 2, aw, ah); } /* v1021 on its own sharp layer */ b.wbBox = { cx, cy, aw, ah }; } else if (art) ctx.drawImage(art, -Lc, -Lc / 2, Lc * 2, Lc); else drawUnit(ctx, "cube", 0, 0, Lc * .4, SIDE_COL[b.superSide].main, -1); ctx.restore();
       if (!alive.length && !lo) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .9 * fade; const fr = Lc * (1.4 - fade * .6); ctx.drawImage(glowSprite("fire"), cx - fr, cy - fr, fr * 2, fr * 2); ctx.restore(); }
-      ctx.save(); ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(cx - Lc * .4, cy + Lc * .36, Lc * .8, 6 * d); ctx.fillStyle = wbk ? (WB[wbk] || SBW[wbk] || { col: wbk === "omg" || wbk === "scb" ? "#5dff7a" : "#c890ff" }).col : "#5dff6a"; ctx.fillRect(cx - Lc * .4, cy + Lc * .36, Lc * .8 * clamp(hp, 0, 1), 6 * d); ctx.restore(); ctx.globalAlpha = 1; return; }
+      ctx.globalAlpha = 1; return; } /* v1042 no health bar across the boss: the panel shows it */
     if (tot[i] === -1) return; // merged into a nearby formation of the same type
     const p = pos[i], n = tot[i] > 0 ? tot[i] : b.n[i]; if (p.fl & 6) return; // escaped, or reinforcements not here yet
     // an allied commander's fleet entering the fight: a warp streak in, a flash, a banner, and a name tag while it fights
@@ -39445,7 +39450,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   wboss: d => { const key = d.id, O = WBO[key]; if (!O) return; pick = {}; for (const k in S.ships) if (S.ships[k] && SH[k]) pick[k] = S.ships[k]; /* v384 world bosses */
     if (view !== "galaxy") { view = "galaxy"; render(); } G.sel = null; G.selNode = null; if (G3 && !d.nofly) { G3.cam.followFleet = null; G3.cam.follow = null; const q = P3(O, now()); G3.cam.goal = { tx: q.x, ty: q.y, tz: q.z, dist: WB[key].con != null ? 50 : 90 }; }
     openSheet({ type: "wboss", id: key }); },
-  wbGo: d => act(() => { const key = d.id, O = WBO[key], D = WB[key]; if (!O || !canPlay()) return; if (G.elePrev && wbG3(key)) return toast("This is the owner preview. The Convergence can be fought from its first Wednesday.", "warn"); if (!wbOn(key)) return toast(`The ${D.n} is away until the next hunt.`, "warn"); if (!wbAlive(key)) return toast(`The ${D.n} has already fallen.`, "warn"); if (slotsFull()) return;
+  wbGo: d => act(() => { const key = d.id, O = WBO[key], D = WB[key]; if (!O || !canPlay()) return; if (G.elePrev && wbG3(key)) return toast("This is the owner preview. The Convergence can be fought from its first Wednesday.", "warn"); if (G.wbShow && (() => { const w = wbWin(key, wbCycOf(key, now())); return !(w && now() >= w[0] && now() < w[1]); })()) return toast(`This ${D.n} is the Boss Lab preview, shown on this device only, so it can't be attacked. Watch its fight from the Boss Lab's battle test.`, "warn"); if (!wbOn(key)) return toast(`The ${D.n} is away until the next hunt.`, "warn"); if (!wbAlive(key)) return toast(`The ${D.n} has already fallen.`, "warn"); if (slotsFull()) return;
     const n = takeShips(pick); if (!Object.keys(n).length) return; if (key === "epx" && wbSwept(now())) return toast("Clean Sweep: the Convergence never formed."); const aim = key === "epx" && S.epxAim && wbPentLive(wbState()).includes(S.epxAim) ? S.epxAim : null; const f = sendFleet(O, n, "attack", { wb: key, aim }); if (!f) return; closeSheet(); toast(`Fleet launched at the ${D.n}${aim ? `, aimed at ${WB[aim].n}'s seal` : ""}. Arrival in ${ftime(f.tt)}.`); }),
   pyramid: d => { const y = YB[d.id]; if (!y) return; pick = {}; for (const k in S.ships) if (S.ships[k] && SH[k]) pick[k] = S.ships[k];
     if (view !== "galaxy") { view = "galaxy"; render(); }
@@ -41082,7 +41087,7 @@ Object.assign(BOSS_GLB, PN_GLB); for (const k in PN_GLB) { delete BOSS_GLB[k]; d
       o.position.set(U.qzP0[0], U.qzP0[1] + A * .45 * Math.sin(2 * ph), U.qzP0[2] + A * Math.sin(ph)); o.rotation.y += .22 * Math.cos(ph) * (1 - .7 * ch); o.rotation.x = .06 * Math.cos(2 * ph); } };
   PN_ANIM.qtz_r = PN_ANIM.qtz_f = PN_ANIM.qtz; }
 /* the charge on the wings, drawn over him: light gathering on the feather tips and streaming to his crest */
-{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real);
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const r = s0(ctx, b, q, i, cx, cy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr) Lr = PNR.fitLr; /* v1039 the fitted size */
     try { if (!b || !q || !QZ_FAM(q.k)) return r; const od = qzOdU(b, T); if (od == null || od > .42 || !PNR.qtzX || !PNR.cam) return r; const k = od / .4, t = performance.now(), L = Lr * (typeof MBF_Z !== "undefined" ? MBF_Z : 1), v = new TH.Vector3(), P = {};
       for (const n of ["wR", "wL", "wR2", "wL2", "crest"]) if (PNR.qtzX[n]) { v.copy(PNR.qtzX[n]).project(PNR.cam); P[n] = [cx - v.x * L, cy - v.y * L * .5]; }
       const ab = q.k === "pn_qtzf", C1 = ab ? "rgba(185,95,255,1)" : "rgba(90,175,255,1)", C2 = ab ? "rgba(255,215,150,1)" : "rgba(235,248,255,1)", m0 = Math.min(b.W || 800, b.H || 600), A = Math.min(1, k * 1.4) * (od > .38 ? (.42 - od) / .04 : 1);
@@ -42769,7 +42774,7 @@ CHR[0] = { n: "The Wall Breaks", ch: 1, col: "#ff7a2a", open: {
     /* the ring of fire spreads both ways from the crack in the last shot, and burns faintly before it */
     { const C = O.ring.geometry.attributes.color, sp = id === "pull" ? chrE(clamp((u - .05) / .7, 0, 1)) : 0, base = id === "pull" ? .1 : 0; for (let i = 0; i < O.ringA.length; i++) { let d = Math.abs(((O.ringA[i] - O.aC) % TAU + TAU + Math.PI) % TAU - Math.PI) / Math.PI; const lit = d < sp ? 1 : 0, fl = .75 + .25 * Math.sin(sec * 6 + i * 1.7), b = (base + lit * (.9 + 1.3 * Math.exp(-(sp - d) * 14))) * fl; C.setXYZ(i, b, b * .42, b * .12); } C.needsUpdate = true; }
     /* the Leviathan glides behind the wall through the shadow shot */
-    if (O.lev) { const on = id === "shadow"; O.levG.visible = on; if (on) { const a = O.aC - .32 + u * .64, B = O.lev; if (B.N) { const R0 = O.RW + 70; B.ring = { R0, Rh: R0, a, y: 26, yh: 30, k: 1, s: TAU * .465 * R0 / B.N * .57 }; B.grp.position.set(0, 0, 0); B.grp.rotation.set(0, 0, 0); B.grp.scale.setScalar(1); } else { O.levG.position.set(...chrP(O.RW + 70, 10, a)); O.levG.rotation.y = -a - Math.PI; O.levG.scale.setScalar(6); } try { B.tick(t); } catch (e) {} } }
+    if (O.lev) { const on = id === "shadow"; O.levG.visible = on; if (on) { const a = O.aC - .32 + u * .64, B = O.lev; if (B.N) { const R0 = O.RW + 110; B.ring = { R0, Rh: R0, a, y: 26, yh: 30, k: 1, s: TAU * .465 * R0 / B.N * .57 }; B.grp.position.set(0, 0, 0); B.grp.rotation.set(0, 0, 0); B.grp.scale.setScalar(1); } else { O.levG.position.set(...chrP(O.RW + 70, 10, a)); O.levG.rotation.y = -a - Math.PI; O.levG.scale.setScalar(6); } try { B.tick(t); } catch (e) {} } }
     /* the black hole answers */
     O.bhF.material.opacity = id === "bh" ? Math.max(0, Math.sin(clamp((u - .45) / .3, 0, 1) * Math.PI)) * .9 : 0; if (id === "bh" && u > .45 && !O.fxDone.b) { O.fxDone.b = 1; chrFx(O.au, "pulse"); }
   },
@@ -44132,6 +44137,54 @@ function vdbDraw(ctx, b, T, W, H, d, lo, t) { const G = vdbGeo(b, W, H), { m0, c
     try { const k = epicKey(b); if (b.scC && VR_K(k)) { b.scr = scr; vdbAmbient(ctx, b, T, W, H, d, lo, t); vdbDraw(ctx, b, T, W, H, d, lo, t); } } catch (e) {} return r; }; }
 { const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { if (q && VR_K(q.k)) { try { vdbAura(ctx, b, cx, cy, Lr, q.k); } catch (e) {} } return s0(ctx, b, q, i, cx, cy, Lr, T, real); }; }
 
+/* ---------- v1037 Aexion remastered toward the owner's references (assets/bosses/aexion/ref: ship front, ship side, Warform)
+   (owner: "remaster and refine aexion to be more accurate to his reference, how can we make him look brilliant and accurate in both forms").
+   The rig stays exactly as it is (every joint, move, glow and the transformation untouched); what sits on it changes:
+   1. the armour: polished silver plates over deep navy machinery, as painted (it was a flat dark grey-blue), with stronger reflections;
+   2. every armour plate gets a recessed inner panel in the other tone, so the big slabs read as layered plating, not blocks;
+   3. blue light runs along the plate edges (the painted ships are traced in light), and small lit nodes sit in rows on the larger plates;
+   4. surface machinery: vents, ribs and bolts merged into one mesh per plate, so it costs a handful of draw calls;
+   5. the reactor and the halo burn brighter. ---------- */
+(function () {
+  const base = BOSS3D.aexion; if (typeof base !== "function") return; window.__aexBase = base;
+  let M = null;
+  function mats() { if (M) return M;
+    const silver = new TH.MeshStandardMaterial({ color: 0x9aa6b8, metalness: .95, roughness: .2, envMapIntensity: 1.15 }), navy = new TH.MeshStandardMaterial({ color: 0x0e1628, metalness: .85, roughness: .32, envMapIntensity: .75 });
+    const steel = new TH.MeshStandardMaterial({ color: 0x5a6576, metalness: .95, roughness: .26, envMapIntensity: 1.0 }), glow = new TH.MeshBasicMaterial({ color: 0x7cc8ff, toneMapped: false }), node = new TH.MeshBasicMaterial({ color: 0xe6f6ff, toneMapped: false });
+    return M = { silver, navy, steel, glow, node }; }
+  /* merge boxes (centre, size, rotation z) into one geometry */
+  function boxes(L) { const P = [], N = []; const g0 = new TH.BoxGeometry(1, 1, 1).toNonIndexed(), p0 = g0.attributes.position.array, n0 = g0.attributes.normal.array, m = new TH.Matrix4(), v = new TH.Vector3(), nm = new TH.Matrix3();
+    for (const b of L) { m.compose(new TH.Vector3(b[0], b[1], b[2]), new TH.Quaternion(), new TH.Vector3(b[3], b[4], b[5])); if (b.M) m.premultiply(b.M); nm.getNormalMatrix(m);
+      for (let i = 0; i < p0.length; i += 3) { v.set(p0[i], p0[i + 1], p0[i + 2]).applyMatrix4(m); P.push(v.x, v.y, v.z); v.set(n0[i], n0[i + 1], n0[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } }
+    const g = new TH.BufferGeometry(); g.setAttribute("position", new TH.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new TH.Float32BufferAttribute(N, 3)); return g; }
+  const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+  BOSS3D.aexion = function (...a) {
+    const o = base.apply(this, a); if (!o || !o.grp) return o;
+    try { const K = mats(), r = rnd(4242), per = new Map();   /* all the detail on one joint goes into one mesh per material */
+      /* find his two armour materials: the bright plate (MA) and the dark machinery (MD), by their v772 colours */
+      const plates = []; o.grp.traverse(m => { if (!m.isMesh || !m.material || Array.isArray(m.material)) return; const h = m.material.color && m.material.color.getHex();
+        if (m.geometry && m.geometry.type === "ExtrudeGeometry" && (h === 0x2a323e || h === 0x060a14)) plates.push([m, h === 0x2a323e]);
+        else if (m.isInstancedMesh && (h === 0x2a323e || h === 0x060a14)) m.userData.aexSwap = h === 0x2a323e ? 1 : 2; });
+      o.grp.traverse(m => { if (m.userData.aexSwap) m.material = m.userData.aexSwap === 1 ? K.silver : K.navy; });
+      for (const [m, bright] of plates) { m.material = bright ? K.silver : K.navy;
+        const g = m.geometry; g.computeBoundingBox(); const bb = g.boundingBox, w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, d = bb.max.z - bb.min.z, cx = (bb.max.x + bb.min.x) / 2, cy = (bb.max.y + bb.min.y) / 2, z1 = bb.max.z, z0 = bb.min.z;
+        if (w < .9 || h < .9) continue;   /* small parts: fingers, vents, turret heads */
+        const inset = [], lit = [], gre = [];
+        for (const zf of [z1, z0]) { const sg = zf === z1 ? 1 : -1;
+          inset.push([cx, cy, zf + sg * .02, w * .72, h * .72, .05]);   /* the recessed panel */
+          if (w > 1.6 && h > 1.6) { const n = Math.max(2, Math.min(6, Math.round(h / 1.3))); for (let i = 0; i < n; i++) gre.push([cx + w * .3 * (r() < .5 ? -1 : 1), bb.min.y + h * (.18 + .64 * i / Math.max(1, n - 1)), zf + sg * .05, w * .12, .1, .08]); }   /* ribs */
+          if (w > 2.2 && h > 2.2) for (let i = 0; i < 3; i++) gre.push([cx + (r() - .5) * w * .5, cy + (r() - .5) * h * .5, zf + sg * .045, .32, .32, .06]);   /* vents */ }
+        /* light along the long edges of the larger plates, and a row of lit nodes */
+        if (Math.max(w, h) > 2.4) { const along = h >= w; const L = (along ? h : w) * .7;
+          for (const zf of [z1]) { lit.push(along ? [bb.min.x + .16, cy, zf + .06, .07, L, .05] : [cx, bb.max.y - .16, zf + .06, L, .07, .05]);
+            if (Math.max(w, h) > 3.5) for (let i = 0; i < 4; i++) lit.push(along ? [bb.max.x - .3, bb.min.y + h * (.2 + .2 * i), zf + .06, .14, .14, .06] : [bb.min.x + w * (.2 + .2 * i), bb.min.y + .3, zf + .06, .14, .14, .06]); } }
+        m.updateMatrix(); const P = per.get(m.parent) || { navy: [], steel: [], glow: [] }; per.set(m.parent, P);
+        for (const [L, k] of [[inset, bright ? "navy" : "steel"], [gre, "steel"], [lit, "glow"]]) for (const b of L) { b.M = m.matrix; P[k].push(b); } }
+      for (const [par, P] of per) for (const k of ["navy", "steel", "glow"]) if (P[k].length) { const x = new TH.Mesh(boxes(P[k]), K[k]); x.userData.aexDet = 1; if (k === "glow") x.userData.dyn = 0; par.add(x); }
+    } catch (e) { console.warn("aex remaster", e); }
+    return o; };
+})();
+
 /* ---------- v1038 battle reports kept across devices (owner: "my joint strike on the cube battle report is gone, i didnt delete it?").
    Cause: the reports live in their own cloud record, written just before the save. A second device opened with an older copy wrote its
    older report list first, and only then was its save turned away (the other device had saved more recently), so the newer list,
@@ -44149,6 +44202,113 @@ async function repRescue() { try { if (!G.db || !G.me || G.mode !== "online" || 
     if (n) { dirty(); softRender(); try { toast(n === 1 ? "A missing joint strike report was restored to your Mail." : `${n} missing joint strike reports were restored to your Mail.`, "win"); } catch (e) {} }
   } catch (e) {} }
 setTimeout(repRescue, 20000); setInterval(repRescue, 15 * 60e3);
+
+/* ---------- v1039 ships never go invisible (owner: "all ships are invisible in aexion fight", "nevermind its all battles").
+   Every hull picture is drawn once by the studio's 3D context and kept. After a long session of heavy battles the browser can reset
+   that context; every picture drawn after the reset came out empty and was kept anyway, so every later battle drew nothing. Now an empty
+   picture is never kept: the studio is rebuilt when its context was lost and the picture is drawn again (up to three tries each), and
+   each battle clears any empty pictures still in the cache before it starts. ---------- */
+const ART_EMPTY = c => { try { if (!c || !c.getContext || !c.width) return false; const x = c.getContext("2d"), W = c.width, H = c.height; for (let j = 1; j < 8; j++) for (let i = 1; i < 16; i++) if (x.getImageData(Math.floor(W * i / 16), Math.floor(H * j / 8), 1, 1).data[3] > 8) return false; return true; } catch (e) { return false; } };
+{ const cp0 = cachePut; cachePut = function (S, key, val) {
+    if (val && val.getContext && /\|(side|hero|card)$/.test(key) && ART_EMPTY(val)) { const R = S.artRetry || (S.artRetry = {}); R[key] = (R[key] || 0) + 1;
+      if (R[key] <= 3) { try { crumb("empty hull picture, redrawing: " + key); } catch (e) {} try { ART_PEND.delete(key); } catch (e) {}
+        try { const gl = S.renderer && S.renderer.getContext && S.renderer.getContext(); if (gl && gl.isContextLost && gl.isContextLost() && STU === S) { const keep = {}; for (const k in S.cache) if (!(S.cache[k] && S.cache[k].getContext && ART_EMPTY(S.cache[k]))) keep[k] = S.cache[k]; G.stuCache = keep; STU = null; try { glFree(S.renderer); } catch (e) {} } } catch (e) {}
+        return null; } }
+    return cp0(S, key, val); }; }
+{ const pb0 = playBattle; playBattle = function (r) { try { const S = STU; if (S && S.cache) { for (const k in S.cache) { const v = S.cache[k]; if (v && v.getContext && /\|side$/.test(k) && ART_EMPTY(v)) { delete S.cache[k]; try { ART_PEND.delete(k); } catch (e) {} } }
+      const gl = S.renderer && S.renderer.getContext && S.renderer.getContext(); if (gl && gl.isContextLost && gl.isContextLost()) { const keep = {}; for (const k in S.cache) keep[k] = S.cache[k]; G.stuCache = keep; STU = null; try { glFree(S.renderer); } catch (e) {} } } } catch (e) {}
+    return pb0.apply(this, arguments); }; }
+
+/* ---------- v1040 the Titans' own music: two remixes of the game's song (owner, from SampleAll: "remixed versions of the main song to
+   use for Titan boss fights and anywhere else it would be a good fit"). Each 16-beat remix is a seamless loop (the reverb past the last
+   beat wraps round into its start), four times over in one file, levelled with the other themes (-14 LUFS).
+   A: the driving one (65 BPM, bass and a busy line). B: the open, ominous one (70 BPM, high and sparse).
+   - Every Titan fight (live, the Hunt, the Boss Lab, its RISE <NAME> opening): each Titan has its own of the two, and a two-form Titan
+     switches to the other one in its second form, so the Ascension sounds different from the first fight. It takes over from every
+     other theme and your song while the fight is on.
+   - The Firstborn Pantheon page plays B under it, unless an event theme is already playing. ---------- */
+const TTN_SRC = { a: "music_titan_a.mp3?v=1040", b: "music_titan_b.mp3?v=1040" };
+function titanTrackOf(b) { try { if (!b || b.done || pnRiseN(b) === "ANIMA" || !pnRiseN(b)) return null; if (b.ttnTr) return b.ttnTr;
+  for (const q of b.Q || []) { const k = q && q.k; if (!k || !/^pn_/.test(k)) continue; const i = PN_DEF.findIndex(D => D.m === k || ("pn_" + D.k) === k || (D.forms || []).some(f => f.m === k)); if (i < 0) continue;
+    const D = PN_DEF[i], f2 = !!(D.forms && D.forms.length > 1 && D.forms.slice(1).some(f => f.m === k)); return b.ttnTr = (i + (f2 ? 1 : 0)) % 2 ? "b" : "a"; } } catch (e) {} return null; }
+function titanBattle() { try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden) return null; return typeof battle !== "undefined" && battle ? titanTrackOf(battle) : null; } catch (e) { return null; } }
+function titanWant() { const t = titanBattle(); if (t) return t; try { if (!AU.ctx || !AU.musicOn || AU.muted || document.hidden || !G.ready || battle) return null;
+  if (sheet && sheet.type === "pn" && !bossWant() && !cubeWant() && !cntWant() && !convWant()) return "b"; } catch (e) {} return null; }
+function titanTheme() { const c = AU.ctx; if (!c) return; const want = titanWant(), cur = AU.titan;
+  if (cur && cur.k !== want) { AU.titan = null; cur.out.gain.setTargetAtTime(0, c.currentTime, want ? .5 : .9); setTimeout(() => { try { if (!(AU.titan && AU.titan.el === cur.el)) cur.el.pause(); } catch (e) {} try { cur.out.disconnect(); } catch (e) {} }, want ? 2500 : 4500); applyAudio(); }
+  if (!want) return;
+  if (!AU.titan) { const E = AU.ttnEl || (AU.ttnEl = {}); let X = E[want]; if (!X) { const el = new Audio(TTN_SRC[want]); el.loop = true; el.preload = "auto"; el.setAttribute("playsinline", ""); let src = null; try { src = c.createMediaElementSource(el); } catch (e) {} X = E[want] = { el, src }; }
+    const out = c.createGain(); out.gain.value = 0; out.connect(AU.master); if (X.src) { try { X.src.disconnect(); } catch (e) {} X.src.connect(out); } try { X.el.currentTime = 0; } catch (e) {} X.el.play().catch(() => {}); AU.titan = { k: want, out, el: X.el, direct: !X.src }; applyAudio(); }
+  const vv = .12 * gainOf(AU.mv) / gainOf(50) * (AU.duck || 1); AU.titan.out.gain.setTargetAtTime(vv, c.currentTime, AU.titan.on ? .3 : 1.2); if (AU.titan.direct) AU.titan.el.volume = clamp(vv * 8, 0, 1); AU.titan.on = 1;
+  if (AU.titan.el.paused && !AU.titan.tried) { AU.titan.tried = 1; AU.titan.el.play().catch(() => { if (AU.titan) AU.titan.tried = 0; }); } }
+setInterval(() => { try { titanTheme(); } catch (e) {} }, 1000);
+
+/* ---------- v1041 hull finishes that work, and a simpler picker (owner: "my premium player hull upgrades color upgrades are broke, not
+   working, also can we fix eternal judgement hull color, make the whole color selection simplier and more elegant").
+   1. What broke them: the Eternal Judgment finish (forged, v905) was never given a livery entry, so the first imported hull that wore it threw
+      while its shader was being built. The half-built ship stayed in the studio's scene, so every hull picture drawn after it failed too:
+      one Eternal ship and the whole fleet went back to plain grey. Every finish now has its livery entry (filled in from the finish itself
+      if a new one is ever added without one), a failed picture never leaves anything behind in the studio, and a hull whose finished
+      picture fails is drawn in its standard plating instead of not at all.
+   2. Eternal Judgment has its own plate texture (art/hull/eternal.webp): black obsidian plates, gold trim and filigree, astral-blue light
+      in the seams. Before, the texture was missing and the hull drew as flat near-black.
+   3. The picker: one panel, one preview, one row of finishes. "Whole fleet" (the default) plates every ship type at once; "One ship type"
+      opens the type chips. Only finishes you can wear sit in the main row; the rest wait in one quiet line (by tier, and the forged
+      ones by name). The trim is one switch away instead of a second wall of swatches. ---------- */
+(function () {
+  for (const f in HULL_F) { if (LIV_K[f] == null) LIV_K[f] = HULL_F[f].met >= .8 ? 0 : 1; if (!LIV_C[f]) LIV_C[f] = HULL_F[f].col; }
+  if (!LIV_K.eternal) LIV_K.eternal = 0; LIV_C.eternal = "#120e08";
+  HULL_F.ruby.ts = .32; HULL_F.emerald.ts = .32; HULL_F.diamond.ts = .4;   /* larger facets: at battle size the fine pattern read as red-and-black camouflage, not cut gem */
+  HULL_F.eternal.d = "Forged at the Celestial Forge"; HULL_F.continuum && (HULL_F.continuum.d = "From the Continuum season"); HULL_F.carcinid && (HULL_F.carcinid.d = "From the Abyssal Breach");
+  HULL_F.mimic && (HULL_F.mimic.d = "From the Mimic Forge");
+})();
+{ const s0 = shipArt; shipArt = function (k, accent, view) {
+    const S = studio(); if (S && S.scene && !S.__base) S.__base = new Set(S.scene.children);
+    const r = s0.apply(this, arguments); if (r !== null || !S || !S.scene) return r;
+    try { if (S.__base) for (const c of [...S.scene.children]) if (!S.__base.has(c)) S.scene.remove(c); } catch (e) {}   /* a failed picture leaves nothing behind */
+    const ak = hullAccK(k, accent); if (!/~h[a-z.]+/.test(ak)) return r;
+    try { crumb("finished hull picture failed, standard plating: " + k + " " + ak); } catch (e) {}
+    const plain = s0.call(this, k, ak.replace(/~h[a-z.]+/, ""), view); if (plain) S.cache[k + "|" + ak + "|" + view] = plain; return plain; }; }
+const HF_ORDER = f => HULL_F[f].t >= 99 ? 50 : HULL_F[f].t;
+function hfMine() { const ownN = k => { try { return own(k) || 0; } catch (e) { return (S.ships || {})[k] || 0; } }; return Object.keys(SH).filter(k => ownN(k) > 0 || hullOf(k)); }
+function hfScope() { if (S.hullScope) return S.hullScope; const m = hfMine(), fs = new Set(m.map(k => hullOf(k) || "")); return fs.size > 1 ? "one" : "all"; }
+function hfSw(f, on, act, extra) { const F = f ? HULL_F[f] : null;
+  return `<button class="hf2s${on ? " on" : ""}" data-act="${act}" data-f="${f}"${extra || ""} aria-label="${F ? F.n : "Standard"}"><i style="background:${f ? `url(art/hull/${f}.webp?v=${HULL_TV}) center/220%` : "linear-gradient(135deg,#3a4652,#9aa8b6 50%,#55626e)"}"></i><small>${F ? esc(F.n.replace(/ hull.*$/i, "")) : "Standard"}</small></button>`; }
+hullSection = function () {
+  const mine = hfMine(), ks = mine.length ? mine : ["fighter", "corvette", "battleship"], scope = hfScope(), sel = SH[G.hullK] && ks.includes(G.hullK) ? G.hullK : ks[0];
+  const fin = hullOf(sel), tr = hullTrimOf(sel), all = Object.keys(HULL_F).sort((a, b) => HF_ORDER(a) - HF_ORDER(b)), ok = all.filter(hullOk), lk = all.filter(f => !hullOk(f));
+  const tiers = {}; for (const f of lk) { const t = HULL_F[f].t; if (t < 99) (tiers[t] = tiers[t] || []).push(HULL_F[f].n); }
+  const forged = lk.filter(f => HULL_F[f].t >= 99 && f !== "mimic");
+  const lockLine = (Object.keys(tiers).length || forged.length) ? `<p class="hf2lk">${Object.entries(tiers).map(([t, n]) => `<span>Tier ${t}: ${n.map(esc).join(", ")}</span>`).join("")}${forged.length ? `<span>Event finishes: ${forged.map(f => esc(HULL_F[f].n)).join(", ")}</span>` : ""}</p>` : "";
+  const name = fin ? HULL_F[fin].n + (tr ? ` <em>· ${HULL_F[tr].n} trim</em>` : "") : "Standard plating";
+  return `<div class="hfsec hf2"><div class="hfsh"><b>Hull finish</b><small>Looks only. Other commanders see it too.</small></div>
+    <div class="hfprev"><canvas class="shipart" data-ship="${sel}" role="img" aria-label="${esc(SH[sel].n)}${fin ? " in " + HULL_F[fin].n : ""}"></canvas><span>${esc(SH[sel].n)}</span><b class="hf2n">${name}</b></div>
+    <div class="hf2seg" role="tablist"><button class="${scope === "all" ? "on" : ""}" data-act="hullScope" data-s="all" role="tab" aria-selected="${scope === "all"}">Whole fleet</button><button class="${scope === "one" ? "on" : ""}" data-act="hullScope" data-s="one" role="tab" aria-selected="${scope === "one"}">One ship type</button></div>
+    ${scope === "one" ? `<div class="hfks">${ks.map(k => `<button class="${k === sel ? "on" : ""}" data-act="hullK" data-k="${k}">${esc(SH[k].n)}${hullOf(k) ? ` <i style="background:url(art/hull/${hullOf(k)}.webp?v=${HULL_TV}) center/220%"></i>` : ""}</button>`).join("")}</div>` : ""}
+    <div class="hf2row">${hfSw("", !fin, "hullPick2")}${ok.map(f => hfSw(f, f === fin, "hullPick2")).join("")}</div>
+    ${ok.length ? "" : `<button class="gwlink" data-act="premOpen">See the premium tiers ›</button>`}${lockLine}
+    ${fin ? `<div class="hf2tr"><button class="hf2tog${tr || G.hfTrim ? " on" : ""}" data-act="hullTrimTog"><i></i>Two-tone trim</button>${tr || G.hfTrim ? `<div class="hf2row sm">${hfSw("", !tr, "hullTrim2")}${ok.filter(f => f !== fin).map(f => hfSw(f, f === tr, "hullTrim2")).join("")}</div>` : ""}</div>` : ""}
+  </div>`; };
+(function () {
+  const types = () => S.hullScope === "one" || (!S.hullScope && hfScope() === "one") ? [SH[G.hullK] ? G.hullK : hfMine()[0] || "fighter"] : Object.keys(SH);
+  const done = () => { dirty(); try { (sheet ? renderSheet : render)(true); } catch (e) { render(true); } };
+  Object.assign(ACT, {
+    hullScope: d => { S.hullScope = d.s === "one" ? "one" : "all"; done(); },   /* nothing changes until a finish is picked */
+    hullPick2: d => { const f = d.f || ""; if (f && !hullOk(f)) return toast(`${HULL_F[f].n} isn't unlocked yet.`, "warn"); const L = types();
+      S.hullF = Object.assign({}, S.hullF); S.hullT = Object.assign({}, S.hullT); for (const k of L) { if (f) S.hullF[k] = f; else { delete S.hullF[k]; delete S.hullT[k]; } if (f && S.hullT[k] === f) delete S.hullT[k]; }
+      if (f) hullTex(f); toast(f ? `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: ${HULL_F[f].n}.` : `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: standard plating.`, "win"); try { if (f) fgSnd("fg_reveal"); } catch (e) {} done(); },
+    hullTrim2: d => { const t = d.t || d.f || ""; if (t && !hullOk(t)) return; const L = types(); S.hullT = Object.assign({}, S.hullT); for (const k of L) { if (t && hullOf(k) && hullOf(k) !== t) S.hullT[k] = t; else delete S.hullT[k]; } if (t) hullTex(t); done(); },
+    hullTrimTog: () => { const k = SH[G.hullK] ? G.hullK : hfMine()[0]; if (G.hfTrim || (k && hullTrimOf(k))) { G.hfTrim = 0; const L = types(); S.hullT = Object.assign({}, S.hullT); for (const x of L) delete S.hullT[x]; dirty(); } else G.hfTrim = 1; try { (sheet ? renderSheet : render)(true); } catch (e) {} } });
+  const st = document.createElement("style");
+  st.textContent = ".hf2 .hfprev canvas{height:170px}.hf2 .hfprev .hf2n{position:absolute;left:10px;bottom:8px;font:700 15px var(--f-display);color:#fff;text-shadow:0 1px 6px #000}.hf2 .hfprev .hf2n em{font:500 12px var(--f-body,inherit);color:#cfe;font-style:normal}"
+    + ".hf2seg{display:flex;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:3px;gap:3px}.hf2seg button{all:unset;flex:1;text-align:center;cursor:pointer;font-size:12.5px;padding:8px 6px;border-radius:9px;color:var(--muted)}.hf2seg button.on{background:rgba(255,210,90,.16);color:#ffd25a;box-shadow:inset 0 0 0 1px rgba(255,210,90,.45)}"
+    + ".hf2row{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px 6px}.hf2row.sm{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px 4px;margin-top:8px}"
+    + ".hf2s{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.hf2s i{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.5);transition:transform .2s,box-shadow .2s}.hf2row.sm .hf2s i{width:34px;height:34px}"
+    + ".hf2s small{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hf2s.on i{box-shadow:0 0 0 2px #0b1118,0 0 0 4px #ffd25a,0 0 14px rgba(255,210,90,.55);transform:scale(1.06)}.hf2s.on small{color:#ffd25a}"
+    + ".hf2lk{margin:0;font-size:11px;color:var(--muted);opacity:.85;display:flex;flex-wrap:wrap;gap:4px 12px}.hf2lk span::before{content:'🔒 ';opacity:.7}"
+    + ".hf2tog{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.hf2tog i{width:30px;height:17px;border-radius:9px;background:rgba(255,255,255,.15);position:relative;transition:background .2s}.hf2tog i::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#cfd8e2;transition:left .2s}.hf2tog.on{color:#ffd25a}.hf2tog.on i{background:rgba(255,210,90,.55)}.hf2tog.on i::after{left:15px;background:#ffd25a}";
+  document.head.appendChild(st);
+})();
 
 /* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use (their data is with PN_DEF) ---------- */
 { const W = (c1, c2, a, b) => [[a, 8, c1, .28, { flank: 1 }], [b, 6, c2, .3, { hv: 1 }]];
@@ -44333,12 +44493,29 @@ const VR_G = "rgba(255,190,50,1)", VR_W = "rgba(255,240,190,1)", VR_D = "rgba(25
 function mv1005v(ctx, b, T, W, H, d, lo, t) { const X = n5Ctx(ctx, b, W, H, d), { m0, cx, cy, fx, foes, mx, my, gl, big } = X, q = lo ? .45 : 1, sh = s => ({ x: cx + s * m0 * .15, y: cy - m0 * .15 }), chest = { x: cx, y: cy - m0 * .04 };
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
   for (const m of b.bmA || []) { const D = (BMV_DUR[m.a] || 2) + .6, u = (T - m.t0) / D; if (u < 0 || u > 1 || m.a === "vorod") continue; const fade = Math.min(1, u / .08, (1 - u) / .2);
-    if (m.a === "lances") { n5Once(m, "s", () => vrSnd("charge"));   /* Annihilation Cannons */
-      const ch = clamp(u / .4, 0, 1); for (const s of [1, -1]) { const P = sh(s); gl(VR_G, P.x, P.y, m0 * (.03 + .06 * ch), .8 * fade); gl(VR_W, P.x, P.y, m0 * .025 * (1 + ch), fade); }
-      if (u > .4) { n5Once(m, "f", () => { vrSnd("cannon"); big(16); }); const k = clamp((u - .4) / .12, 0, 1), A = fade * (u < .8 ? 1 : (1 - u) / .2);
-        [1, -1].forEach((s, j) => { const P = sh(s), Tg = fx.length ? fx[(j * 3) % fx.length] : { x: mx + s * 60 * d, y: my }, ex = P.x + (Tg.x - P.x) * k, ey = P.y + (Tg.y - P.y) * k;
+    if (m.a === "lances") {   /* Annihilation Cannons, v1039 (owner: "for vorakh i wish we could make some animation that forms his Annihilation cannons since there is no weapon bay for them to come from"):
+       each cannon is built in the air over his shoulder: seven gunmetal barrel rings fly in from around him one after another and lock
+       home along the line to the target, gold seams lighting as each one seats; the muzzle charges, both fire, and the barrels come apart */
+      const aU = clamp(u / .26, 0, 1), chU = clamp((u - .24) / .18, 0, 1), dis = clamp((u - .86) / .14, 0, 1), NSEG = 7, Lc = m0 * .27, rc = m0 * .042;
+      if (aU > .02) n5Once(m, "a", () => { try { vrSnd("charge"); } catch (e) {} });
+      const guns = [1, -1].map((s, j) => { const P = sh(s), Tg = fx.length ? fx[(j * 3) % fx.length] : { x: mx + s * 60 * d, y: my }, dx = Tg.x - P.x, dy = Tg.y - P.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+        const B = { x: P.x + s * m0 * .02, y: P.y - m0 * .1 };   /* on top of the shoulder canister */ return { s, j, Tg, ux, uy, B, M: { x: B.x + ux * Lc, y: B.y + uy * Lc }, an: Math.atan2(uy, ux) }; });
+      for (const G of guns) { const { s, j, ux, uy, B, an } = G;
+        for (let i = 0; i < NSEG; i++) { const t0 = i / NSEG * .62, e = clamp((aU - t0) / .38, 0, 1), ee = 1 - Math.pow(1 - e, 3); if (e <= 0) continue;
+          const ra = h976(i * 7 + j, 61) * TAU, rd = m0 * (.28 + .2 * h976(i * 7 + j, 62)), fxp = Math.cos(ra) * rd * (1 - ee) + dis * Math.cos(ra) * m0 * .3 * dis, fyp = Math.sin(ra) * rd * (1 - ee) + dis * Math.sin(ra) * m0 * .3 * dis;
+          const along = (i + .5) / NSEG * Lc, x = B.x + ux * along + fxp, y = B.y + uy * along + fyp, sl = Lc / NSEG * .86, w = rc * (1.15 - .4 * i / NSEG), spin = (1 - ee) * (h976(i, 63) - .5) * 6, al = fade * (1 - dis);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(an + spin); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = al;
+          const gr = ctx.createLinearGradient(0, -w, 0, w); gr.addColorStop(0, "#5b5446"); gr.addColorStop(.45, "#c9b27a"); gr.addColorStop(.55, "#8d7d58"); gr.addColorStop(1, "#2a2620"); ctx.fillStyle = gr;
+          ctx.fillRect(-sl / 2, -w, sl, w * 2); ctx.fillStyle = "#1c1a16"; ctx.fillRect(-sl / 2, -w * .32, sl, w * .64);   /* the bore */
+          ctx.globalCompositeOperation = "lighter"; const lock = e >= 1 ? Math.max(0, 1 - (aU - t0 - .38) * 6) : 0, seam = (e >= 1 ? .55 + .45 * chU : .25) + lock;
+          ctx.globalAlpha = al * Math.min(1, seam); ctx.strokeStyle = VR_G; ctx.lineWidth = 1.6 * d; ctx.strokeRect(-sl / 2, -w, sl, w * 2); ctx.globalAlpha = al * Math.min(1, seam) * .8; ctx.fillStyle = VR_W; ctx.fillRect(sl / 2 - 1.2 * d, -w, 2.4 * d, w * 2);
+          if (lock > .05) gl(VR_W, 0, 0, w * 3 * lock, lock * al); ctx.restore(); } }
+      ctx.globalCompositeOperation = "lighter";
+      if (u > .24 && dis < 1) for (const G of guns) { gl(VR_G, G.M.x, G.M.y, m0 * (.02 + .07 * chU), .85 * fade * (1 - dis)); gl(VR_W, G.M.x, G.M.y, m0 * .02 * (1 + chU * 1.5), fade * (1 - dis)); }   /* the muzzles charge */
+      if (u > .42) { n5Once(m, "f", () => { vrSnd("cannon"); big(16); }); const k = clamp((u - .42) / .12, 0, 1), A = fade * (u < .82 ? 1 : Math.max(0, (.9 - u) / .08));
+        for (const G of guns) { const P = G.M, Tg = G.Tg, ex = P.x + (Tg.x - P.x) * k, ey = P.y + (Tg.y - P.y) * k;
           for (const [w, c, a] of [[30, VR_D, .25], [14, VR_G, .55], [5, VR_W, .95]]) { ctx.globalAlpha = a * A; ctx.strokeStyle = c; ctx.lineWidth = w * d * (1 + .15 * Math.sin(t * .05)); ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(ex, ey); ctx.stroke(); }
-          if (k >= 1) gl(VR_W, Tg.x, Tg.y, 40 * d, .7 * A); });
+          if (k >= 1) gl(VR_W, Tg.x, Tg.y, 40 * d, .7 * A); gl(VR_W, P.x, P.y, m0 * .05 * A, A); }
         n5Hit(b, m, "h", fx, foes, p => k >= 1 && Math.hypot(p.x - mx, p.y - my) < m0 * .25, t, 1.8, 1); } }
     else if (m.a === "rain") { n5Once(m, "s", () => vrSnd("barrage"));   /* Iron Barrage */
       const srcs = [sh(1), sh(-1), { x: cx + m0 * .2, y: cy + m0 * .05 }, { x: cx - m0 * .2, y: cy + m0 * .05 }, chest];
