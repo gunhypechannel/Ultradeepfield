@@ -11080,7 +11080,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1052;
+const GAME_V = 1053;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17679,7 +17679,7 @@ const bVc = (q, n, cap) => MIM_PACK[q.k] || /^e_/.test(q.k) ? Math.min(5, Math.m
 /* no hull is ever drawn wider than 95% of the screen (a lone Cube Destroyer whose foes were all gone could reach 150%) */
 let TITAN_VS = 1.6;
 const bFitL = (k, L, W) => { L = Math.min(L, W * (PN_FX[k] && !PN_FX[k][5] ? 2.05 : .95) / (DRAWK[k] || (AL[k] ? 2 : 1.8)));
-  const fh = bFitL.H; if (fh > 0 && !PN_FX[k] && !AL[k] && !BOSSK[k]) L = Math.min(L, fh * (DRAWK[k] > 2.5 || MON[k] ? .5 : .85)); /* v1051 never taller than its share of the field */
+  const fh = bFitL.H; if (fh > 0 && !PN_FX[k] && !AL[k] && !BOSSK[k]) L = Math.min(L, fh * (bFitL.sb ? (DRAWK[k] > 2.5 || MON[k] ? .26 : .42) : (DRAWK[k] > 2.5 || MON[k] ? .5 : .85))); /* v1053 held smaller beside a boss */ /* v1051 never taller than its share of the field */
   return L; }; /* v933 a Titan may stand as tall as a world boss */
 /* the Mimic structures are stations (drawn by the station path at a fixed quarter of the screen); their sprites are tall and mostly empty, so they get their own, larger size */
 const MIM_STA = { mnexus: .4, mnode: .36, mpylon: .58, mnest: .44 };
@@ -36780,7 +36780,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   /* v345 the field margins glide to a new flagship layout instead of snapping (a snap moved every ship at once) */
   const mg = b.mg && b.mg.W === W && b.mg.H === H ? b.mg : (b.mg = { W, H, top: top0, bot: bot0, xl: xl0 }), mke = reduced ? 1 : Math.min(1, real / 600);
   mg.top += (top0 - mg.top) * mke; mg.bot += (bot0 - mg.bot) * mke; mg.xl += (xl0 - mg.xl) * mke;
-  const top = mg.top, bot = mg.bot, xl = mg.xl, xr = mg.xl, T = b.simT, Q = b.Q, r = b.r, lo = b.lowFx; bFitL.H = bot - top; /* v1051 */
+  const top = mg.top, bot = mg.bot, xl = mg.xl, xr = mg.xl, T = b.simT, Q = b.Q, r = b.r, lo = b.lowFx; bFitL.H = bot - top; bFitL.sb = !!b.superSide; /* v1051, v1053 */
   /* v60 camera: frames the action. It follows the bulk of the fighting (the 5th to 95th percentile of live squadrons) and zooms in
      up to 2x, easing smoothly, so a 10 vs 10 brawl fills the whole screen instead of sitting in a clump in the middle */
   { const F0 = b.R.frames, fs = F0[Math.min(F0.length - 1, Math.max(0, Math.floor(T / b.R.dt)))].s, xs = [], ys = [];
@@ -36907,7 +36907,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       ctx.save(); ctx.globalAlpha = fade; if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .35 * fade; { const gx = wbk && WBHD.k > 1.2 ? wbHdCtx(ctx, t) : null, gc = gx || ctx; if (gx) gx.globalCompositeOperation = "lighter"; gc.drawImage(glowSprite(wbk && wbk !== "scb" && wbk !== "omg" ? "rgba(180,92,255,1)" : "rgba(93,255,106,1)"), cx - Lc * 1.1, cy - Lc * .9, Lc * 2.2, Lc * 1.8); if (gx) gx.globalCompositeOperation = "source-over"; } /* v1021 the glow under the boss, on its layer */ ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
       ctx.translate(cx, cy); ctx.rotate(Math.sin(t * .0003) * .04); if (wbk) { const big = wbk === "omg" ? 1.35 : wbk === "vae" ? 1.2 : wbk === "khz" || wbk === "med" ? 1.25 : 1, tl = H > W * 1.1, aw = Math.min(Lc * 2.6 * big, W * (big > 1 && !tl ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1)), ah = tl ? aw * .85 : aw / 2; /* v1042 never taller than the field */ const fe = frame.rawEma || 16.7; if (fe > 22) WBR.slow = 1; else if (fe < 15) WBR.slow = 0; /* v604 a slow device redraws the boss every other frame */
           let SA = null; if (WBR.slow && WBR.soft && WBR.softKey === wbk && ((b.wbFr = (b.wbFr || 0) + 1) & 1)) SA = WBR.soft; else { WBHD.k = wbHdK(); WBHD.on = 1; const A = wbArt(wbk, aw * WBHD.k, ah * WBHD.k, t, { hp, live: alive.length > 0, tg: Q.map((q2, k) => q2.side !== b.superSide && b.n[k] > 0 && scr[k] ? (scr[k].x - cx) / W : null).filter(v => v != null) }); WBHD.on = 0; if (A) { SA = wbSoft(A); WBR.softKey = wbk; } }
-          if (SA) { const hx = SA.width > aw * 1.2 ? wbHdCtx(ctx, t) : null; if (hx) hx.drawImage(SA, -aw / 2, -ah / 2, aw, ah); else ctx.drawImage(SA, -aw / 2, -ah / 2, aw, ah); } /* v1021 on its own sharp layer */ b.wbBox = { cx, cy, aw, ah }; } else if (art) ctx.drawImage(art, -Lc, -Lc / 2, Lc * 2, Lc); else drawUnit(ctx, "cube", 0, 0, Lc * .4, SIDE_COL[b.superSide].main, -1); ctx.restore();
+          if (SA) { const fh = bot - top, mS = wbk === "scb" || wbk === "omg" ? clamp(fh * (tl ? .52 : .84) / Math.max(1, ah * .4), 1, 3.6) : 1, dy = mS > 1 ? Math.max(0, top + ah * mS * .2 + fh * .02 - cy) : 0, hx = SA.width > aw * 1.2 ? wbHdCtx(ctx, t) : null; /* v1053 the Cube as big as a super boss */ if (hx) hx.drawImage(SA, -aw * mS / 2, -ah * mS / 2 + dy, aw * mS, ah * mS); else ctx.drawImage(SA, -aw * mS / 2, -ah * mS / 2 + dy, aw * mS, ah * mS); } /* v1021 on its own sharp layer */ b.wbBox = { cx, cy, aw, ah }; } else if (art) ctx.drawImage(art, -Lc, -Lc / 2, Lc * 2, Lc); else drawUnit(ctx, "cube", 0, 0, Lc * .4, SIDE_COL[b.superSide].main, -1); ctx.restore();
       if (!alive.length && !lo) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .9 * fade; const fr = Lc * (1.4 - fade * .6); ctx.drawImage(glowSprite("fire"), cx - fr, cy - fr, fr * 2, fr * 2); ctx.restore(); }
       ctx.globalAlpha = 1; return; } /* v1042 no health bar across the boss: the panel shows it */
     if (tot[i] === -1) return; // merged into a nearby formation of the same type
