@@ -1,0 +1,13 @@
+"""v1043: phone framing from the battle audit's phone pass: the Omega Cube and Vaelthar no longer wider than a phone screen, and the
+big bosses sit a little lower so the tops of Medusara's snakes and the Cube are never cut."""
+import sys, os, re
+p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
+s = open(p, encoding="utf-8").read()
+def rep(a, b, n=1):
+    global s
+    c = s.count(a); assert c == n, (c, a[:160]); s = s.replace(a, b)
+s, k = re.subn(r"const GAME_V = 10\d\d;", "const GAME_V = 1043;", s); assert k == 1
+rep("aw = Math.min(Lc * 2.6 * big, W * (big > 1 ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1))", "aw = Math.min(Lc * 2.6 * big, W * (big > 1 && !tl ? 1.15 : .96), tl ? 1e9 : H * 1.3 * (big > 1 ? 1.08 : 1))", 2)
+rep('y0 = Math.min(ah * (wbk === "omg" ? .62 : .5) + H * .03, H / 2)', 'y0 = Math.min(ah * (wbk === "omg" ? (tl ? .8 : .62) : tl ? .58 : .5) + H * .03, H / 2)')
+# (Quetzalcoatl is not touched here: since v1017 he is drawn on his own full-screen layer whose camera keeps his head in a safe zone by design)
+open(p, "w", encoding="utf-8").write(s); print("ok")

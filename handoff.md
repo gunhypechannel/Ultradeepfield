@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1042** on `main` (released 2026-12-06 10:45; owner: "release it all"; before it v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1045** on `main` (released 2026-12-06 17:45; owner: "release it all"; before it v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,9 +15,14 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1042**, offline cache udf-v797 (before it: v1038, cache udf-v796) |
+| Live (`main`) | **v1045**, offline cache udf-v798 (before it: v1042, cache udf-v797) |
 | Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (release builds skip p1037, Aexion's remaster, not visually checked yet: `WIRES="1032 1033 1034 1035 1036 1038" bash tools/film/rebuild.sh`); number the next patch p1039. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
+
+### What v1043 to v1045 added (live since 2026-12-06 evening)
+* **v1043 phone framing** (`p1043_wire.py`): the Omega Cube and Vaelthar are no wider than a phone screen; the big bosses sit lower on phones (`wbFitC`), so Medusara's snakes and the Cube's top are never cut. Quetzalcoatl is deliberately left alone: since v1017 he is drawn on his own full-screen layer whose camera keeps his head in a safe zone.
+* **v1044 Titan music** (`p1044_wire.py`, `docs/music_titan_c.mp3`): every Titan fight (both forms) plays the owner's third SampleAll remix (identified by matching the three Dec 6 wavs in Downloads against A and B); the Pantheon page keeps B.
+* **v1045 faction colours on bases** (`p1045_wire.py`): Terran's building plating was hard-coded grey and Nyx's colours were greys, so their bases barely differed. Terran is now steel blue (bSteel 0x6f93c8) and Nyx dark crimson (0x7a2e38), as strong as Solar's gold and Verdant's jade. The sculpted Meshy buildings (non-WEAK devices) had no faction colour at all: their unsaturated plating now mixes toward `FACB[fac]` through the shared uniform `FACB_U` (cache key bld1045).
 
 ### What v1039 to v1042 added (live since 2026-12-06)
 * **v1039 battles** (`p1039_wire.py`): one fixed, pulled-back camera for the whole fight (no punch-ins, shake capped); the layout is sized once from the starting forces and locked (nothing reshuffles as ships die); grander Titans (`Lw`/`Lh` fit), bosses drawn behind the fleets (`b.ord`); render scale chosen once per fight and only ever stepped down (steadier frame rate); fuller field (`fitT`/`half`); Leviathan's finale rings set back from the wall; Vorakh's Annihilation Cannons assembled in the air (`p1039_vorcan.txt`); a Boss Lab preview boss can no longer be attacked or shown as live; the hunt schedule searches 110 cycles. Effects drawn over a Titan use its fitted size (`PNR.fitLr`: Quetzalcoatl's eye glow sat far off his face).
