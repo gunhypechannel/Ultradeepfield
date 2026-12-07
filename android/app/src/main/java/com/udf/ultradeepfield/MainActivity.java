@@ -127,7 +127,9 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
 
-        if (saved != null) web.restoreState(saved);
+        Uri link = ourLink(getIntent());
+        if (link != null) web.loadUrl(link.toString()); /* 1.0.2: opened from a game link, or returning from Google sign-in */
+        else if (saved != null) web.restoreState(saved);
         else web.loadUrl(START);
 
         // when the connection comes back while the offline screen is up, load the game again by itself
@@ -144,6 +146,17 @@ public class MainActivity extends Activity {
     android.net.ConnectivityManager.NetworkCallback netCb;
 
     /** Our own pages stay in the app; other websites, email and store links open outside it. */
+    /* 1.0.2: a link to the game (verified App Link) opens here; Google sign-in finishes in the browser and comes back through one */
+    Uri ourLink(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction())) return null; Uri u = i.getData();
+        if (u == null || !"https".equals(u.getScheme()) || !HOST.equalsIgnoreCase(u.getHost()) || u.getPath() == null || !u.getPath().startsWith(PATH)) return null;
+        return u;
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i); Uri u = ourLink(i);
+        if (u != null && web != null) { offline = false; web.loadUrl(u.toString()); }
+    }
+
     boolean route(Uri u) {
         String sc = u.getScheme() == null ? "" : u.getScheme();
         if ((sc.equals("https") || sc.equals("http")) && HOST.equalsIgnoreCase(u.getHost())
