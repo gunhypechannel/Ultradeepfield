@@ -13,8 +13,10 @@ rep('if (q.role === "turret") return [W * .1 * zs, W * .05 * zs, .4];',
     'if (q.role === "turret") { const tL = bTurL(W, zs); return [tL * .83, tL * .42, .4]; } /* v1052 */')
 rep('q.role === "station" ? W * .24 : W * .12) * clamp(zs, .6, 1.25)',
     'q.role === "station" ? W * .24 * clamp(zs, .6, 1.25) : bTurL(W, zs))')
-rep('(W * .88 * (bot - top)) * (busy ? .6 : .58) / A0', '(W * .88 * (bot - top)) * (busy ? .7 : .68) / A0')
-rep('W * .88 * (bot - top) * .5 * (busy ? .68 : .66)', 'W * .88 * (bot - top) * .5 * (busy ? .79 : .77)')
+# one scale for both fleets (owner: "why is the fleet bigger on one side than the other, they should all look like the bottom"): a side
+# with a Cube Destroyer or a Titan no longer gets its whole fleet drawn bigger; only real bosses (monsters, the Collective) still may
+rep('const boss = sd => reps.some(i => Q[i].side === sd && (BOSSK[Q[i].k] || bBig(Q[i].k) || Q[i].k === "sphere" || Q[i].k === "cdrone"))',
+    'const boss = sd => reps.some(i => Q[i].side === sd && (BOSSK[Q[i].k] || Q[i].k === "sphere" || Q[i].k === "cdrone"))')
 # the Titan-class ships (Armageddon, Sovereign Ark, Eclipse Harbinger; owner: "the titans are too big") and the Discovery Class a step down,
 # still the biggest hulls in a player fleet after the Cube Destroyer
 rep("const TITAN_LEN = { armageddon: 3.2, sovereign: 3.1, harbinger: 3.0 };", "const TITAN_LEN = { armageddon: 1.25, sovereign: 1.2, harbinger: 1.15 }; /* v1052 */")
