@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " UDFApp/1.0.1");
+        s.setUserAgentString(s.getUserAgentString() + " UDFApp/1.0.2");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Native(), "UDFNative");
@@ -169,8 +169,21 @@ public class MainActivity extends Activity {
     void back() {
         if (web == null) return;
         if (offline) { moveTaskToBack(true); return; }
-        if (web.canGoBack()) web.goBack();
-        else moveTaskToBack(true);
+        if (web.canGoBack()) { web.goBack(); return; }
+        askLeave();
+    }
+
+    /* 1.0.2: a confirmation before the back button leaves the game (closed-test feedback) */
+    android.app.AlertDialog leaveDlg;
+    void askLeave() {
+        if (leaveDlg != null && leaveDlg.isShowing()) return;
+        leaveDlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Leave Ultra Deep Field?")
+            .setMessage("Your empire keeps building while you are away.")
+            .setNegativeButton("Stay", (d, w) -> d.dismiss())
+            .setPositiveButton("Leave", (d, w) -> moveTaskToBack(true))
+            .create();
+        leaveDlg.show();
     }
 
     @SuppressWarnings("deprecation")
