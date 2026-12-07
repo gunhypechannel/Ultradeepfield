@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1045** on `main` (released 2026-12-06 17:45; owner: "release it all"; before it v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-06 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1049** on `main` (released 2026-12-06 23:00; owner: "build it all, release it all"; before it v1048 (Anima's breaking of the chains, battles in one pulled-back frame), v1045, v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,8 +15,8 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1045**, offline cache udf-v798 (before it: v1042, cache udf-v797) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (release builds skip p1037, Aexion's remaster, not visually checked yet: `WIRES="1032 1033 1034 1035 1036 1038" bash tools/film/rebuild.sh`); number the next patch p1039. |
+| Live (`main`) | **v1049**, offline cache udf-v800 (before it: v1048, cache udf-v799) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1049 (the default list in rebuild.sh); number the next patch p1050. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
 ### What v1043 to v1045 added (live since 2026-12-06 evening)
