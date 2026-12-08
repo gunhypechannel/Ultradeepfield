@@ -103,7 +103,7 @@ anAtkDraw = (f0 => function (ctx, b, scr, T, W, d, lo, t, H) { const A = anbInit
 /* his painted moves (v982) start on his volleys: none starts while an eye attack is playing, so each eye attack is seen whole */
 { const ba0 = bmvAdd; bmvAdd = function (b, v) { try { const A = b.anb; if (A && A.p46 && A.ev.some(m => AN5[m.a] && v.t > m.t0 - 1 && v.t < m.t0 + AN5[m.a].reduce((x, y) => x + y, 0) + .5)) return; } catch (e) {} return ba0.apply(this, arguments); }; }
 /* 4. the breakout film: once per player before their first fight with him, at the live event's start, and from the Boss Lab */
-const AN_BO_V = 1046, AN_BO_LEN = 80;
+const AN_BO_V = 1054, AN_BO_LEN = 77;
 function anBoPlay(o) { o = o || {}; if (document.getElementById("anbo")) return; const w = document.createElement("div"); w.id = "anbo";
   w.innerHTML = `<video src="films/an_breakout.mp4?v=${AN_BO_V}" autoplay playsinline preload="auto"></video><button class="btn ghost" data-act="anBoSkip">Skip ›</button>`;
   document.body.appendChild(w); const v = w.querySelector("video"); let done = 0;
