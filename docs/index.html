@@ -10476,8 +10476,8 @@ const FIRE_PENALTY = .75; // a burning world of yours produces 25% less until th
 
 /* ---------- Void Shop: items bought with Void Shards ---------- */
 /* v656 a pod or crate fills storage up to its limit, no further; nothing fits, nothing is used */
-function podAdd(r, a) { let cap = Infinity; try { cap = caps()[r]; } catch (e) {} const room = Math.max(0, cap - (S.res[r] || 0)), g = Math.min(a, room); S.res[r] = (S.res[r] || 0) + g; return g; }
-function podMsg(got, want, what) { if (got <= 0) { toast(`${RN_FULL(what)} storage is full. Build more storage, or spend some first.`, "warn"); return null; } return got < want ? `${fmt(got)} ${what} delivered. Storage is now full: the rest didn't fit.` : null; }
+function podAdd(r, a) { const g = Math.max(0, Math.round(a) || 0); S.res[r] = (S.res[r] || 0) + g; return g; } /* v1055 items deliver everything, even past the storage limit */
+function podMsg(got, want, what) { if (got <= 0) { toast(`${RN_FULL(what)} storage is full. Build more storage, or spend some first.`, "warn"); return null; } if (got >= want) { const r = { metal: "m", crystal: "c", gas: "g" }[what]; try { if (r && S.res[r] > caps()[r]) return `${fmt(got)} ${what} delivered. Your ${what} storage is over its limit, so production pauses there until you spend some.`; } catch (e) {} } return null; }
 const RN_FULL = w => w.charAt(0).toUpperCase() + w.slice(1);
 const POD_DAY = 3; /* v656 each resource item: three a day from the shop */
 const podLeft = k => { const d = utcDay(), P = S.podBuy; return POD_DAY - (P && P.d === d ? P.n[k] || 0 : 0); };
@@ -10560,8 +10560,8 @@ const SHOP_CATS = [["vip", "♛ VIP"], ["boost", "Boosters"], ["accel", "Acceler
       SHOP[`x${q}_${tk}`] = { cat: "accel", tier: i, col, n: nm, ic, cost: [8, 20, 48][i], /* v641 x2 */ d: () => `Cuts ${ftime(ms)} off ${what}.`, use: () => accel(q, ms) && `${nm} ${tn}: ${ftime(ms)} saved.` }; });
   // resource pods: hours of your current production, delivered at once
   for (const r of ["m", "c", "g"]) ITIERS.slice(0, 3).forEach(([tk, tn, col], i) => { const h = [6, 24, 72][i], amt = () => Math.max(2000 * (i + 1), Math.round(rates()[r] * 60 * h));
-    SHOP[`p${r}_${tk}`] = { cat: "res", tier: i, col, n: `${RN[r][0]} Pod`, ic: r, cost: [15, 45, 110][i], /* v656 x3 */ d: () => `${fmt(amt())} ${RN[r][0].toLowerCase()} (${h} hours of production) for your homeworld, up to its storage limit.`, use: () => { const a = amt(), w = RN[r][0].toLowerCase(), g = podAdd(r, a); return g > 0 ? podMsg(g, a, w) || `${fmt(g)} ${w} delivered.` : podMsg(0, a, w); } }; });
-  SHOP.pAll_gold = { cat: "res", tier: 2, col: ITIERS[2][2], n: "Complete Supply Pod", ic: "▣", cost: 150, /* v656 (was 40) */ d: () => "24 hours of metal, crystal and gas production at once, up to your storage limits.", use: () => { const R0 = rates(); let got = 0, full = 0; for (const r of ["m", "c", "g"]) { const a = Math.max(6000, Math.round(R0[r] * 1440)), g = podAdd(r, a); got += g; if (g < a) full = 1; } if (got <= 0) { toast("Your storage is full. Build more storage, or spend some first.", "warn"); return null; } return full ? "Supply pod unpacked. Some storage is now full: what didn't fit was lost." : "Complete supply pod unpacked."; } };
+    SHOP[`p${r}_${tk}`] = { cat: "res", tier: i, col, n: `${RN[r][0]} Pod`, ic: r, cost: [15, 45, 110][i], /* v656 x3 */ d: () => `${fmt(amt())} ${RN[r][0].toLowerCase()} (${h} hours of production) for your homeworld, even past its storage limit.`, use: () => { const a = amt(), w = RN[r][0].toLowerCase(), g = podAdd(r, a); return g > 0 ? podMsg(g, a, w) || `${fmt(g)} ${w} delivered.` : podMsg(0, a, w); } }; });
+  SHOP.pAll_gold = { cat: "res", tier: 2, col: ITIERS[2][2], n: "Complete Supply Pod", ic: "▣", cost: 150, /* v656 (was 40) */ d: () => "24 hours of metal, crystal and gas production at once, even past your storage limits.", use: () => { const R0 = rates(); let got = 0, full = 0; for (const r of ["m", "c", "g"]) { const a = Math.max(6000, Math.round(R0[r] * 1440)), g = podAdd(r, a); got += g; const cp = caps(); if (S.res[r] > cp[r]) full = 1; } if (got <= 0) { toast("Your storage is full. Build more storage, or spend some first.", "warn"); return null; } return full ? "Complete supply pod unpacked. Some storage is over its limit: production pauses there until you spend it." : "Complete supply pod unpacked."; } };
   // planet and moon fields: permanent extra building fields on the planet you're viewing
   ITIERS.slice(0, 3).forEach(([tk, tn, col], i) => { const n = [4, 9, 15][i];
     SHOP[`f_${tk}`] = { cat: "planet", tier: i, col, n: "Planet Fields", ic: "⬚", cost: [25, 45, 70][i], d: () => `+${n} permanent building fields on ${esc((shopPlanet() || {}).name || "your homeworld")}.`, use: () => { const p = shopPlanet(); if (!p) return false; S.xf = S.xf || {}; S.xf[p.id] = (S.xf[p.id] || 0) + n; return `${p.name}: +${n} building fields.`; } };
@@ -11080,7 +11080,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1054;
+const GAME_V = 1055;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
