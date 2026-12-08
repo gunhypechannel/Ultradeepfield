@@ -11080,7 +11080,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1056;
+const GAME_V = 1057;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -22983,9 +22983,12 @@ function mimWave(k) { const D = MIM_D[k], f = v => (+v).toFixed(4), W1 = "2.0944
   return w; }
 for (const k in MIM_U) MON_WAVE[k] = mimWave(k);
 MON_WAVE.mimic = mimWave("mnest"); for (let i = 1; i <= 4; i++) MON_WAVE["alpha" + i] = mimWave("malpha" + i); MON_WAVE.nexus = mimWave("mnexus"); MON_WAVE.omega = mimWave("momega"); /* v665 */
+function aetBattleArt(k) { const m = buildAet(k), eng = (m.userData || {}).eng || []; if (!eng.some(e => e && e.isObject3D)) return m;
+  let ez = 0; for (const e of eng) if (e && e.isObject3D) ez += e.position.z; const g = new TH.Group(); m.rotation.y = ez >= 0 ? -Math.PI / 2 : Math.PI / 2; g.add(m); m.updateMatrixWorld(true);
+  g.userData.engCol = m.userData.engCol; g.userData.eng = eng.map(e => { if (!e || !e.isObject3D) return e; const v = e.getWorldPosition(new TH.Vector3()), r = ((e.geometry || {}).parameters || {}).radius || .1; return [v.x, v.y, v.z, r]; }); { const bb = new TH.Box3().setFromObject(m), sz = bb.getSize(new TH.Vector3()), c = bb.getCenter(new TH.Vector3()), pad = new TH.Mesh(new TH.BoxGeometry(sz.x * 1.35, sz.y * 1.35, .01), new TH.MeshBasicMaterial({ visible: false })); pad.position.copy(c); g.add(pad); } /* a little room round the hull in the portrait */ return g; }
 function buildAlien(k) {
   if (CNT_U[k]) return buildCnt(k); /* v740 */
-  if (AET_U[k]) return buildAet(k); /* v801 */
+  if (AET_U[k]) return aetBattleArt(k); /* v801, v1057 turned side-on for the battle portrait */
   if (CRC_U[k]) return buildCarc(k); /* v703 */
   if (HC_U[k]) return buildChoir(k); /* v878 */
   if (MIM_U[k] || /^e_/.test(k)) return buildMimic(k);
