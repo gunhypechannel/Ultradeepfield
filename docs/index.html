@@ -11084,7 +11084,7 @@ const GAME_V = 1054;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
-    b.querySelector("button").onclick = () => { try { dirty(); flush(); } catch (e) {} setTimeout(() => location.reload(), 400); }; document.body.appendChild(b); }).catch(() => {}); };
+    b.querySelector("button").onclick = () => { try { dirty(); flush(); } catch (e) {} setTimeout(() => { try { CRUMBS.open = false; crumbSave(); localStorage.setItem("udf.upd", String(Date.now())); } catch (e) {} location.reload(); }, 400); }; /* fb-20261208: an update reload is not a crash */ document.body.appendChild(b); }).catch(() => {}); };
   setTimeout(check, 6000); setInterval(check, 120000); document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); }); })();
 const BOT_HOSTILE = false; // the bots are pact allies of every commander: they never raid, and they answer strike requests
 /* v217: only your 100 nearest bot commanders keep the pact. They are fixed the first time your homeworld exists (measured then,
@@ -18129,7 +18129,7 @@ setInterval(() => { try { const C = G.lastCrash; if (!G.lastCrashFresh || G.cras
     device: navigator.userAgent.slice(0, 200), w: innerWidth, h: innerHeight }).then(() => { G.lastCrashFresh = 0; }, () => { G.crashSent = 0; });
 } catch (e) {} }, 5000);
 let CRUMBS = (() => { try { return JSON.parse(localStorage.getItem(CRUMB_K) || "null"); } catch (e) { return null; } })();
-G.lastCrash = (() => { try { if (CRUMBS && CRUMBS.open && CRUMBS.ev && CRUMBS.ev.length) { localStorage.setItem(CRUMB_K + ".last", JSON.stringify(CRUMBS)); G.lastCrashFresh = 1; G.crashBoot = 1; return CRUMBS; } return JSON.parse(localStorage.getItem(CRUMB_K + ".last") || "null"); } catch (e) { return null; } })();
+G.lastCrash = (() => { try { if (CRUMBS && CRUMBS.open && CRUMBS.ev && CRUMBS.ev.length && !(Date.now() - (+localStorage.getItem("udf.upd") || 0) < 60e3)) { /* fb-20261208 */ localStorage.setItem(CRUMB_K + ".last", JSON.stringify(CRUMBS)); G.lastCrashFresh = 1; G.crashBoot = 1; return CRUMBS; } return JSON.parse(localStorage.getItem(CRUMB_K + ".last") || "null"); } catch (e) { return null; } })();
 CRUMBS = { open: true, t0: Date.now(), ev: [] }; try { localStorage.setItem(CRUMB_K, JSON.stringify(CRUMBS)); } catch (e) {} /* fb-20261112: the dead session is reported once */
 /* v373 health reports: a queue kept on the device (udf.hq) and sent one by one whenever the game is signed in and online */
 const HQ_K = "udf.hq", PF_K = "udf.pf", hqDev = () => navigator.userAgent.slice(0, 200);
