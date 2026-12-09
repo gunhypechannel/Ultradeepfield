@@ -11127,7 +11127,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1060;
+const GAME_V = 1061;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -19564,6 +19564,7 @@ function fleetLanes(list) { const by = new Map(); for (const [id, f] of list) { 
 let FLEET_SOLO = false;
 function fleetSolo(n, hostile, flag) { const ks = Object.keys(n || {}).filter(k => n[k] > 0 && MINI_CLS[k]), o = {}; if (ks.includes("worldbreaker")) o.worldbreaker = 1;
   if (!flag) { const ord = { x: 0, l: 1, m: 2, s: 3, q: 9 }, lead = ks.filter(k => k !== "worldbreaker").sort((a, b) => ord[MINI_CLS[a]] - ord[MINI_CLS[b]] || bLen(b) - bLen(a))[0] || (o.worldbreaker ? null : hostile ? "destroyer" : "fighter"); if (lead) o[lead] = 1; }
+  if (o.worldbreaker && (flag || Object.keys(o).length > 1)) delete o.worldbreaker; /* v1061 it shows at the battle, not beside the flagship */
   return o; }
 function fleet3D(W, n, col, hostile, big, cube, flag, look) { const arm = typeof big === "string" ? FLEET_ARM : !!big; /* v674 */ // big: a joint strike armada, more hulls in the formation; cube: v174 the Cube event's flagship formation; flag: v250 the faction whose flagship leads
   if (cube && !flag && flagOK(G.me)) flag = facOf(); if (flag && !FACTIONS[flag]) flag = null;
@@ -19694,7 +19695,7 @@ function clashPush(c) { const tn = performance.now(); G.clashes = G.clashes.filt
      the same ships drawn through each other flickered, most of all at the Cube where a stress test's clashes follow each other) */
   for (const x of G.clashes) if (x.loc === c.loc && tn - x.t0 < x.dur * .92) x.dur = Math.max(1, (tn - x.t0) / .92 + 1000); while (G.clashes.length >= 6) { const x = G.clashes.shift(); if (G3 && x.o) clashDispose(G3, x); }
   G.clashes.push(Object.assign(c, { t0: tn - Math.max(0, c.age || 0), dur: 26000, nA: clashCnt(c.a) || 1, nD: clashCnt(c.d) || 1, seed: hash(c.key) })); }
-function clashDispose(W, c) { const o = c.o; if (!o) return; fx590Free(W, o); for (const g of [o.ga, o.gd]) if (g) { W.scene.remove(g); disposeFleet(g); } W.scene.remove(o.bolts); o.bolts.geometry.dispose(); o.bolts.material.dispose(); if (o.tr) for (const sp of o.tr) { W.scene.remove(sp); sp.material.dispose(); } for (const s of o.booms) { W.scene.remove(s.sp); s.sp.material.dispose(); }
+function clashDispose(W, c) { const o = c.o; if (!o) return; fx590Free(W, o); if (o.cd) for (const D of o.cd) { W.scene.remove(D.g); disposeFleet(D.g); W.scene.remove(D.fx); D.fx.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); } o.cd = null; for (const g of [o.ga, o.gd]) if (g) { W.scene.remove(g); disposeFleet(g); } W.scene.remove(o.bolts); o.bolts.geometry.dispose(); o.bolts.material.dispose(); if (o.tr) for (const sp of o.tr) { W.scene.remove(sp); sp.material.dispose(); } for (const s of o.booms) { W.scene.remove(s.sp); s.sp.material.dispose(); }
   if (o.bx) { W.scene.remove(o.bx.g); o.bx.g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); } c.o = null; }
 /* v262 Cube bosses and space monsters fight in their own way on the map. There is no stand-in defending fleet: the creature or the
    boss itself is the target, the attackers' fire lands on its hull, and it answers with its own weapons, made once per clash and
@@ -19784,6 +19785,39 @@ function bossClashFx(W, c, o, BM, e, k, tn, shipsAt) { const live = k < .86 && !
 function bossTracers(W, o, tn, fsC, c) { if (!o.tr) { o.tr = []; const tx = W.glow.trc || (W.glow.trc = glowTex("255,255,255", 1)); for (let i = 0; i < 40; i++) { const sp = new TH.Sprite(W.additive(tx, 0xffffff, 0)); sp.renderOrder = 15; W.scene.add(sp); o.tr.push(sp); } o.trR = bossR(c.loc); }
   let i = 0; for (const b of o.bl) { if (i >= o.tr.length) break; const s0 = Math.min(1, (tn - b.t0) / 320), sp = o.tr[i++]; sp.position.set(b.a.x + (b.b.x - b.a.x) * s0, b.a.y + (b.b.y - b.a.y) * s0, b.a.z + (b.b.z - b.a.z) * s0); sp.material.color.setRGB(b.col[0], b.col[1], b.col[2]); sp.material.opacity = .95; sp.scale.setScalar(b.rf ? o.trR * .09 : fsC * 1.1); }
   for (; i < o.tr.length; i++) o.tr[i].material.opacity = 0; }
+/* ---------- v1061 the Cube Destroyer at the battle ---------- */
+const cdOut = n => { if (!n || !(n.worldbreaker > 0)) return n; const o = Object.assign({}, n); delete o.worldbreaker; return Object.keys(o).length ? o : null; };
+const esc0 = c => c.loc !== NEXUS;
+function cdBuild(W, c, sd) { const you = c.you === sd, col = sd === "a" ? c.aCol : c.dCol, ff0 = FLEET_FIN, so0 = FLEET_SOLO; let g;
+  try { FLEET_SOLO = true; FLEET_FIN = you && !c.demo ? (() => { try { return hullFleet(G.me, { worldbreaker: 1 }); } catch (e) { return null; } })() : null; g = fleet3D(W, { worldbreaker: 1 }, col, !you, false, false, null); } finally { FLEET_FIN = ff0; FLEET_SOLO = so0; }
+  W.scene.add(g); const fx = new TH.Group(); W.scene.add(fx); fx.renderOrder = 15;
+  const mat = (hex, op) => new TH.MeshBasicMaterial({ color: hex, transparent: true, opacity: op || 0, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false, side: TH.DoubleSide });
+  const beam = new TH.Mesh(new TH.CylinderGeometry(.5, .5, 1, 14, 1, true), mat(0xff2a1a)), core = new TH.Mesh(new TH.CylinderGeometry(.5, .5, 1, 10, 1, true), mat(0xfff0e0));
+  const tx = W.glow.cdq || (W.glow.cdq = glowTex("255,60,40", 1)), charge = new TH.Sprite(W.additive(tx, 0xffffff, 0)), hit = new TH.Sprite(W.additive(tx, 0xffffff, 0));
+  for (const m of [beam, core, charge, hit]) { m.frustumCulled = false; m.renderOrder = 16; fx.add(m); }
+  const span = Math.max(1e-3, (g.userData.span || 20)); return { sd, g, fx, beam, core, charge, hit, span, nx: 0, ph: -1, dead: 0, P: new TH.Vector3(), T: new TH.Vector3(), N: new TH.Vector3() }; }
+function cdTick(W, c, o, q, e, k, tn, pxS, t) { if (!_bA) { _bA = new TH.Vector3(); _bB = new TH.Vector3(); _bD = new TH.Vector3(); _bY = new TH.Vector3(0, 1, 0); } const BM = o.boss ? bossM(c.loc) : null;
+  for (const D of o.cd) { const own = D.sd === "a" ? o.ga : o.gd, foe = D.sd === "a" ? o.gd : o.ga, f = D.sd === "a" ? (c.fa != null ? c.fa : 1) : (c.fd != null ? c.fd : 1);
+    /* its target: the boss's body, the creature, or the enemy line's centre */
+    if (BM) BM.grp.getWorldPosition(D.T); else if (o.bx && o.bx.g) D.T.copy(foe.position).lerp(new TH.Vector3(q.x, q.y, q.z), D.sd === "a" ? .7 : 0); else D.T.copy(foe.position);
+    const tgtR = BM ? bossR(c.loc) : Math.max(2, own.position.distanceTo(foe.position)), size = BM ? tgtR * .95 : Math.max(3.5, tgtR * .6);
+    /* siege range: behind its own line, a little above it, facing the target */
+    D.N.subVectors(own.position, D.T); const L = D.N.length() || 1; D.N.multiplyScalar(1 / L); const back = size * .75, drift = Math.sin(e * .00035) * size * .04;
+    D.P.copy(own.position).lerp(D.T, .18).addScaledVector(D.N, back * .2); D.P.y += size * (BM ? .8 : .6) + drift; /* above its own line, where the camera always sees it */
+    const fadeIn = clamp(e / 3500, 0, 1), endK = k > .9 ? Math.max(0, 1 - (k - .9) / .1) : 1;
+    if (f <= 0 && !D.dead) { D.dead = tn; for (let i = 0; i < 6; i++) setTimeout(() => { try { if (o.boom) o.boom(D.P.clone().add(new TH.Vector3((Math.random() - .5) * size * .6, (Math.random() - .5) * size * .3, (Math.random() - .5) * size * .6)), 1, size * .35); } catch (er) {} }, i * 260); }
+    const gone = D.dead && tn - D.dead > 1700; D.g.visible = !gone && endK > 0; D.g.position.copy(D.P); D.g.lookAt(D.T); const sc = size / D.span * (.92 + .08 * fadeIn); D.g.scale.setScalar(sc); D.g.updateMatrixWorld();
+    if (D.g.userData.eng) D.g.userData.eng.material.uniforms.uScale.value = pxS * sc; if (D.g.userData.anim) D.g.userData.anim(reduced ? 0 : t);
+    /* the dish charges slowly (2.4 s), then a heavy beam for 1.3 s, every ~7 s */
+    const live = k < .86 && !reduced && !D.dead && fadeIn >= 1; if (live && tn > D.nx) { D.nx = tn + 6500 + Math.random() * 2000; D.c0 = tn; D.hitDone = 0; }
+    const u = live && D.c0 ? (tn - D.c0) / 3700 : 2, nose = D.P.clone().addScaledVector(D.N, -size * .45);
+    if (u < .65) { const a = u / .65; D.charge.position.copy(nose); D.charge.scale.setScalar(size * (.15 + a * .55)); D.charge.material.opacity = .25 + a * .7; D.beam.material.opacity = 0; D.core.material.opacity = 0; D.hit.material.opacity = 0; }
+    else if (u < 1) { const a = (u - .65) / .35, w = size * .11 * (1 - a * .45), end = BM ? D.T.clone().addScaledVector(D.N, tgtR * .3) : D.T;
+      beamSet(D.beam, nose, end, w); beamSet(D.core, nose, end, w * .35); D.beam.material.opacity = .85 * (1 - a * .6); D.core.material.opacity = 1 - a * .5; D.charge.material.opacity = .6 * (1 - a); D.charge.scale.setScalar(size * .55);
+      D.hit.position.copy(end); D.hit.scale.setScalar(size * (.5 + a * .9)); D.hit.material.opacity = .9 * (1 - a);
+      if (!D.hitDone) { D.hitDone = 1; try { if (o.boom) o.boom(end.clone(), 1, BM ? tgtR * .4 : size * .5); if (BM && BM.b && BM.b.moves && BM.b.moves.includes("hit")) BM.b.act("hit"); } catch (er) {} } }
+    else { D.charge.material.opacity = 0; D.beam.material.opacity = 0; D.core.material.opacity = 0; D.hit.material.opacity = 0; }
+    D.fx.visible = D.g.visible; } }
 function drawClashes(W, t, T) {
   const tn = performance.now(), cd = W.cam.dist, fs = FLEET_FS, V = new TH.Vector3(), V2 = new TH.Vector3();
   { const busy = new Set(G.clashes.filter(c => c.you === "a" && tn - c.t0 < c.dur * .95).map(c => c.loc)); // our ships fighting there are drawn by the battle, not twice
@@ -19795,7 +19829,7 @@ function drawClashes(W, t, T) {
       const bolts = new TH.LineSegments(boltsG, new TH.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, blending: TH.AdditiveBlending, depthWrite: false, toneMapped: false })); bolts.frustumCulled = false; bolts.renderOrder = 14; W.scene.add(bolts);
       const boomT = W.glow.boom || (W.glow.boom = glowTex("255,170,80", 1)), booms = [];
       for (let i = 0; i < 14; i++) { const sp = new TH.Sprite(W.additive(boomT, 0xffffff, 0)); sp.renderOrder = 15; W.scene.add(sp); booms.push({ sp, t0: -1e9 }); }
-      const esc = c.loc !== NEXUS, mk = (n, col, hostile, fg, sd) => { const ff0 = FLEET_FIN, sn0 = clashShips(n), sn = esc ? clashEscort(sn0 || genComp(clashCnt(n))) : sn0; /* v815 a flagship and a small escort */ FLEET_FIN = sd === c.you && !c.demo ? (() => { try { return hullFleet(G.me, sn || n); } catch (e) { return null; } })() : null; /* v658 your side wears your finish */
+      const esc = c.loc !== NEXUS, mk = (n, col, hostile, fg, sd) => { const ff0 = FLEET_FIN, sn0 = clashShips(n), sn = esc ? clashEscort(cdOut(sn0) || genComp(clashCnt(n))) : sn0; /* v815 a flagship and a small escort */ FLEET_FIN = sd === c.you && !c.demo ? (() => { try { return hullFleet(G.me, sn || n); } catch (e) { return null; } })() : null; /* v658 your side wears your finish */
         let g; try { g = fleet3D(W, sn || genComp(clashCnt(n)), col, hostile, false, false, fg); } finally { FLEET_FIN = ff0; } g.userData.size = fleetSzOf(sn || genComp(clashCnt(n)), g, esc ? .6 : 1); /* v674; v815 the escort at about a third of a planet */ W.scene.add(g); return g; };
       c.o = { ga: mk(c.a, c.aCol, c.you !== "a", c.aF || (c.aCmd === false ? null : DEMO_FAC[hash(String(c.key) + "a") % 4]), "a"), gd: mk(c.d, c.dCol, c.you === "a", c.dF || (c.dCmd === false ? null : DEMO_FAC[hash(String(c.key) + "d") % 4]), "d"), /* v258: every commander's side leads with a flagship (v261: not Cube bosses, monsters, pirates or the Hive) */ bolts, booms, bl: [], la: -1, ld: -1, ended: 0 }; if (beastKind(c.loc)) { c.o.bx = beastInit(W, c); c.o.gd.visible = false; } if (bossLocKey(c.loc)) { c.o.boss = 1; c.o.gd.visible = false; } if (!reduced) c.o.f5 = fx590Init(W, c); /* v590 */ }
     const atCube = c.loc === NEXUS, angN = ang + (atCube ? e * .00007 : 0), o = c.o, dx = Math.cos(angN), dz = Math.sin(angN), wob = Math.sin(e * .0011) * (atCube ? 7 : .6); /* v194 strafing runs round the Cube */
@@ -19805,6 +19839,8 @@ function drawClashes(W, t, T) {
     o.ga.position.set(q.x + dx * aR - dz * wob, q.y + 1 + Math.sin(e * .0017) * .4, q.z + dz * aR + dx * wob); o.gd.position.set(q.x + dx * dR + dz * wob * .6, q.y + .6, q.z + dz * dR - dx * wob * .6);
     o.ga.lookAt(o.gd.position); o.gd.lookAt(o.ga.position);
     const pxS = (W.size[1] / 2) / Math.tan(W.camera.fov * Math.PI / 360) * W.renderer.getPixelRatio(), fsT = cube ? 1.55 : o.boss ? Math.max(2.6, bossR(c.loc) / 18) : fs; c.fs = c.fs ? c.fs + (fsT - c.fs) * .1 : fsT; const fsC = c.fs;
+    if (esc0(c) && !o.cdk) { o.cdk = 1; o.cd = []; for (const sd of ["a", "d"]) { const n = clashShips(c[sd]); if (n && n.worldbreaker > 0) try { o.cd.push(cdBuild(W, c, sd)); } catch (er) {} } }
+    if (o.cd && o.cd.length) try { cdTick(W, c, o, q, e, k, tn, pxS, t); } catch (er) {}
     for (const [g, sz] of [[o.ga, o.ga.userData.size], [o.gd, o.gd.userData.size]]) { g.scale.setScalar(fsC * sz); g.updateMatrixWorld(); if (g.userData.eng) g.userData.eng.material.uniforms.uScale.value = pxS * fsC * sz; if (g.userData.anim) g.userData.anim(reduced ? 0 : t); }
     const alive = g => (g.userData.slots || []).filter(s => !s.dead), wpos = (g, s, out) => g.localToWorld(out.set(s.x, s.y, s.z));
     // losses follow the report round by round over the first 85% of the clip
