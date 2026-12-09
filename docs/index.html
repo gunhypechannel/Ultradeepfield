@@ -32,10 +32,10 @@ b.omh { color: #ffd36b; }
 @keyframes omsky { to { background-position: 260px 520px; } }
 @keyframes omdust { 0%, 100% { transform: translate(0, 0); opacity: .2; } 50% { transform: translate(18px, -30px); opacity: .8; } }
 .omhero { position: relative; border-radius: 16px; overflow: hidden; min-height: 320px; display: flex; align-items: flex-end; background: #05060c; }
-.omhi { position: absolute; inset: -6%; background: center / cover no-repeat; animation: omkb 46s ease-in-out infinite alternate; }
+.omhi { position: absolute; inset: -6%; background: center / cover no-repeat; animation: omkb 46s ease-in-out infinite alternate; filter: brightness(1.22) saturate(1.12) contrast(1.04); }
 .omhi0 { background: radial-gradient(circle at 50% 40%, rgba(var(--omc), .35), #05060c 70%); }
 @keyframes omkb { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.12) translate(-2.5%, -2%); } }
-.omhv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, transparent 45%, rgba(3,4,10,.35) 82%), linear-gradient(transparent 48%, rgba(3,4,10,.9)); }
+.omhv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, transparent 55%, rgba(3,4,10,.25) 88%), linear-gradient(transparent 55%, rgba(3,4,10,.86)); }
 .omhscan { position: absolute; inset: 0; background: conic-gradient(from 0deg at 50% 45%, rgba(var(--omc), .0) 0deg, rgba(var(--omc), .28) 18deg, rgba(var(--omc), 0) 40deg, transparent 360deg); animation: omspin2 7s linear infinite; mix-blend-mode: screen; }
 @keyframes omspin2 { to { transform: rotate(360deg); } }
 .omht { position: relative; padding: 18px 16px 16px; display: grid; gap: 6px; }
@@ -11181,7 +11181,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1068;
+const GAME_V = 1069;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -13012,6 +13012,11 @@ const wbCol = k => (WB[k] || (typeof SBW !== "undefined" && SBW[k]) || { col: "#
 const TTN = { brd: { ph: [[.5, "The brood wakes"], [.25, "The last clutch"]], col: "#a8ff3a", rgb: "168,255,58" }, tyr: { ph: [[.5, "Armour breached · the furnace is open"], [.25, "The furnace runs wild"]], col: "#ff8a3a", rgb: "255,138,58" },
   wym: { ph: [[.5, "The gravity well deepens"], [.25, "The horizon tightens"]], col: "#c58bff", rgb: "197,139,255" }, col: { ph: [[.5, "The shards loosen"], [.2, "The Colossus shatters"]], col: "#7fe8ff", rgb: "127,232,255" } };
 function ttnTargets(b, scr, Q) { const L = []; Q.forEach((q, i) => { if (q.side !== b.superSide && b.n[i] > 0 && scr[i]) L.push(scr[i]); }); return L; }
+/* v1069 the Event Horizon Wyrm's pull moves the fleet: a slow drift toward its maw every 14 seconds, then back into line */
+function wymPull(b, scr, Q) { if (!b.r || b.r.wb !== "wym" || WBR.key !== "wym" || !WBR.mouth || !b.wbBox || b.done) { b.wymPu = 0; return; }
+  const t = performance.now(), cyc = (t % 14000) / 14000, pu = reduced ? 0 : cyc < .32 ? Math.sin(cyc / .32 * Math.PI) : 0, hp = WBR.hp != null ? WBR.hp : 1; b.wymPu = hp > 0 ? pu : 0; if (!(b.wymPu > .001)) return;
+  const bx = b.wbBox, mx = bx.cx + (WBR.mouth.u - .5) * bx.aw, my = bx.cy + (WBR.mouth.v - .5) * bx.ah, k = .125 * b.wymPu * (hp <= .25 ? 1.3 : hp <= .5 ? 1.15 : 1);
+  Q.forEach((q, i) => { if (!q || q.side === b.superSide || !scr[i] || !(b.n[i] > 0)) return; const p = scr[i]; scr[i] = Object.assign({}, p, { x: p.x + (mx - p.x) * k, y: p.y + (my - p.y) * k }); }); }
 function ttnFx(ctx, b, scr, Q, W, H, t, d, lo) { const k = b.r && b.r.wb, C = TTN[k], box = b.wbBox; if (!C || !box || WBR.key !== k || b.done) return;
   const T = b.ttn || (b.ttn = { ph: {}, dr: [], pools: [], coins: [], deb: [], sh: [], crit: [], acc: 0, critT: 0, coinT: 0, mvT: 0, spawnT: 0 }), hp = WBR.hp != null ? WBR.hp : 1, tg = ttnTargets(b, scr, Q), live = hp > 0 && tg.length > 0;
   const R = x => `rgba(${C.rgb},${x})`, glow = (x, y, r, c, a) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2); }, flash = (x, y, s) => b.flashes.push({ x, y, t, r: (24 + s * 26) * d, life: 300 + s * 160, rot: Math.random() * .8 });
@@ -13046,7 +13051,7 @@ function ttnFx(ctx, b, scr, Q, W, H, t, d, lo) { const k = b.r && b.r.wb, C = TT
     if (T.bs && t - T.bs.t0 < 2400) { ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < 9; i++) { const ft = T.bs.t0 + 300 + i * 150, u = (t - ft) / 280; if (u < 0 || u > 1) continue; const x = cx + (i / 8 - .5) * aw * .7 * T.bs.sd, y = cy + ah * (i % 2 ? .1 : -.02); glow(x, y, (10 + 16 * (1 - u)) * d, "rgba(255,170,70,1)", 1 - u); glow(x, y, 5 * d, "#fff2d8", 1 - u); } }
     if (T.coins.length) { T.coins = T.coins.filter(o => t - o.t0 < 1700); ctx.globalCompositeOperation = "source-over"; for (const o of T.coins) { const s2 = (t - o.t0) / 1000, x = o.x + o.vx * s2, y = o.y + o.vy * s2 + .09 * W * s2 * s2, a = 1 - (t - o.t0) / 1700; ctx.globalAlpha = a; ctx.fillStyle = "#ffd36b"; ctx.beginPath(); ctx.ellipse(x, y, 3.4 * d, 2.4 * d * Math.abs(Math.cos(s2 * 6)) + .6 * d, 0, 0, TAU); ctx.fill(); } } }
   /* Event Horizon Wyrm: the gravity well's pull and the bent light round its maw */
-  if (k === "wym" && MO && live) { const cyc = (t % 14000) / 14000, pu = cyc < .32 ? Math.sin(cyc / .32 * Math.PI) : 0;
+  if (k === "wym" && MO && live) { const pu = b.wymPu || 0; /* v1069 the same pull that moves the ships */
     if (!lo && ctx.getTransform) { try { const m = ctx.getTransform(), px = m.a * MO.x + m.c * MO.y + m.e, py = m.b * MO.x + m.d * MO.y + m.f, sc = Math.hypot(m.a, m.b), r = (aw * .13 + aw * .05 * pu) * sc, z = 1.12 + .1 * pu, cv = ctx.canvas;
         if (px - r > 0 && py - r > 0 && px + r < cv.width && py + r < cv.height) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.clip(); const sr = r / z; ctx.drawImage(cv, px - sr, py - sr, sr * 2, sr * 2, px - r, py - r, r * 2, r * 2); ctx.restore(); } } catch (e) {} }
     ctx.globalCompositeOperation = "lighter"; const rr = aw * .1;
@@ -37133,7 +37138,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       for (const p of P) { p.x = clamp(p.x, x0 + p.rx * .8, x1 - p.rx * .8); p.y = clamp(p.y, y0 + p.ry * .6, y1 - p.ry * (BOSSK[Q[p.i].k] ? 1.05 : .6)); } } /* v86: giants stay clear of the bottom panel */
     const ease = reduced ? 1 : Math.min(1, real / 380);
     for (const p of P) { const L0 = lay[p.i], ez = Q[p.i].k === "worldbreaker" && !b.superSide ? 1 : ease; /* v673 */ L0.x += (p.x - scr[p.i].x - L0.x) * ez; L0.y += (p.y - scr[p.i].y - L0.y) * ez; scr[p.i].x += L0.x; scr[p.i].y += L0.y; scr[p.i].fp = p; }
-    Q.forEach((q, i) => { if (tot[i] === -1 && rep[i] != null) scr[i] = scr[rep[i]]; }); b.repOf = rep; /* v673 */ } try { mimLunge(b, scr, T); } catch (e) {} /* v676 */ try { beastLunge(b, scr, T); } catch (e) {} /* v721 */ try { pnHold(b, scr, W, H); } catch (e) {} /* v928 */ try { pnStage(b, scr, W, H); } catch (e) {} /* v959 */ try { bFitAll(b, scr, W, H); } catch (e) {} /* v1047 */ try { if (b.r && AN_M[b.r.mon]) b.Q.forEach((q, i) => { if (q && q.side === "d" && scr[i] && scr[i].y < H * .21) scr[i] = Object.assign({}, scr[i], { y: H * .21 }); }); } catch (e) {} /* v934 */
+    Q.forEach((q, i) => { if (tot[i] === -1 && rep[i] != null) scr[i] = scr[rep[i]]; }); b.repOf = rep; /* v673 */ } try { mimLunge(b, scr, T); } catch (e) {} /* v676 */ try { beastLunge(b, scr, T); } catch (e) {} /* v721 */ try { pnHold(b, scr, W, H); } catch (e) {} /* v928 */ try { pnStage(b, scr, W, H); } catch (e) {} /* v959 */ try { bFitAll(b, scr, W, H); } catch (e) {} /* v1047 */ try { wymPull(b, scr, Q); } catch (e) {} /* v1069 */ try { if (b.r && AN_M[b.r.mon]) b.Q.forEach((q, i) => { if (q && q.side === "d" && scr[i] && scr[i].y < H * .21) scr[i] = Object.assign({}, scr[i], { y: H * .21 }); }); } catch (e) {} /* v934 */
   // v109 the Super Cube: its whole side is one colossal Cube; every one of its squads fires from, and is hit on, that one hull
   if (b.superSide) { const sd = b.superSide, idx = Q.map((q, i) => q.side === sd ? i : -1).filter(i => i >= 0), live = idx.filter(i => b.n[i] > 0), use = live.length ? live : idx;
     // v126: the Cube follows the battle camera: its centre is the live defenders' centre in this frame's view, eased, kept on screen

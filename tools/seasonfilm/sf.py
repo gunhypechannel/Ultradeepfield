@@ -151,7 +151,7 @@ def text_cached(key, items):
     return Faded(_TXC[k2], al)
 
 # ---------------- audio ----------------
-VO = '/home/claude/ultradeepfield/docs/voice/'
+VO = '/home/claude/udf-media/voice/'  # v1067 the clips live in the media repo
 def vkey(s):
     h = 2166136261
     for ch in s: h ^= ord(ch); h = (h * 16777619) & 0xffffffff

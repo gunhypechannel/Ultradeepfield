@@ -3,7 +3,7 @@ import json, subprocess, sys, os
 D=sys.argv[1]; L=json.load(open(D+'/log.json')); T=L['frames']/30
 ins=['-f','s16le','-ar','44100','-ac','2','-i',D+'/synth.raw']; flt=[]; k=1
 for t,key,d in [x for x in L['vlog'] if x[0]==x[0] and x[0] is not None and x[0]>=0]:
-    ins+=['-i',f'/home/claude/ultradeepfield/docs/voice/{key}.mp3']; ms=int(t*1000)
+    ins+=['-i',f'/home/claude/udf-media/voice/{key}.mp3']; ms=int(t*1000)
     flt.append(f'[{k}:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[v{k}]'); k+=1
 mix=''.join(f'[v{i}]' for i in range(1,k))
 flt.append(f'{mix}amix=inputs={k-1}:normalize=0:duration=longest,apad,atrim=0:{T:.3f},volume=2.0,asplit=2[vo][key]')
