@@ -286,6 +286,7 @@
         var up = mode === "up", reset = mode === "reset", np = mode === "newpw";
         var google = CFG.google && !reset && !np;
         w.innerHTML = '<form class="bx" novalidate><div class="logo"></div><h1>ULTRA DEEP FIELD</h1><p>' + (np ? "Choose a new password." : reset ? "We'll email you a link to set a new password." : up ? "Create your commander account." : "Sign in to join the galaxy.") + '</p>' +
+          (function () { try { var l = !reset && !np && window.udfOmenLine && window.udfOmenLine(); return l ? '<p class="omln" style="margin:-4px 0 10px;font-size:12px;letter-spacing:.04em;color:#8fb0e0">☾ ' + esc(l) + '</p>' : ""; } catch (x) { return ""; } })() + /* v1060 the omen and the Cube's count */
           (google ? '<button type="button" class="g" data-a="google">' + GICON + 'Continue with Google</button><div class="or">OR</div>' : "") +
           (IOS_TAB && !reset && !np ? '<p class="tip">' + (STANDALONE ? "You'll stay signed in on this " + DEV + " after this." : "Tip: on " + (DEV === "iPad" ? "an iPad" : "an iPhone") + ", sign in from the game's Home Screen icon. The icon and Safari keep separate sign-ins.") + '</p>' : "") +
           (up ? '<input name="n" autocomplete="nickname" placeholder="Commander name" maxlength="24">' : "") +
@@ -439,7 +440,8 @@
   };
   window.udfStory = {
     act: function (k, v, n) { return need().then(function () { return run(sb.rpc("story_act", { p_k: k, p_v: v || "", p_n: n | 0 })); }); },
-    tally: function () { return need().then(function () { return run(sb.rpc("story_tally")); }); }
+    tally: function () { return need().then(function () { return run(sb.rpc("story_tally")); }); },
+    active: function () { return need().then(function () { return run(sb.rpc("story_active", { p_days: 7 })); }); } /* v1060 commanders seen this week */
   };
   /* v622 the Glyph Wheel's shared jackpot pot: a spin adds to it, a jackpot claims from it, and its total and last winners */
   window.udfWheel = {
