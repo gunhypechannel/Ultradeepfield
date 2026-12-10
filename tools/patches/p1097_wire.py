@@ -5,7 +5,7 @@ keeping it that way:
   drawn once a frame (the strongest copy), its haze a deep storm blue at .12, the gusts softer; each copy still lands its own hits.
 * Diamond Dust (his overdrive) opened with a .55 near-white flash -> .14.
 * Khezaroth's seals (and every boss sweep that uses the same helper): every ship under a pillar exploded on the same frame, dozens of
-  additive blooms stacking into white over the fleet. They now go off one after another (45 ms apart, in waves of 8) and at most 14
+  additive blooms stacking into white over the fleet. They now go off one after another (45 ms apart, in waves of 8), 30% smaller, and at most 14
   are drawn per move; damage is unchanged.
 * Explosions everywhere: when more than 3 land within 0.4 s (huge fleets, alliance fights, sweeps), each further one draws smaller and
   dimmer (only the first 2 get a white-hot core, and only the first the big burst halo and lens flare), so a crowd of blasts reads as a crowd, never a white sheet.
@@ -38,7 +38,7 @@ rep('''      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 
 rep('ctx.globalAlpha = .55 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);',
     'ctx.globalAlpha = .14 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);')
 rep('hit[i] = t; aexBoom(b, p.x, p.y, t + 160, size, Object.keys(hit).length % 3 === 1);',
-    'hit[i] = t; const nh = Object.keys(hit).length; if (nh <= 14) aexBoom(b, p.x, p.y, t + 160 + ((nh - 1) % 8) * 45, size, nh % 3 === 1);')
+    'hit[i] = t; const nh = Object.keys(hit).length; if (nh <= 14) aexBoom(b, p.x, p.y, t + 160 + ((nh - 1) % 8) * 45, size * .7, nh % 3 === 1);')
 rep("""  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
   b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""",
 """  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
@@ -51,5 +51,5 @@ rep("const fdim = Math.min(1, (busy ? 22 : 45) / Math.max(1, b.fire.length));",
 rep('for (const [lw, c2] of [[1, C(1)], [.35, "#ffffff"]]) { ctx.strokeStyle = c2; ctx.lineWidth = wd * lw; ctx.beginPath(); ctx.moveTo(x, -H * .2); ctx.lineTo(x, y); ctx.stroke(); } ctx.drawImage(gl, x - r * 1.5, y - r * 1.5, r * 3, r * 3); } });',
     'for (const [lw, c2, a7] of [[1, C(1), .7], [.35, "#ffffff", .2]]) { ctx.globalAlpha = (1 - k3) * a7; ctx.strokeStyle = c2; ctx.lineWidth = wd * lw; ctx.beginPath(); ctx.moveTo(x, -H * .2); ctx.lineTo(x, y); ctx.stroke(); } ctx.globalAlpha = (1 - k3) * .4; ctx.drawImage(gl, x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2); } });')
 rep("b.glComp = { e: b.expo, w1: Math.min(1.2, lv0 * b.expo) * .42, w2: Math.min(1.2, lv0 * b.expo) * .75 }; return true;",
-    "const bt97 = 1 / (1 + 8 * Math.min(.5, b.flash || 0) + .06 * Math.max(0, ((b.fire || []).length + (b.flashes || []).length) - 6)); b.bd97 = Math.min(bt97, (b.bd97 || 1) + .04);   /* v1097 bloom backs off on big moments */\n    b.glComp = { e: b.expo, w1: Math.min(1.2, lv0 * b.expo) * .42 * b.bd97, w2: Math.min(1.2, lv0 * b.expo) * .75 * b.bd97 }; return true;")
+    "const bt97 = 1 / (1 + 14 * Math.min(.5, b.flash || 0) + .06 * Math.max(0, ((b.fire || []).length + (b.flashes || []).length) - 6)); b.bd97 = Math.min(bt97, (b.bd97 || 1) + .04);   /* v1097 bloom backs off on big moments */\n    b.glComp = { e: b.expo, w1: Math.min(1.2, lv0 * b.expo) * .42 * b.bd97, w2: Math.min(1.2, lv0 * b.expo) * .75 * b.bd97 }; return true;")
 open(p, "w", encoding="utf-8").write(s); print("ok v1097")
