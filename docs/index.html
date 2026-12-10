@@ -37478,7 +37478,8 @@ function bglLight(b, fxL, W, H, busy) { const G = b.gl; if (!G || !b.glOn) retur
     pass(P.down, a1[2], 3, [1 / a1[0], 1 / a1[1]]); pass(P.blur, a2[2], 4, [1 / a2[0], 0]); pass(P.blur, b2[2], 3, [0, 1 / a2[1]]);
     /* the same bloom strength the 2D path used: part of it close around each light, the rest spread wide */
     const lv0 = b.qs <= 1.25 || b.tier >= 1 ? (busy ? .5 : .78) : b.qs < 1.75 ? (busy ? .34 : .54) + (busy ? .3 : .46) * .5 : (busy ? .3 : .46) + (busy ? .26 : .42) * .5;
-    b.glComp = { e: b.expo, w1: Math.min(1.2, lv0 * b.expo) * .42, w2: Math.min(1.2, lv0 * b.expo) * .75 }; return true;
+    const bt97 = 1 / (1 + 8 * Math.min(.5, b.flash || 0) + .06 * Math.max(0, ((b.fire || []).length + (b.flashes || []).length) - 6)); b.bd97 = Math.min(bt97, (b.bd97 || 1) + .04);   /* v1097 bloom backs off on big moments */
+    b.glComp = { e: b.expo, w1: Math.min(1.2, lv0 * b.expo) * .42 * b.bd97, w2: Math.min(1.2, lv0 * b.expo) * .75 * b.bd97 }; return true;
   } catch (e) { b.glFail = 1; b.glOn = false; bglHide(b); try { errCrumb("battle GPU light: " + (e && e.message)); } catch (er) {} return false; } }
 /* end of a frame: the light, its bloom, the battlefield glows and the flash, onto the top layer */
 function bglFlush(b) { const G = b.gl; if (!G || !b.glOn) return;
