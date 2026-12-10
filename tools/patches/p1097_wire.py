@@ -9,6 +9,8 @@ keeping it that way:
   are drawn per move; damage is unchanged.
 * Explosions everywhere: when more than 3 land within 0.4 s (huge fleets, alliance fights, sweeps), each further one draws smaller and
   dimmer (its white core skipped past 6; only the first 3 get the big burst halo and the first 2 the lens flare), so a crowd of blasts reads as a crowd, never a white sheet.
+* Fireballs also dim by how much of the screen they cover together, not just by how many there are: at close zoom a handful of huge
+  fireballs overlapping on a boss's strike added up to white.
 * GAME_V 1097."""
 import sys, re
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
@@ -38,4 +40,6 @@ rep("""  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = 
   if (n97 <= 6) b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""")
 rep("if (size >= 1.5 && !b.lowFx) { (b.bursts589", "if (size >= 1.5 && !b.lowFx && n97 <= 3) { (b.bursts589")
 rep("if (size >= 1.8 && b.flares.length < 6) b.flares.push(", "if (size >= 1.8 && b.flares.length < 6 && n97 <= 2) b.flares.push(")
+rep("const fdim = Math.min(1, (busy ? 22 : 45) / Math.max(1, b.fire.length));",
+    "const fdim = Math.min(1, (busy ? 22 : 45) / Math.max(1, b.fire.length), .45 / Math.max(.01, b.fire.reduce((a2, o2) => a2 + (t >= o2.t ? o2.r1 * o2.r1 * 5.6 : 0), 0) / (W * H)));   /* v1097: and by the screen they cover */")
 open(p, "w", encoding="utf-8").write(s); print("ok v1097")
