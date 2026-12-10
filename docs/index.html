@@ -11265,7 +11265,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1084;
+const GAME_V = 1085;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -20160,7 +20160,7 @@ function beastFx(W, c, o, q, e, k, tn, fsC, live, ships) { if (!_bA) { _bA = new
    (heavy bolts in its colour) from its body into our line */
 function bossPt(BM, out) { const c = BM.grp.getWorldPosition(out), r = bossR({ kind: BM.sb ? "sboss" : "wboss", wb: BM.k, id: "sb_" + BM.k }) * .55, a = Math.random() * TAU, u = Math.random() * 2 - 1, h = Math.sqrt(1 - u * u) * r;
   return c.set(c.x + Math.cos(a) * h, c.y + u * r * .6 + (BM.b.h || 0) * BM.grp.scale.x * .3, c.z + Math.sin(a) * h); }
-function bossClashFx(W, c, o, BM, e, k, tn, shipsAt) { const live = k < .86 && !reduced; if (!live) return;
+function bossClashFx(W, c, o, BM, e, k, tn, shipsAt) { const live = k < .86 && !reduced && !c.stop85; if (!live) return;
   if (!o.bn || tn > o.bn) { o.bn = tn + 5200 + Math.random() * 1800; if (e > 1200) { try { const L = BM.sb ? (SBW[BM.k].mv || []) : (BM.b.moves || []).filter(x => x !== "hit" && x !== "link"); if (L.length && BM.k !== "aex") BM.b.act(L[(Math.random() * L.length) | 0]); if (BM.M) BM.M.next = performance.now() + 12000; } catch (er) {} } }
   if (!o.bf || tn > o.bf) { o.bf = tn + 380 + Math.random() * 420; const S2 = shipsAt(); if (S2.length) { const a = bossPt(BM, new TH.Vector3()), b = S2[(Math.random() * S2.length) | 0](new TH.Vector3()); if (!o.bcol) { const cc = new TH.Color(BM.col); o.bcol = [cc.r, cc.g, cc.b]; } o.bl.push({ a, b, t0: tn, L: a.distanceTo(b), col: o.bcol, rf: 1 }); } } }
 function bossTracers(W, o, tn, fsC, c) { if (!o.tr) { o.tr = []; const tx = W.glow.trc || (W.glow.trc = glowTex("255,255,255", 1)); for (let i = 0; i < 40; i++) { const sp = new TH.Sprite(W.additive(tx, 0xffffff, 0)); sp.renderOrder = 15; W.scene.add(sp); o.tr.push(sp); } o.trR = bossR(c.loc); }
@@ -20268,7 +20268,7 @@ function f82Warp(c, tn) { const last = c.tl == null ? tn : c.tl; c.tl = tn; cons
   sh(o.bl); sh(o.booms); if (o.f5) { sh(o.f5.rings); sh(o.f5.sparks); } if (o.f82) { sh(o.f82.mis); sh(o.f82.hx); sh(o.f82.fl); sh(o.f82.beams); sh(o.f82.chain); sh(o.f82.nums); o.f82.nB += d; o.f82.nM += d; } }
 const F82_T = {}; const f82V = () => F82_T.v || (F82_T.v = { a: new TH.Vector3(), b: new TH.Vector3(), m: new TH.Vector3(), d: new TH.Vector3(), q: new TH.Quaternion(), s: new TH.Vector3(), x: new TH.Matrix4(), up: new TH.Vector3(0, 1, 0), c: new TH.Color() });
 function f82Tick(W, c, o, tn, fsC, e, k, q, aliveA, aliveD, wpos) {
-  c.q82 = (c.q82 || new TH.Vector3()).set(q.x, q.y, q.z); if (o.f82) { o.f82.c84 = c; o.f82.q84 = c.q82; } const f = o.f82 || (o.f82 = f82Init(W, c)), V = f82V(), live = k < .86, cam = W.camera, big = !!(o.boss || o.bx), watched = !!(G3 && G3.cam.cine && G3.cam.cineBattle === c);
+  c.q82 = (c.q82 || new TH.Vector3()).set(q.x, q.y, q.z); if (o.f82) { o.f82.c84 = c; o.f82.q84 = c.q82; } const f = o.f82 || (o.f82 = f82Init(W, c)), V = f82V(), live = k < .86 && !c.stop85, cam = W.camera, big = !!(o.boss || o.bx), watched = !!(G3 && G3.cam.cine && G3.cam.cineBattle === c);
   const tgtPt = (out) => { if (aliveD.length && !big) return wpos(o.gd, aliveD[(Math.random() * aliveD.length) | 0], out); const r = big ? (o.boss ? bossR(c.loc) * .35 : fsC * 2.2) : fsC; return out.set(q.x + (Math.random() - .5) * r, q.y + (Math.random() - .3) * r * .6, q.z + (Math.random() - .5) * r); };
   // 1) heavy beams from the capital ships, every ~1.1 s (both sides when the defender is a fleet)
   if (live && tn > f.nB && aliveA.length) { f.nB = tn + 900 + Math.random() * 500; const fromA = big || !aliveD.length || Math.random() < .6, ss = fromA ? aliveA : aliveD;
@@ -20395,7 +20395,7 @@ function drawClashes(W, t, T) {
     // v178 at the Cube the defenders hold a line just outside its hull (they used to hold 11 units from its centre: inside it)
     const inK = clamp(e / 2000, 0, 1), cube = c.loc === NEXUS, aR = R * ((cube ? 1.9 - .45 * Math.max(0, Math.sin(e * .0009)) : PB[c.loc.id] || o.boss ? 1.5 : 2.5) + (1 - inK) * (c.ang != null ? 0 : 3)), dR = R * (cube ? 1.05 : PB[c.loc.id] ? .35 : .55); /* v264: planet battles pulled back (the lines were almost touching) */ /* v259: a fleet that stopped at stand-off range fights from there */
     o.ga.position.set(q.x + dx * aR - dz * wob, q.y + 1 + Math.sin(e * .0017) * .4, q.z + dz * aR + dx * wob); o.gd.position.set(q.x + dx * dR + dz * wob * .6, q.y + .6, q.z + dz * dR - dx * wob * .6);
-    o.ga.lookAt(o.gd.position); o.gd.lookAt(o.ga.position);
+    o.ga.lookAt(o.gd.position); o.gd.lookAt(o.ga.position); if (c.stop85 && c.winner === "a" && !c.a85) { c.turn85 = Math.min(1, (c.turn85 || 0) + (reduced ? 1 : .0055)); const u = c.turn85 * c.turn85 * (3 - 2 * c.turn85); o.ga.rotateY(Math.PI * u); } /* v1085 the winners turn for home */
     const pxS = (W.size[1] / 2) / Math.tan(W.camera.fov * Math.PI / 360) * W.renderer.getPixelRatio(), fsT = cube ? 1.55 : o.boss ? Math.max(2.6, bossR(c.loc) / 18) : fs; c.fs = c.fs ? c.fs + (fsT - c.fs) * .1 : fsT; const fsC = c.fs;
     if (esc0(c) && !o.cdk && (() => { try { return !!fleetKit(W, "terran"); } catch (er) { return false; } })()) { o.cdk = 1; o.cd = []; for (const sd of ["a", "d"]) { const n = clashShips(c[sd]); if (n && n.worldbreaker > 0) for (let j = 0; j < cdCount(n.worldbreaker); j++) try { const D = cdBuild(W, c, sd, j, n.worldbreaker, e); if (D) o.cd.push(D); } catch (er) {} } if (o.cd.length && G3 && G3.cam.cineBattle === c) try { cineBar(); } catch (er) {} }
     if (o.cd && o.cd.length) try { cdTick(W, c, o, q, e, k, tn, pxS, t); } catch (er) {}
@@ -20403,17 +20403,17 @@ function drawClashes(W, t, T) {
     const alive = g => (g.userData.slots || []).filter(s => !s.dead), wpos = (g, s, out) => g.localToWorld(out.set(s.x, s.y, s.z));
     // losses follow the report round by round over the first 85% of the clip
     const rs = c.rounds, ri = rs.length ? Math.min(rs.length - 1, Math.floor(clamp(k / .85, 0, .999) * rs.length)) : -1;
-    const fa = ri >= 0 ? clashCnt(rs[ri].a) / c.nA : c.winner === "d" && k > .8 ? 0 : 1, fd = ri >= 0 ? clashCnt(rs[ri].d) / c.nD : c.winner === "a" && k > .8 ? 0 : 1; c.fa = fa; c.fd = fd; c.ri = ri;
+    const fa = ri >= 0 ? clashCnt(rs[ri].a) / c.nA : c.winner === "d" && k > .8 ? 0 : 1, fd = ri >= 0 ? clashCnt(rs[ri].d) / c.nD : c.winner === "a" && k > .8 ? 0 : 1; c.fa = fa; c.fd = fd; c.ri = ri; /* v1085 */ if (fd <= 0 && !c.d85) c.d85 = tn; if (fa <= 0 && !c.a85) c.a85 = tn; c.stop85 = !!c.a85 || (!!c.d85 && tn - c.d85 > (c.loc && G.byId[c.loc.id] && !o.boss && !o.bx ? 2000 : 0));
     const boom = (p, big, hs) => { const b = o.booms.find(x => tn - x.t0 > 700) || o.booms[0]; b.t0 = tn; b.sp.position.copy(p); b.big = big; b.hs = hs || 0; fx590Boom(o, p, big, hs, tn, fsC); }; o.boom = boom;
     if (o.boss) { o.gd.visible = false; if (BM) bossClashFx(W, c, o, BM, e, k, tn, () => alive(o.ga).map(s => out => wpos(o.ga, s, out))); }
-    const BX = o.bx ? beastFx(W, c, o, q, e, k, tn, fsC, k < .86 && !reduced, () => alive(o.ga).map(s => out => wpos(o.ga, s, out))) : null; // v262 the boss or creature fights for itself
+    const BX = o.bx ? beastFx(W, c, o, q, e, k, tn, fsC, k < .86 && !reduced && !c.stop85, () => alive(o.ga).map(s => out => wpos(o.ga, s, out))) : null; // v262 the boss or creature fights for itself
     for (const [g, f, key] of [[o.ga, fa, "la"], [o.gd, fd, "ld"]]) { const sh = g.userData.slots || []; const keep = f <= 0 ? 0 : Math.max(1, Math.ceil(sh.length * f));
       if (o[key] !== keep) { if (o.boss && g === o.gd) { if (o[key] > keep && o[key] >= 0 && BM) { boom(bossPt(BM, V.clone()), 1, bossR(c.loc) * .45); try { if (BM.b.moves && BM.b.moves.includes("hit")) BM.b.act("hit"); } catch (er) {} } o[key] = keep; continue; } if (BX && g === o.gd) { if (o[key] > keep && o[key] >= 0) boom(beastPt(o.bx, BX.cen, BX.dir, V.clone(), 1.2), 1); o[key] = keep; continue; } sh.forEach((s, i) => { const dead = i >= keep; if (!s.dead && dead && o[key] >= 0) boom(wpos(g, s, V).clone(), 1); s.dead = dead; }); o[key] = keep; } } // (a boss or creature takes its losses as blasts on its hull) // the rear ships go first, each in a fireball
     for (const b of o.booms) { const a = (tn - b.t0) / 650; if (a < 0 || a > 1) { b.sp.material.opacity = 0; continue; } b.sp.material.opacity = (1 - a) * (b.big ? 1 : .7); b.sp.scale.setScalar((b.hs || fsC * (b.big ? 1.6 : .6)) * (.4 + a * 1.6)); }
     // bolts: short streaks racing between random ships of the two lines, with sparks where they land
     const P = o.bolts.geometry.attributes.position.array, C = o.bolts.geometry.attributes.color.array, live = k < .86 && !reduced;
     const aliveA = live ? alive(o.ga) : [], aliveD = live ? alive(o.gd) : [], nShots = atCube ? clamp(Math.ceil((aliveA.length + aliveD.length) / 10), 3, 14) : o.boss ? 8 : 3;
-    if (live) for (let s = 0; s < nShots; s++) { const fromA = BX || o.boss ? true : Math.random() < .5 + (fa - fd) * .3, src = fromA ? o.ga : o.gd, dst = fromA ? o.gd : o.ga, ss = fromA ? aliveA : aliveD, ds = fromA ? aliveD : aliveA;
+    if (live && !c.stop85) for (let s = 0; s < nShots; s++) { const fromA = BX || o.boss ? true : Math.random() < .5 + (fa - fd) * .3, src = fromA ? o.ga : o.gd, dst = fromA ? o.gd : o.ga, ss = fromA ? aliveA : aliveD, ds = fromA ? aliveD : aliveA;
       if (!ss.length) continue; const turn = fromA ? (o.ia = (o.ia || 0) + 1) : (o.id = (o.id || 0) + 1); wpos(src, ss[turn % ss.length], V); if (BX) { beastPt(o.bx, BX.cen, BX.dir, V2, 1); o.bx.hit = tn; } else if (o.boss) { if (BM) bossPt(BM, V2); else V2.set(q.x, q.y, q.z); } else if (ds.length) wpos(dst, ds[(Math.random() * ds.length) | 0], V2); else V2.set(q.x, q.y, q.z);
       o.bl.push({ a: V.clone(), b: V2.clone(), t0: tn, L: o.boss ? V.distanceTo(V2) : 0, col: fromA ? (c.you === "a" ? [.4, 1, 1] : [1, .35, .3]) : (c.you === "a" ? [1, .45, .2] : [.4, 1, 1]) }); }
     /* v194 in a demo battle every commander's fleet in the rings fights too: fleets take turns firing at the nearest enemy fleet */
