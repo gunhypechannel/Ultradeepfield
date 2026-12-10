@@ -10790,8 +10790,26 @@ const PK_TIER = { intro: ["Starter", "#9fd6ff"], starter: ["Starter", "#9fd6ff"]
 const PK_FEAT = ["starter_pack", "forge_adv", "ultimate"];
 const pkArt = p => p.family === "shards" ? `art/packs/pack-shards-${p.tier}.webp?v=1` : `art/packs/pack-${p.family}.webp?v=1`;
 function pkState() { const st = G.tstat || {}, tester = !!st.tester, claimed = st.claimed ? (G.packs || []).find(p => p.id === st.claimed) : null; return { st, tester, claimed }; }
+/* v1079 Google Play billing (in the Play Store app only): Digital Goods API for prices, Payment Request to buy, the server to verify */
+const PLAY = { svc: null, det: {}, ok: false, buying: null, t: 0 };
+async function playInit() { if (PLAY.svc || !("getDigitalGoodsService" in window)) return; try { PLAY.svc = await window.getDigitalGoodsService("https://play.google.com/billing"); PLAY.ok = !!PLAY.svc; } catch (e) { PLAY.svc = null; } }
+async function playPrices() { if (!PLAY.svc || !G.packs || !G.packs.length || Date.now() - PLAY.t < 300000) return; PLAY.t = Date.now();
+  try { const ids = G.packs.map(p => p.id), out = await PLAY.svc.getDetails(ids); for (const d of out || []) { let price = ""; try { price = new Intl.NumberFormat(navigator.language || "en", { style: "currency", currency: d.price.currency }).format(+d.price.value); } catch (e) { price = d.price.value + " " + d.price.currency; } PLAY.det[d.itemId] = { price, title: d.title }; }
+    if (sheet && (sheet.type === "pack" || sheet.type === "shop")) renderSheet(); } catch (e) {} }
+async function playRedeem() { if (!PLAY.svc || !window.udfPlay || G.mode !== "online") return; try { const L = await PLAY.svc.listPurchases(); for (const x of L || []) { const r = await window.udfPlay.verify(x.itemId, x.purchaseToken); if (r && r.ok) { const pk = (G.packs || []).find(q => q.id === x.itemId); if (!(pk && pk.once)) { try { await PLAY.svc.consume(x.purchaseToken); } catch (e) {} } packsLoad(true); } } } catch (e) {} }
+async function playBuy(id) { const pk = (G.packs || []).find(q => q.id === id); if (!PLAY.svc || !pk || PLAY.buying) return; if (G.mode !== "online") return toast("Purchases need the online game.", "warn");
+  PLAY.buying = id; renderSheet(); let resp = null;
+  try { const req = new PaymentRequest([{ supportedMethods: "https://play.google.com/billing", data: { sku: id } }], { total: { label: "Total", amount: { currency: "USD", value: "0" } } }); resp = await req.show(); }
+  catch (e) { PLAY.buying = null; renderSheet(); return; }
+  const token = resp && resp.details && resp.details.purchaseToken; let r = null; try { r = await window.udfPlay.verify(id, token); } catch (e) {}
+  try { await resp.complete("success"); } catch (e) {} PLAY.buying = null;
+  if (r && r.ok) { if (!pk.once) { try { await PLAY.svc.consume(token); } catch (e) {} } toast(`✓ ${pk.name} purchased. Thank you, Commander!`, "win"); packsLoad(true); }
+  else toast("Purchase received: it arrives as soon as Google confirms it.", "info");
+  renderSheet(); }
+setTimeout(() => { try { playInit().then(() => { if (PLAY.svc) { setInterval(() => { try { playPrices(); } catch (e) {} }, 5000); setTimeout(playRedeem, 8000); setInterval(playRedeem, 600000); } }); } catch (e) {} }, 1500);
 function pkBtn(p, big) { const { tester, claimed } = pkState(), can = tester && !claimed && p.tester;
   if (G.pkClaiming && G.pkClaimId === p.id) return `<button class="btn amber ${big ? "wide" : "sm"}" disabled>Claiming…</button>`; // v362
+  { const pd = PLAY.det[p.id]; if (!can && pd) return PLAY.buying === p.id ? `<button class="btn amber ${big ? "wide" : "sm"}" disabled>Opening Google Play…</button>` : `<button class="btn amber ${big ? "wide" : "sm"}" data-act="playBuy" data-k="${esc(p.id)}">Buy · ${esc(pd.price)}</button>`; } /* v1079 */
   return can ? `<button class="btn amber ${big ? "wide" : "sm"}" data-act="packClaim" data-k="${esc(p.id)}">Claim free</button>` : `<button class="btn ${big ? "wide" : "sm"}" disabled>${tester ? (claimed && claimed.id === p.id ? "Claimed ✓" : "Claimed this week") : "Coming soon"}</button>`; }
 function pkCard(p, feat) { const t = PK_TIER[p.tier] || ["", "#55d6e8"];
   return `<div class="pkcard${feat ? " feat" : ""}" style="--pt:${t[1]}" data-act="packOpen" data-k="${esc(p.id)}" role="button" tabindex="0"><div class="pkart" style="background-image:url(${pkArt(p)})"><span class="pkp">$${Number(p.priceUsd).toFixed(2)}</span>${+p.priceUsd > 0 ? `<span class="pkpp">+${fmt(Math.round(+p.priceUsd * PP_USD))} PP</span>` : ""}${t[0] ? `<i class="pkt">${t[0]}</i>` : ""}</div>
@@ -11247,7 +11265,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1078;
+const GAME_V = 1079;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -39836,6 +39854,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   throneTitle: d => { const h = thrHold(); if (!h || h.leader !== G.me) return; const cur = (h.titles || {})[d.u] || "", ks = ["", "rim", "quarter", "herald", "exile"], nx = ks[(ks.indexOf(cur) + 1) % ks.length];
     window.udfThrone.title(d.u, nx).then(r => { if (r && r.ok) { h.titles = r.titles; renderSheet(); toast(nx ? `${nameOf(d.u)} is now ${THR_T[nx][0]}.` : `${nameOf(d.u)} no longer carries a title.`, "info"); } }).catch(() => {}); },
   langSet: d => { const v = d.v; if (!LANGS.some(x => x[0] === v)) return; try { localStorage.setItem("udf.lang", v); } catch (e) {} if (v === I18N.lang) return; toast(v === "en" ? "Language: English. Reloading…" : "Language changed. Reloading…", "info"); setTimeout(() => location.reload(), 600); },
+  playBuy: d => playBuy(d.k),
   nameSave: () => { const v = (($("#cnin") || {}).value || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim();
     if (v.length < 2 || v.length > 20) return toast("Pick a name of 2 to 20 characters.", "warn");
     if (!/^[\p{L}\p{N} ._'-]+$/u.test(v)) return toast("Use letters, numbers, spaces and . _ ' - only.", "warn");

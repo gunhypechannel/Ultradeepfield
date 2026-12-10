@@ -391,6 +391,9 @@
   /* v342 premium packs: the catalog, tester claims and grant delivery. Purchases are not wired: only the owner or a store-verifying
      server function can create a purchase grant; the game only reads, claims tester packs and acknowledges what it applied. */
   function need() { if (!sb || !me) return Promise.reject(Object.assign(new Error("Sign in first."), { code: "unavailable" })); return Promise.resolve(); }
+  window.udfPlay = { /* v1079 Google Play purchases, verified on the server (play_verify) */
+    verify: function (pack, token) { return need().then(function () { return sb.functions.invoke("play_verify", { body: { pack: pack || "", token: token || "" } }).then(function (r) { return (r && r.data) || { ok: false, why: (r && r.error && r.error.message) || "error" }; }); }); }
+  };
   window.udfShop = {
     packs: function () { return need().then(function () { return run(sb.from("shop_packs").select("id,data,once_per_account,tester_eligible,sort").order("sort")); }); },
     status: function () { return need().then(function () { return run(sb.rpc("tester_status")); }); },
