@@ -11265,7 +11265,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1088;
+const GAME_V = 1089;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -12823,7 +12823,7 @@ const rotW = T => Math.floor((T - ROT0) / WEEK), rotKey = w => w < 0 ? null : se
 const rotFinale = s0 => { const w = Math.floor((s0 - ROT_SEA0) / WEEK); return w >= SEA_W * PRO && w % SEA_W === SEA_W - 1; }; /* v1025 */ /* v575 the prologue finales are omens */
 const rotStartOf = (key, T) => { const sm = ROTS.includes(key) || ROTS_X.includes(key), K = sm ? rotKeyS : rotKey, B = ROT0, W = sm ? rotWs(T) : Math.floor((T - B) / WEEK); for (let i = 0; i <= 44; i++) { const w = W - i; if (w < 0) return null; if (K(w) === key) return sm ? satOf(w) : B + w * WEEK; } return null; };
 const rotNextOf = (key, T) => { const sm = ROTS.includes(key) || ROTS_X.includes(key), K = sm ? rotKeyS : rotKey, B = ROT0, W = Math.max(0, sm ? rotWs(T) : Math.floor((T - B) / WEEK)); for (let w = W; w <= W + 45; w++) { const s0 = sm ? satOf(w) : B + w * WEEK; if (K(w) === key && s0 > T) return s0; } return T + WEEK; };
-const evWeek = T => Math.floor((T - EV_BASE) / WEEK), evStart = w => EV_BASE + w * WEEK, evActive = T => T < evStart(evWeek(T)) + EV_DUR;
+const evWeek = T => Math.floor((T - EV_BASE) / (2 * WEEK)), evStart = w => EV_BASE + w * 2 * WEEK /* v1089 every other weekend */, evActive = T => T < evStart(evWeek(T)) + EV_DUR;
 const GLORY_T = { 15: "Sovereigns of the Cube", 10: "Wardens of the Cube", 5: "Cube Vanguard" };
 const cargoOf = (n, r = S.r) => Object.keys(n).reduce((a, k) => a + (SH[k] ? SH[k].cargo * (CLASS_OF[k] === "utility" ? 1.1 * (r === S.r && cmdClass() === "collector" ? 1.25 : 1) : 1) * (n[k] || 0) : 0), 0) * (1 + .15 * (r.logistics || 0) + .05 * (r.hyperT || 0)) * (r === S.r ? 1 + fsB("cargo") / 100 : 1);
 const stock = lvl => ({ m: Math.round(600 * lvl ** 1.5 + 400), c: Math.round(350 * lvl ** 1.5 + 200), g: Math.round(120 * lvl ** 1.5) });
@@ -16651,7 +16651,7 @@ function cubeResult(T) {
   if (dm && T - dm.at < 6 * 3600e3) return dm; // a stress test or demo run in the last six hours
   if (G.glory && G.glory.ranks.length) return { ranks: G.glory.ranks.map(r => ({ aid: r.aid, name: r.name, tag: r.tag, bonus: r.bonus, pts: r.pts })) };
   return null; }
-const GLORY_GIVES = { 15: "+15% production and +10% fleet damage for a week · ◆150 and an Epic gift for every member", 10: "+10% production for a week", 5: "+5% production for a week" };
+const GLORY_GIVES = { 15: "+15% production and +10% fleet damage for two weeks · ◆150 and an Epic gift for every member", 10: "+10% production for two weeks", 5: "+5% production for two weeks" };
 function cubeResultCard(T, r) {
   r = r || cubeResult(T); if (!r) return ""; const img = (n, aid, cls) => `<img class="${cls}" src="${crestArt(n)}" alt="" aria-hidden="true"${aid ? ` onerror="this.onerror=null;this.src='${crestURL(aid)}'"` : ""}>`;
   if (r.demo) { const w = r.win, l = r.lose;
@@ -17052,7 +17052,7 @@ const EV_HOW = {
   gw: { s: [["⚔", "Wait for the war", "The Galaxy War runs on its own schedule. The countdown is above."], ["💥", "Fight commanders", "Damage you deal to other commanders' ships scores PvP points."], ["🏆", "Win battles", "Every win, attacking or defending, adds a bonus."], ["🎁", "Claim", "Milestones as soon as you reach them; rank rewards after the war ends."]],
     go: ["Open the galaxy", "nav", { v: "galaxy" }], p: [["Damage to commanders' ships", "PvP points"], ["A win, attacking or defending", "bonus"]],
     tip: "Defending counts too, Commander. A strong home fleet scores while you sleep." },
-  cube: { s: [["■", "Friday, 18:00 UTC", "The Battle for the Cube runs for 48 hours every weekend."], ["⚔", "Seize it", "Beat the Hive Warden, or the fleets stationed by the alliance holding it."], ["🛡", "Hold it", "Station fleets at the Cube to defend it. Every minute your alliance holds it counts."], ["👑", "Be holding at the end", "Whoever holds it when time runs out is crowned Sovereigns of the Cube."]],
+  cube: { s: [["■", "Friday, 18:00 UTC", "The Battle for the Cube runs for 48 hours every other weekend."], ["⚔", "Seize it", "Beat the Hive Warden, or the fleets stationed by the alliance holding it."], ["🛡", "Hold it", "Station fleets at the Cube to defend it. Every minute your alliance holds it counts."], ["👑", "Be holding at the end", "Whoever holds it when time runs out is crowned Sovereigns of the Cube."]],
     go: ["Fly to the Cube", "nexus", {}], p: [["Every minute your alliance holds it", "hold time"], ["Holding it when the timer ends", "the crown"]],
     tip: "The last hour decides everything, Commander. Save a fleet for it." },
   rw: { s: [["▣", "Log in every day", "Every day you play adds to your login rewards, VIP points included."], ["★", "Today's challenge", "Each day has its own challenge with three reward tiers."], ["◷", "Stay a while", "Online Bonus rewards come while the game is open."], ["▲", "Grow", "Level and Bonus Builder rewards pay out as your empire grows."]],
@@ -17416,6 +17416,7 @@ function nexusNow(T = now()) { const w = evWeek(T), d = G.nexus; return d && d.w
 function nexusStandings(T = now()) {
   const cur = nexusNow(T), pts = Object.assign({}, cur.points);
   if (cur.holder && evActive(T)) pts[cur.holder] = (pts[cur.holder] || 0) + Math.max(0, T - cur.since);
+  try { if (typeof THRS !== "undefined" && THRS.st && THRS.st.mo === "P" + evWeek(T)) for (const x of THRS.st.board || []) pts[x.a] = (pts[x.a] || 0) + (+x.p || 0) * 60000; } catch (e) {} /* v1089 Cube assaults */
   return Object.entries(pts).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 }
 function nexusDefense(cur) {
@@ -17495,7 +17496,7 @@ function gloryReturns() {
   const mine = g.returns[G.me]; S.nexusRet = g.week;
   if (mine && Object.keys(mine).length) { for (const k in mine) S.ships[k] = (S.ships[k] || 0) + mine[k]; note(`Ships stationed at the Cube returned to ${S.homeName}.`, "win"); }
   const r = S.ally && g.ranks.find(x => x.aid === S.ally);
-  if (r) { const sh = { 15: 60, 10: 30, 5: 15 }[r.bonus] || 0; vipAdd({ 15: 600, 10: 300, 5: 150 }[r.bonus] || 0, "Battle for the Cube"); S.shards = (S.shards || 0) + sh; note(`${allyTag(S.ally)} earned the title ${GLORY_T[r.bonus]}: +${r.bonus}% production until next week's battle, and ◆${sh} Void Shards.`, "win"); }
+  if (r) { const sh = { 15: 60, 10: 30, 5: 15 }[r.bonus] || 0; vipAdd({ 15: 600, 10: 300, 5: 150 }[r.bonus] || 0, "Battle for the Cube"); S.shards = (S.shards || 0) + sh; note(`${allyTag(S.ally)} earned the title ${GLORY_T[r.bonus]}: +${r.bonus}% production until the next battle, and ◆${sh} Void Shards.`, "win"); }
   dirty();
 }
 
@@ -26956,7 +26957,7 @@ const TOUR_SAY = ["This is your homeworld, Commander. Everything you build start
   "These are your neighbours, the worlds orbiting closest to you. Some will be friends. Some will be targets.",
   "This is your layer of the galaxy. Every layer further in is richer, and more dangerous.",
   "And this is the whole galaxy. The colour around each world shows which alliance controls it.",
-  "At the very heart lies the Void, and the Cube that every alliance fights for each weekend.",
+  "At the very heart lies the Void, and the Cube that every alliance fights for every other weekend.",
   "Tap any world to spy on it, attack it, send it cargo, or add it to your favourites. Where we go next is your call, Commander."]; // v410 the Advisor narrates the tour
 const tourVoiceOn = () => { const a = VOICE.au; return !!(a && !a.paused && !a.ended && TOUR_SAY.some(l => a.src.includes(voiceKey(l)))); };
 function tourStop() { clearTimeout(tourT); tourT = null; const el = $("#tourcap"); if (el) el.hidden = true; if (tourVoiceOn()) voiceStop(); }
@@ -38671,7 +38672,7 @@ setInterval(() => { try { if (!S || G.mode !== "online" || !window.udfRef || S.r
 const COMP_ON = () => G.mode === "online" && window.udfArena;
 function compTiles() { const t = (act, ic0, col, b, sm) => `<button class="ctile" style="--c:${col}" data-act="${act}"><span class="ctic">${ic0}</span><b>${b}</b><small>${sm}</small></button>`;
   const a = AR.me && AR.me.rating != null ? `${arenaDiv(AR.me.rating)[1]} · ${AR.me.rating}` : "Ranked fleet battles", th = thrLive() ? "● The war is on" : `Next war in ${ftime(thrNext() - now())}`;
-  return t("arenaOpen", "⚔", "#ff7a5a", "Arena", a) + t("leagueOpen", "🏆", "#7dffa0", "Alliance League", S.ally ? "This week's table" : "Join an alliance to score") + t("throneOpen", "♛", "#ffd27a", "Throne War", th); }
+  return t("arenaOpen", "⚔", "#ff7a5a", "Arena", a) + t("leagueOpen", "🏆", "#7dffa0", "Alliance League", S.ally ? "This week's table" : "Join an alliance to score") + t("throneOpen", "♛", "#ffd27a", "Cube Regent", th); }
 /* --- the Arena --- */
 const ARENA_DIV = [[1600, "Judge's Gold", "#ffd27a", 150], [1400, "Platinum", "#bfe8ff", 100], [1250, "Gold", "#ffcf5a", 70], [1100, "Silver", "#d8e2ee", 40], [0, "Bronze", "#d08a4a", 20]];
 const arenaDiv = r => ARENA_DIV.find(d => r >= d[0]) || ARENA_DIV[4];
@@ -38718,30 +38719,30 @@ function shLeague() { const hd = `<div class="hd"><div style="flex:1;min-width:0
   return hd + (S.ally ? `<p class="note">${mineI >= 0 ? `Your alliance is ${mineI + 1}${mineI === 0 ? "st" : mineI === 1 ? "nd" : mineI === 2 ? "rd" : "th"} this week.` : "Your alliance hasn't scored yet this week."}</p>` : `<p class="note">Join an alliance to score for it.</p>`) + pay + `<h2 class="sec">This week</h2>${tbl(rows)}` + `<p class="note">Rewards: 1st ◆200 · 2nd–3rd ◆100 · 4th–10th ◆50 · every other scoring alliance ◆20.</p>`; }
 /* --- the Throne War: days 1-3 of every month (UTC) --- */
 const THRS = { st: null, t: 0, busy: 0 };
-const thrLive = (T = now()) => new Date(T).getUTCDate() <= 3;
-function thrNext(T = now()) { const d = new Date(T); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + (d.getUTCDate() <= 3 ? 0 : 1), d.getUTCDate() <= 3 ? d.getUTCDate() : 1); }
-const thrEnd = (T = now()) => { const d = new Date(T); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 4); };
+const thrLive = (T = now()) => evActive(T); /* v1089 the Cube assaults run during the Battle for the Cube */
+function thrNext(T = now()) { return evStart(evWeek(T) + 1); }
+const thrEnd = (T = now()) => evStart(evWeek(T)) + EV_DUR;
 const THR_T = { rim: ["Warden of the Rim", 5], quarter: ["Quartermaster", 5], herald: ["Herald", 3], exile: ["Exile", -5] };
 function throneLoad(force) { if (!COMP_ON() || !window.udfThrone || THRS.busy) return; if (!force && Date.now() - THRS.t < 30000 && THRS.st) return; THRS.busy = 1; THRS.t = Date.now();
   window.udfThrone.state().then(s => { THRS.st = s; }).catch(() => {}).finally(() => { THRS.busy = 0; if (sheet && sheet.type === "throne") renderSheet(); }); }
-function thrHold() { const h = THRS.st && THRS.st.hold; if (!h) return null; const d = new Date(now()), mo = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; const [y, m] = h.mo.split("-").map(Number), [y2, m2] = mo.split("-").map(Number); return (y2 * 12 + m2) - (y * 12 + m) <= 1 ? h : null; }
-function throneProd() { try { if (!S || G.mode !== "online") return 0; const now0 = Date.now(); if (!THRS.st || now0 - THRS.t > 600000) throneLoad(); const h = thrHold(); if (!h) return 0; let v = 0; if (S.ally && h.ally === S.ally) v += 5; const t = (h.titles || {})[G.me]; if (t && THR_T[t]) v += THR_T[t][1]; return v; } catch (e) { return 0; } }
-function shThrone() { const T = now(), live = thrLive(T), hd = `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter">MONTHLY · THE CORE</div><h2>♛ The Throne War</h2><p class="note">On the first three days of every month alliances assault the Throne at the Core. The alliance with the most points holds it for the month: every member gets +5% production, and its leader, the Regent, gives out four titles.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
-  if (!COMP_ON()) return hd + `<p class="note">The Throne War needs the shared galaxy.</p>`; throneLoad(); const st = THRS.st; if (!st) return hd + `<p class="note">Loading…</p>`;
+function thrHold() { const h = THRS.st && THRS.st.hold; if (!h || !/^P\d+$/.test(h.mo || "")) return null; const w = evWeek(now()), hw = +h.mo.slice(1); return hw === w || hw === w - 1 ? h : null; }
+function throneProd() { try { if (!S || G.mode !== "online") return 0; const now0 = Date.now(); if (!THRS.st || now0 - THRS.t > 600000) throneLoad(); const h = thrHold(); if (!h) return 0; let v = 0; /* v1089 the crown gives the alliance its production; the Regent's titles stay */ const t = (h.titles || {})[G.me]; if (t && THR_T[t]) v += THR_T[t][1]; return v; } catch (e) { return 0; } }
+function shThrone() { const T = now(), live = thrLive(T), hd = `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter">EVERY OTHER WEEKEND · THE CUBE</div><h2>♛ Cube assaults &amp; the Regent</h2><p class="note">During the Battle for the Cube (every other Friday 18:00 UTC, for 48 hours) you can assault the Cube's guard once every 30 minutes, even when you can't be there live: each point counts as a minute of holding the Cube. When the battle ends, the crowned alliance's leader becomes Regent and gives out four titles until the next battle.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
+  if (!COMP_ON()) return hd + `<p class="note">Cube assaults need the shared galaxy.</p>`; throneLoad(); const st = THRS.st; if (!st) return hd + `<p class="note">Loading…</p>`;
   const h = thrHold(), L = st.board || [], nm = a => ((G.alliances || {})[a] || {}).name || "An alliance", nx = st.last ? st.last + 30 * 60e3 : 0;
   const stat = live ? `<div class="thlive"><b>● THE WAR IS ON</b><span>ends in <b data-end="${thrEnd(T)}">${ftime(thrEnd(T) - T)}</b></span></div>` : `<div class="thlive off"><b>Next war</b><span>in <b data-end="${thrNext(T)}">${ftime(thrNext(T) - T)}</b></span></div>`;
   const can = live && S.ally && (!nx || nx <= T);
   const btn = live ? (S.ally ? `<button class="btn amber wide" data-act="throneHit" ${can ? "" : "disabled"}>${can ? "⚔ Assault the Throne" : `Next assault in ${ftime(nx - T)}`}</button><p class="note">Each assault is a battle against the Throne's guard with your home warships (nothing is lost). Up to 100 points; one every 30 minutes.</p>` : `<p class="note">Join an alliance to fight for the Throne.</p>`) : "";
   const board = `<ol class="lgt">${L.length ? L.map((x, i) => `<li class="${x.a === S.ally ? "me" : ""}"><span>${i + 1}. ${esc(nm(x.a))}</span><b>${x.p}</b></li>`).join("") : "<li><span>No assaults yet this month.</span></li>"}</ol>`;
   let hold = ""; if (h) { const lead = h.leader === G.me, tl = h.titles || {}; hold = `<div class="thhold"><small>HOLDS THE THRONE · ${esc(h.mo)}</small><b>♛ ${esc(nm(h.ally))}</b><span>Regent: ${esc(nameOf(h.leader))}</span><div class="thtl">${Object.keys(THR_T).map(k => { const u = Object.keys(tl).find(x => tl[x] === k); return `<span>${THR_T[k][0]} (${THR_T[k][1] > 0 ? "+" : ""}${THR_T[k][1]}%): <b>${u ? esc(nameOf(u)) : "—"}</b></span>`; }).join("")}</div>${(tl[G.me] && THR_T[tl[G.me]]) ? `<p class="note">You carry the title <b>${THR_T[tl[G.me]][0]}</b>.</p>` : ""}${lead ? thrRegentHTML(tl) : ""}</div>`; }
-  let claim = ""; if (!live && S.ally && L.length && L[0].a === S.ally && (!h || h.mo !== (st.mo || "")) && myAlly() && myAlly().leader === G.me) claim = `<button class="btn amber wide" data-act="throneClaim">♛ Claim the Throne for ${esc(nm(S.ally))}</button>`;
+  let claim = ""; if (!live && S.ally && (() => { try { const r = cubeResult(now()); return r && r.ranks && r.ranks[0] && r.ranks[0].aid === S.ally; } catch (e) { return false; } })() && (!h || h.mo !== (st.mo || "")) && myAlly() && myAlly().leader === G.me) claim = `<button class="btn amber wide" data-act="throneClaim">♛ Claim the Throne for ${esc(nm(S.ally))}</button>`;
   return hd + stat + btn + claim + hold + `<h2 class="sec">This month's assaults</h2>${board}`; }
 function thrRegentHTML(tl) { const cand = Object.keys(G.players || {}).filter(u => u !== G.me && !isBot(u)).sort((a, b) => ((G.players[b] || {}).score || 0) - ((G.players[a] || {}).score || 0)).slice(0, 15);
   return `<h2 class="sec">Give titles (Regent)</h2><div class="thcand">${cand.map(u => `<div class="refr"><span><b>${esc(nameOf(u))}</b><small>${tl[u] && THR_T[tl[u]] ? THR_T[tl[u]][0] : "No title"}</small></span><button class="btn ghost sm" data-act="throneTitle" data-u="${esc(u)}">Change</button></div>`).join("")}</div>`; }
 function throneHit() { if (!thrLive() || !S.ally) return; const mine = arenaFleetNow(); if (!sumShips(mine)) return toast("You need warships at home to assault the Throne.", "warn");
   const pw = Math.max(1, Math.round(Math.sqrt(sumShips(mine)))), lvl = Math.min(30, 8 + Math.floor((myCmdLv() || 1) / 2)), D = stacksOf({ battleship: pw * 2, destroyer: pw * 3, fighter: pw * 18, plasma: Math.max(1, Math.round(pw / 2)) }, { mon: lvl }, "monster");
   const res = simulate(stacksOf(mine, techOf(null), G.me), D), d0 = sumShips(res.start.d || {}), dl = sumShips(res.dLeft || {}), pts = clamp(Math.round(10 + 90 * (d0 ? 1 - dl / d0 : 0)), 10, 100);
-  const rep = mkRep({ at: now(), kind: "attack", test: 1, title: "The Throne War · assault", aUids: [G.me], aName: S.homeName + " Fleet", dName: "The Throne's guard", lvl, ptype: "gas", fortL: 0, alien: true, start: res.start, rounds: res.rounds, winner: res.winner, sim: res.sim, lossA: lossesOf(res.start.a, res.aLeft), lossD: lossesOf(res.start.d, res.dLeft) });
+  const rep = mkRep({ at: now(), kind: "attack", test: 1, title: "Cube assault", aUids: [G.me], aName: S.homeName + " Fleet", dName: "The Cube's guard", lvl, ptype: "gas", fortL: 0, alien: true, start: res.start, rounds: res.rounds, winner: res.winner, sim: res.sim, lossA: lossesOf(res.start.a, res.aLeft), lossD: lossesOf(res.start.d, res.dLeft) });
   closeSheet(); playBattle(rep);
   window.udfThrone.hit(S.ally, pts).then(r => { if (r && r.ok) { leagueAdd(2); setTimeout(() => toast(`♛ Throne assault: +${r.pts} points for your alliance.`, "win"), 4000); } else if (r && r.why === "wait") toast("Your next assault is ready in a few minutes.", "info"); THRS.t = 0; }).catch(() => {}); }
 /* v1078 the game in five more languages: exact-match swaps of rendered text from docs/i18n.json */
