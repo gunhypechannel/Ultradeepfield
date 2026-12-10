@@ -122,6 +122,7 @@ b.omh { color: #ffd36b; }
 #jdmo{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 176px);transform:translate(-50%,-12px);z-index:130;width:min(92vw,400px);opacity:0;transition:opacity .8s ease,transform .8s ease;pointer-events:none}#jdmo.on{opacity:1;transform:translate(-50%,0)}
 #jdmo .jdmo{pointer-events:auto;display:flex;gap:10px;align-items:center;width:100%;padding:6px;border-radius:14px;background:rgba(4,10,8,.9);border:1px solid rgba(120,255,150,.3);color:#eef;text-align:left}#jdmo .jdmo.cracked{border-color:rgba(255,90,70,.45)}#jdmo .jdmo.held{border-color:rgba(255,210,122,.5)}
 #jdmo .jdart{width:120px;flex:0 0 auto;border-radius:10px;overflow:hidden}#jdmo span{display:grid;gap:2px}#jdmo small{font-size:.6rem;letter-spacing:.22em;color:#7dffa0}#jdmo em{font-style:normal;font-size:.76rem;opacity:.75}
+.jdlore{font-style:italic;color:#cfeedd;opacity:.92}
 </style></head><body>
 <div id="boot" style="position:fixed;inset:0;z-index:2147483000;background:#05090f;color:#cfe0ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:600 15px/1.3 system-ui,sans-serif;letter-spacing:.32em;transition:opacity 1.2s ease"><div style="font-size:1.35rem;text-shadow:0 0 18px rgba(120,170,255,.45)">ULTRA DEEP FIELD</div><div style="width:min(56vw,240px);height:3px;border-radius:2px;background:rgba(140,170,230,.14);overflow:hidden"><i style="display:block;height:100%;width:36%;background:linear-gradient(90deg,transparent,#8fb4ff,transparent);animation:bootb 2.6s ease-in-out infinite"></i></div><small style="font-weight:400;font-size:.68rem;letter-spacing:.28em;opacity:.55">CHARTING THE DEEP FIELD</small><style>@keyframes bootb{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}@media (prefers-reduced-motion:reduce){#boot i{animation:none!important;width:100%!important;opacity:.5}}</style></div>
 <script>/* v1070 the title card while the game loads */document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("boot");if(!b)return;setTimeout(function(){b.style.opacity="0";b.style.pointerEvents="none";setTimeout(function(){b.remove()},1300)},250)});</script>
@@ -11231,7 +11232,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1073;
+const GAME_V = 1074;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -14503,13 +14504,13 @@ function sealRiftBuild(W) { const g = new TH.Group(), AB = TH.AdditiveBlending;
   const core = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,255,255", 1), color: 0xffffff, transparent: true, opacity: .55, blending: AB, depthWrite: false })); core.scale.setScalar(16);
   g.add(r1, r2, core); g.position.y = 8; W.scene.add(g); return { g, r1, r2, core }; }
 function sealMap(W, t, T) { const Z = W.seal || (W.seal = { m: {}, lt: 0, led: [], nx: null }); if (!Z.gold) { Z.gold = new TH.Color(0xffc860); Z.red = new TH.Color(0xff3a2a); }
-  if (t > Z.lt) { Z.lt = t + 3000; try { Z.led = finLedger(T); Z.nx = sealNext(T); } catch (e) { Z.led = []; Z.nx = null; } }
+  if (t > Z.lt) { Z.lt = t + 3000; try { Z.led = finLedger(T); Z.nx = sealNext(T); Z.worthy = jdLast(T) === "worthy"; } catch (e) { Z.led = []; Z.nx = null; } }
   const hide = !!G.chr, tt = reduced ? 0 : t * .001, stN = sealStage(Z.nx);
   for (let ch = 1; ch <= 10; ch++) { const M = Z.m[ch] || (Z.m[ch] = sealMonBuild(W, ch)); M.g.visible = !hide; if (hide) continue;
     const L = Z.led.find(x => x.ch === ch), D = L ? FIN_EV[L.k] : null, st = L ? L.st : "soon", stg = Z.nx && Z.nx.ch === ch ? stN : 0, col = D ? D.col : "#8fb4ff";
     if (M.col !== col) { M.col = col; M.cc = new TH.Color(col); }
     let ec = M.cc, em = .3, halo = .3, emb = 0, beam = 0, ring = 0, tilt = 0;
-    if (st === "held") { ec = Z.gold; em = .55 + .08 * Math.sin(tt * .7 + ch); ring = .75; halo = .38; }
+    if (st === "held") { ec = Z.gold; em = .55 + .08 * Math.sin(tt * .7 + ch); ring = .75; halo = .38; } else if (ch === 1 && st === "soon" && Z.worthy) ring = .32; /* v1074 last year Worthy */
     else if (st === "cracked") { ec = Z.red; em = .3 + .25 * Math.max(0, Math.sin(tt * 1.9 + ch * 1.7)); halo = .28; tilt = .22; }
     if (stg === 4 || st === "live") { ec = M.cc; em = 1.1 + .25 * Math.sin(tt * 1.4); halo = .85; beam = .32 + .08 * Math.sin(tt * 1.1); emb = 1; }
     else if (stg) { ec = M.cc; em = .35 + stg * .22 + .12 * stg * Math.sin(tt * (.7 + stg * .25)); halo = .3 + stg * .16; emb = stg / 3; }
@@ -14603,15 +14604,32 @@ function judgePanel(T) { const L = judgeLit(T), led = finLedger(T), h = (() => {
     notes.push(`<li class="${w > 0 ? "up" : "dn"}"><span><b>${esc(k === "harb" ? "The Eclipse Harbinger" : C ? C.t : k)}</b>${esc(rec)}</span><em>${w > 0 ? "▲ strain" : "▼ strain"}</em></li>`); }
   const tn = titansOwned(); if (tn) notes.push(`<li class="up"><span><b>Titans</b>You command ${tn} Titan${tn === 1 ? "" : "s"}. Every Titan built strains the seals.</span><em>▲ strain</em></li>`);
   const sh = S.sealSh || {}, shN = Object.values(sh).reduce((a, b) => a + (b | 0), 0), pat = Object.values(S.sealW || {}).reduce((a, b) => a + (b | 0), 0), fights = Object.keys(S.sealHt || {}).length;
-  return `<h2 class="sec">👁 The Judge</h2><div class="jdcard">${judgeArtHTML(L, led)}<div class="jdbody"><small>THE ARCHITECTS' LAST WARDEN</small><p class="note">${L} of 6 eyes open. He carries the Seal Ledger on his hand: gold for a seal held, red for a seal cracked.${nx ? ` The Verdict, at the Eclipse: <b data-end="${nx}">${ftime(nx - T)}</b>.` : ""}</p>${zone}${fc}
-    ${last ? `<div class="jdlast" style="--vc:${JUDGE_VC[last]}"><small>LAST YEAR'S VERDICT</small><b>${JUDGE_VN[last]}</b>${ECL_SAY[last] ? `<p>“${esc(ECL_SAY[last][1])}”</p>` : ""}</div>` : ""}</div></div>
+  return `<h2 class="sec">👁 The Judge</h2><div class="jdcard">${judgeArtHTML(L, led)}<div class="jdbody"><small>THE ARCHITECTS' LAST WARDEN</small><p class="jdlore">When the Architects left, they left one part of themselves behind: their judgement, given a body. He weighs us the way they would have, and the Seal Ledger on his hand is the only record they kept of who held the line.</p><p class="note">${L} of 6 eyes open. He carries the Seal Ledger on his hand: gold for a seal held, red for a seal cracked.${nx ? ` The Verdict, at the Eclipse: <b data-end="${nx}">${ftime(nx - T)}</b>.` : ""}</p>${zone}${fc}
+    ${last ? `<div class="jdlast" style="--vc:${JUDGE_VC[last]}"><small>LAST YEAR'S VERDICT</small><b>${JUDGE_VN[last]}</b>${ECL_SAY[last] ? `<p>“${esc(ECL_SAY[last][1])}”</p>` : ""}${jdLastFx(last)}</div>` : ""}</div></div>
     <h2 class="sec">The Judge's notes</h2>${notes.length ? `<ol class="jdnotes">${notes.join("")}</ol>` : `<p class="note">Nothing you've chosen has moved the seals yet. Choices that strain or ease them are written here.</p>`}
     <div class="jdrec"><div><b>${shN}</b><small>seal shards</small></div><div><b>${pat}</b><small>breach patrols</small></div><div><b>${fights}</b><small>finales fought</small></div></div>`; }
 /* the moment a seal's result is filed: his hand marks it */
+/* v1074 the Judge: last year's verdict lasts, and the Advisor speaks of him (approved lines) */
+const JD_SAY = { gold: "Gold on his hand, Commander. He saw that.", red: "Red. He'll carry that mark to the Eclipse.", eye: "Another eye is open. He's paying closer attention now.", want: "If he weighed us today, Commander, we'd be found wanting. We still have time.", worthy: "Seven seals. If the Eclipse came now, he'd find us worthy.", month: "One month until he weighs us. Every seal still counts." };
+function jdLast(T) { try { const s0 = finLast("ecl", T); if (s0 != null && T - s0 < FIN_YEAR) return eclVerdict(s0); } catch (e) {} return null; }
+function jdWantP() { try { return jdLast(now()) === "wanting" ? 8 : 0; } catch (e) { return 0; } }
+function jdLastFx(v) { if (v === "worthy") { const sh = Object.values((S && S.sealSh) || {}).some(n => n > 0); return `<p class="note">Seal I's monument wears a faint gold ring until its chapter ends.${sh ? " <b style=\"color:#ffd27a\">Your title: Worthy of the Judge.</b>" : ""}</p>`; }
+  if (v === "wanting") return `<p class="note">This year began with a heavier Seal Strain.</p>`; return `<p class="note">He is waiting to see what this year brings.</p>`; }
+function jdTick() { if (!S || !S.intro || (typeof omQuiet === "function" && omQuiet())) return; const T = now(); S.jd = S.jd || {}; const J = S.jd;
+  /* an omen opens another eye */
+  const L = judgeLit(T); if (J.eye == null) J.eye = L; else if (L > J.eye) { J.eye = L; dirty(); try { say([JD_SAY.eye]); } catch (e) {} return; }
+  if (!sealBegun(T)) return;
+  /* the forecast */
+  let h = 0; try { h = eclHeld(T); } catch (e) {} const v = judgeVerd(h); if (J.fc == null) J.fc = v; else if (v !== J.fc) { const was = J.fc; J.fc = v; dirty(); if (v === "wanting" && was === "weighed") { try { say([JD_SAY.want]); } catch (e) {} return; } if (v === "worthy") { try { say([JD_SAY.worthy]); } catch (e) {} return; } }
+  /* a month before the Eclipse */
+  let nx = null; try { nx = finNext("ecl", T); } catch (e) {} if (nx && nx - T < 30 * 864e5 && nx > T && J.mon !== nx) { J.mon = nx; dirty(); try { say([JD_SAY.month]); } catch (e) {} return; }
+  /* the year after Found Wanting: her promise when the first build-up begins */
+  const N = sealNext(T); if (N && N.ch === 1 && sealStage(N) >= 1 && jdLast(T) === "wanting" && J.prom !== N.at) { J.prom = N.at; dirty(); try { say([ECL_SAY.wanting[1]]); } catch (e) {} } }
+setInterval(() => { try { jdTick(); } catch (e) {} }, 9000);
 function judgeMoment() { if (!S || !S.sealDisp || $("#jdmo") || $("#adv") || battle || G.chr || G.cineOn) return; S.jdmSeen = S.jdmSeen || {}; const T = now();
   const e = Object.entries(S.sealDisp).find(([k, d]) => !S.jdmSeen[k] && T - d.at < 5 * 864e5); if (!e) return; const [key, d] = e; S.jdmSeen[key] = 1; dirty();
   const w = document.createElement("div"); w.id = "jdmo"; w.innerHTML = `<button class="jdmo ${d.st}" data-act="sealOpen" data-ch="${d.ch}">${judgeArtHTML(judgeLit(T), finLedger(T), d.ch)}<span><small>THE JUDGE</small><b>Seal ${SEAL_RN[d.ch - 1]} · ${d.st === "held" ? "marked gold" : "marked red"}</b><em>The seal ${d.st === "held" ? "held" : "cracked"}. Tap for the Seal Ledger.</em></span></button>`;
-  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add("on")); setTimeout(() => { w.classList.remove("on"); setTimeout(() => w.remove(), 900); }, 9000); }
+  document.body.appendChild(w); requestAnimationFrame(() => w.classList.add("on")); setTimeout(() => { w.classList.remove("on"); setTimeout(() => w.remove(), 900); }, 9000); setTimeout(() => { try { say([d.st === "held" ? JD_SAY.gold : JD_SAY.red]); } catch (er) {} }, 2500); }
 setInterval(() => { try { judgeMoment(); } catch (e) {} }, 7000);
 /* the Omen card: his eyes */
 setTimeout(() => { try { const o0 = shOmen2; shOmen2 = function () { const h = o0.apply(this, arguments); try { const T = now(), wi = omenWk(T); if (wi < 0 || wi >= JUDGE_ARR.length) return h; const L = JUDGE_ARR[wi], op = wi > 0 && JUDGE_ARR[wi] > JUDGE_ARR[wi - 1] || wi === 0;
@@ -25949,7 +25967,7 @@ const titansOwned = () => { try { return ["armageddon", "sovereign", "harbinger"
 function storyTally() { if (G.storyT) return G.storyT; const t = { titans: { _n: titansOwned(), _p: 1 } }, c = S.choices || {}; for (const k in c) t[k] = { _p: 1, [c[k]]: 1 }; return t; }
 function strainPts(t) { let P = ((t.titans || {})._n || 0) * STRAIN_W.titans; for (const k of ["warden", "pdata", "signal", "queen", "harb"]) for (const v in STRAIN_W[k]) P += ((t[k] || {})[v] || 0) * STRAIN_W[k][v];
   try { for (const L of finLedger()) P += L.st === "cracked" ? 12 : L.st === "held" ? 4 : 0; } catch (e) {} try { const c = crcYearOutcome(now()); P += c === "esc" ? 12 : c === "win" ? 4 : 0; } catch (e) {} /* v706 the Crown */ return P; }
-function strainNow() { const P = strainPts(storyTally()); return P <= 0 ? 0 : Math.min(99, Math.round(100 * P / (P + 80))); }
+function strainNow() { const P = strainPts(storyTally()) + jdWantP(); return P <= 0 ? 0 : Math.min(99, Math.round(100 * P / (P + 80))); }
 const sealHold = () => G.strain != null && G.strain < 25 ? 3 : 0; /* the seals holding well: +3% production on every world */
 const STRAIN_SAY = [[25, "Commander, the seals are under strain. Every Titan and every fallen Warden adds to it, ours and everyone else's. I'm only telling you so you know the price."],
   [50, "The strain on the seals just passed halfway. I can hear the Cube counting faster."], [75, "Three quarters, Commander. If this keeps up, the door won't need anyone to open it."]];
