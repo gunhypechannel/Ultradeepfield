@@ -438,6 +438,12 @@
     claim: function (cid, v) { return need().then(function () { return run(sb.rpc("aet_claim", { p_cid: cid, p: v || null })); }); },
     state: function () { return need().then(function () { return run(sb.rpc("aet_state")); }); }
   };
+  window.udfRef = { /* v1075 invite friends */
+    code: function () { return need().then(function () { return run(sb.rpc("ref_code")); }); },
+    join: function (c) { return need().then(function () { return run(sb.rpc("ref_join", { p_code: String(c || "").slice(0, 12) })); }); },
+    mine: function () { return need().then(function () { return run(sb.rpc("ref_mine")); }); },
+    claim: function (u) { return need().then(function () { return run(sb.rpc("ref_claim", { p_uid: u })); }); }
+  };
   window.udfStory = {
     act: function (k, v, n) { return need().then(function () { return run(sb.rpc("story_act", { p_k: k, p_v: v || "", p_n: n | 0 })); }); },
     tally: function () { return need().then(function () { return run(sb.rpc("story_tally")); }); },
