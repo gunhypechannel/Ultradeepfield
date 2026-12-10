@@ -7,6 +7,8 @@ keeping it that way:
 * Khezaroth's seals (and every boss sweep that uses the same helper): every ship under a pillar exploded on the same frame, dozens of
   additive blooms stacking into white over the fleet. They now go off one after another (45 ms apart, in waves of 8) and at most 14
   are drawn per move; damage is unchanged.
+* Explosions everywhere: when more than 8 land within 0.4 s (huge fleets, alliance fights, sweeps), each further one draws smaller and
+  dimmer (its white core skipped past 14), so a crowd of blasts reads as a crowd, never a white sheet.
 * GAME_V 1097."""
 import sys, re
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
@@ -29,4 +31,9 @@ rep('ctx.globalAlpha = .55 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"
     'ctx.globalAlpha = .14 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);')
 rep('hit[i] = t; aexBoom(b, p.x, p.y, t + 160, size, Object.keys(hit).length % 3 === 1);',
     'hit[i] = t; const nh = Object.keys(hit).length; if (nh <= 14) aexBoom(b, p.x, p.y, t + 160 + ((nh - 1) % 8) * 45, size, nh % 3 === 1);')
+rep("""  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
+  b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""",
+"""  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
+  const n97 = (b.ex97 = (b.ex97 || []).filter(q => t - q < 400 && q <= t)).push(t), dm97 = n97 > 8 ? Math.sqrt(8 / n97) : 1; size *= dm97;   /* v1097: crowds of blasts dim */
+  if (n97 <= 14) b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""")
 open(p, "w", encoding="utf-8").write(s); print("ok v1097")
