@@ -457,6 +457,13 @@
     claim: function (a) { return need().then(function () { return run(sb.rpc("throne_claim", { p_ally: a })); }); },
     title: function (u, t) { return need().then(function () { return run(sb.rpc("throne_title", { p_uid: u, p_title: t || "" })); }); }
   };
+  window.udfXs = { /* v1090 sanctuaries on show */
+    publish: function (n, d) { return need().then(function () { return run(sb.rpc("xs_publish", { p_name: String(n || "").slice(0, 40), p_data: d })); }); },
+    list: function () { return need().then(function () { return run(sb.rpc("xs_list")); }); },
+    get: function (u) { return need().then(function () { return run(sb.rpc("xs_get", { p_uid: u })); }); },
+    like: function (u) { return need().then(function () { return run(sb.rpc("xs_like", { p_owner: u })); }); },
+    claim: function () { return need().then(function () { return run(sb.rpc("xs_claim")); }); }
+  };
   window.udfRef = { /* v1075 invite friends */
     code: function () { return need().then(function () { return run(sb.rpc("ref_code")); }); },
     join: function (c) { return need().then(function () { return run(sb.rpc("ref_join", { p_code: String(c || "").slice(0, 12) })); }); },
