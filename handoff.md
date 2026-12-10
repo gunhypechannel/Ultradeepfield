@@ -1147,3 +1147,19 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1081: a Firstborn Titan's long name on its battle title card shrinks to fit phone width.
 - Voice: the Ch1 hand-off (ax9jyz) and six Judge lines are installed and live (moved through the browser as 24 kbps Opus, then voice_conv).
 - Marketing: 25 TikTok cuts + 3 montages (monsters, Cubes & pyramids, Xeno Sanctuary) in the owner's -UDF-Files\TikTok videos. Pipeline in /tmp/tt (edit.py, montage.py, caphunt.py) — not in the repo.
+
+## v1082-v1096 (2026-12-10; live v1096, sw udf-v850)
+- v1082-v1085: map battles worth watching. Glowing bolts and capital beams, battle director camera and HUD (v1082); squadrons drawn larger, 1.6x on the map and 8x while watched (v1083); real armies in formation, wreck fields, live-battle markers and list, battle sound (v1084); at battle end a 2 s strike on worlds, then guns fall silent and winners turn for home (v1085).
+- v1086: Cinematic Chronicle is a grid on wide screens; mouse wheel scrolls sideways strips.
+- v1087-v1088: nothing inflates on its own (fleet size settled on frame 1); built-in world bosses drawn uncropped at the same size.
+- v1089: the Throne War merged into the Battle for the Cube, one event every other weekend (Fri 18:00 UTC, 48 h).
+- v1090 Xeno Sanctuary: living dome (xs90Tick day/night, zone weather, fireflies; xs90Mod dozing/play/pet hop), petting and moods (S.xsCare.mood, x1.25 at 4+ hearts), care-streak milestones XS90_RW (3/7/14/30 d), Bloom Sunday prismatic egg 10%, featured species xs90Feat (double egg chance), publish/visit/like via window.udfXs (server migration v1090), photo mode xs90Snap.
+- v1091 Cinematic Chronicle: Chapter 2 art is art/chron/c6.webp; unreleased films grey silhouettes (fm91Sil, owner sees a Preview tag); living posters; seal-opening intro fm91Open (2.6 s, no white flash, tap to skip); phone shelf fix (.fmlib flex-shrink:0).
+- v1092: Elementals (el_ice/fire/light/storm/nature) and the Wyrm never use the Meshy GLBs; BOSS_GLB holds only medusara and omega. Owner rule: never use the Meshy elemental models.
+- v1093 Nivalor and Vorakh remaster: sculpt colours (tools pn_niv.py/pn_vor.py), puppets rebuilt with pn_puppet.py (docs/art/pn/p/{vor,niv}_{a,d}.pup), new PN_ANIM motion (servo, pendulum arms, vent cycle vor93Vent, breath niv93Br, weight shift), 3D joint-anchored particles pn93Fx/pn93Make/pn93Tick.
+- v1094: no white-out flashes (endingFx, shockwaves, claps, reveals, Omega all dimmed and warmed).
+- v1095 the story pass (doc https://claude.ai/artifact/2AXPNZoZfPXLZQB3zSuwXT): 25 rewritten lines (p1095_pairs.py), 16 new ADV_NEWS keys, 3 boss-victory lines, STORY 27/28 (Nivalor, Vorakh), Cube Throne lines (cube_throne, cube_regent, cube_regent_lost), Sanctuary lines (xs_*), live titan news pn95Tick.
+- v1096: the 54 story-pass recordings installed (ElevenLabs flow E8uSPpa0iqx67fOqUUuo, take 1 of each; QA showed no clipping, gaps or cut-offs). Every spoken line is voiced except the season-finale line "...these eight weeks..." (key v709h8; recorded in the same flow, waiting to be installed: the text changed in v1008 and the old "four weeks" clip stopped matching).
+- Voice install path: the container can't reach elevenlabsusercontent.com; the built-in browser pane fetches clips and saves a bundle to the owner's Downloads (owner approves each save), then device_stage_files + voice_conv.py.
+- Git note: a disk-full crash left .git/index.lock in this clone; commit with GIT_INDEX_FILE=.git/index93 (only in the repo dir, not in /tmp/udfmain).
+- Marketing: battle TikToks and the montages are being recaptured on v1096 (remastered bosses, softened flashes) with /tmp/tt/capR.sh.
