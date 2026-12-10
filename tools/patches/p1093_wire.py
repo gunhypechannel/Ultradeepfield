@@ -125,7 +125,7 @@ function pn93Tick(F) { const tn = performance.now(), dt = Math.min(.05, F.last ?
   const emit = (key, rate, fn) => { F.acc[key] = (F.acc[key] || 0) + rate * q * dt; while (F.acc[key] >= 1) { F.acc[key]--; fn(); } };
   if (F.kind === "vor") { const vt = vor93Vent(s), heat = aw ? 1 : .35, pul = .8 + .2 * Math.sin(s * 2.1) + .08 * Math.sin(s * 7.3);
     p93At(F, "torso", -.6, 1.6, 0, V); F.aura.position.copy(V); F.aura.material.opacity = (.22 + .2 * heat) * pul;
-    p93At(F, "rx", 1.5, 1.3, 0, V); F.react.position.copy(V); F.react.material.opacity = (.45 + .5 * heat) * (pul + a.st * .6 + vt * .3); F.react.scale.setScalar(2.2 + .5 * pul + a.st);
+    p93At(F, "rx", 1.5, 1.3, 0, V); F.react.position.copy(V); F.react.material.opacity = (.45 + .5 * heat) * (pul + a.st * .6 + vt * .3); F.react.scale.setScalar(1.6 + .35 * pul + a.st);
     [1, -1].forEach((sg, i) => { const n = sg > 0 ? "R" : "L";
       p93At(F, "tw" + n, .2, 3.75, 2.15 * sg, V); F.twr[i].position.copy(V); F.twr[i].material.opacity = (.3 + .4 * heat) * (.85 + .15 * Math.sin(s * 1.7 + i));
       p93At(F, "torso", .35, .8, 1.75 * sg, V); F.cage[i].position.copy(V); F.cage[i].material.opacity = (.25 + .4 * heat) * pul;
