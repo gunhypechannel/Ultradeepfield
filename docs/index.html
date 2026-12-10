@@ -11372,7 +11372,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1096;
+const GAME_V = 1097;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -45934,11 +45934,13 @@ const NV_1 = "rgba(150,215,255,1)", NV_2 = "rgba(220,245,255,1)", NV_W = "rgba(2
 function mv1005n(ctx, b, T, W, H, d, lo, t) { const X = n5Ctx(ctx, b, W, H, d), { m0, cx, cy, fx, foes, mx, my, gl, big } = X, q = lo ? .45 : 1, core = { x: cx, y: cy - m0 * .03 };
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
   for (const m of b.bmA || []) { const D = (BMV_DUR[m.a] || 2) + .6, u = (T - m.t0) / D; if (u < 0 || u > 1 || m.a === "nivod") continue; const fade = Math.min(1, u / .08, (1 - u) / .2);
-    if (m.a === "rain") { n5Once(m, "s", () => nvSnd("wind"));   /* Eternal Blizzard */
-      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .22 * fade; ctx.fillStyle = "rgba(200,225,255,1)"; ctx.fillRect(0, 0, W, H); ctx.restore();
+    if (m.a === "rain") { n5Once(m, "s", () => nvSnd("wind"));   /* Eternal Blizzard (v1097: drawn once a frame, however many copies are queued) */
+      const bzF = (b.bmA || []).reduce((mx2, m2) => { if (m2.a !== "rain") return mx2; const u2 = (T - m2.t0) / ((BMV_DUR.rain || 2) + .6); return u2 < 0 || u2 > 1 ? mx2 : Math.max(mx2, Math.min(1, u2 / .08, (1 - u2) / .2)); }, 0);
+      if (!X.bz97) { X.bz97 = 1; const fade = bzF;
+      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .12 * fade; ctx.fillStyle = "rgba(70,110,170,1)"; ctx.fillRect(0, 0, W, H); ctx.restore();
       for (let j = 0; j < 220 * q; j++) { const sp = .5 + h976(j, 1), x = (W * h976(j, 2) + t * .55 * sp * d) % (W + 80) - 40, y = (H * h976(j, 3) + t * .2 * sp * d + Math.sin(t * .002 + j) * 20 * d) % H;
         ctx.globalAlpha = .7 * fade; ctx.strokeStyle = j % 5 ? NV_2 : NV_W; ctx.lineWidth = (1 + h976(j, 4) * 1.6) * d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 16 * sp * d, y - 6 * sp * d); ctx.stroke(); }
-      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 * d) % W, H * h976(j, 8), m0 * .18, .1 * fade);   /* the gusts */
+      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 * d) % W, H * h976(j, 8), m0 * .18, .06 * fade);   /* the gusts */ }
       n5Hit(b, m, "h", fx, foes, () => u > .45 && Math.random() < .03, t, 1.2, 0); }
     else if (m.a === "lances") { n5Once(m, "s", () => nvSnd("crack"));   /* Glacial Rupture */
       fx.forEach((p, j) => { const k = clamp((u - .1 - j * .05) / .25, 0, 1); if (k <= 0) return; const by = p.y + 14 * d, sx = core.x + (p.x - core.x) * Math.min(1, k * 2), sy = cy + m0 * .2 + (by - cy - m0 * .2) * Math.min(1, k * 2);
@@ -45971,7 +45973,7 @@ function mv1005n(ctx, b, T, W, H, d, lo, t) { const X = n5Ctx(ctx, b, W, H, d), 
       for (const s of [1, -1]) gl(NV_W, cx + s * m0 * .025, cy - m0 * .2, m0 * (.02 + .05 * k), fade); }
     if (U > .58) { const e = clamp((U - .58) / .3, 0, 1), A = fade * (U < .88 ? 1 : 1 - (U - .88) / .12);   /* DIAMOND DUST */
       n5Once(m, "s2", () => { nvSnd("dust"); try { levRoar(); } catch (er) {} big(34); });
-      if (e < .2) { ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .55 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      if (e < .2) { ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .14 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       const RR = Math.hypot(W, H) * pnSm(e); for (const [w, c, a] of [[26, NV_D, .3], [10, NV_1, .55], [3, NV_W, .9]]) { ctx.globalAlpha = a * A; ctx.strokeStyle = c; ctx.lineWidth = w * d; ctx.beginPath(); ctx.ellipse(cx, cy + m0 * .08, RR, RR * .5, 0, 0, TAU); ctx.stroke(); }
       for (let j = 0; j < 420 * q; j++) { const a = h976(j, 21) * TAU, sp = .3 + h976(j, 22), r = RR * sp * (.6 + .4 * h976(j, 23)), x = cx + Math.cos(a) * r, y = cy + m0 * .05 + Math.sin(a) * r * .55, tw = .5 + .5 * Math.sin(t * .03 + j * 2.7);   /* millions of crystals, glittering */
         if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue; gl(j % 4 ? NV_2 : NV_W, x, y, (1.5 + 3 * tw) * d, .9 * A * tw);
