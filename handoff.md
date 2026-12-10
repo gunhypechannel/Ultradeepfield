@@ -1141,3 +1141,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1047: bFitAll keeps every squad inside the pulled-back frame (soft fold at 7% margins; bosses' own staging left alone); free camera removed (camFree no-op, bcam button gone).
 - v1048: the chain strain/shatter sounds lose the growl, backward breath and roar (Anima makes no sound of his own); the active siege attack is carried into Infernal fights too (res.an5 / rep.an5).
 - The Anima season itself stays switched off for players until version.json carries "an": 1 (owner's call).
+
+## v1080-v1081 (2026-12-10)
+- v1080: the Ten Seals no longer spoil the season. Only seals that are held, cracked, live, or inside their three-week warning show on the Rim; the next one rises out of the dust over those three weeks (sealUp/sealRiseY). Unrisen seals are veiled in the Seal Ledger (no name, date, art, film or colour).
+- v1081: a Firstborn Titan's long name on its battle title card shrinks to fit phone width.
+- Pending: udf_voice_judge.bin (7 lines: ax9jyz Ch1 hand-off + 6 Judge lines; ElevenLabs flow 58cdOYGMDPOeNlCMj37u) still not saved to Downloads. Install with tools/film/voice_bundle_install.py-style unpack + tools/voice_conv.py.
+- Marketing: 25 TikTok cuts + 3 montages (monsters, Cubes & pyramids, Xeno Sanctuary) in the owner's -UDF-Files\TikTok videos. Pipeline in /tmp/tt (edit.py, montage.py, caphunt.py) — not in the repo.
