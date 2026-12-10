@@ -23,14 +23,14 @@ CHR = mat((.66, .66, .68), .09, 1.0)                        # bare steel: piston
 BRS = mat((.6, .42, .16), .18, 1.0)                         # brass fittings
 LIT = mat((.5, .24, 0) if AW else (.16, .12, .05), .3, 0, e=(.8 * k, .36 * k, 0))      # the yellow light (the game drives it past 1 for him: p1036 vorMat)
 LIH = mat((.6, .45, .15) if AW else (.2, .16, .08), .3, 0, e=(1.0 * k, .72 * k, .2 * k))     # white-hot cores
-VIS = mat((.6, .16, .02), .25, .1, e=(1.0 * max(k, .6), .4 * max(k, .6), .05))            # the visor never quite goes out
-SKIN = mat((.44, .23, .14), .5, 0)
-SKD = mat((.2, .1, .06), .6, 0)                            # the deep lines in his face
+VIS = mat((.72, .2, .02), .25, .1, e=(.85 * max(k, .6), .24 * max(k, .6), .02))   # v1093 a deep orange, as painted            # the visor never quite goes out
+SKIN = mat((.5, .26, .16), .55, 0)
+SKD = mat((.14, .06, .035), .65, 0)                            # the deep lines in his face
 RED = mat((.7, .05, .03), .25, .2, e=(1.0 * max(k, .3), .05, 0))
 def nm(g, s, q=''): return f'{g}{"R" if s > 0 else "L" if s < 0 else ""}{q}'
 SIDES = (1, -1); TAU = 2 * np.pi
 # ---------------- the hull: a ribbed keel tapering to a point below the chest ----------------
-M.add('hu0', lambda p: smin(rcone(p, (.12, -.45, 0), (.42, -5.5, 0), 1.2, .05), box(p, (0, -.35, 0), (.95, .5, 1.3), .05), .25), BLK)
+M.add('hu0', lambda p: smin(rcone(p, (.12, -.45, 0), (.42, -5.5, 0), 1.2, .05), box(p, (0, -.35, 0), (.95, .5, 1.3), .05), .25), GUD)   # v1093 armoured, not a black void
 for j in range(9):                       # vertical ribs down the front, shortening toward the point
     z = (j - 4) * .2; L_ = 3.9 - abs(j - 4) * .45
     M.add(nm('hu', 0, 10 + j), lambda p, z=z, L_=L_: box(p, (1.0 - abs(z) * .35, -.55 - L_ / 2, z), (.07, L_ / 2, .05), .015), GUD)
@@ -38,7 +38,11 @@ for j in range(6):
     for s in SIDES: M.add(nm('hu', s, 30 + j), lambda p, s=s, j=j: blade_d(p, (.6 + j * .03, -.6 - j * .75, (1.05 - j * .17) * s), (.05, -1, -s * .2), 1.0, .32 - j * .04, .05, (1, 0, s * .4), 0), GUN)
 for j in range(5): M.add(nm('hu', 0, 50 + j), lambda p, j=j: box(p, (1.04 - j * .07, -1.0 - j * .78, 0), (.04, .2, .035), .012), LIT)
 M.add('hu60', lambda p: blade_d(p, (1.12, .1, 0), (.06, -1, 0), 2.4, .34, .08, (1, 0, 0), 0), GUN)     # the front plate
-M.add('hu61', lambda p: spike(p, (.75, -4.6, 0), (.5, -5.8, 0), .18), CHR)                                 # the tip
+M.add('hu61', lambda p: spike(p, (.75, -4.6, 0), (.5, -5.8, 0), .18), CHR)
+for j in range(7):   # v1093 brass trim bands round the keel, and a lit seam each side
+    y = -.9 - j * .62; r = 1.1 * (1 - (j + 1) / 9.5)
+    M.add(nm('hu', 0, 70 + j), lambda p, y=y, r=r, x0=.25 + j * .04: np.maximum(ring(p, (x0, y, 0), 'y', r + .04, .035, .03), -(p[..., 0] - .1)), BRS)
+for s_ in SIDES: M.add(nm('hu', s_, 80), lambda p, s_=s_: cap(p, (.95, -.7, .5 * s_), (.6, -4.6, .12 * s_), .03), LIT)                                 # the tip
 # ---------------- the chest: a barrel of armour round the reactor ----------------
 M.add('to0', lambda p: box(p, (0, 1.25, 0), (1.0, 1.35, 1.25), .05), GUD)
 M.add('to1', lambda p: box(p, (-.7, 1.6, 0), (.55, 1.3, 1.0), .04), BLK)
@@ -178,7 +182,7 @@ M.add('hd7', lambda p: np.maximum(ell(p, (HD[0] + .03, HD[1] + .34, 0), (.47, .5
 M.add('hd8', lambda p: np.maximum(ell(p, (HD[0] + .03, HD[1] + .34, 0), (.485, .5, .495)), np.abs(np.abs(p[..., 1] - HD[1] - .34) - .13) - .012), CHR)   # its chrome rims
 M.add('hd9', lambda p: cyl(p, (HD[0] - .25, HD[1] - .78, 0), 'y', .36, .3, .02), CHR)                                       # the neck
 for q in range(6): M.add(f'hd{30 + q}', lambda p, q=q: ring(p, (HD[0] - .25, HD[1] - .98 + q * .08, 0), 'y', .38, .015, .03), GUD)
-HC = np.array((HD[0] - .25, HD[1] - 1.0, 0), f32); HK = 1.4   # the head grown about the neck: the face is his identity
+HC = np.array((HD[0] - .25, HD[1] - 1.0, 0), f32); HK = 1.55   # the head grown about the neck: the face is his identity
 for i in range(HEAD0, len(M.parts)):
     n_, fn, mt, kk = M.parts[i]; M.parts[i] = (n_, (lambda fn: lambda p: fn(HC + (p - HC) / HK) * HK)(fn), mt, kk)
 # ---------------- the paint: worn yellow edges showing steel, grime in the seams, a little brushed variation in the metal ----------------
