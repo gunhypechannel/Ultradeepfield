@@ -438,6 +438,22 @@
     claim: function (cid, v) { return need().then(function () { return run(sb.rpc("aet_claim", { p_cid: cid, p: v || null })); }); },
     state: function () { return need().then(function () { return run(sb.rpc("aet_state")); }); }
   };
+  window.udfArena = { /* v1077 */
+    set: function (n, f, t, a) { return need().then(function () { return run(sb.rpc("arena_set", { p_name: String(n || "").slice(0, 24), p_fleet: f || {}, p_tech: t || {}, p_ally: a || "" })); }); },
+    me: function () { return need().then(function () { return run(sb.rpc("arena_me")); }); },
+    list: function () { return need().then(function () { return run(sb.rpc("arena_list")); }); },
+    fight: function (u, w) { return need().then(function () { return run(sb.rpc("arena_fight", { p_opp: u, p_win: !!w })); }); }
+  };
+  window.udfLeague = {
+    add: function (a, p) { return need().then(function () { return run(sb.rpc("league_add", { p_ally: a, p_pts: p | 0 })); }); },
+    board: function (w) { return need().then(function () { return run(sb.rpc("league_board", { p_wk: w == null ? null : w | 0 })); }); }
+  };
+  window.udfThrone = {
+    hit: function (a, p) { return need().then(function () { return run(sb.rpc("throne_hit", { p_ally: a, p_pts: p | 0 })); }); },
+    state: function () { return need().then(function () { return run(sb.rpc("throne_state")); }); },
+    claim: function (a) { return need().then(function () { return run(sb.rpc("throne_claim", { p_ally: a })); }); },
+    title: function (u, t) { return need().then(function () { return run(sb.rpc("throne_title", { p_uid: u, p_title: t || "" })); }); }
+  };
   window.udfRef = { /* v1075 invite friends */
     code: function () { return need().then(function () { return run(sb.rpc("ref_code")); }); },
     join: function (c) { return need().then(function () { return run(sb.rpc("ref_join", { p_code: String(c || "").slice(0, 12) })); }); },
