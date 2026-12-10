@@ -12,8 +12,8 @@ TAU = 2 * np.pi
 AW = not (len(sys.argv) > 3 and sys.argv[3] == 'd')
 M = Model((-3.6, -5.9, -4.9), (4.0, 7.6, 4.9), float(sys.argv[2]) if len(sys.argv) > 2 else .04)
 k = 1.0 if AW else .28   # how much of his light shows
-ICE = mat((.24, .4, .6), .1, .2, e=(.008 * k, .03 * k, .075 * k), v=(.25 * k, .55 * k, .85 * k)); ICE['x'] = (.07, 2.4, 3)       # the pale crystal of his armour
-DEEP = mat((.05, .1, .21), .18, .3, e=(.004, .012, .035), v=(.18 * k, .45 * k, .8 * k)); DEEP['x'] = (.06, 2.0, 5)                  # the dark blue ice beneath
+ICE = mat((.11, .25, .56), .1, .2, e=(.012 * k, .05 * k, .13 * k), v=(.3 * k, .65 * k, 1.0 * k))   # v1093 the painting's deep saturated blue; ICE['x'] = (.07, 2.4, 3)       # the pale crystal of his armour
+DEEP = mat((.02, .05, .15), .18, .3, e=(.006, .02, .06), v=(.22 * k, .55 * k, 1.0 * k)); DEEP['x'] = (.06, 2.0, 5)                  # the dark blue ice beneath
 FROST = mat((.55, .66, .78), .4, .05); FROST['x'] = (.03, 4.0, 9)                                                                      # rime, the beard, the frost
 GLOW = mat((.7, .9, 1), .2, 0, e=(.55 * k, 1.0 * k, 1.5 * k))
 def shard(p, base, tip, r):   # a crystal: a six-sided prism rising to a point
