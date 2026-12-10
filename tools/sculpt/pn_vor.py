@@ -23,7 +23,7 @@ CHR = mat((.66, .66, .68), .09, 1.0)                        # bare steel: piston
 BRS = mat((.6, .42, .16), .18, 1.0)                         # brass fittings
 LIT = mat((.5, .24, 0) if AW else (.16, .12, .05), .3, 0, e=(.8 * k, .36 * k, 0))      # the yellow light (the game drives it past 1 for him: p1036 vorMat)
 LIH = mat((.6, .45, .15) if AW else (.2, .16, .08), .3, 0, e=(1.0 * k, .72 * k, .2 * k))     # white-hot cores
-VIS = mat((.72, .2, .02), .25, .1, e=(.85 * max(k, .6), .24 * max(k, .6), .02))   # v1093 a deep orange, as painted            # the visor never quite goes out
+VIS = mat((.8, .22, .02), .25, .1, e=(.52 * max(k, .6), .12 * max(k, .6), .01))   # under the glow layer's threshold: lit orange, not washed to cream   # v1093 a deep orange, as painted            # the visor never quite goes out
 SKIN = mat((.5, .26, .16), .55, 0)
 SKD = mat((.14, .06, .035), .65, 0)                            # the deep lines in his face
 RED = mat((.7, .05, .03), .25, .2, e=(1.0 * max(k, .3), .05, 0))
