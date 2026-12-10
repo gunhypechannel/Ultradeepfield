@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-05 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1045** on `main` (released 2026-12-06 17:45; owner: "release it all"; before it v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-06 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1049** on `main` (released 2026-12-06 23:00; owner: "build it all, release it all"; before it v1048 (Anima's breaking of the chains, battles in one pulled-back frame), v1045, v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
 
 ## 1. What the game is
 Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
@@ -15,8 +15,8 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
 ## 2. Where things stand (2026-12-05)
 | | |
 |---|---|
-| Live (`main`) | **v1045**, offline cache udf-v798 (before it: v1042, cache udf-v797) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1037 (release builds skip p1037, Aexion's remaster, not visually checked yet: `WIRES="1032 1033 1034 1035 1036 1038" bash tools/film/rebuild.sh`); number the next patch p1039. |
+| Live (`main`) | **v1049**, offline cache udf-v800 (before it: v1048, cache udf-v799) |
+| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1049 (the default list in rebuild.sh); number the next patch p1050. |
 | Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
 
 ### What v1043 to v1045 added (live since 2026-12-06 evening)
@@ -237,6 +237,9 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
 ## 11. Version history (reference, newest first)
+### v1071
+- **v1071 (2026-12-10, released, cache udf-v825)** `p1071_wire.py`, which runs `p_fb20261210_gsfleets.py` (feedback triage branch fb-20261210-0330; owner: "Release"). Bacon Tempest (Android, v1070): "Home world has ships and when on Fleet tab, zero ships are shown to use as transport." His save had 0 ships at home and none in flight; ~6,000 of his ships were the garrison of a Great Star his alliance holds (`event/gs`). The Fleets tab listed the Cube garrison but never Great Star garrisons. Now `gsFleetsHTML()` adds a "Stationed at Great Stars" card per star you garrison (counts by type, "Open the star to recall" opens `gstar`). Checked: rebuild.sh (default WIRES now end 1071) reproduces the build, scripts pass, no page errors at 384×688, card screenshot looks right.
+
 ### v1034
 - **v1034 (2026-12-05, released)** `p1034_wire.py` + `p1034_cubex.js`. Owner: "We need to put a close button on this window for cube, cant close it" and "I have to keep closing the app just to exit the 'scan cube' option". The Cube Live panel gets a ✕ (with the Cube strip up its own header is hidden, so it could not be closed); Inspect / Scan the Cube now shows a Back button while the camera is parked at the Cube, and the phone's Back gesture does the same (a history entry is pushed for the scan); both return the camera to where it was. Tested at 412×915: ✕ closes, the strip reopens, Back and the Back gesture both restore the view.
 
