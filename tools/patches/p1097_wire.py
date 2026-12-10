@@ -4,6 +4,9 @@ keeping it that way:
   its 10 big gust glows; three or four overlapping copies stacked into a white screen (mean brightness 50 -> 160). The storm is now
   drawn once a frame (the strongest copy), its haze a deep storm blue at .12, the gusts softer; each copy still lands its own hits.
 * Diamond Dust (his overdrive) opened with a .55 near-white flash -> .14.
+* Khezaroth's seals (and every boss sweep that uses the same helper): every ship under a pillar exploded on the same frame, dozens of
+  additive blooms stacking into white over the fleet. They now go off one after another (45 ms apart, in waves of 8) and at most 14
+  are drawn per move; damage is unchanged.
 * GAME_V 1097."""
 import sys, re
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
@@ -24,4 +27,6 @@ rep('''      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 
 '''      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 * d) % W, H * h976(j, 8), m0 * .18, .06 * fade);   /* the gusts */ }''')
 rep('ctx.globalAlpha = .55 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);',
     'ctx.globalAlpha = .14 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);')
+rep('hit[i] = t; aexBoom(b, p.x, p.y, t + 160, size, Object.keys(hit).length % 3 === 1);',
+    'hit[i] = t; const nh = Object.keys(hit).length; if (nh <= 14) aexBoom(b, p.x, p.y, t + 160 + ((nh - 1) % 8) * 45, size, nh % 3 === 1);')
 open(p, "w", encoding="utf-8").write(s); print("ok v1097")
