@@ -1,0 +1,27 @@
+"""v1097 (owner rule: no white-out). The v1096 TikTok recapture caught Nivalor's fight washing the whole screen pale white-blue and
+keeping it that way:
+* Eternal Blizzard: every queued copy of the move drew its own full-screen haze (.22 of a near-white blue), its 220 snow streaks and
+  its 10 big gust glows; three or four overlapping copies stacked into a white screen (mean brightness 50 -> 160). The storm is now
+  drawn once a frame (the strongest copy), its haze a deep storm blue at .12, the gusts softer; each copy still lands its own hits.
+* Diamond Dust (his overdrive) opened with a .55 near-white flash -> .14.
+* GAME_V 1097."""
+import sys, re
+p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
+s = open(p, encoding="utf-8").read()
+def rep(a, b, n=1):
+    global s
+    c = s.count(a); assert c == n, (c, a[:160]); s = s.replace(a, b)
+s, k = re.subn(r"const GAME_V = 10\d\d;", "const GAME_V = 1097;", s); assert k == 1
+rep('''    if (m.a === "rain") { n5Once(m, "s", () => nvSnd("wind"));   /* Eternal Blizzard */
+      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .22 * fade; ctx.fillStyle = "rgba(200,225,255,1)"; ctx.fillRect(0, 0, W, H); ctx.restore();
+      for (let j = 0; j < 220 * q; j++) {''',
+'''    if (m.a === "rain") { n5Once(m, "s", () => nvSnd("wind"));   /* Eternal Blizzard (v1097: drawn once a frame, however many copies are queued) */
+      const bzF = (b.bmA || []).reduce((mx2, m2) => { if (m2.a !== "rain") return mx2; const u2 = (T - m2.t0) / ((BMV_DUR.rain || 2) + .6); return u2 < 0 || u2 > 1 ? mx2 : Math.max(mx2, Math.min(1, u2 / .08, (1 - u2) / .2)); }, 0);
+      if (!X.bz97) { X.bz97 = 1; const fade = bzF;
+      ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .12 * fade; ctx.fillStyle = "rgba(70,110,170,1)"; ctx.fillRect(0, 0, W, H); ctx.restore();
+      for (let j = 0; j < 220 * q; j++) {''')
+rep('''      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 * d) % W, H * h976(j, 8), m0 * .18, .1 * fade);   /* the gusts */''',
+'''      for (let j = 0; j < 10 * q; j++) gl(NV_1, (W * h976(j, 7) + t * .3 * d) % W, H * h976(j, 8), m0 * .18, .06 * fade);   /* the gusts */ }''')
+rep('ctx.globalAlpha = .55 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);',
+    'ctx.globalAlpha = .14 * (1 - e / .2); ctx.fillStyle = "rgba(235,248,255,1)"; ctx.fillRect(0, 0, W, H);')
+open(p, "w", encoding="utf-8").write(s); print("ok v1097")
