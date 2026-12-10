@@ -7,8 +7,8 @@ keeping it that way:
 * Khezaroth's seals (and every boss sweep that uses the same helper): every ship under a pillar exploded on the same frame, dozens of
   additive blooms stacking into white over the fleet. They now go off one after another (45 ms apart, in waves of 8) and at most 14
   are drawn per move; damage is unchanged.
-* Explosions everywhere: when more than 8 land within 0.4 s (huge fleets, alliance fights, sweeps), each further one draws smaller and
-  dimmer (its white core skipped past 14; only the first 3 get the big burst halo and the first 2 the lens flare), so a crowd of blasts reads as a crowd, never a white sheet.
+* Explosions everywhere: when more than 3 land within 0.4 s (huge fleets, alliance fights, sweeps), each further one draws smaller and
+  dimmer (its white core skipped past 6; only the first 3 get the big burst halo and the first 2 the lens flare), so a crowd of blasts reads as a crowd, never a white sheet.
 * GAME_V 1097."""
 import sys, re
 p = sys.argv[1] if len(sys.argv) > 1 else "docs/index.html"
@@ -34,8 +34,8 @@ rep('hit[i] = t; aexBoom(b, p.x, p.y, t + 160, size, Object.keys(hit).length % 3
 rep("""  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
   b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""",
 """  const k = b.lowFx ? .35 : PERF.battleCap * (b.tier >= 2 ? .6 : 1), R = Math.random;
-  const n97 = (b.ex97 = (b.ex97 || []).filter(q => t - q < 400 && q <= t)).push(t), dm97 = n97 > 8 ? Math.sqrt(8 / n97) : 1; size *= dm97;   /* v1097: crowds of blasts dim */
-  if (n97 <= 14) b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""")
+  const n97 = (b.ex97 = (b.ex97 || []).filter(q => t - q < 400 && q <= t)).push(t), dm97 = n97 > 3 ? Math.sqrt(3 / n97) : 1; size *= dm97;   /* v1097: crowds of blasts dim */
+  if (n97 <= 6) b.flashes.push({ x, y, t, r: (16 + size * 28) * d, life: 110 + size * 80, rot: R() * .8 });""")
 rep("if (size >= 1.5 && !b.lowFx) { (b.bursts589", "if (size >= 1.5 && !b.lowFx && n97 <= 3) { (b.bursts589")
 rep("if (size >= 1.8 && b.flares.length < 6) b.flares.push(", "if (size >= 1.8 && b.flares.length < 6 && n97 <= 2) b.flares.push(")
 open(p, "w", encoding="utf-8").write(s); print("ok v1097")
