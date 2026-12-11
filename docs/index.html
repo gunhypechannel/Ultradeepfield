@@ -11367,14 +11367,21 @@ function makeHome(uid, existing) {
     type: "terran", v: (r() * 3) | 0, fields, size: sizeFor("terran", fields), lvl: 5, name: genName(r), garrison: {}, b: {}, cq: null, hiveDown: 0, shieldUntil: 0 };
 }
 
+/* v1098 the launch-day reset: one fresh start for every empire made before the launch moment in version.json ("lr") */
+function lr98() { const L = +((G.flags || {}).lr || 0); if (!L || typeof S === "undefined" || !S || S.lr98 || !(S.t < L) || now() < L || performance.now() < 15000) return;
+  for (const p of myPlanets()) if (p.kind !== "home") { p.owner = null; p.garrison = {}; p.cq = null; p.hiveDown = now() + 10 * 60000; p.shieldUntil = 0; try { putPlanet(p); } catch (e) {} }
+  const lp = G.mode === "offline" ? { "home-local": S.lp["home-local"] } : {}, hn = S.homeName;
+  store.shrinkOk = true; S = newState(); FOG = null; S.lp = lp; S.homeName = hn; S.savedAt = now(); S.lr98 = 1;
+  try { closeSheet(); closeMenu(); } catch (e) {} view = "base"; rebuild(); dirty(); flush(); render(true);
+  try { toast("Launch day: every commander starts fresh. Your homeworld is waiting.", "win"); } catch (e) {} try { intro(); } catch (e) {} }
 /* ---------- 100 bot commanders: deterministic, so every client sees the same bots without a server ---------- */
 const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted from hour 0 at this moment
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1097;
+const GAME_V = 1098;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
-  const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) G.flags = j.f; /* v740 server switches */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
+  const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
     b.querySelector("button").onclick = () => { try { dirty(); flush(); } catch (e) {} setTimeout(() => location.reload(), 400); }; document.body.appendChild(b); }).catch(() => {}); };
   setTimeout(check, 6000); setInterval(check, 120000); document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); }); })();
@@ -33936,7 +33943,7 @@ function epicDraw(ctx, b, scr, T, W, H, d, lo, t) { const k = epicKey(b); if (!k
   const ring = (x, y, r, a, lw) => { ctx.globalAlpha = a; ctx.strokeStyle = C(1); ctx.lineWidth = lw * d; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); };
   ctx.save();
   /* 1. the title card */
-  if (T < 3.2) { const u = T / 3.2, a = Math.min(1, u * 4, (1 - u) * 3);
+  if (T < 1.1) { const u = T / 1.1, a = Math.min(1, u * 4, (1 - u) * 3);
     ctx.globalAlpha = .55 * a; const vg = ctx.createRadialGradient(W / 2, H * .4, W * .2, W / 2, H * .4, Math.max(W, H) * .8); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,1)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter"; const R0 = W * (.18 + .25 * Math.min(1, u * 1.6)); ring(W / 2, H * .4, R0, .8 * a, 2.5); ring(W / 2, H * .4, R0 * .82, .5 * a, 1.2);
     for (let i = 0; i < 24; i++) { const g = i / 24 * TAU + T * .25; ctx.globalAlpha = .7 * a; ctx.fillStyle = C(1); ctx.fillRect(W / 2 + Math.cos(g) * R0 * .91 - 2 * d, H * .4 + Math.sin(g) * R0 * .91 - 2 * d, 4 * d, 4 * d); }
