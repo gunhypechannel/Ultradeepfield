@@ -1164,3 +1164,8 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Git note: a disk-full crash left .git/index.lock in this clone; commit with GIT_INDEX_FILE=.git/index93 (only in the repo dir, not in /tmp/udfmain).
 - v1097 no white-outs: Nivalor's Eternal Blizzard drawn once a frame with a storm-blue haze; Diamond Dust flash .55 -> .14; the battle GPU bloom backs off when the flash is up or fireballs crowd (b.bd97); crowds of blasts shrink from the 4th in 0.4 s (dm97) and lose cores/halos/flares; fireballs dim by screen area covered; Khezaroth's seal impacts softer; sweep blasts staggered, 30% smaller, max 14.
 - Marketing: all 11 battle TikToks recaptured on v1097 (Vorakh/Nivalor/Quetzalcoatl at 900 frames, s0 470, because their title cards now run to ~frame 500); Sanctuary montage re-shot with the living dome; Cubes & Pyramids montage recut (montage.py now cuts the 150 post-battle frames, since the killing blow no longer flashes). Pipeline in /tmp/tt (capR*.sh, vchk.sh) — not in the repo.
+
+## Launch day (v1104)
+1. `python3 tools/launch/launch.py YYYY-MM-DD` sets `launch:` and `reset:` in docs/supabase-config.js (idempotent, re-run to change the date) and writes tools/launch/launch_reset_YYYY-MM-DD.sql.
+2. Only with the owner's go: run that SQL in Supabase. It copies every public table into archive_YYYYMMDD first, then clears the galaxy (docs except feedback/profiles, seasons, arena, throne, league, wheel, ally gifts, logs). Accounts, profiles, purchases, Aether ledger, referrals, testers, config and moderation are kept.
+3. Rebuild and release as usual. Clients then restart bots from that date and every empire older than it starts over once (lr98).
