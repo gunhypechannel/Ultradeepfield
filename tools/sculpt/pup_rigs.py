@@ -242,3 +242,4 @@ def vor(form):   # v1036 remaster: parts named by group prefix, R/L, number (pn_
     import pn_lib
     return {'script': 'pn_vor.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 160000, 'gtris': 9000, 'err': .025, 'paintfn': lambda S: pn_lib.PAINT_FN['vor'](S)}
 RIGS['vor_d'] = vor('d'); RIGS['vor_a'] = vor('a')
+
