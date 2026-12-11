@@ -246,7 +246,7 @@ RIGS['vor_d'] = vor('d'); RIGS['vor_a'] = vor('a')
 # ---- Anima, the Upper Manifestation (v1099 rebuild): torso (with the crossed arms and the bar), head (skull, crown, fire), the ring of the
 # heavens with its upper chains, and each wing in two spans (inner from the shoulder, outer past z 3.2), so it can lift and fold slowly
 def an_up():
-    L = [P('torso', None, (0, 2.0, 0)), P('head', 'torso', (.3, 3.05, 0), rx(r'sk\d|skc-?1|ey-?1|eyb-?1|jw\d|jwf\d|crb|cr\d|crg|fl\d+')),
+    L = [P('torso', None, (0, 2.0, 0)), P('head', 'torso', (.3, 3.05, 0), rx(r'sk\d|sk[co]-?1|ey[bh]?-?1|nse|jw[0m]|jw[fg]\d|crb|cr\d|crg|fl\d+')),
          P('halo', 'torso', (-1.4, 3.3, 0), rx(r'hl\d|hb\d+|kc[01]\d+'))]
     for s in (1, -1):
         S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(wg|wt){S}\d_\d+|wb{S}|wp{S}\d')
