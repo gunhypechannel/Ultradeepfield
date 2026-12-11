@@ -209,7 +209,7 @@
     ".udfa .bx{width:min(380px,100%);display:flex;flex-direction:column;gap:12px}" +
     ".udfa .logo{width:88px;height:88px;margin:0 auto 4px;border-radius:22px;background:url(icons/icon-192.png) center/cover;box-shadow:0 0 30px rgba(85,214,232,.35)}" +
     ".udfa h1{margin:0;text-align:center;font:800 26px 'Oxanium',sans-serif;letter-spacing:.06em;color:#eaf6fb}.udfa h2{margin:0;text-align:center;font:800 20px 'Oxanium',sans-serif;color:#eaf6fb}" +
-    ".udfa p{margin:0;text-align:center;color:#7d95a5;font-size:14px}.udfa p.tip{color:#ffd36b;font-size:13px;line-height:1.35}" +
+    ".udfa p{margin:0;text-align:center;color:#7d95a5;font-size:14px}.udfa p.tip{color:#ffd36b;font-size:13px;line-height:1.35}.udfa p.tip.legal,#udfAuth p.tip.legal{color:#9fb3c2;font-size:12px}.udfa p.legal a,#udfAuth p.legal a{color:#bfe6ff;text-decoration:underline}" +
     ".udfa button,.udfa input{font:inherit;font-size:16px;border-radius:12px;padding:13px 14px;width:100%;box-sizing:border-box}" +
     ".udfa input{background:#05090f;border:1px solid #2c5468;color:#eaf6fb;user-select:text;-webkit-user-select:text}" +
     ".udfa .g{background:#fff;color:#1f1f1f;border:0;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}" +
@@ -296,7 +296,8 @@
           '<button type="submit" class="p">' + (np ? "Save password" : reset ? "Send reset link" : up ? "Create account" : "Sign in") + '</button>' +
           (np ? "" : '<div class="row">' + (mode === "in" ? '<button type="button" class="l" data-a="up">New here? Create account</button><button type="button" class="l" data-a="reset">Forgot password?</button>' : '<button type="button" class="l" data-a="in">Back to sign in</button>') + '</div>') +
           (mode === "in" && resendOn ? '<div class="row"><button type="button" class="l" data-a="resend">Resend confirmation email</button></div>' : "") +
-          (np ? "" : '<div class="row fbrow"><button type="button" class="l" data-a="fb">Trouble signing in? Send feedback</button></div>') + '</form>';
+          (np ? "" : '<div class="row fbrow"><button type="button" class="l" data-a="fb">Trouble signing in? Send feedback</button></div>') +
+          (np ? "" : '<p class="tip legal">' + (up ? "By creating an account you agree to the " : "") + '<a href="https://gunhypechannel.github.io/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://gunhypechannel.github.io/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>' + (up ? "." : "") + '</p>') + '</form>';   /* v1102 */
       }
       function say(t, ok) { var el = w.querySelector(".er"); if (!el) return draw(t); el.className = "er" + (ok ? " ok" : ""); el.textContent = t; }
       function done(u) { if (finished) return; finished = true; try { sub && sub.data && sub.data.subscription.unsubscribe(); } catch (x) {} w.remove(); resolve(u); }
