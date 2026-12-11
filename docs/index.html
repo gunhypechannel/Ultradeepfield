@@ -11379,7 +11379,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1099;
+const GAME_V = 1100;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -11593,10 +11593,11 @@ const HULL_F = { copper: { n: "Copper", t: 1, col: "#e8763e", rim: "#ffa070", me
   continuum: { n: "Continuum Black Chrome", t: 99, col: "#0c0d10", rim: "#ff3346", met: .95, rough: .18, k: .9, gl: 1.3, sw: "linear-gradient(135deg,#030304,#16171c 40%,#ff3346 52%,#08080a 64%,#5fd0ff)" }, /* v745 forged */
   mimic: { n: "Mimic Bioweave", t: 99, col: "#1a2836", rim: "#5fd8ff", met: .8, rough: .22, k: .85, gl: 1.25, sw: "linear-gradient(135deg,#05080c,#1a2836 40%,#5fd8ff 52%,#0a121a 64%,#3a6a80)" }, /* v668 forged */
   glyph: { n: "Glyph Holo", t: 16, col: "#30e8ff", rim: "#7afcff", met: .3, rough: .15, k: 1.1, tm: .3, gl: 1.6, sw: "linear-gradient(135deg,rgba(3,42,48,.55),rgba(58,240,255,.75) 30%,rgba(200,110,255,.7) 50%,rgba(255,210,90,.7) 68%,rgba(120,255,170,.75) 85%,rgba(200,252,255,.6))" } };
-const HULL_TEX = {}, HULL_TV = 2; /* v1041 the Eternal Judgment plate */
+const HULL_PAT = { mimic: 1, continuum: 1, carcinid: 1 }; /* v1100 */
+const HULL_TEX = {}, HULL_TV = 3; /* v1041 the Eternal Judgment plate */
 const finHas = (key, f) => { const m = /~h([a-z.]+)/.exec(String(key)); return !!m && m[1].split(".").includes(f); };
 function hullTex(f) { const e = HULL_TEX[f]; if (e) return e.t || null; if (!TH) return null; HULL_TEX[f] = {};
-  new TH.TextureLoader().load(`art/hull/${f}.webp?v=${HULL_TV}`, t => { t.wrapS = t.wrapT = TH.MirroredRepeatWrapping; t.anisotropy = 4; HULL_TEX[f].t = t;
+  new TH.TextureLoader().load(`art/hull/${f}.webp?v=${HULL_TV}`, t => { t.wrapS = t.wrapT = HULL_PAT[f] ? TH.RepeatWrapping : TH.MirroredRepeatWrapping; /* v1100 the seamless patterns tile straight */ t.anisotropy = 4; HULL_TEX[f].t = t;
     try { const S0 = studio(); if (S0 && S0.cache) for (const key of Object.keys(S0.cache)) if (finHas(key, f)) { delete S0.cache[key]; ART_PEND.delete(key); for (const o of [S0.order, S0.orderSide]) if (o) { const i = o.indexOf(key); if (i >= 0) o.splice(i, 1); } } } catch (er) {}
     try { if (G3 && G3.fkm) for (const key of Object.keys(G3.fkm)) if (finHas(key, f)) delete G3.fkm[key]; } catch (er) {}
     clearTimeout(hullTex.t); hullTex.t = setTimeout(() => { try { document.querySelectorAll("canvas[data-ship]").forEach(c => { c._dk = null; c._pend = null; }); if (!battle) render(true); } catch (er) {} }, 200); }, undefined, () => { HULL_TEX[f].fail = 1; });
@@ -11656,26 +11657,30 @@ function glyTex() { if (GLY_T) return GLY_T; const N = 512, c = document.createE
     x.stroke(); if (r() < .35) { x.beginPath(); x.arc((r() - .5) * u, (r() - .5) * u * 1.4, s * .05, 0, TAU); x.fill(); } x.restore(); }
   GLY_T = new TH.CanvasTexture(c); GLY_T.generateMipmaps = false; GLY_T.minFilter = TH.LinearFilter; GLY_T.magFilter = TH.LinearFilter; return GLY_T; }
 /* v643 livery materials */
-const LIV_K = { gold: 0, silver: 0, copper: 0, cobalt: 0, pink: 1, amethyst: 1, ruby: 1, emerald: 1, obsidian: 2, diamond: 3, glyph: 4, mimic: 2, carcinid: 1, continuum: 0 }; /* v872 */ /* v668 the Bioweave wears as dark glass on titan liveries */ // 0 metal, 1 gem, 2 obsidian, 3 diamond, 4 holo
+const LIV_K = { gold: 0, silver: 0, copper: 0, cobalt: 0, pink: 1, amethyst: 1, ruby: 1, emerald: 1, obsidian: 2, diamond: 3, glyph: 4, mimic: 5, carcinid: 6, continuum: 7 }; /* v872; v1100 their own patterned kinds */ /* v668 the Bioweave wears as dark glass on titan liveries */ // 0 metal, 1 gem, 2 obsidian, 3 diamond, 4 holo
 const LIV_C = { gold: "#ffc23a", silver: "#e6edf5", copper: "#e07a3e", cobalt: "#2d63ff", pink: "#ff4fb8", obsidian: "#120d18", amethyst: "#9a45ff", diamond: "#eaf7ff", ruby: "#ff1035", emerald: "#0fe070", glyph: "#30e8ff", mimic: "#0c1620", carcinid: "#170e20", continuum: "#0b0b0e" }; /* v872 without these the shader had no base tint and painted them white */
-const LIV_MR = [[1, .13], [.25, .07], [.7, .05], [.15, .04], [.4, .15]]; // metalness, roughness per kind
+const LIV_MR = [[1, .13], [.25, .07], [.7, .05], [.15, .04], [.4, .15], [.6, .24], [.55, .2], [1, .08]]; // metalness, roughness per kind
 const LIV_P = { def: [.58, .6, .84, .05] }; // lateral fins, top, nose/tail, spine stripe half-width (shares of the half-size)
 function livMat(m, f, t, k, geo) { const F = HULL_F[f]; if (!F || !TH || !m || !m.isMeshStandardMaterial) return m; t = t && HULL_F[t] ? t : f;
   if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new TH.Vector3()), h = bb.getSize(new TH.Vector3()).multiplyScalar(.5);
   const ka = LIV_K[f], kb = LIV_K[t], P = LIV_P[k] || LIV_P.def, lt = new TH.Color(HULL_F[t].rim);
   const solid = !!((m.userData && m.userData.solidHolo) || k === "worldbreaker"), keep = m.userData && m.userData.keepOBC ? m.onBeforeCompile : null, keepK = keep && m.customProgramCacheKey ? m.customProgramCacheKey() : ""; /* v737 see finMat; v755 every part of the Cube Destroyer */
-  const n = m.clone(); n.envMapIntensity = 1.75; if ((ka === 4 || kb === 4) && !solid) { n.transparent = true; n.depthWrite = true; } /* v654 */ n.extensions = Object.assign({}, n.extensions, { derivatives: true });
+  const n = m.clone(); n.envMapIntensity = ka >= 5 ? .8 : 1.75; /* v1100 the patterns read, not the sky */ if ((ka === 4 || kb === 4) && !solid) { n.transparent = true; n.depthWrite = true; } /* v654 */ n.extensions = Object.assign({}, n.extensions, { derivatives: true });
   const lin = h => new TH.Color(h).convertSRGBToLinear(); /* colours were going in as if already linear: everything came out pale */
   n.onBeforeCompile = sh => { if (keep) keep(sh); const U = sh.uniforms; U.uA = { value: lin(LIV_C[f]) }; U.uB = { value: lin(LIV_C[t]) }; U.uRA = { value: lin(F.rim) }; U.uRB = { value: lin(HULL_F[t].rim) };
       U.uK = { value: new TH.Vector2(ka, kb) }; U.uMR = { value: new TH.Vector4(LIV_MR[ka][0], LIV_MR[ka][1], LIV_MR[kb][0], LIV_MR[kb][1]) }; U.uLt = { value: lt.clone().convertSRGBToLinear() };
-      U.uBc = { value: c }; U.uBh = { value: h }; U.uGA = { value: glyTex() }; U.uLP = { value: new TH.Vector4(P[0], P[1], P[2], P[3]) }; U.uT = HULL_TU;
+      U.uBc = { value: c }; U.uBh = { value: h }; U.uGA = { value: glyTex() }; U.uLP = { value: new TH.Vector4(P[0], P[1], P[2], P[3]) }; U.uT = HULL_TU; const pf = ka >= 5 ? f : kb >= 5 ? t : null; U.uPT = { get value() { return (pf && hullTex(pf)) || glyTex(); } }; U.uPS = { value: ({ mimic: 1.6, continuum: 1.4, carcinid: 1.0 }[pf] || 1.5) / Math.max(h.x, h.y, h.z, 1e-3) }; /* v1100 */
       sh.vertexShader = "uniform vec3 uBc; uniform vec3 uBh; varying vec3 vLN; varying vec3 vON;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vLN = (position - uBc) / max(uBh, vec3(1e-4)); vON = normalize(normal);");
-      sh.fragmentShader = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uRA; uniform vec3 uRB; uniform vec2 uK; uniform vec4 uMR; uniform vec3 uLt; uniform vec4 uLP; uniform float uT; uniform sampler2D uGA; uniform vec3 uBh; varying vec3 vLN; varying vec3 vON;
+      sh.fragmentShader = `uniform vec3 uA; uniform vec3 uB; uniform vec3 uRA; uniform vec3 uRB; uniform vec2 uK; uniform vec4 uMR; uniform vec3 uLt; uniform vec4 uLP; uniform float uT; uniform sampler2D uGA; uniform vec3 uBh; uniform sampler2D uPT; uniform float uPS; varying vec3 vLN; varying vec3 vON;
 vec3 lvHsv(float h, float s, float v) { vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return v * mix(vec3(1.0), k, s); }
 float lvEdge(float e, float v) { float w = fwidth(v) + 1e-4; return smoothstep(e - w, e + w, v); }
 float lvZone(vec3 q, float o) { float t = max(lvEdge(uLP.x - o, abs(q.z)), lvEdge(uLP.y - o, q.y)); t = max(t, lvEdge(uLP.z - o, abs(q.x)));
   return max(t, (1.0 - lvEdge(uLP.w + o, abs(q.z))) * step(.5, vON.y) * step(-o, q.y)); }
 vec3 lvShade(vec3 base, float kd, float d, vec3 q, float fr, out vec3 em, vec3 rim) { em = vec3(0.0);
+  if (kd > 4.5) { vec3 bw = pow(abs(vON), vec3(4.0)); bw /= (bw.x + bw.y + bw.z + 1e-4); vec3 qq = q * uBh * uPS;
+    vec3 tx = texture2D(uPT, qq.zy).rgb * bw.x + texture2D(uPT, qq.xz).rgb * bw.y + texture2D(uPT, qq.xy).rgb * bw.z; tx = pow(tx, vec3(2.2));
+    float tl = dot(tx, vec3(.3, .59, .11)), pul = .75 + .25 * sin(uT * 1.4 - q.x * 4.0);
+    em = tx * smoothstep(.05, .45, tl) * 2.4 * pul + rim * pow(fr, 3.0) * .22; return tx * (0.45 + 0.85 * d); }   /* v1100 the patterned finishes */
   if (kd < .5) return base * (0.16 + 0.95 * d);
   if (kd < 1.5) { em = base * (0.14 + 0.42 * fr + 0.12 * d); return base * (0.12 + 0.75 * d); }
   if (kd < 2.5) { em = rim * pow(fr, 3.0) * 0.16; return base * (0.55 + 0.5 * d); }
@@ -11703,7 +11708,7 @@ float lvGly(vec3 qi, vec3 on, float t, out vec3 col) { vec3 an = abs(on); vec2 g
      float ln = (1.0 - smoothstep(w * .7, w * 2.2, dd)) * (1.0 - smoothstep(.12, .3, w)) * step(.55, fract(sin(dot(floor(g), vec2(12.99, 78.23))) * 43758.55));
      lvE += uRB * ln * (1.0 - lvTr) * 1.6 * (.45 + .55 * sin(uT * 2.4 - q.x * 7.0)); diffuseColor.rgb *= 1.0 - ln * .35; }
    /* v654 Glyph Holo: glass you can see through, solid toward the silhouette, runes in many colours, a drifting scan line */
-   float hw = mix(step(3.5, uK.x), step(3.5, uK.y), lvTr) * (1.0 - lvLt);
+   float hw = mix(step(3.5, uK.x) * step(uK.x, 4.5), step(3.5, uK.y) * step(uK.y, 4.5), lvTr) * (1.0 - lvLt);   /* v1100 only Glyph Holo */
    if (hw > .01) { vec3 qi = vLN * uBh / max(uBh.x, max(uBh.y, uBh.z)); vec3 gc; float gm = lvGly(qi, vON, uT, gc) * hw;
      float sc = pow(max(0.0, sin(q.x * 3.0 - uT * 1.7)), 24.0), sl = .5 + .5 * sin(q.y * 90.0 + uT * 2.0);
      lvE += gc * gm * 1.5 + lvHsv(fract(q.x * .5 + uT * .05), .5, 1.0) * hw * (sc * .9 + sl * .05);

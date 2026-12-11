@@ -1,7 +1,7 @@
 #!/bin/bash
 # Rebuild the game: main's v1031 build (Release v1031, commit c94c2caf) plus the wip patch p1032, and write docs/test2.html (same page with
 # window.__E = eval exposed) for the headless film/probe scripts.
-cd "$(dirname "$0")/../.." && git show c94c2caf:docs/index.html > docs/index.html && for n in ${WIRES:-1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1085 1086 1087 1088 1089 1090 1091 1092 1093 1094 1095 1097 1098 1099}; do python3 tools/patches/p${n}_wire.py docs/index.html >/dev/null || { echo "WIRE p${n} FAILED"; exit 1; }; done && python3 - <<'P'
+cd "$(dirname "$0")/../.." && git show c94c2caf:docs/index.html > docs/index.html && for n in ${WIRES:-1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076 1077 1078 1079 1080 1081 1082 1083 1084 1085 1086 1087 1088 1089 1090 1091 1092 1093 1094 1095 1097 1098 1099 1100}; do python3 tools/patches/p${n}_wire.py docs/index.html >/dev/null || { echo "WIRE p${n} FAILED"; exit 1; }; done && python3 - <<'P'
 s=open('docs/index.html').read(); a='function pnFight(x, f) {'
 open('docs/test2.html','w').write(s.replace(a,'window.__E = c => eval(c);\n'+a,1))
 P
