@@ -243,13 +243,3 @@ def vor(form):   # v1036 remaster: parts named by group prefix, R/L, number (pn_
     return {'script': 'pn_vor.py', 'args': [form], 'pieces': L, 'vox': .028, 'tris': 160000, 'gtris': 9000, 'err': .025, 'paintfn': lambda S: pn_lib.PAINT_FN['vor'](S)}
 RIGS['vor_d'] = vor('d'); RIGS['vor_a'] = vor('a')
 
-# ---- Anima, the Upper Manifestation (v1099 rebuild): torso (with the crossed arms and the bar), head (skull, crown, fire), the ring of the
-# heavens with its upper chains, and each wing in two spans (inner from the shoulder, outer past z 3.2), so it can lift and fold slowly
-def an_up():
-    L = [P('torso', None, (0, 2.0, 0)), P('head', 'torso', (.3, 3.05, 0), rx(r'sk\d|sk[co]-?1|ey[bh]?-?1|nse|jw[0m]|jw[fg]\d|crb|cr\d|crg|fl\d+')),
-         P('halo', 'torso', (-1.4, 3.3, 0), rx(r'hl\d|hb\d+|kc[01]\d+'))]
-    for s in (1, -1):
-        S = '1' if s > 0 else '-1'; n = 'R' if s > 0 else 'L'; m = rx(rf'(wg|wt){S}\d_\d+|wb{S}|wp{S}\d')
-        L += [P('w1' + n, 'torso', (-.45, 3.1, 1.3 * s), m, ((0, 0, s), 0, 3.2)), P('w2' + n, 'w1' + n, (-.8, 2.7, 3.2 * s), m, ((0, 0, s), 3.2, 7))]
-    return {'script': 'an_upper.py', 'pieces': L, 'vox': .03, 'tris': 150000, 'gtris': 8000, 'err': .05}
-RIGS['an_up'] = an_up()
