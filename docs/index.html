@@ -10969,7 +10969,7 @@ function packShardFix() { if (!S || S.pkShFix || G.mode !== "online" || !(store 
 async function packsDeliver() { try { packShardFix(); } catch (e) {} if (!window.udfShop || G.mode !== "online" || !S || G.pkDel) return; G.pkDel = 1;
   try { const L = (await udfShop.mine()) || []; S.grants = S.grants || {}; S.grantsRev = S.grantsRev || {};
     for (const g of L) { const P = (G.packs || []).find(p => p.id === g.pack_id), nm = P ? P.name : g.pack_id === "owner_gift" ? "Owner gift" : g.pack_id;
-      if (g.status === "granted") { if (!S.grants[g.id]) { if (g.source === "purchase" && P && +P.priceUsd > 0) S.premUsd = +((S.premUsd || 0) + +P.priceUsd).toFixed(2); /* v626 lifetime support */ try { premOnBuy(g.id, +P.priceUsd); } catch (e) {} /* v831 */ const got = pkApply(g.contents || {}, 1); S.grants[g.id] = now(); dirty(); note(`${nm} delivered: ${got.join(", ")}.`, "win"); try { SFX.fanfare(); } catch (e) {} render(true); if (sheet) renderSheet(); await flush(); } // v362 shown at once, saved right after
+      if (g.status === "granted") { if (!S.grants[g.id]) { if (g.source === "purchase" && P && +P.priceUsd > 0) S.premUsd = +((S.premUsd || 0) + +P.priceUsd).toFixed(2); /* v626 lifetime support */ try { premOnBuy(g.id, +P.priceUsd); } catch (e) {} /* v831 */ const got = pkApply(g.contents || {}, 1); S.grants[g.id] = now(); dirty(); if ((g.source === "purchase" || g.source === "tester") && P) try { const pu = +P.priceUsd || 0; sendGift(pu >= 20 ? 2 : pu >= 5 ? 1 : 0, "Supply drop"); } catch (e) {}   /* v1103 the alliance shares the purchase */ note(`${nm} delivered: ${got.join(", ")}.`, "win"); try { SFX.fanfare(); } catch (e) {} render(true); if (sheet) renderSheet(); await flush(); } // v362 shown at once, saved right after
         await udfShop.ack(g.id); }
       else if (g.status === "revoked") { if (!S.grantsRev[g.id]) { if (g.source === "purchase" && P && +P.priceUsd > 0) S.premUsd = Math.max(0, +((S.premUsd || 0) - +P.priceUsd).toFixed(2)); try { premOnRefund(g.id); } catch (e) {} /* v831 */ pkApply(g.contents || {}, -1); S.grantsRev[g.id] = now(); dirty(); await flush(); note(`${nm} was refunded, so its contents were taken back.`, "warn"); }
         await udfShop.ackRevoke(g.id); } }
@@ -11379,7 +11379,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1102;
+const GAME_V = 1103;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
