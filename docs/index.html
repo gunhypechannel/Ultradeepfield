@@ -11379,7 +11379,7 @@ const BOT_EPOCH = Date.UTC(2026, 9, 19, 13, 40); // bot progression restarted fr
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1100;
+const GAME_V = 1101;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -11741,7 +11741,7 @@ function finSpark(cv, f, k) { try { const F = HULL_F[f]; if (!F) return; const x
 function hullSection() { const ownN = k => { try { return own(k) || 0; } catch (e) { return (S.ships || {})[k] || 0; } }, mine = Object.keys(SH).filter(k => ownN(k) > 0 || hullOf(k)), soon = Object.keys(SH).filter(k => !mine.includes(k) && !missing(SH[k].req || {}).length), ks = mine.length || soon.length ? mine.concat(soon) : ["fighter", "corvette", "battleship"], sel = SH[G.hullK] ? G.hullK : ks[0], fin = hullOf(sel);
   return `<div class="hfsec"><div class="hfsh"><b>Hull finishes</b><small>Plate your ships in metal and gems. Looks only; other commanders see them too.</small></div>
     <div class="hfks">${ks.map(k => `<button class="${k === sel ? "on" : ""}${mine.includes(k) ? "" : " soon"}" data-act="hullK" data-k="${k}"${mine.includes(k) ? "" : ` title="Not built yet: the finish is ready when you build it"`}>${esc(SH[k].n)}${mine.includes(k) ? "" : " <small>not built</small>"}${hullOf(k) ? ` <i style="background:url(art/hull/${hullOf(k)}.webp?v=${HULL_TV}) center/200%"></i>` : ""}</button>`).join("")}</div>
-    ${fin && PS_SKINS.some(x => x[1] === fin) ? `<div class="hfpl"><small>Matching planets</small>${PS_SKINS.filter(x => x[1] === fin).map(([k, , n]) => `<button data-act="skin" title="${esc(n)}"><canvas data-px="${k}" role="img" aria-label="${esc(n)} planet skin"></canvas><span>${esc(n)}</span></button>`).join("")}</div>` : ""}<div class="hfprev"><canvas class="shipart" data-ship="${sel}" role="img" aria-label="${esc(SH[sel].n)}${fin ? " in " + HULL_F[fin].n : ""}"></canvas><span>${fin ? HULL_F[fin].n + (hullTrimOf(sel) ? " · " + HULL_F[hullTrimOf(sel)].n + " trim" : "") : "Standard"}</span></div>${hullPick(sel)}</div>`; }
+    ${fin && PS_SKINS.some(x => x[1] === fin) ? `<div class="hfpl"><small>Matching planets</small>${PS_SKINS.filter(x => x[1] === fin).map(([k, , n]) => `<button data-act="skin" title="${esc(n)}"><canvas data-px="${k}" role="img" aria-label="${esc(n)} planet skin"></canvas><span>${esc(n)}</span></button>`).join("")}</div>` : ""}<div class="hfprev"><canvas class="shipart hf101" data-hship="${sel}" data-fin="${fin || ""}${tr ? "." + tr : ""}" role="img" aria-label="${esc(SH[sel].n)}${fin ? " in " + HULL_F[fin].n : ""}"></canvas><span>${fin ? HULL_F[fin].n + (hullTrimOf(sel) ? " · " + HULL_F[hullTrimOf(sel)].n + " trim" : "") : "Standard"}</span></div>${hullPick(sel)}</div>`; }
 function hullTrimRow(k, ok) { const tr = hullTrimOf(k);
   return `<div class="hft"><b>Trim</b><small>${tr ? `${HULL_F[tr].n} on the fins, dark plating and glowing seams` : "A second finish for the fins, dark plating and glowing seams"}</small></div><div class="hfr">`
     + [["", { n: "None", t: 0, sw: "linear-gradient(135deg,#3a4652,#9aa8b6 50%,#55626e)" }], ...Object.entries(HULL_F).filter(([f]) => f !== ok && (f !== "mimic" || hullOk(f))).sort((x, y) => x[1].t - y[1].t)].map(([f, F]) => { const lk = f && !hullOk(f), on = f === (tr || "");
@@ -45532,6 +45532,27 @@ setInterval(() => { try { titanTheme(); } catch (e) {} }, 1000);
 const HF_ORDER = f => HULL_F[f].t >= 99 ? 50 : HULL_F[f].t;
 function hfMine() { const ownN = k => { try { return own(k) || 0; } catch (e) { return (S.ships || {})[k] || 0; } }; return Object.keys(SH).filter(k => ownN(k) > 0 || hullOf(k)); }
 function hfScope() { if (S.hullScope) return S.hullScope; const m = hfMine(), fs = new Set(m.map(k => hullOf(k) || "")); return fs.size > 1 ? "one" : "all"; }
+
+/* ---------- v1101 the hull-finish picker's live preview ---------- */
+const HF101 = {};
+function hf101Frame(cv, t) { const k = cv.dataset.hship, sp = cv.dataset.fin || ""; if (!TH || !SH[k]) return false;
+  if (!HF101.r) { const c = document.createElement("canvas"); HF101.r = glNew({ canvas: c, alpha: true, antialias: true }); HF101.r.setPixelRatio(1); HF101.r.outputEncoding = TH.sRGBEncoding;
+    HF101.r.toneMapping = TH.ACESFilmicToneMapping; HF101.r.toneMappingExposure = 1.1; HF101.r.setClearColor(0, 0); const S = HF101.sc = new TH.Scene(); S.environment = wbEnv(HF101.r);
+    const L1 = new TH.DirectionalLight(0xfff1e0, 2.6); L1.position.set(4, 6, 5); S.add(L1); const L2 = new TH.DirectionalLight(0x6fc8ff, 2); L2.position.set(-6, 2, -5); S.add(L2); S.add(new TH.AmbientLight(0x404858, .25));
+    HF101.cam = new TH.PerspectiveCamera(30, 2, .01, 2000); }
+  const key = k + "|" + sp; if (HF101.key !== key) { const g = glbShip(k); if (!g && GLB_V[k] && !HF101.wait) { HF101.wait = t; } if (!g && HF101.wait && t - HF101.wait < 2500) return true;
+    if (HF101.o) HF101.sc.remove(HF101.o); const o = g || buildShip(k, shipMats(myAcc())); if (sp) hullFinish(o, sp, k); const P = new TH.Group(); P.add(o); HF101.sc.add(P); P.updateMatrixWorld(true);
+    const bb = new TH.Box3().setFromObject(P), sz = bb.getSize(new TH.Vector3()), c0 = bb.getCenter(new TH.Vector3()); o.position.sub(c0); HF101.R = Math.max(sz.x, sz.z, sz.y * 2) * .62; HF101.o = P; HF101.key = key; HF101.wait = 0; }
+  const W = Math.max(320, Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1))), H = Math.max(160, Math.round(cv.clientHeight * Math.min(2, devicePixelRatio || 1)));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } if (HF101.w !== W || HF101.h !== H) { HF101.r.setSize(W, H, false); HF101.cam.aspect = W / H; HF101.cam.updateProjectionMatrix(); HF101.w = W; HF101.h = H; }
+  const yaw = -.5 + .35 * Math.sin(t * .00063), R = HF101.R / Math.min(1, HF101.cam.aspect / 1.6); HF101.o.rotation.y = yaw; HF101.o.position.y = .02 * R * Math.sin(t * .0009);
+  HF101.cam.position.set(R * .4, R * .36, R * 1.85); HF101.cam.lookAt(0, 0, 0); HF101.r.render(HF101.sc, HF101.cam);
+  const x = cv.getContext("2d"); x.clearRect(0, 0, W, H); x.drawImage(HF101.r.domElement, 0, 0);
+  const sw = G.hf101Sw ? (t - G.hf101Sw) / 1600 : 2; if (sw >= 0 && sw < 1) { const px = -W * .4 + sw * W * 1.8; x.save(); x.globalCompositeOperation = "source-atop"; const g = x.createLinearGradient(px - W * .18, 0, px + W * .18, H * .4);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(255,250,235,${.55 * Math.sin(sw * Math.PI)})`); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore(); }
+  return true; }
+(function hf101Loop(t) { try { const cv = document.querySelector("canvas.hf101"); if (cv && cv.isConnected && !document.hidden) { cv.dataset.live = hf101Frame(cv, t || 0) ? "1" : ""; } } catch (e) { HF101.fail = 1; try { document.querySelectorAll("canvas.hf101").forEach(c => { c.dataset.ship = c.dataset.hship; }); render(true); } catch (er) {} }   /* WebGL gone: back to the still picture */
+  if (!HF101.fail) requestAnimationFrame(hf101Loop); })();
 function hfSw(f, on, act, extra) { const F = f ? HULL_F[f] : null;
   return `<button class="hf2s${on ? " on" : ""}" data-act="${act}" data-f="${f}"${extra || ""} aria-label="${F ? F.n : "Standard"}"><i style="background:${f ? `url(art/hull/${f}.webp?v=${HULL_TV}) center/220%` : "linear-gradient(135deg,#3a4652,#9aa8b6 50%,#55626e)"}"></i><small>${F ? esc(F.n.replace(/ hull.*$/i, "")) : "Standard"}</small></button>`; }
 hullSection = function () {
@@ -45542,7 +45563,7 @@ hullSection = function () {
   const lockLine = (Object.keys(tiers).length || forged.length) ? `<p class="hf2lk">${Object.entries(tiers).map(([t, n]) => `<span>Tier ${t}: ${n.map(esc).join(", ")}</span>`).join("")}${forged.length ? `<span>Event finishes: ${forged.map(f => esc(HULL_F[f].n)).join(", ")}</span>` : ""}</p>` : "";
   const name = fin ? HULL_F[fin].n + (tr ? ` <em>· ${HULL_F[tr].n} trim</em>` : "") : "Standard plating";
   return `<div class="hfsec hf2"><div class="hfsh"><b>Hull finish</b><small>Looks only. Other commanders see it too.</small></div>
-    <div class="hfprev"><canvas class="shipart" data-ship="${sel}" role="img" aria-label="${esc(SH[sel].n)}${fin ? " in " + HULL_F[fin].n : ""}"></canvas><span>${esc(SH[sel].n)}</span><b class="hf2n">${name}</b></div>
+    <div class="hfprev"><canvas class="shipart hf101" data-hship="${sel}" data-fin="${fin || ""}${tr ? "." + tr : ""}" role="img" aria-label="${esc(SH[sel].n)}${fin ? " in " + HULL_F[fin].n : ""}"></canvas><span>${esc(SH[sel].n)}</span><b class="hf2n">${name}</b></div>
     <div class="hf2seg" role="tablist"><button class="${scope === "all" ? "on" : ""}" data-act="hullScope" data-s="all" role="tab" aria-selected="${scope === "all"}">Whole fleet</button><button class="${scope === "one" ? "on" : ""}" data-act="hullScope" data-s="one" role="tab" aria-selected="${scope === "one"}">One ship type</button></div>
     ${scope === "one" ? `<div class="hfks">${ks.map(k => `<button class="${k === sel ? "on" : ""}" data-act="hullK" data-k="${k}">${esc(SH[k].n)}${hullOf(k) ? ` <i style="background:url(art/hull/${hullOf(k)}.webp?v=${HULL_TV}) center/220%"></i>` : ""}</button>`).join("")}</div>` : ""}
     <div class="hf2row">${hfSw("", !fin, "hullPick2")}${ok.map(f => hfSw(f, f === fin, "hullPick2")).join("")}</div>
@@ -45556,7 +45577,7 @@ hullSection = function () {
     hullScope: d => { S.hullScope = d.s === "one" ? "one" : "all"; done(); },   /* nothing changes until a finish is picked */
     hullPick2: d => { const f = d.f || ""; if (f && !hullOk(f)) return toast(`${HULL_F[f].n} isn't unlocked yet.`, "warn"); const L = types();
       S.hullF = Object.assign({}, S.hullF); S.hullT = Object.assign({}, S.hullT); for (const k of L) { if (f) S.hullF[k] = f; else { delete S.hullF[k]; delete S.hullT[k]; } if (f && S.hullT[k] === f) delete S.hullT[k]; }
-      if (f) hullTex(f); toast(f ? `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: ${HULL_F[f].n}.` : `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: standard plating.`, "win"); try { if (f) fgSnd("fg_reveal"); } catch (e) {} done(); },
+      if (f) { hullTex(f); G.hf101Sw = performance.now(); } toast(f ? `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: ${HULL_F[f].n}.` : `${L.length > 1 ? "Your whole fleet" : SH[L[0]].n}: standard plating.`, "win"); try { if (f) fgSnd("fg_reveal"); } catch (e) {} done(); },
     hullTrim2: d => { const t = d.t || d.f || ""; if (t && !hullOk(t)) return; const L = types(); S.hullT = Object.assign({}, S.hullT); for (const k of L) { if (t && hullOf(k) && hullOf(k) !== t) S.hullT[k] = t; else delete S.hullT[k]; } if (t) hullTex(t); done(); },
     hullTrimTog: () => { const k = SH[G.hullK] ? G.hullK : hfMine()[0]; if (G.hfTrim || (k && hullTrimOf(k))) { G.hfTrim = 0; const L = types(); S.hullT = Object.assign({}, S.hullT); for (const x of L) delete S.hullT[x]; dirty(); } else G.hfTrim = 1; try { (sheet ? renderSheet : render)(true); } catch (e) {} } });
   const st = document.createElement("style");
