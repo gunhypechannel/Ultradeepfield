@@ -447,6 +447,9 @@
     orders: function () { return need().then(function () { return run(sb.rpc("xc_ord_mine")); }); },
     hist: function (cat, rar, set) { return need().then(function () { return run(sb.rpc("xc_hist", { p_cat: cat || "", p_rar: rar || 0, p_set: set || "" })); }); },
     pulse: function () { return need().then(function () { return run(sb.rpc("xc_pulse")); }); },
+    hall: function (set, name, tier) { return need().then(function () { return run(sb.rpc("xc_hall_claim", { p_set: set, p_name: String(name || "").slice(0, 30), p_tier: tier | 0 })); }); }, /* v1117 */
+    hallList: function () { return need().then(function () { return run(sb.rpc("xc_hall_list")); }); },
+    setMarket: function () { return need().then(function () { return run(sb.rpc("xc_setmarket")); }); },
     announce: function (name, src, rar) { return need().then(function () { return run(sb.rpc("xc_announce", { p_name: String(name || "").slice(0, 60), p_src: String(src || "").slice(0, 40), p_rar: rar | 0 })); }); }
   };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
