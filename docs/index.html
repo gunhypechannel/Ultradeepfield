@@ -11380,7 +11380,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1109;
+const GAME_V = 1110;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -28812,7 +28812,8 @@ function closeSheet() { window.__shutAt = performance.now(); sheetStack = []; if
 document.addEventListener("pointerdown", e => { if (e.target.matches && e.target.matches("#sheetwrap input[type=range]")) G.rangeHeld = 1; }, true);
 const rangeUp = () => { if (!G.rangeHeld) return; G.rangeHeld = 0; if (!G.rangeLate) return; G.rangeLate = 0; const sh = $(".sheet"), st = sh ? sh.scrollTop : 0; renderSheet(); const s2 = $(".sheet"); if (s2) s2.scrollTop = st; };
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, rangeUp, true);
-function renderSheet() {
+function renderSheet() { try { return renderSheet0.apply(this, arguments); } finally { try { pgGlow(); } catch (e) {} } } /* v1110 */
+function renderSheet0() {
   if (!sheet) return; /* v190: a card closed while a redraw was pending */
   if (G.rangeHeld && sheet) { G.rangeLate = 1; return; }
   let w = $("#sheetwrap");
@@ -45766,7 +45767,7 @@ function fsFxFrame(cv, t) { const W = cv.clientWidth | 0, H = cv.clientHeight | 
 (function fsFxLoop(t) { try { document.querySelectorAll("canvas.fslkfx,canvas.lvxfx").forEach(cv => { if (!cv.isConnected || document.hidden) return; if (cv.classList.contains("fslkfx")) fsFxFrame(cv, t || 0); else lvxFxFrame(cv, t || 0); }); } catch (e) {} requestAnimationFrame(fsFxLoop); })();
 /* the War Room's particles over the art, in each finale's own manner */
 const LVX_FX = { lev: ["255,140,60", "up"], brd: ["150,255,90", "drift"], wym: ["150,100,255", "wisp"], aex: ["170,240,255", "glint"], vae: ["210,160,255", "drift"], khz: ["255,214,120", "up"], med: ["170,220,170", "fall"] };
-function lvxFxFrame(cv, t) { const W = cv.clientWidth | 0, H = cv.clientHeight | 0; if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d"); x.clearRect(0, 0, W, H); const F = LVX_FX[cv.dataset.k]; if (!F) return; const [rgb, mode] = F, col = `rgba(${rgb},1)`, s = t * .001; x.globalCompositeOperation = "lighter";
+function lvxFxFrame(cv, t) { const W = cv.clientWidth | 0, H = cv.clientHeight | 0; if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d"); x.clearRect(0, 0, W, H); const F = cv.dataset.rgb ? [cv.dataset.rgb, cv.dataset.mode] : LVX_FX[cv.dataset.k]; if (!F) return; const [rgb, mode] = F, col = `rgba(${rgb},1)`, s = t * .001; x.globalCompositeOperation = "lighter";
   for (let i = 0; i < 34; i++) { const h1 = (i * 0.618) % 1, h2 = (i * 0.414) % 1, sp = .03 + h2 * .05; let px, py, a, z = 1.5 + h1 * 2.5;
     if (mode === "up") { const p = (s * sp + h1) % 1; px = W * h2 + Math.sin(s * .6 + i) * 8; py = H * (1 - p); a = Math.sin(Math.PI * p); }
     else if (mode === "fall") { const p = (s * sp * .6 + h1) % 1; px = W * h2 + Math.sin(s * .3 + i) * 6; py = H * p; a = Math.sin(Math.PI * p) * .7; }
@@ -45789,6 +45790,27 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .dvtl.fin li.now{box-shadow:0 0 16px color-mix(in srgb,var(--fc) 40%,transparent);animation:lvxPulse 3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.lvxbar i,.lvxms li:has(button),.dvtl.fin li.now{animation:none}}
 </style>`);
+/* v1110 the hull finish's battle signature in the picker's 3D preview: the battle's own drawing, around a stand-in squadron */
+const HFXP = { Q: [{ k: "hp", side: "a" }, { k: "hq", side: "d" }], hfx: [null, null], hullHit: [], shHit: [], hfF: {} };
+function hfxPrev(x, W, H, sp, t) { const f = sp ? finSplit(sp)[0] : null; if (!f) return; HFXP.hfx[0] = f; const cy = 3200, c0 = t - t % cy, T = t / 1000, d = W / 700, cx = W * .5, yy = H * .52, L = W * .62;
+  if (HFX_PREM[f] && f !== "carcinid") HFXP.hfF[0] = { t: c0, e: 1 }; else delete HFXP.hfF[0]; HFXP.hullHit[0] = f === "carcinid" ? c0 / 1000 : null;
+  const scr = [{ x: cx, y: yy, s: 1 }, { x: W * .9, y: H * .22, s: 1 }]; hfxUnder(x, HFXP, 0, cx, yy, L, 1, t, false, d); hfxOver(x, HFXP, 0, cx, yy, L, 1, t, T, false, d, scr); }
+/* the glow treatment on boss and event pages: the boss's colour, its element's particles over the art, lit titles, bars and facts */
+const PG_MODE = { fire: "up", water: "drift", earth: "fall", air: "wisp", spirit: "glint" };
+function pgTheme() { if (!sheet) return null; const t = sheet.type, hx = h => { const n = parseInt(String(h).slice(1), 16); return `${n >> 16},${n >> 8 & 255},${n & 255}`; };
+  try { if (t === "wboss" && WB[sheet.id]) return { col: WB[sheet.id].col, mode: PG_MODE[BOSS_EL[sheet.id]] || "drift" };
+    if (t === "sboss") { const k = sheet.id || sbLiveKey() || "vae"; if (SBW[k]) return { col: SBW[k].col, mode: PG_MODE[BOSS_EL[k]] || "drift" }; }
+    if (t === "omega") return { col: "#5dff6a", mode: "glint" }; if (t === "mimic") return { col: "#5fe8d0", mode: "drift" }; if (t === "carcinid") return { col: "#e8b45a", mode: "drift" }; if (t === "hc") return { col: "#b89aff", mode: "wisp" }; } catch (e) {} return null; }
+function pgGlow() { const sh = document.querySelector("#sheetwrap .sheet"); if (!sh) return; const th = pgTheme(); if (!th || !/^#[0-9a-f]{6}$/i.test(th.col || "")) { sh.classList.remove("glowpg"); return; }
+  const n = parseInt(th.col.slice(1), 16), rgb = `${n >> 16},${n >> 8 & 255},${n & 255}`; sh.classList.add("glowpg"); sh.style.setProperty("--fc", th.col);
+  const art = sh.querySelector(".sbart, .sbban, .mimban"); if (art && !art.querySelector("canvas.pgfx")) { art.classList.add("pgart"); const c = document.createElement("canvas"); c.className = "lvxfx pgfx"; c.dataset.rgb = rgb; c.dataset.mode = th.mode; c.setAttribute("aria-hidden", "true"); art.appendChild(c); } }
+document.head.insertAdjacentHTML("beforeend", `<style>
+.glowpg h2.sec{position:relative;color:var(--fc);text-shadow:0 0 12px color-mix(in srgb,var(--fc) 60%,transparent)}.glowpg h2.sec::after{content:"";display:block;height:2px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,var(--fc),transparent 80%);box-shadow:0 0 8px var(--fc)}
+.glowpg .pgart{position:relative;overflow:hidden}.glowpg .pgart canvas.pgfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}.glowpg .pgart::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 40px color-mix(in srgb,var(--fc) 35%,transparent);pointer-events:none;z-index:3}
+.glowpg .wbbar i{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);background-size:60% 100%;background-repeat:no-repeat;animation:lvxSheen 5s linear infinite;box-shadow:0 0 10px var(--fc)}
+.glowpg dl.kv{background:linear-gradient(100deg,color-mix(in srgb,var(--fc) 10%,transparent),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--fc) 26%,transparent);border-radius:12px;padding:8px 10px}
+@media (prefers-reduced-motion:reduce){.glowpg .wbbar i{animation:none}}
+</style>`);
 function hf101Frame(cv, t) { const k = cv.dataset.hship, sp = cv.dataset.fin || ""; if (!TH || !SH[k]) return false;
   if (!HF101.r) { const c = document.createElement("canvas"); HF101.r = glNew({ canvas: c, alpha: true, antialias: true }); HF101.r.setPixelRatio(1); HF101.r.outputEncoding = TH.sRGBEncoding;
     HF101.r.toneMapping = TH.ACESFilmicToneMapping; HF101.r.toneMappingExposure = 1.1; HF101.r.setClearColor(0, 0); const S = HF101.sc = new TH.Scene(); S.environment = wbEnv(HF101.r);
@@ -45801,7 +45823,7 @@ function hf101Frame(cv, t) { const k = cv.dataset.hship, sp = cv.dataset.fin || 
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } if (HF101.w !== W || HF101.h !== H) { HF101.r.setSize(W, H, false); HF101.cam.aspect = W / H; HF101.cam.updateProjectionMatrix(); HF101.w = W; HF101.h = H; }
   const yaw = -.5 + .35 * Math.sin(t * .00063), R = HF101.R / Math.min(1, HF101.cam.aspect / 1.6); HF101.o.rotation.y = yaw; HF101.o.position.y = .02 * R * Math.sin(t * .0009);
   HF101.cam.position.set(R * .4, R * .36, R * 1.85); HF101.cam.lookAt(0, 0, 0); HF101.r.render(HF101.sc, HF101.cam);
-  const x = cv.getContext("2d"); x.clearRect(0, 0, W, H); x.drawImage(HF101.r.domElement, 0, 0);
+  const x = cv.getContext("2d"); x.clearRect(0, 0, W, H); x.drawImage(HF101.r.domElement, 0, 0); try { hfxPrev(x, W, H, sp, t); } catch (e) {} /* v1110 */
   const sw = G.hf101Sw ? (t - G.hf101Sw) / 1600 : 2; if (sw >= 0 && sw < 1) { const px = -W * .4 + sw * W * 1.8; x.save(); x.globalCompositeOperation = "source-atop"; const g = x.createLinearGradient(px - W * .18, 0, px + W * .18, H * .4);
     g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(255,250,235,${.55 * Math.sin(sw * Math.PI)})`); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore(); }
   return true; }
