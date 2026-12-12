@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1126;
+const GAME_V = 1127;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17392,7 +17392,7 @@ const XC_CAT = () => [["", "Everything"], ["gear", "All flagship gear"], ...FS_S
 const xcOn = () => G.mode === "online" && !!window.udfXc;
 const xcKey = () => (G.me || "x").slice(0, 8) + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
 const xcTier = t => FS_TIER[clamp(t | 0, 1, 8)] || FS_TIER[1];
-function xcItemOf(it) { return { kind: "gear", s: it.s, t: it.t, set: it.set || null, f: it.f, lv: it.lv || 0, name: fsItemName(it), uid: G.me + ":" + it.id, pv: Array.isArray(it.pv) && it.pv.length ? it.pv : [{ k: "orig", at: now(), by: G.myName || "A commander" }] }; }
+function xcItemOf(it) { return { kind: "gear", s: it.s, t: it.t, set: it.set || null, f: it.f, lv: it.lv || 0, name: fsItemName(it), uid: G.me + ":" + it.id, q: lootQn(it), an: it.an ? 1 : 0, ax: LOOT_AX[it.ax] ? it.ax : "", pv: Array.isArray(it.pv) && it.pv.length ? it.pv : [{ k: "orig", at: now(), by: G.myName || "A commander" }] }; }
 const xcMatName = (k, n) => { const m = k.replace(/\d$/, ""), t = +k.slice(-1); return `${(FS_MATS[m] || [k])[0]} · ${xcTier(t)[0]}${n ? ` ×${fmt(n)}` : ""}`; };
 const xcEquipped = it => { const f = fsOf(); return Object.values(f.eq || {}).includes(it.id); };
 const xcVault = () => { S.vault = S.vault && typeof S.vault === "object" ? S.vault : { items: [], cap: 30 }; if (!Array.isArray(S.vault.items)) S.vault.items = []; return S.vault; };
@@ -17404,12 +17404,12 @@ async function xcFlush() { if (!xcOn() || !S || !(S.xcPend > 0) || XC.fl) return
 /* listings that left the save but have no answer yet: same key, until the server says yes or no */
 async function xcOutSync() { if (!xcOn() || !S || !Array.isArray(S.xcOut) || !S.xcOut.length) return; for (const o of S.xcOut.slice()) { try { const r = await window.udfXc.post(o.item, o.price, o.hours, o.key);
       if (r && (r.ok || r.err === "dupe")) S.xcOut = S.xcOut.filter(x => x !== o); else if (r && r.err) { xcReturn(o.item, o.n); S.xcOut = S.xcOut.filter(x => x !== o); toast(`Listing refused (${xcErr(r.err)}). The item is back in your hold.`, "warn"); } dirty(); flush(); } catch (e) { break; } } }
-function xcReturn(item, n) { const f = fsOf(); if (item.kind === "mat") { f.mats[item.k] = (f.mats[item.k] || 0) + (n || item.n || 0); return; } f.inv.push({ id: "x" + (f.seq++), s: item.s, t: item.t, set: item.set || undefined, f: item.f, lv: item.lv || 0, pv: item.pv || [] }); }
+function xcReturn(item, n) { const f = fsOf(); if (item.kind === "mat") { f.mats[item.k] = (f.mats[item.k] || 0) + (n || item.n || 0); return; } f.inv.push(lootKeep({ id: "x" + (f.seq++), s: item.s, t: item.t, set: item.set || undefined, f: item.f, lv: item.lv || 0, pv: item.pv || [] }, item)); }
 /* the inbox: applied once (the ids stay in the save), saved, then acknowledged */
 async function xcInbox(quiet) { if (!xcOn() || !S) return; let L; try { L = await window.udfXc.inbox(); } catch (e) { return; } if (!Array.isArray(L) || !L.length) return; S.xcGot = Array.isArray(S.xcGot) ? S.xcGot : []; const done = [], f = fsOf();
   for (const r of L) { if (S.xcGot.includes(r.id)) { done.push(r.id); continue; } const it = r.item || {};
     if (r.reason === "sold") toast(`Sold on the Exchange: ${it.name || "an item"} for ₵${fmt(it.price || 0)} (₵${fmt(r.cr)} after the fee).`, "win");
-    else if (it.kind === "gear") { f.inv.push({ id: "x" + (f.seq++), s: it.s, t: clamp(it.t | 0, 1, 8), set: it.set || undefined, f: it.f, lv: it.lv || 0, pv: Array.isArray(it.pv) ? it.pv.slice(-12) : [] }); if (!quiet) toast(r.reason === "bought" ? `${it.name} is in your Flagship hold.` : r.reason === "order" ? `Buy order filled: ${it.name} is in your Flagship hold.` : r.reason === "trade" ? `Trade complete: ${it.name} is in your Flagship hold.` : r.reason === "trade-back" ? `${it.name} is back from the trade window.` : `${it.name} came back from the Exchange (${r.reason}).`, r.reason === "bought" || r.reason === "order" || r.reason === "trade" ? "win" : "info"); }
+    else if (it.kind === "gear") { f.inv.push(lootKeep({ id: "x" + (f.seq++), s: it.s, t: clamp(it.t | 0, 1, 8), set: it.set || undefined, f: it.f, lv: it.lv || 0, pv: Array.isArray(it.pv) ? it.pv.slice(-12) : [] }, it)); if (!quiet) toast(r.reason === "bought" ? `${it.name} is in your Flagship hold.` : r.reason === "order" ? `Buy order filled: ${it.name} is in your Flagship hold.` : r.reason === "trade" ? `Trade complete: ${it.name} is in your Flagship hold.` : r.reason === "trade-back" ? `${it.name} is back from the trade window.` : `${it.name} came back from the Exchange (${r.reason}).`, r.reason === "bought" || r.reason === "order" || r.reason === "trade" ? "win" : "info"); }
     else if (it.kind === "mat" && /^[a-z]{2,10}[1-8]$/.test(it.k || "")) { f.mats[it.k] = (f.mats[it.k] || 0) + clamp(+it.n || 0, 0, 9999); if (!quiet) toast(`${xcMatName(it.k, it.n)} ${r.reason === "bought" || r.reason === "order" ? "delivered" : r.reason === "trade" ? "received in a trade" : r.reason === "trade-back" ? "back from the trade window" : "came back from the Exchange"}.`, "info"); }
     S.xcGot.push(r.id); done.push(r.id); }
   S.xcGot = S.xcGot.slice(-300); dirty(); flush(); try { await window.udfXc.ack(done); } catch (e) {} if (sheet && sheet.type === "xc") renderSheet(); }
@@ -17425,7 +17425,7 @@ const xcErr = e => XC_ERR[e] || "please try again";
 async function xcLoad(tab, more) { if (!xcOn()) return; XC.busy = 1; XC.err = ""; try { const [b, r] = await Promise.all([window.udfXc.bal(), tab === "market" ? window.udfXc.search(Object.assign({ off: more ? XC.off : 0, lim: 20 }, XC.f)) : tab === "list" || tab === "hist" ? window.udfXc.mine() : Promise.resolve(null)]); if (tab === "orders") xcOrdLoad(); if (tab === "market") bsPulse();
     XC.bal = b; if (tab === "market") { const rows = (r && r.rows) || []; XC.rows = more ? XC.rows.concat(rows) : rows; XC.off = (more ? XC.off : 0) + rows.length; XC.more = rows.length === 20; } else if (r) XC.mine = r; } catch (e) { XC.err = "The Exchange can't be reached right now."; } finally { XC.busy = 0; } if (sheet && sheet.type === "xc") renderSheet(); }
 function xcCard(item, extra, rar) { const t = rar || item.t || (item.k ? +item.k.slice(-1) : 1), T = xcTier(t), gear = item.kind === "gear";
-  return `<div class="xcard r${t}" style="--rc:${T[1]}"><span class="xci"${gear ? ` data-show="${xcShowEnc(item, t)}" role="button" aria-label="Show ${esc(item.name || "this piece")}"` : ""}>${gear ? `<span class="fsimg ${fsGearCls(item)}"></span>` : `<b>${esc((FS_MATS[(item.k || "").replace(/\d$/, "")] || ["", "◇"])[1])}</b>`}</span><div class="xcm"><b style="color:${T[1]}">${esc(item.name || (gear ? "Gear" : xcMatName(item.k, item.n)))}</b><small>${esc(T[0])}${gear ? ` · ${esc(FS_SLOT[item.s] ? FS_SLOT[item.s][1] : "")}${item.lv ? ` · +${item.lv}` : ""}${item.set && FS_SETS[item.set] ? ` · ${esc(FS_SETS[item.set][0])} set` : ""}` : ""}</small>${extra || ""}</div></div>`; }
+  return `<div class="xcard r${t}" style="--rc:${T[1]}"><span class="xci"${gear ? ` data-show="${xcShowEnc(item, t)}" role="button" aria-label="Show ${esc(item.name || "this piece")}"` : ""}>${gear ? `<span class="fsimg ${fsGearCls(item)}"></span>` : `<b>${esc((FS_MATS[(item.k || "").replace(/\d$/, "")] || ["", "◇"])[1])}</b>`}</span><div class="xcm"><b style="color:${T[1]}">${esc(item.name || (gear ? "Gear" : xcMatName(item.k, item.n)))}</b>${gear ? lootBadge(item) : ""}<small>${esc(T[0])}${gear ? ` · ${esc(FS_SLOT[item.s] ? FS_SLOT[item.s][1] : "")}${item.lv ? ` · +${item.lv}` : ""}${item.set && FS_SETS[item.set] ? ` · ${esc(FS_SETS[item.set][0])} set` : ""}` : ""}</small>${extra || ""}</div></div>`; }
 function shXc() { const tab = sheet.tab || "market", b = XC.bal, on = xcOn();
   const tabs = `<div class="segc xctabs">${[["market", "Market"], ["orders", "Orders"], ["sell", "Sell"], ["list", "Listings"], ["earn", "Earnings"], ["trade", "Trade"], ["merch", "Merchants"], ["vault", "Vault"], ["hist", "History"]].map(([k, n]) => `<button class="${tab === k ? "on" : ""}" data-act="xcTab" data-v="${k}">${n}</button>`).join("")}</div>`;
   const head = `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#5ff0ff">The Void Exchange</div><h2>Galactic Consignment Exchange</h2><p class="note">Trade flagship gear and materials with every commander. Galactic Credits are earned in battle, never bought.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
@@ -17499,7 +17499,7 @@ function bsDrop(rep) { if (!rep || rep.test || !S || !fsOn() || !fsBuilt()) retu
   const d = utcDay(); if (!S.bsd || S.bsd.d !== d) S.bsd = { d, n: 0 }; if (S.bsd.n >= BS_DAY) return;
   let ch = Math.min(.85, .1 + seg * .03 + (kill ? .5 : 0)); try { const fk = key === "epx" ? "conv" : key; if (FIN_EV[fk] && finCur(fk, now())) ch = Math.min(.95, ch * 1.5); } catch (e) {}
   S.bsp = S.bsp && typeof S.bsp === "object" ? S.bsp : {}; ch = Math.min(.95, ch * (set === bsHot() ? 2 : 1) + Math.min(10, S.bsp[set] || 0) * .03); /* v1117 the hot set, resonance */
-  if (Math.random() > ch) { S.bsp[set] = Math.min(10, (S.bsp[set] || 0) + 1); dirty(); return; } S.bsp[set] = 0;
+  if (Math.random() > ch && (S.bsp[set] || 0) < 10 /* v1127 the tenth miss guarantees the next */) { S.bsp[set] = Math.min(10, (S.bsp[set] || 0) + 1); dirty(); return; } S.bsp[set] = 0;
   const f = fsOf(), have = new Set(f.inv.concat(xcVault().items).filter(x => x.set === set).map(x => x.s)), miss = FS_SLOTS.map(x => x[0]).filter(x => !have.has(x));
   const sl = miss.length && Math.random() < .5 ? miss[Math.floor(Math.random() * miss.length)] : FS_SLOTS[Math.floor(Math.random() * FS_SLOTS.length)][0];
   const it = { id: "fq" + (f.seq++), s: sl, t: bsRollTier(kill), set, f: FS_FAC[S.faction] ? S.faction : "terran", lv: 0, pv: [{ k: "find", at: now(), by: G.myName || S.cname || "A commander", src: bsSrcName(key) }] };
@@ -17513,7 +17513,7 @@ function bsNext() { if (G.bsOn || !(G.bsq || []).length) return; if (document.ge
   const el = document.createElement("div"); el.id = "bsfind"; el.className = `t${it.t}${chase ? " chase" : ""}`; el.style.setProperty("--rc", T[1]); el.style.setProperty("--sc", B.col);
   el.innerHTML = `<div class="bsf"><div class="bsrays"></div>${chase ? `<div class="bshalo"></div><div class="bsmotes">${"<i></i>".repeat(14)}</div>` : ""}<div class="bscrate"><i class="bslid l"></i><i class="bslid r"></i><span class="bsbox"></span></div>
     <div class="bsitem"><span class="fsimg ${fsGearCls(it)}"></span></div><div class="bstxt">${chase ? `<em>${it.t === 8 ? "Celestial find · announced to the galaxy" : "Exotic find · announced to the galaxy"}</em>` : `<em>Set piece found</em>`}<b style="color:${T[1]}">${esc(fsItemName(it))}</b>
-    <small>${esc(B.n)} set · ${own} of 8 found · from ${esc(src)}${it.set === bsHot() ? " · this week's hot set" : ""}</small></div><div class="bsbtn"><button class="btn ghost sm" data-bs="ins">Inspect</button><button class="btn ghost sm" data-bs="book">Set Book</button><button class="btn amber sm" data-bs="ok">Onward</button></div></div>`;
+    ${lootBadge(it)}<small>${esc(B.n)} set · ${own} of 8 found · from ${esc(src)}${it.set === bsHot() ? " · this week's hot set" : ""}</small></div><div class="bsbtn"><button class="btn ghost sm" data-bs="ins">Inspect</button><button class="btn ghost sm" data-bs="book">Set Book</button><button class="btn amber sm" data-bs="ok">Onward</button></div></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
   try { lvxTone(chase ? "rise" : "chime"); if (chase) setTimeout(() => { try { lvxTone("chime"); } catch (e) {} }, 1400); } catch (e) {}
   const done = go => { el.classList.remove("on"); setTimeout(() => { el.remove(); G.bsOn = 0; if (go === "book") ACT.bsBook({ k: it.set }); else if (go === "ins") bsInspect(it.set, it.s, it.id); bsNext(); }, 600); };
@@ -17965,7 +17965,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
 const INV = { q: [], busy: 0, ready: 0, at: 0 };
 /* the mirror: the server's copy becomes the hold, the Vault, materials and Echoes; equipped pieces and loadouts follow their new ids */
-function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
+function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
   const items = (v.items || []).map(toL), ids = new Set(items.map(x => x.id)), fix = id => ids.has(id) ? id : map[id] != null && ids.has("v" + map[id]) ? "v" + map[id] : null;
   for (const sl in f.eq) { const n = fix(f.eq[sl]); if (n) f.eq[sl] = n; else delete f.eq[sl]; } for (const l of f.loads || []) if (l && l.eq) for (const sl in l.eq) { const n = fix(l.eq[sl]); if (n) l.eq[sl] = n; else delete l.eq[sl]; }
   f.inv = items.filter((x, i) => (v.items[i].place || "hold") === "hold"); const V = xcVault(); V.items = items.filter((x, i) => v.items[i].place === "vault");
@@ -18102,8 +18102,8 @@ function xcShowDec(v) { try { return JSON.parse(decodeURIComponent(escape(atob(v
 function xcSetName(k) { return k && BSET[k] ? BSET[k].n : k && FS_SETS[k] ? FS_SETS[k][0] : ""; }
 function xcShowOpen(o) { if (!o) return; const old = document.getElementById("xcshow"); if (old) old.remove(); const T = xcTier(o.t), foil = o.t >= 7, el = document.createElement("div"); el.id = "xcshow"; el.style.setProperty("--rc", T[1]);
   const slot = FS_SLOT[o.s] ? FS_SLOT[o.s][1] : "", setN = xcSetName(o.set);
-  el.innerHTML = `<div class="xsbg"></div><div class="xscone"></div><div class="xsstage"><div class="xscard${foil ? " foil" : ""}"><span class="fsimg ${fsGearCls({ s: o.s, f: o.f })}"></span><i class="xsfoil"></i></div><div class="xsped"><i></i></div></div>
-    <div class="xsinfo"><small style="color:${T[1]}">${esc(T[0])}${slot ? " · " + esc(slot) : ""}${o.lv ? " · +" + o.lv : ""}</small><b>${esc(o.n || "Flagship piece")}</b>${setN ? `<em>${esc(setN)} set</em>` : ""}<button class="btn ghost" data-xsx="1">Close</button></div>`;
+  el.innerHTML = `<div class="xsbg"></div><div class="xscone"></div><div class="xsstage"><div class="xscard${foil ? " foil" : ""}"><span class="fsimg ${fsGearCls({ s: o.s, f: o.f })}${o.an ? " anom" : ""}"></span><i class="xsfoil"></i></div><div class="xsped"><i></i></div></div>
+    <div class="xsinfo"><small style="color:${T[1]}">${esc(T[0])}${slot ? " · " + esc(slot) : ""}${o.lv ? " · +" + o.lv : ""}</small><b>${esc(o.n || "Flagship piece")}</b>${setN ? `<em>${esc(setN)} set</em>` : ""}${lootBadge(o)}<button class="btn ghost" data-xsx="1">Close</button></div>`;
   document.body.appendChild(el); const card = el.querySelector(".xscard");
   const tilt = (cx, cy) => { const r = card.getBoundingClientRect(), x = clamp((cx - (r.left + r.width / 2)) / (r.width / 2), -1, 1), y = clamp((cy - (r.top + r.height / 2)) / (r.height / 2), -1, 1); card.style.setProperty("--rx", (-y * 10).toFixed(2) + "deg"); card.style.setProperty("--ry", (x * 12).toFixed(2) + "deg"); card.style.setProperty("--fx", (50 + x * 40).toFixed(1) + "%"); };
   el.addEventListener("pointermove", e => tilt(e.clientX, e.clientY)); el.addEventListener("pointerleave", () => { card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); });
@@ -18169,7 +18169,7 @@ const armPow = it => { if (!it) return 0; let v = 0; const st = fsItemStats(it);
 function armSetPow(items) { let v = 0; const sc = fsSetCounts(items); for (const s in sc) { if (!FS_SETS[s]) continue; for (const [n, o] of FS_SETS[s][1]) if (sc[s] >= n) for (const k in o) v += Math.abs(o[k]) * 100; } return Math.round(v); }
 function armSockets(f, side) { const L = FS_SLOTS.slice(side ? 4 : 0, side ? 8 : 4);
   return `<div class="arms ${side ? "r" : "l"}">${L.map(([s, n]) => { const it = f.inv.find(x => x.id === f.eq[s]); if (!it) return `<button class="armk off" data-act="fsSlot" data-s="${s}" aria-label="${n}: empty"><span class="armr"><b>+</b></span><small>${esc(n.split(" ")[0])}</small></button>`;
-    const T = FS_TIER[it.t] || FS_TIER[1]; return `<button class="armk t${it.t}" style="--tc:${T[1]}" data-act="fsSlot" data-s="${s}" aria-label="${n}: ${esc(fsItemName(it))}"><span class="armr"><span class="fsimg ${fsGearCls(it)}"></span>${it.lv ? `<em>+${it.lv}</em>` : ""}</span><b>${fmt(armPow(it))}</b><small>${esc(n.split(" ")[0])}</small></button>`; }).join("")}</div>`; }
+    const T = FS_TIER[it.t] || FS_TIER[1]; return `<button class="armk t${it.t}" style="--tc:${T[1]}" data-act="fsSlot" data-s="${s}" aria-label="${n}: ${esc(fsItemName(it))}"><span class="armr${it.an ? " anom" : ""}${lootQn(it) >= 110 ? " perf" : ""}"><span class="fsimg ${fsGearCls(it)}${it.an ? " anom" : ""}"></span>${it.lv ? `<em>+${it.lv}</em>` : ""}${lootQn(it) >= 110 ? "<u>★</u>" : ""}</span><b>${fmt(armPow(it))}</b><small>${esc(n.split(" ")[0])}</small></button>`; }).join("")}</div>`; }
 function armPowerHTML(f) { const eq = fsEquipped(f), P = eq.reduce((a, it) => a + armPow(it), 0) + armSetPow(eq), tot = fsTotals(f).cap, top = Object.entries(tot).filter(([k, v]) => v && FS_STAT[k]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3), best = Math.max(1, ...eq.map(x => x.t));
   return `<div class="armp" style="--tc:${FS_TIER[best][1]}"><small>Armory power</small><b>${fmt(P)}</b><span>${top.map(([k, v]) => `${esc(FS_STAT[k])} ${fsPct(k, v)}`).join(" · ") || "Equip gear to power up your fleet"}</span></div>`; }
 function armSetsHTML(f) { const eq = fsEquipped(f), c = fsSetCounts(eq), own = new Set(f.inv.concat(xcVault().items || []).map(x => x.set).filter(k => k && FS_SETS[k]));
@@ -18210,6 +18210,51 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 setTimeout(() => { try { const l0 = pnPupLive; pnPupLive = function (k, t, T, b) { const fe = (typeof frame !== "undefined" && frame.rawEma) || 16.7, slow = fe > 21;
     if (slow && PNR.cpy && PNR.cpyK === k && ((PNR.cpyN = (PNR.cpyN || 0) + 1) & 1)) return PNR.cpy; const c = l0.apply(this, arguments);
     if (c && slow) { try { let y = PNR.cpy; if (!y || y.width !== c.width || y.height !== c.height) { y = PNR.cpy = document.createElement("canvas"); y.width = c.width; y.height = c.height; } const x = y.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-over"; PNR.cpyK = k; } catch (e) {} } return c; }; } catch (e) {} }, 0);
+/* ---------- v1127 the loot spectacle ---------- */
+const LOOT_AX = { storm: ["Stormcaller", "⚡", "#8fd8ff", "Lightning arcs leap from your flagship's guns"], grave: ["Gravebound", "☾", "#b9a6ff", "A ghost of your flagship trails behind it"], sun: ["Sunforged", "☀", "#ffc84a", "A golden flare burns in your flagship's engines"] };
+const lootQn = it => it && it.q != null ? clamp(Math.round(+it.q) || 100, 90, 110) : 100;
+const lootQ = it => lootQn(it) / 100;
+function lootKeep(dst, src) { dst.q = lootQn(src); if (src && src.an) dst.an = 1; if (src && LOOT_AX[src.ax]) dst.ax = src.ax; return dst; }
+function fsQRoll(it) { if (!it || it.q != null) return it; const R = Math.random; it.q = R() < .04 ? 110 : clamp(Math.round(90 + 19.99 * (R() + R()) / 2), 90, 109);
+  if (it.t >= 3 && R() < 1 / 4000) it.an = 1; if (it.t >= 5 && R() < .22) it.ax = ["storm", "grave", "sun"][Math.floor(R() * 3)];
+  if (it.an) { try { if (xcOn()) window.udfXc.announce("Anomaly " + fsItemName(it), "an anomaly in the forge", Math.max(7, it.t)).catch(() => {}); } catch (e) {} }
+  return it; }
+function lootSweep() { try { if (!S || !S.fs) return; const f = fsOf(), V = (() => { try { return xcVault().items || []; } catch (e) { return []; } })();
+    if (S.lootV !== 1) { for (const it of f.inv.concat(V)) if (it.q == null) it.q = 100; S.lootV = 1; dirty(); return; } /* what you already had stays at 100% */
+    let n = 0; for (const it of f.inv) if (it.q == null) { fsQRoll(it); n++; } if (n) { fsBump(); } } catch (e) {} }
+setInterval(lootSweep, 1500); setTimeout(lootSweep, 3000);
+function lootBadge(it) { if (!it) return ""; const q = lootQn(it), A = LOOT_AX[it.ax]; if (q === 100 && !it.an && !A) return "";
+  return `<span class="lootb">${q >= 110 ? `<i class="lb-perf">PERFECT</i>` : q !== 100 ? `<i class="lb-q${q > 100 ? " up" : ""}">${q}%</i>` : ""}${it.an ? `<i class="lb-an">ANOMALY</i>` : ""}${A ? `<i class="lb-ax" style="--ac:${A[2]}" title="${esc(A[3])}">${A[1]} ${esc(A[0])}</i>` : ""}</span>`; }
+/* the rift: before a boss-set reveal, the sky tears and a column of light in the piece's rarity colour pours down */
+{ const n0 = bsNext; bsNext = function () { if (G.bsOn || !(G.bsq || []).length || document.getElementById("battle") || reduced || G.rift27) return n0.apply(this, arguments); const q = G.bsq[0]; try { fsQRoll(q.it); } catch (e) {} const T = FS_TIER[q.it.t] || FS_TIER[1];
+    G.rift27 = 1; const el = document.createElement("div"); el.id = "riftfx"; el.style.setProperty("--rc", T[1]); el.innerHTML = `<i class="rf-tear"></i><i class="rf-col"></i><i class="rf-cap"></i><b>${q.it.an ? "An anomaly…" : q.it.t >= 7 ? "Something rare answers…" : "A rift opens…"}</b>`; document.body.appendChild(el);
+    let gone = 0; const go = () => { if (gone) return; gone = 1; el.classList.add("out"); setTimeout(() => { el.remove(); G.rift27 = 0; n0(); }, 450); }; el.addEventListener("click", go); setTimeout(go, q.it.t >= 7 ? 2600 : 1900);
+    try { lvxTone("rise"); } catch (e) {} }; }
+/* traits on your flagship in battle */
+function lootBat(ctx, x, y, L0, d, t, fade, face) { face = -face; /* the flagship art faces the other way before its flip */ const ax = {}; for (const it of fsEquipped(fsOf())) if (LOOT_AX[it.ax]) ax[it.ax] = 1; if (!Object.keys(ax).length) return; ctx.save(); ctx.globalCompositeOperation = "lighter";
+  if (ax.sun) { const fl = .75 + .25 * Math.sin(t * .006); ctx.globalAlpha = .55 * fl * fade; ctx.drawImage(glowSprite("rgba(255,200,74,1)"), x - face * L0 * 1.15 - L0 * .45, y - L0 * .3, L0 * .9, L0 * .6); ctx.globalAlpha = .35 * fade; ctx.drawImage(glowSprite("rgba(255,240,180,1)"), x - face * L0 * 1.05 - L0 * .18, y - L0 * .12, L0 * .36, L0 * .24); }
+  if (ax.grave) { for (let j = 1; j <= 3; j++) { ctx.globalAlpha = (.28 - j * .06) * fade; ctx.drawImage(glowSprite("rgba(185,166,255,1)"), x - face * L0 * (.45 + j * .5) - L0 * .8, y - L0 * .32 + Math.sin(t * .001 + j) * L0 * .03, L0 * 1.6, L0 * .64); } }
+  if (ax.storm) { const ph = Math.floor(t / 140); ctx.strokeStyle = "rgba(160,225,255,.85)"; ctx.lineWidth = 1.4 * d; for (let j = 0; j < 2; j++) { if ((ph + j * 3) % 5 > 1) continue; const sx = x + face * L0 * (.55 + j * .25), sy = y - L0 * .12 + j * L0 * .1; let px = sx, py = sy; ctx.globalAlpha = .8 * fade; ctx.beginPath(); ctx.moveTo(px, py); for (let k = 0; k < 5; k++) { px += face * L0 * .12; py += (Math.sin(ph * 7.1 + k * 3.3 + j) * .5) * L0 * .12; ctx.lineTo(px, py); } ctx.stroke(); } }
+  ctx.restore(); }
+document.head.insertAdjacentHTML("beforeend", `<style>
+.lootb{display:inline-flex;flex-wrap:wrap;gap:4px;margin:2px 0}.lootb i{font:700 9.5px system-ui;font-style:normal;letter-spacing:.1em;padding:2px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#cfd9e3;background:rgba(0,0,0,.35)}
+.lootb .lb-perf{color:#1a1204;background:linear-gradient(100deg,#ffd36a,#fff2b8 50%,#ffc23a);border-color:#ffe08a;box-shadow:0 0 10px rgba(255,210,100,.45)}
+.lootb .lb-q.up{color:#9dffb8;border-color:rgba(120,255,160,.4)}.lootb .lb-q:not(.up){color:#ffb0a0;border-color:rgba(255,150,130,.35)}
+.lootb .lb-an{color:#fff;border-color:transparent;background:linear-gradient(100deg,#ff5ad8,#7a5cff,#3ff2d6,#ff5ad8);background-size:300% 100%;animation:lban 8s linear infinite}
+@keyframes lban{to{background-position:300% 0}}
+.lootb .lb-ax{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 50%,transparent);text-shadow:0 0 6px color-mix(in srgb,var(--ac) 60%,transparent)}
+.fsimg.anom{animation:anomh 10s linear infinite}@keyframes anomh{to{filter:hue-rotate(360deg) saturate(1.4)}}
+.armr.anom{box-shadow:0 0 16px #ff5ad8,0 0 26px rgba(63,242,214,.45)!important}.armr u{position:absolute;left:-3px;top:-3px;width:16px;height:16px;border-radius:50%;background:radial-gradient(#fff2b8,#ffc23a);color:#3a2600;font:900 10px/16px system-ui;text-align:center;text-decoration:none;box-shadow:0 0 8px rgba(255,210,100,.7)}
+#riftfx{position:fixed;inset:0;z-index:99989;background:radial-gradient(70% 60% at 50% 40%,rgba(10,6,24,.86),rgba(2,3,8,.96));overflow:hidden;cursor:pointer;transition:opacity .45s}#riftfx.out{opacity:0}
+#riftfx .rf-tear{position:absolute;left:50%;top:6%;width:8px;height:0;transform:translateX(-50%);border-radius:50%;background:linear-gradient(180deg,transparent,var(--rc),#fff 50%,var(--rc),transparent);box-shadow:0 0 22px var(--rc),0 0 60px color-mix(in srgb,var(--rc) 50%,transparent);animation:rftear .9s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes rftear{to{height:34%;width:14px}}
+#riftfx .rf-col{position:absolute;left:50%;top:22%;bottom:0;width:min(30vw,160px);transform:translateX(-50%) scaleY(0);transform-origin:top;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 70%,transparent),color-mix(in srgb,var(--rc) 22%,transparent) 70%,transparent);filter:blur(10px);opacity:.8;animation:rfcol 1.1s ease .55s forwards}
+@keyframes rfcol{to{transform:translateX(-50%) scaleY(1)}}
+#riftfx .rf-cap{position:absolute;left:50%;top:18%;width:44px;height:64px;margin-left:-22px;border-radius:14px;background:linear-gradient(160deg,#1a2436,#0b1220);border:2px solid var(--rc);box-shadow:0 0 18px var(--rc);opacity:0;animation:rfcap 1.3s cubic-bezier(.25,.7,.25,1) .8s forwards}
+@keyframes rfcap{0%{opacity:0;transform:translateY(-40px)}30%{opacity:1}100%{opacity:1;transform:translateY(32vh)}}
+#riftfx b{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:600 clamp(16px,4vw,22px) Georgia,serif;color:#e9eef5;letter-spacing:.06em;text-shadow:0 0 14px var(--rc);opacity:0;animation:f91f .8s ease .4s forwards}
+@media (prefers-reduced-motion:reduce){.lootb .lb-an,.fsimg.anom{animation:none}}
+</style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -29314,7 +29359,7 @@ function fsOf() { if (!S) return null; if (!S.fs || typeof S.fs !== "object") S.
   if (f.built == null) f.built = myCmdLv() >= FLAG_OLD ? 1 : 0; /* v299: veterans already flew one */ return f; }
 const fsOn = () => { try { return !!S && flagOK(G.me || "local"); } catch (e) { return false; } };
 const fsSpent = f => Object.values(f.sk).reduce((a, v) => a + (+v || 0), 0), fsPts = f => Math.max(0, f.lv - 1 - fsSpent(f));
-const fsItemStats = it => { const sl = FS_SLOT[it.s]; if (!sl) return {}; const k = FS_TMUL[it.t] * (1 + FS_ENH_K * (it.lv || 0)), o = {}; for (const s in sl[3]) o[s] = +(sl[3][s] * k).toFixed(2);
+const fsItemStats = it => { const sl = FS_SLOT[it.s]; if (!sl) return {}; const k = FS_TMUL[it.t] * (1 + FS_ENH_K * (it.lv || 0)) * lootQ(it) * (it.an ? 1.1 : 1), o = {}; /* v1127 quality, Anomaly */ for (const s in sl[3]) o[s] = +(sl[3][s] * k).toFixed(2);
   if (it.t >= 5 && FS_FAC[it.f]) for (const s in FS_FAC[it.f][1]) o[s] = +((o[s] || 0) + FS_FAC[it.f][1][s] * (it.t - 4)).toFixed(2); return o; };
 const fsGearCls = it => it && FS_FAC[it.f] ? `fsg-${it.s}-${it.f}` : `s-${it ? it.s : "weapon"}`; // v302
 const fsItemName = it => it.set && BSET[it.set] ? `${FS_TIER[it.t][0]} ${BSET[it.set].n} ${FS_SLOT[it.s][1]}` : it.set && SBG[it.set] && SBG[it.set].it[it.s] ? `${FS_TIER[it.t][0]} ${SBG[it.set].it[it.s][0]}` : `${FS_TIER[it.t][0]} ${(FS_NAMES[it.s] || {})[it.f] || FS_SLOT[it.s][1]}`;
@@ -29467,7 +29512,7 @@ const fsStatRows = (o, cmp) => Object.keys(FS_STAT).filter(k => (o[k] || 0) || (
   return `<div class="fsr"><span>${FS_STAT[k]}</span><b>${fsPct(k, o[k] || 0)}${cmp && d ? ` <i class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}${Math.abs(d).toFixed(d % 1 ? 1 : 0)}</i>` : ""}</b></div>`; }).join("") || '<p class="note">No bonuses yet.</p>';
 const fsMatChip = (k, n, have) => { const m = FS_MATS[k.slice(0, -1)], t = +k.slice(-1); return `<span class="fsm${have != null && have < n ? " short" : ""}" style="--tc:${FS_TIER[t][1]}"><i class="fsmi fsmat-${k.slice(0, -1)}"></i>${FS_TIER[t][0]} ${m[0]} ×${n}${have != null ? ` <small>(${fmt(have)})</small>` : ""}</span>`; };
 function fsItemCard(it, f, act) { const sl = FS_SLOT[it.s], on = f.eq[it.s] === it.id, st = fsItemStats(it);
-  return `<button class="fsi${on ? " on" : ""}" style="--tc:${FS_TIER[it.t][1]}" data-act="${act || "fsItem"}" data-id="${it.id}"><span class="fsic fsimg ${fsGearCls(it)}"></span><span class="fsin"><b>${esc(fsItemName(it))}${it.lv ? ` +${it.lv}` : ""}</b><small>${sl[1]} · ${FS_SETS[it.set][0]}${on ? " · equipped" : ""}</small><small>${Object.entries(st).map(([k, v]) => `${FS_STAT[k]} ${fsPct(k, v)}`).join(" · ")}</small></span></button>`; }
+  return `<button class="fsi${on ? " on" : ""}" style="--tc:${FS_TIER[it.t][1]}" data-act="${act || "fsItem"}" data-id="${it.id}"><span class="fsic fsimg ${fsGearCls(it)}"></span><span class="fsin"><b>${esc(fsItemName(it))}${it.lv ? ` +${it.lv}` : ""}</b><small>${sl[1]} · ${FS_SETS[it.set][0]}${on ? " · equipped" : ""}</small>${lootBadge(it)}<small>${Object.entries(st).map(([k, v]) => `${FS_STAT[k]} ${fsPct(k, v)}`).join(" · ")}</small></span></button>`; }
 /* v299 Flagship Dock: commission the flagship, then forge its gear. Each tier needs a Dock level; the queue grows to 3 and forging
    gets up to 30% faster as the Dock is upgraded */
 const FS_DOCK_T = [0, 1, 2, 4, 6, 9, 12]; // Dock level each gear tier (Common..Mythic) needs
@@ -31975,7 +32020,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
     if (e.look && e.look.t >= 2 && !lo) { ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = e.rgba; ctx.lineWidth = 2.2 * d; /* v517 the 4-piece aura: two rings breathing round the hull */
       for (let j = 0; j < 2; j++) { const ph = ((t * .0006 + j * .5) % 1); ctx.globalAlpha = (1 - ph) * .55 * fade; ctx.beginPath(); ctx.ellipse(x, y, L0 * (.95 + ph * .45), L0 * (.42 + ph * .22), 0, 0, TAU); ctx.stroke(); }
       ctx.globalAlpha = (.22 + .12 * pul) * fade; ctx.drawImage(glowSprite(e.rgba), x - L0 * 1.6, y - L0 * .8, L0 * 3.2, L0 * 1.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
-    if (e.look && (e.look.m || e.look.x) && !lo) try { bsLookBat(ctx, e.look, x, y, L0, d, t, fade); } catch (er) {} /* v1115 */
+    if (e.look && (e.look.m || e.look.x) && !lo) try { bsLookBat(ctx, e.look, x, y, L0, d, t, fade); } catch (er) {} /* v1115 */ if (!lo && e.u === G.me) try { lootBat(ctx, x, y, L0, d, t, fade, face); } catch (er) {} /* v1127 traits */
     ctx.translate(x, y); ctx.scale(fsc, 1); ctx.rotate(Math.sin(t * .0007 + e.col) * .012); ctx.drawImage(art, -L0, -L0 / 2, L0 * 2, L0);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (.75 + .25 * Math.sin(t * .03 + e.col)) * fade; const plK = 1 - frv * .72, thr = art.thr || [[-.92, -.045], [-.92, .03], [-.92, .075]], axA = art.ang != null ? art.ang : Math.PI, fli = .92 + .08 * Math.sin(t * .04 + e.col); /* v256 plumes leave the real nozzles along the hull's line, in its faction's colour */
     for (const [tx, ty] of thr) { const pL = L0 * .66 * plK * fli; ctx.save(); ctx.translate(tx * L0, ty * L0); ctx.rotate(axA); ctx.drawImage(glowSprite(e.rgba), -pL * .08, -L0 * .055, pL, L0 * .11); ctx.drawImage(glowSprite(e.rgba), -L0 * .06, -L0 * .06, L0 * .12, L0 * .12); ctx.drawImage(glowSprite("rgba(255,255,255,1)"), -L0 * .025, -L0 * .022, L0 * .17 * plK, L0 * .044); ctx.restore(); }
