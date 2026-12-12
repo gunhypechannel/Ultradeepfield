@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1128;
+const GAME_V = 1129;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17965,7 +17965,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
 const INV = { q: [], busy: 0, ready: 0, at: 0 };
 /* the mirror: the server's copy becomes the hold, the Vault, materials and Echoes; equipped pieces and loadouts follow their new ids */
-function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
+function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
   const items = (v.items || []).map(toL), ids = new Set(items.map(x => x.id)), fix = id => ids.has(id) ? id : map[id] != null && ids.has("v" + map[id]) ? "v" + map[id] : null;
   for (const sl in f.eq) { const n = fix(f.eq[sl]); if (n) f.eq[sl] = n; else delete f.eq[sl]; } for (const l of f.loads || []) if (l && l.eq) for (const sl in l.eq) { const n = fix(l.eq[sl]); if (n) l.eq[sl] = n; else delete l.eq[sl]; }
   f.inv = items.filter((x, i) => (v.items[i].place || "hold") === "hold"); const V = xcVault(); V.items = items.filter((x, i) => v.items[i].place === "vault");
@@ -18212,7 +18212,7 @@ setTimeout(() => { try { const l0 = pnPupLive; pnPupLive = function (k, t, T, b)
     if (c && slow) { try { let y = PNR.cpy; if (!y || y.width !== c.width || y.height !== c.height) { y = PNR.cpy = document.createElement("canvas"); y.width = c.width; y.height = c.height; } const x = y.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-over"; PNR.cpyK = k; } catch (e) {} } return c; }; } catch (e) {} }, 0);
 /* ---------- v1127 the loot spectacle ---------- */
 const LOOT_AX = { storm: ["Stormcaller", "⚡", "#8fd8ff", "Lightning arcs leap from your flagship's guns"], grave: ["Gravebound", "☾", "#b9a6ff", "A ghost of your flagship trails behind it"], sun: ["Sunforged", "☀", "#ffc84a", "A golden flare burns in your flagship's engines"] };
-const lootQn = it => it && it.q != null ? clamp(Math.round(+it.q) || 100, 90, 110) : 100;
+const lootQn = it => { const q = it && it.q != null ? Math.round(+it.q) : 100; return q >= 90 && q <= 110 ? q : 100; }; /* v1129 out of range counts as 100 */
 const lootQ = it => lootQn(it) / 100;
 function lootKeep(dst, src) { dst.q = lootQn(src); if (src && src.an) dst.an = 1; if (src && LOOT_AX[src.ax]) dst.ax = src.ax; return dst; }
 function fsQRoll(it) { if (!it || it.q != null) return it; const R = Math.random; it.q = R() < .04 ? 110 : clamp(Math.round(90 + 19.99 * (R() + R()) / 2), 90, 109);
