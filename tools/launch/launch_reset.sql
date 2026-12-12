@@ -16,7 +16,7 @@ insert into public.docs select * from keep_docs;
 -- season standings, logs and per-season state
 truncate public.ally_gifts, public.ally_gift_rcpt, public.ally_glv, public.fight_log, public.wheel_spins, public.wheel_wins, public.sec_watch,
   public.push_q, public.xs_pub, public.xs_week, public.xs_like, public.throne_hold, public.throne_score, public.throne_hits,
-  public.xc_list, public.xc_inbox, public.xc_log, public.xc_idem, public.xc_wallet, public.xc_order, public.xc_feed, public.xc_hall, /* v1113 the Exchange starts fresh: credits, listings and deliveries */
+  public.xc_list, public.xc_inbox, public.xc_log, public.xc_idem, public.xc_wallet, public.xc_order, public.xc_feed, public.xc_hall, public.xc_trade, public.inv_state, public.inv_item, public.inv_mat, public.inv_job, public.inv_log, /* v1113 the Exchange starts fresh: credits, listings and deliveries */
   public.league_pts, public.league_user, public.arena_def, public.arena_log, public.cnt_bc, public.cnt_share, public.cnt_con;
 commit;
 -- check: select split_part(path,'/',1), count(*) from public.docs group by 1;   -- only feedback and profiles left
