@@ -39,6 +39,7 @@ rep('function bsTabs(on) { return `<div class="segc xctabs">${[["book", "Sets"],
 rep('<small>${n}/8 found · ${w}/8 worn${bsEcho(k) ? ` · ${bsEcho(k)} Echoes` : ""}</small></div>', '<small>${bsMedal(k)}${n}/8 found · ${w}/8 worn${bsEcho(k) ? ` · ${bsEcho(k)} Echoes` : ""}</small></div>${bsResHTML(k)}${bsMktHTML(k)}')
 # the inspect view: a Watch button
 rep('<button class="btn ghost sm" data-bi="order">Order this piece</button></div></div>`;', '<button class="btn ghost sm" data-bi="order">Order this piece</button><button class="btn ghost sm" data-bi="watch">${xcWatched(set, slot) ? "Watching ✓" : "Watch"}</button></div></div>`;')
+rep('${real ? (eqd ? "Equipped" : own ? "In your hold" : "On the Exchange")', '${real ? (eqd ? "Equipped" : own ? "In your hold" : ext && ext.who ? `Worn by ${esc(ext.who)}` : "On the Exchange")')
 rep('if (k === "order") { bsInsClose();', 'if (k === "watch") { xcWatchToggle(set, sl); return bsInspect(set, sl, el.dataset.id || null); }\n  if (k === "order") { bsInsClose();')
 # the Workshop: the daily roll at the top
 rep('return head + `<h2 class="sec">Ascend</h2>${asc ||', 'return head + bsRollHTML() + `<h2 class="sec">Ascend</h2>${asc ||')
@@ -109,12 +110,12 @@ async function xcWatchPoll() { const L = S.xcWatch || []; if (!xcOn() || !L.leng
 setInterval(() => { try { if (S && G.ready && xcOn()) xcWatchPoll(); } catch (e) {} }, 180000);
 document.addEventListener("change", e => { const el = e.target; if (!el || !el.classList || !el.classList.contains("xcwmax")) return; const w = (S.xcWatch || [])[+el.dataset.i]; if (!w) return; w.max = Math.max(0, Math.round(+el.value || 0)); w.seen = []; dirty(); });
 setTimeout(() => Object.assign(ACT, {
-  bsDoll: d => { if (d.o) { G.bsExt = { s: d.s, t: +d.t, set: d.k, lv: +d.lv || 0, f: "terran" }; bsInspect(d.k, d.s, null, +d.t); } else bsInspect(d.k, d.s); },
+  bsDoll: d => { if (d.o) { G.bsExt = { s: d.s, t: +d.t, set: d.k, lv: +d.lv || 0, f: (G.players[d.o] && FS_FAC[G.players[d.o].fac]) ? G.players[d.o].fac : "terran", who: nameOf(d.o) }; bsInspect(d.k, d.s, null, +d.t); } else bsInspect(d.k, d.s); },
   bsRoll: () => bsRoll(),
   xcUnwatch: d => { S.xcWatch = (S.xcWatch || []).filter((w, i) => i !== +d.i); dirty(); renderSheet(); } }), 0);
 { const fe0 = () => ACT.fsEquip; setTimeout(() => { const f0 = fe0(); if (typeof f0 === "function") ACT.fsEquip = d => { f0(d); try { bsCheck(); } catch (e) {} }; }, 50); }
 document.head.insertAdjacentHTML("beforeend", `<style>
-.bsdoll{position:relative;margin:8px 0 10px;height:150px;border-radius:14px;background:radial-gradient(ellipse at 55% 50%,color-mix(in srgb,var(--lc) 14%,transparent),rgba(6,10,20,.9) 70%);border:1px solid color-mix(in srgb,var(--lc) 35%,transparent);overflow:hidden}
+.bsdoll{position:relative;flex-shrink:0;margin:8px 0 10px;height:150px;min-height:150px;border-radius:14px;background:radial-gradient(ellipse at 55% 50%,color-mix(in srgb,var(--lc) 14%,transparent),rgba(6,10,20,.9) 70%);border:1px solid color-mix(in srgb,var(--lc) 35%,transparent);overflow:hidden}
 .bsdoll svg{position:absolute;inset:14px 8px 22px;width:calc(100% - 16px);height:calc(100% - 36px);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--lc) 40%,transparent))}.bsdoll>small{position:absolute;left:10px;bottom:6px;font-size:11px;color:#a9b8cc}
 .bsdk{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border:1px dashed rgba(255,255,255,.18)}.bsdk .fsimg{width:30px;height:30px;filter:grayscale(1) brightness(.55)}
 .bsdk.on{border:1.5px solid var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--sc,var(--rc)) 40%,transparent)}.bsdk.on .fsimg{filter:none}.bsdk[role=button]{cursor:pointer}
