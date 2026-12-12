@@ -436,10 +436,18 @@
     post: function (item, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post", { p_item: item, p_price: Math.round(price), p_hours: hours, p_key: key })); }); },
     buy: function (id, key) { return need().then(function () { return run(sb.rpc("xc_buy", { p_id: id, p_key: key })); }); },
     cancel: function (id) { return need().then(function () { return run(sb.rpc("xc_cancel", { p_id: id })); }); },
-    browse: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse", { p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); },
+    browse: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse2", { p_set: o.set || "", p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); }, /* v1114 with the set filter */
+    browse1: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse", { p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); },
     mine: function () { return need().then(function () { return run(sb.rpc("xc_mine")); }); },
     inbox: function () { return need().then(function () { return run(sb.rpc("xc_inbox_list")); }); },
-    ack: function (ids) { return need().then(function () { return run(sb.rpc("xc_ack", { p_ids: ids })); }); }
+    ack: function (ids) { return need().then(function () { return run(sb.rpc("xc_ack", { p_ids: ids })); }); },
+    /* v1114 buy orders (credits held by the Exchange), price history, the market pulse, galaxy announcements */
+    order: function (o, key) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_ord_post", { p_cat: o.cat || "gear", p_rar: o.rar || 1, p_set: o.set || "", p_max: Math.round(o.max || 0), p_key: key })); }); },
+    unorder: function (id) { return need().then(function () { return run(sb.rpc("xc_ord_cancel", { p_id: id })); }); },
+    orders: function () { return need().then(function () { return run(sb.rpc("xc_ord_mine")); }); },
+    hist: function (cat, rar, set) { return need().then(function () { return run(sb.rpc("xc_hist", { p_cat: cat || "", p_rar: rar || 0, p_set: set || "" })); }); },
+    pulse: function () { return need().then(function () { return run(sb.rpc("xc_pulse")); }); },
+    announce: function (name, src, rar) { return need().then(function () { return run(sb.rpc("xc_announce", { p_name: String(name || "").slice(0, 60), p_src: String(src || "").slice(0, 40), p_rar: rar | 0 })); }); }
   };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
