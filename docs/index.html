@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1129;
+const GAME_V = 1130;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -18303,6 +18303,28 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .prism{flex-shrink:0;margin:10px 0 4px}.prism small{display:block;font:700 10px system-ui;letter-spacing:.2em;text-transform:uppercase;color:#8fa0b0;margin-bottom:6px}
 .prism>div{display:flex;flex-wrap:wrap;gap:6px}.prism button{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(140,180,220,.3);background:rgba(8,14,26,.8);color:#dfe9f2;font-size:12.5px;cursor:pointer}.prism button i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}.prism button.on{border-color:#7fe0ff;box-shadow:0 0 10px rgba(127,224,255,.35)}
 @media (prefers-reduced-motion:reduce){.rfvcap{animation:none}}
+</style>`);
+/* ---------- v1130 the Cinematic Chronicle on a PC ---------- */
+const cnPc = () => innerWidth >= 900 && innerWidth / Math.max(1, innerHeight) > 1.2;
+function cnPcFit(el, url) { try { el.style.setProperty("--im", `url("${url}")`); el.style.removeProperty("--fs"); if (!cnPc()) return; const im = new Image(); im.onload = () => { const bw = innerWidth * 1.12 * .88, bh = innerHeight * 1.12 * .72, k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight, 1.6); el.style.setProperty("--fs", `${Math.round(im.naturalWidth * k)}px ${Math.round(im.naturalHeight * k)}px`); }; im.src = url; } catch (e) {} }
+addEventListener("resize", () => { try { const w = document.getElementById("cine"); if (!w) return; w.classList.toggle("pc", cnPc()); w.querySelectorAll(".cnimg").forEach(e => { if (e.dataset.src) cnPcFit(e, e.dataset.src); }); } catch (e) {} });
+document.head.insertAdjacentHTML("beforeend", `<style>
+body:has(#cine) #fbBtn,body:has(#cine) #fbW,body:has(#chr.on) #fbBtn,body:has(#chr.on) #fbW{display:none!important}
+#cine.pc .cnimg{background-image:none!important}
+#cine.pc .cnimg::before{content:"";position:absolute;inset:0;background:var(--im) center/cover no-repeat;filter:blur(34px) brightness(.4) saturate(1.15);transform:scale(1.08)}
+#cine.pc .cnimg::after{content:"";position:absolute;inset:14% 6%;background:var(--im) center/var(--fs,contain) no-repeat;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65))}
+#cine.pc .cnimg.wide::after{inset:10% 4%}
+@media (min-width:1000px) and (orientation:landscape){
+ #cine .cnsub p,#chr .chsub p{max-width:min(1100px,72vw);font-size:clamp(18px,.9vw + 9px,30px)}
+ #cine .cnsub.tx p,#cine .cnsub.tx small{max-width:min(980px,64vw)}#cine .cnsub.tx p{font-size:clamp(16px,.75vw + 8px,26px);padding:16px 20px}
+ #cine .cnchip,#chr .chtitle small,#chr .chband b,#chr .chband span{font-size:clamp(12px,.45vw + 6px,18px)}
+ #cine .cnsub small{font-size:clamp(11px,.4vw + 6px,16px)}
+ #cine .cnq{max-width:min(900px,60vw);font-size:clamp(18px,.8vw + 8px,28px)}
+ #chr .chtitle h2{font-size:clamp(54px,3.6vw,96px)}#chr .chtitle p{font-size:clamp(18px,.9vw + 8px,30px)}
+ #cine .cnskip,#chr .chskip{font-size:clamp(13px,.4vw + 8px,18px);padding:9px 18px}
+ #chr .chgt{font-size:clamp(12.5px,.4vw + 8px,17px)}#chr .chg small{font-size:clamp(11px,.35vw + 7px,15px)}
+ #chr .chcost b{font-size:clamp(28px,1.6vw + 8px,44px)}#chr .chcost span,#chr .chcred p{font-size:clamp(13px,.45vw + 8px,18px)}
+}
 </style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
@@ -27320,15 +27342,15 @@ const CIN_MOOD = { "Millions of years ago, the Architects found something older 
 function cinema(beats, opt, done) { opt = opt || {}; const old = $("#cine"); if (old) old.remove(); const fac = facOf(), w = document.createElement("div"); w.id = "cine"; G.cineOn = 1;
   const src = s => s === "art/faction/" ? `art/faction/${fac}.webp?v=310` : s;
   w.innerHTML = `<div class="cnbg"></div><div class="cnimg a"></div><div class="cnimg b"></div><div class="cnfx"></div><div class="cnbar t"></div><div class="cnbar u"></div><div class="cnchip"></div><div class="cnmid"></div><div class="cnsub"></div><div class="cnch"></div><button class="cnskip" data-cn="skip">Skip ›</button>`;
-  $("#app").appendChild(w); let i = -1, tmr = 0, live = true, flip = 0, waitChoice = false, token = 0;
+  $("#app").appendChild(w); if (cnPc()) w.classList.add("pc"); let i = -1, tmr = 0, live = true, flip = 0, waitChoice = false, token = 0;
   const end = () => { if (!live) return; live = false; clearTimeout(tmr); try { voiceStop(); } catch (e) {} w.classList.add("out"); setTimeout(() => { w.remove(); G.cineOn = 0; try { flushSay(); } catch (e) {} if (done) done(); }, 700); };
   const next = () => { if (!live || waitChoice) return; clearTimeout(tmr); try { voiceStop(); } catch (e) {} i++; if (i >= beats.length) return end(); show(beats[i]); };
   const show = b => { const tk = ++token, img = w.querySelector(flip ? ".cnimg.a" : ".cnimg.b"), prev = w.querySelector(flip ? ".cnimg.b" : ".cnimg.a"), fx = w.querySelector(".cnfx"), mid = w.querySelector(".cnmid"), sub = w.querySelector(".cnsub"), chip = w.querySelector(".cnchip"), ch = w.querySelector(".cnch");
     const same = b.img && prev.dataset.src === src(b.img);
-    if (b.img && !same) { flip ^= 1; img.dataset.src = src(b.img); img.style.backgroundImage = `url("${src(b.img)}")`; img.className = "cnimg " + (flip ? "b" : "a") + " on kb-" + (b.kb || "in") + (b.img === "art/faction/" ? " wide" : ""); prev.classList.remove("on"); }
+    if (b.img && !same) { flip ^= 1; img.dataset.src = src(b.img); img.style.backgroundImage = `url("${src(b.img)}")`; cnPcFit(img, src(b.img)); img.className = "cnimg " + (flip ? "b" : "a") + " on kb-" + (b.kb || "in") + (b.img === "art/faction/" ? " wide" : ""); prev.classList.remove("on"); }
     else if (same) prev.className = prev.className.replace(/kb-\S+/, "kb-" + (b.kb || "in"));
     else if (!b.img && (b.adv || b.keep) && prev.dataset.src) { /* v613 the scene stays behind her, dimmed */ }
-    else if (!b.img && b.queen) { const qs = "art/arch/brd.webp"; if (prev.dataset.src !== qs) { flip ^= 1; img.dataset.src = qs; img.style.backgroundImage = `url("${qs}")`; img.className = "cnimg " + (flip ? "b" : "a") + " on kb-in"; prev.classList.remove("on"); } }
+    else if (!b.img && b.queen) { const qs = "art/arch/brd.webp"; if (prev.dataset.src !== qs) { flip ^= 1; img.dataset.src = qs; img.style.backgroundImage = `url("${qs}")`; cnPcFit(img, qs); img.className = "cnimg " + (flip ? "b" : "a") + " on kb-in"; prev.classList.remove("on"); } }
     else if (!b.img) { w.querySelectorAll(".cnimg").forEach(e => { e.classList.remove("on"); e.dataset.src = ""; }); }
     fx.className = "cnfx " + (b.fx || "").split(" ").map(x => "fx-" + x).join(" "); fx.innerHTML = /pods/.test(b.fx || "") ? Array.from({ length: 26 }, (_, j) => `<i style="--x:${(j * 37) % 100};--y:${20 + (j * 53) % 60};--d:${(j % 7) * .4}s"></i>`).join("") : "";
     mid.classList.toggle("ch", !!b.choice); /* v613 room for the choice buttons */
