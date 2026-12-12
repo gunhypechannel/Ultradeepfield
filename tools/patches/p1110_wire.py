@@ -30,7 +30,7 @@ function pgTheme() { if (!sheet) return null; const t = sheet.type, hx = h => { 
     if (t === "omega") return { col: "#5dff6a", mode: "glint" }; if (t === "mimic") return { col: "#5fe8d0", mode: "drift" }; if (t === "carcinid") return { col: "#e8b45a", mode: "drift" }; if (t === "hc") return { col: "#b89aff", mode: "wisp" }; } catch (e) {} return null; }
 function pgGlow() { const sh = document.querySelector("#sheetwrap .sheet"); if (!sh) return; const th = pgTheme(); if (!th || !/^#[0-9a-f]{6}$/i.test(th.col || "")) { sh.classList.remove("glowpg"); return; }
   const n = parseInt(th.col.slice(1), 16), rgb = `${n >> 16},${n >> 8 & 255},${n & 255}`; sh.classList.add("glowpg"); sh.style.setProperty("--fc", th.col);
-  const art = sh.querySelector(".sbart, .mimban"); if (art && !art.querySelector("canvas.pgfx")) { art.classList.add("pgart"); const c = document.createElement("canvas"); c.className = "lvxfx pgfx"; c.dataset.rgb = rgb; c.dataset.mode = th.mode; c.setAttribute("aria-hidden", "true"); art.appendChild(c); } }
+  const art = sh.querySelector(".sbart, .sbban, .mimban"); if (art && !art.querySelector("canvas.pgfx")) { art.classList.add("pgart"); const c = document.createElement("canvas"); c.className = "lvxfx pgfx"; c.dataset.rgb = rgb; c.dataset.mode = th.mode; c.setAttribute("aria-hidden", "true"); art.appendChild(c); } }
 '''
 rep("function hf101Frame(", PG.lstrip("\n") + "function hf101Frame(")
 rep("function renderSheet() {", "function renderSheet() { try { return renderSheet0.apply(this, arguments); } finally { try { pgGlow(); } catch (e) {} } } /* v1110 */\nfunction renderSheet0() {")
