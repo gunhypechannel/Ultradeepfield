@@ -479,7 +479,8 @@
     init: function (items, mats) { return need().then(function () { return run(sb.rpc("inv_init", { p_items: items || [], p_mats: mats || {} })); }); },
     get: function () { return need().then(function () { return run(sb.rpc("inv_get")); }); },
     ops: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_ops", { p_ops: ops, p_key: key })); }); },
-    claim: function () { return need().then(function () { return run(sb.rpc("inv_claim")); }); }
+    claim: function () { return need().then(function () { return run(sb.rpc("inv_claim")); }); },
+    mark: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_mark", { p_ops: ops, p_key: key })); }); }
   };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
