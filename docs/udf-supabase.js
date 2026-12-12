@@ -429,6 +429,18 @@
     sync: function (items) { return need().then(function () { return run(sb.rpc("push_sync", { p_items: items })); }); },
     alert: function (uid, tag, title, body) { return need().then(function () { return run(sb.rpc("push_alert", { p_uid: uid, p_tag: tag, p_title: title, p_body: body })); }); }
   };
+  /* v1113 THE VOID EXCHANGE: Galactic Credits and the Consignment Exchange, every change made by the server in one transaction */
+  window.udfXc = {
+    bal: function () { return need().then(function () { return run(sb.rpc("xc_bal")); }); },
+    earn: function (amt, src) { return need().then(function () { return run(sb.rpc("xc_earn", { p_amt: Math.max(0, Math.round(amt || 0)), p_src: String(src || "").slice(0, 40) })); }); },
+    post: function (item, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post", { p_item: item, p_price: Math.round(price), p_hours: hours, p_key: key })); }); },
+    buy: function (id, key) { return need().then(function () { return run(sb.rpc("xc_buy", { p_id: id, p_key: key })); }); },
+    cancel: function (id) { return need().then(function () { return run(sb.rpc("xc_cancel", { p_id: id })); }); },
+    browse: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse", { p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); },
+    mine: function () { return need().then(function () { return run(sb.rpc("xc_mine")); }); },
+    inbox: function () { return need().then(function () { return run(sb.rpc("xc_inbox_list")); }); },
+    ack: function (ids) { return need().then(function () { return run(sb.rpc("xc_ack", { p_ids: ids })); }); }
+  };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
   window.udfCnt = {
