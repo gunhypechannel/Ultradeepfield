@@ -33,8 +33,8 @@ rep('<button class="xcpv" data-act="xcPh" data-id="${r.id}">Prices</button></spa
 
 INS = r'''
 /* ---------- v1116 inspect any piece ---------- */
-function bsInspect(set, slot, id, tier) { const B = BSET[set]; if (!B || !FS_SLOT[slot]) return; const f = fsOf(), all = f.inv.concat(xcVault().items), own = id ? all.find(x => x.id === id) : bsOwned(set)[slot];
-  const ext = G.bsExt && G.bsExt.set === set && G.bsExt.s === slot ? G.bsExt : null, it0 = own || ext || null, t = tier || (it0 ? it0.t : 5), it = Object.assign({ s: slot, set, f: it0 ? it0.f : (FS_FAC[S.faction] ? S.faction : "terran"), lv: it0 && (!tier || tier === it0.t) ? it0.lv || 0 : 0 }, { t });
+function bsInspect(set, slot, id, tier) { const B = BSET[set]; if (!B || !FS_SLOT[slot]) return; const f = fsOf(), all = f.inv.concat(xcVault().items), ext = G.bsExt && G.bsExt.set === set && G.bsExt.s === slot ? G.bsExt : null, own = id ? all.find(x => x.id === id) : ext ? null : bsOwned(set)[slot];
+  const it0 = own || ext || null, t = tier || (it0 ? it0.t : 5), it = Object.assign({ s: slot, set, f: it0 ? it0.f : (FS_FAC[S.faction] ? S.faction : "terran"), lv: it0 && (!tier || tier === it0.t) ? it0.lv || 0 : 0 }, { t });
   const T = FS_TIER[t], st = fsItemStats(it), worn = fsSetCounts(fsEquipped(f))[set] || 0, eqd = own && Object.values(f.eq || {}).includes(own.id), real = it0 && it0.t === t, pv = real && Array.isArray(it0.pv) ? it0.pv : [];
   let el = document.getElementById("bsins"); if (!el) { el = document.createElement("div"); el.id = "bsins"; document.body.appendChild(el); el.addEventListener("click", bsInsClick); }
   el.style.setProperty("--rc", T[1]); el.style.setProperty("--sc", B.col); el.dataset.set = set; el.dataset.s = slot; el.dataset.id = own ? own.id : "";
