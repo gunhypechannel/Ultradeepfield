@@ -7850,7 +7850,7 @@ async function gsResolve(f) {
   G.resolving.add(f.id); const i = f.gs, D = GS_DEF[i], O = GSO[i], T0 = now();
   const home = msg => { if (msg) note(msg, "warn"); f.phase = "back"; f.back = Math.max(T0, f.arrive) + (f.tt || 60000); if (!Object.values(f.n || {}).some(v => v > 0)) S.fleets = S.fleets.filter(x => x !== f); };
   try {
-    if (!D) return home(); if (f.pil && gsOn()) return gwPilResolve(f, home); /* v889 a scout or salvage, no battle */ if (!gsOn()) return home(`${D.n} can't be claimed yet. Fleet returning, nothing lost.`);
+    if (!D) return home(); if (f.pil && gsOn()) return gwPilResolve(f, home); /* v889 a scout or salvage, no battle */ if (!gsOn()) return home(`${D.n} can't be claimed yet. Fleet returning, nothing lost.`); if (!gsAwake(i, f.arrive) && (gsSt(T0).s[i] || {}).al !== S.ally) return home(`${D.n} is still asleep. It wakes with Omen ${i + 1}. Fleet returning, nothing lost.`); /* v1118 */
     const A0 = myAlly(); if (!S.ally || !A0) return home(`Only an alliance can hold a Great Star. Join one first. Fleet returning, nothing lost.`);
     const at = f.arrive, ref = adb().doc(gsDoc());
     for (let k = 0; k < 8; k++) { const r = ref.acquire ? await ref.acquire({ holder: G.me, ttlMs: 15000 }) : { acquired: 1 }; if (r.acquired) break; await sleep(1500); }
@@ -8034,10 +8034,11 @@ function buildGStar(W, i) { if (!GS_V0) { GS_V0 = new TH.Vector3(); GS_V1 = new 
 function gsFree(W) { const Z = W.gs; if (!Z) return; try { W.scene.remove(Z.grp); Z.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose && !o.isSprite) o.material.dispose(); }); } catch (e) {} W.gs = null; }
 function gsTick(W, t, T) { if (!W || !W.scene) return; const on = gsOn() && view === "galaxy" && !G.finSim && !G.sbSim && !G.dvSim; if (!on) { if (W.gs) gsFree(W); return; }
   if (!W.gs) { const Z = W.gs = { grp: new TH.Group(), S: [], t0: t }; W.scene.add(Z.grp); for (let i = 0; i < 12; i++) { try { const X = buildGStar(W, i), q = P3(GSO[i], T, {}); X.grp.position.set(q.x, q.y, q.z); Z.grp.add(X.grp); Z.S.push(X); } catch (e) { mapErr(e); Z.S.push(null); } } }
-  const Z = W.gs, dt = Math.min(100, t - (Z.lt || t)), cp = W.camera.position, st = gsSt(T); Z.lt = t;
+  const Z = W.gs, dt = Math.min(100, t - (Z.lt || t)), cp = W.camera.position, st = gsSt(T); Z.lt = t; try { gsWakeCheck(W, Z, T, t); } catch (e) {} /* v1118 */
   for (let i = 0; i < 12; i++) { const X = Z.S[i]; if (!X) continue; const D = GS_DEF[i], s = st.s[i] || {}, storm = gsStorm(i, T) > 0, dk = gsDark(i, T), d = cp.distanceTo(X.grp.position), near = d < D.R * 70 + 120 && !dk;
     X.grp.visible = !dk; if (dk) continue; X.U.value = t * .001; X.grp.scale.setScalar(1); for (const B of X.bodies) gsBodyTick(B, t, dt, near, storm);
     { const far = Math.max(1, d / 420), cl = clamp((d - D.R * 8) / (D.R * 45), .12, 1); for (const B of X.bodies) { B.cor[2].scale.multiplyScalar(far); B.cor[3].scale.multiplyScalar(far); B.rays.scale.multiplyScalar(Math.min(2.4, far)); B.rays.material.opacity = B.rk * cl; B.cor[1].material.opacity = .8 * (.45 + .55 * cl); B.cor[2].material.opacity *= (.35 + .65 * cl); B.cor[3].material.opacity = .12 * cl; } } /* seen from across the galaxy, the glare holds its size */
+    try { gsWakeFx(Z, X, i, T, t); } catch (e) {} /* v1118 */
     if (near) { for (const [o, sp] of X.spin) o.rotation.y = t * sp; if (X.tick) X.tick(t, dt); }
     const H = X.hold, hc = s.al ? gsCol(s.al) : null, rr = D.R * (D.t === "pulsar" || D.t === "magnetar" || D.t === "dwarf" ? 9 : D.t === "crown" || D.t === "red" ? 3.2 : 4.6); H.hr.scale.setScalar(rr); H.hr2.scale.setScalar(rr * (1.08 + .04 * Math.sin(t * .0015 + i)));
     H.ringM.color.set(hc || "#e8d49a"); H.hr2.material.color.set(hc || "#e8d49a"); H.ringM.opacity = G.find === "z" ? .7 + .3 * Math.sin(t * .004 + i) : hc ? .75 : .28; if (G.find === "z") { H.hr2.material.opacity = .5 + .4 * Math.sin(t * .004 + i); H.hr2.scale.multiplyScalar(1.15 + .12 * Math.sin(t * .003 + i)); } /* v888 the finder on the stars */ H.hr2.material.opacity = hc ? .35 + .25 * Math.sin(t * .002 + i) : .12;
@@ -8048,7 +8049,7 @@ function gsTick(W, t, T) { if (!W || !W.scene) return; const on = gsOn() && view
 /* labels and tap targets on the map */
 function gsHits(W, proj, cp, k, lbl, hits, T) { if (!W.gs) return; const st = gsSt(T);
   for (let i = 0; i < 12; i++) { const X = W.gs.S[i]; if (!X || !X.grp.visible && !gsDark(i, T)) continue; const s = proj(X.grp.position); if (!s) continue; const D = GS_DEF[i], ss = st.s[i] || {}, dd = cp.distanceTo(X.grp.position), sr = D.R * 1.6 / dd * k, storm = gsStorm(i, T) > 0, col = ss.al ? gsCol(ss.al) : "#ffe6a8";
-    hits.push({ gs: i, x: s[0], y: s[1], sr: Math.max(sr, 14) }); lbl(-sr - 3, `✦ ${D.n}${ss.al ? ` · [${ss.tag}]` : ""}${storm ? " · ☀ STORM" : ""}`, s[0], s[1] + Math.max(sr * 1.3, 10) + 14, col); } }
+    hits.push({ gs: i, x: s[0], y: s[1], sr: Math.max(sr, 14) }); lbl(-sr - 3, `✦ ${D.n}${ss.al ? ` · [${ss.tag}]` : ""}${storm ? " · ☀ STORM" : ""}${gsAwake(i, T) ? "" : " · ☾ asleep"}`, s[0], s[1] + Math.max(sr * 1.3, 10) + 14, col); } }
 /* ---------- the pages ---------- */
 const GS_PAINT = { 1: "ember", 2: "twins", 3: "caldera", 4: "veil", 5: "halcyon", 6: "warden", 7: "nadir", 8: "shroud", 9: "loom" }, GS_WIDE = { 1: "ember_w", 2: "twins_w", 3: "caldera_w", 6: "warden_w" };
 const gsArtSrc = (i, wide) => GS_PAINT[i] ? `art/gs/p_${wide && GS_WIDE[i] || GS_PAINT[i]}.webp` : `art/gs/s${i}.webp`;
@@ -8065,6 +8066,7 @@ function shGStar() { const i = +sheet.id, D = GS_DEF[i], O = GSO[i]; if (!D) ret
   const scan = `<h2 class="sec">${s.al ? "The bastion" : "The guardians"}</h2>${unitGrid(gsForce(i, s.al ? GS_BAST : gsGk(s, T)))}`;
   let body = "";
   if (!gsOn()) body = `<p class="note">The Great Stars open soon.</p>`;
+  else if (!gsAwake(i, T) && !mine) body = gsSleepHTML(i, T); /* v1118 */
   else if (!S.ally) body = `<p class="note">Only an alliance can hold a Great Star. Join or found one to claim it.</p>`;
   else if (!canPlay()) body = `<p class="note">${G.mode === "connecting" ? connNote() : "You can only watch this galaxy."}</p>`;
   else if (!Object.keys(avail).length) body = `${originBar()}<p class="note">No ships at ${esc(h ? h.name : S.homeName)}.</p>`;
@@ -8077,7 +8079,7 @@ function shGStar() { const i = +sheet.id, D = GS_DEF[i], O = GSO[i]; if (!D) ret
 function shGStars() { const T = now(), st = gsSt(T), by = {}; for (let i = 0; i < 12; i++) { const s = st.s[i]; if (s && s.al) (by[s.al] = by[s.al] || { tag: s.tag, an: s.an, n: [] }).n.push(i); }
   const rank = Object.entries(by).sort((a, b) => b[1].n.length - a[1].n.length);
   const rows = GS_DEF.map((D, i) => { const s = st.s[i] || {}, storm = gsStorm(i, T), hc = s.al ? gsCol(s.al) : "#e8d49a";
-    return `<button class="gsli" data-act="gstar" data-id="${i}" style="--hc:${hc}"><img src="${gsArtSrc(i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(D.n)}</b><small>Layer ${D.lay} · ${gsBonusTxt(D.b)}${storm ? " · ☀ storm" : ""}${gsDark(i, T) ? " · ◌ gone dark" : hvDrain(i, T).on ? " · ✺ being drained" : ""}</small></span><em>${s.al ? `[${esc(s.tag)}]` : "Free"}</em></button>`; }).join("");
+    return `<button class="gsli" data-act="gstar" data-id="${i}" style="--hc:${hc}"><img src="${gsArtSrc(i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(D.n)}</b><small>Layer ${D.lay} · ${gsBonusTxt(D.b)}${storm ? " · ☀ storm" : ""}${!gsAwake(i, T) ? ` · ☾ asleep until Omen ${i + 1}` : gsDark(i, T) ? " · ◌ gone dark" : hvDrain(i, T).on ? " · ✺ being drained" : ""}</small></span><em>${s.al ? `[${esc(s.tag)}]` : "Free"}</em></button>`; }).join("");
   return `<div class="hd"><div><div class="chapter" style="color:#ffe6a8">Wonders of the galaxy</div><h2>✦ The Great Stars</h2><p class="note">Twelve stars the Architects built their wall around. Beat a star's guardians to claim it for your alliance: every member gets its bonus while you hold it. Others can take it from you.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
     ${S.ally ? `<div class="gsbon"><div><small>Your alliance's stars</small><b>${gsHeld(S.ally, T).length ? gsHeld(S.ally, T).map(i => GS_DEF[i].n).join(", ") : "None yet"}</b><span>${["prod", "gath", "cargo", "spd", "rsch", "bld", "shd", "atk", "hul", "boss"].filter(k => gsB(k)).map(k => `${GS_BN[k][2]}${gsB(k)}% ${GS_BT[k]}`).join(" · ") || "Claim one to light your worlds"}</span></div></div>` : ""}
     ${rank.length ? `<h2 class="sec">The Lightholders</h2><div class="gsgar">${rank.slice(0, 6).map(([a, r], j) => `<div style="--hc:${gsCol(a)}"><span>${j + 1}. [${esc(r.tag)}] ${esc(r.an || "")}</span><b>${r.n.length} star${r.n.length > 1 ? "s" : ""}</b></div>`).join("")}</div>` : ""}
@@ -8113,7 +8115,7 @@ setTimeout(() => Object.assign(ACT, {
     if (view !== "galaxy") { view = "galaxy"; render(); } G.sel = null; G.selNode = null; if (G3 && !d.nofly) { G3.cam.followFleet = null; G3.cam.follow = null; const q = P3(O, now()); G3.cam.goal = { tx: q.x, ty: q.y, tz: q.z, dist: GS_DEF[i].R * 16 + 30 }; }
     openSheet({ type: "gstar", id: i }); },
   gsList: () => openSheet({ type: "gstars" }),
-  gsGo: d => act(() => { const i = +d.i, O = GSO[i], D = GS_DEF[i]; if (!O || !canPlay() || !gsOn()) return; if (!S.ally) return toast("Only an alliance can hold a Great Star.", "warn"); if (slotsFull()) return;
+  gsGo: d => act(() => { const i = +d.i, O = GSO[i], D = GS_DEF[i]; if (!O || !canPlay() || !gsOn()) return; if (!S.ally) return toast("Only an alliance can hold a Great Star.", "warn"); if (!gsAwake(i, now()) && (gsSt(now()).s[i] || {}).al !== S.ally) return toast(`${D.n} is still asleep. It wakes with Omen ${i + 1}.`, "warn"); if (slotsFull()) return;
     const n = takeShips(pick); if (!Object.keys(n).length) return; const f = sendFleet(O, n, "attack", { gs: i }); if (!f) return; closeSheet(); toast(`Fleet launched to ${D.n}. Arrival in ${ftime(f.tt)}.`); }),
   gsRecall: d => { const i = +d.i; gsWrite(cur => { const s = gsOf(cur, i), n = s.gar[G.me]; delete s.gar[G.me]; return n || null; }).then(n => { if (!n) return toast("Couldn't reach the star. Try again.", "warn"); const tt = gsBack(i, n, now()); toast(`Garrison recalled from ${GS_DEF[i].n}. Home in ${ftime(tt || 0)}.`, "win"); renderSheet(); }); },
   gsHarvest: d => { const i = +d.i, D = GS_DEF[i], T = now(), M = gsS(), day = Math.floor(T / 864e5), s = gsSt(T).s[i]; if (!s || s.al !== S.ally || M.got[day + ":" + i] || gsDark(i, T)) return; M.got[day + ":" + i] = 1; for (const k in M.got) if (+k.split(":")[0] < day - 2) delete M.got[k];
@@ -11380,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1117;
+const GAME_V = 1118;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17816,6 +17818,34 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .bsdt{display:grid;gap:4px;opacity:0;transition:opacity 1.4s ease 3s}#bsdone.on .bsdt{opacity:1}.bsdt em{font-style:normal;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--rc)}.bsdt b{font-size:26px;color:var(--sc);text-shadow:0 0 20px color-mix(in srgb,var(--sc) 60%,transparent)}.bsdt small{font-size:12px;color:#c9d6e8;max-width:300px}.bsdt .btn{justify-self:center;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.bsdcr>span,.bsdcore,.bsdt{transition:none}}
 </style>`);
+/* ---------- v1118 the waking stars ---------- */
+/* star i wakes with omen i+1 (Rim to Core); worked out from the shared omen clock */
+const gsAwake = (i, T) => { try { return omenWk(T || now()) >= i; } catch (e) { return true; } };
+const gsAwakeN = T => { let n = 0; for (let i = 0; i < 12; i++) if (gsAwake(i, T)) n++; return n; };
+function gsWakeAt(i, T) { if (gsAwake(i, T)) return T; let lo = T, hi = T + 500 * 864e5; if (!gsAwake(i, hi)) return null; for (let k = 0; k < 40 && hi - lo > 60e3; k++) { const m = (lo + hi) / 2; if (gsAwake(i, m)) hi = m; else lo = m; } return hi; }
+function gsSleepHTML(i, T) { const D = GS_DEF[i], at = gsWakeAt(i, T); return `<div class="gssleep" style="--gc:${D.c[1]}"><b>☾ ${esc(D.n)} is asleep</b><p>It wakes with Omen ${i + 1}${at ? `, in ${ftime(at - T)}` : ""}. Until then its guardians sleep with it, and no alliance can claim it. The Great Stars wake one with each omen, from the Rim to the Core.</p><small>${gsAwakeN(T)} of 12 burn now.</small></div>`; }
+/* the map's light: 60% with no star burning, full with all twelve; a star the Choir has drained no longer counts */
+let GSLK = { s: -1, v: 1 };
+function gsLitK() { const sec = Math.floor(Date.now() / 1000); if (GSLK.s === sec) return GSLK.v; let lit = 0; const T = now(); for (let i = 0; i < 12; i++) if (gsAwake(i, T) && !gsDark(i, T)) lit++; GSLK = { s: sec, v: .6 + .4 * lit / 12 }; return GSLK.v; }
+/* who woke since you last looked: the newest one ignites slowly; a banner and the Advisor tell you */
+function gsWakeCheck(W, Z, T, t) { Z.wa = Z.wa || {}; if (!S || !G.ready) return; const n = gsAwakeN(T), was = S.gsWoke;
+  if (was == null) { S.gsWoke = n; dirty(); if (n > 0) { Z.wa[n - 1] = t; gsWakeSay(n - 1, n, true); } }
+  else if (n > was) { for (let i = was; i < n; i++) Z.wa[i] = t + (i - was) * 2500; S.gsWoke = n; dirty(); gsWakeSay(n - 1, n, false); }
+  else if (n < was) { S.gsWoke = n; dirty(); } /* a new launch: the stars sleep again */
+  if (!Z.lk || t - Z.lk > 1000) { Z.lk = t; const L = gsLitK(), C = (W.scene.userData || {}).cl1108 || []; for (const sp of C) { if (sp.userData.op1118 == null) sp.userData.op1118 = sp.material.opacity; sp.material.opacity = sp.userData.op1118 * (.55 + .45 * (L - .6) / .4); } } }
+function gsWakeSay(i, n, first) { const D = GS_DEF[i]; setTimeout(() => { try { const el = document.createElement("div"); el.className = "bsban gswake"; el.style.setProperty("--rc", D.c[1]);
+      el.innerHTML = `<i>✦</i><span><small>${first ? `Omen ${i + 1} · ${n} of 12 Great Stars burn` : `Omen ${i + 1} · a Great Star wakes`}</small>${esc(D.n)} burns again${n < 12 ? ` · ${12 - n} still asleep` : " · all twelve burn"}</span>`;
+      document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on")); el.addEventListener("click", () => el.remove()); setTimeout(() => { el.classList.remove("on"); setTimeout(() => el.remove(), 900); }, 8000);
+      try { lvxTone("rise"); } catch (e) {} try { sbSay(`Commander, ${D.n} has woken. Its light is on the map again, and its guardians with it.${n < 12 ? ` ${12 - n} Great Stars still sleep.` : " All twelve burn now."}`); } catch (e) {} } catch (e) {} }, 2200); }
+/* drawing: an ember while asleep, then a slow ignition (about nine seconds) */
+function gsWakeFx(Z, X, i, T, t) { const aw = gsAwake(i, T), s0 = Z.wa && Z.wa[i]; let a = aw ? 1 : 0;
+  if (aw && s0 != null) { const e = clamp((t - s0) / 9000, 0, 1); a = e * e * (3 - 2 * e); if (e >= 1) delete Z.wa[i]; }
+  if (a >= 1) return; const br = aw ? 1 : .9 + .1 * Math.sin(t * .0012 + i), k = (.32 + .68 * a) * br; X.grp.scale.setScalar(k);
+  for (const B of X.bodies || []) { if (B.rays && B.rays.material) B.rays.material.opacity *= .12 + .88 * a; if (B.cor && B.cor[1] && B.cor[1].material) B.cor[1].material.opacity *= .3 + .7 * a; } }
+document.head.insertAdjacentHTML("beforeend", `<style>
+.gssleep{margin:8px 0;padding:12px;border-radius:14px;background:radial-gradient(circle at 12% 30%,color-mix(in srgb,var(--gc) 16%,transparent),rgba(8,12,22,.9) 60%);border:1px dashed color-mix(in srgb,var(--gc) 55%,transparent)}.gssleep b{display:block;font-size:15px;color:var(--gc)}.gssleep p{margin:6px 0;font-size:12.5px;color:#c9d6e8}.gssleep small{font-size:11px;color:#8fa0b8}
+.bsban.gswake{top:calc(env(safe-area-inset-top,0px) + 110px)}
+</style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -19593,7 +19623,7 @@ function gal1108Sky(scene) { const tint = new TH.Color(gal1108Tint()), base = [0
   tw.userData.ph = ph; scene.add(tw); scene.userData.tw1108 = tw; scene.userData.cl1108 = L; }
 function gal1108Tick(W, t) { const sc = W && W.scene; if (!sc || !sc.userData.tw1108) return; const Z = W.g1108 || (W.g1108 = { at: 0 }); if (t - Z.at < 90) return; const dt = Math.min(500, t - (Z.at || t)); Z.at = t;
   for (const sp of sc.userData.cl1108 || []) sp.material.rotation += sp.userData.v1108 * dt;
-  const tw = sc.userData.tw1108, ph = tw.userData.ph, C = tw.geometry.attributes.color, dk = 1 - clamp(((W.gd || {}).v) || 0, 0, 1), s = t * .001;
+  const tw = sc.userData.tw1108, ph = tw.userData.ph, C = tw.geometry.attributes.color, dk = (1 - clamp(((W.gd || {}).v) || 0, 0, 1)) * gsLitK(), s = t * .001;
   for (let i = 0; i < ph.length; i++) { const v = dk * (.35 + .65 * Math.pow(.5 + .5 * Math.sin(s * (.35 + (i % 7) * .06) + ph[i]), 3)); C.array[i * 3] = v; C.array[i * 3 + 1] = v * .97; C.array[i * 3 + 2] = v * (.9 + (i % 3) * .05); } C.needsUpdate = true; }
 function init3D(host) {
   if (!TH || G3fail) return null;
@@ -27797,7 +27827,7 @@ function shFind() {
     const st = gsSt(T), list = GSO.map((O, i) => ({ O, i, d: dist(O) })).sort((a, b) => a.d - b.d);
     return `<div class="hd"><div><div class="chapter" style="color:#ffe6a8">🔭 Finder</div><h2>Star wonders</h2><p class="note">The twelve Great Stars, two in every layer, and the five Rim Lanterns beyond the edge. Beat a star's guardians to claim it for your alliance: every member gets its light's bonus while you hold it. Their rings pulse on the map while this is open.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${segAll}
       <div class="list">${list.map(({ O, i, d }) => { const D = GS_DEF[i], ss = st.s[i] || {}, L = LAYERS[D.lay - 1], hc = ss.al ? gsCol(ss.al) : "#ffe6a8", dk = gsDark(i, T), dr = typeof hvDrain === "function" && hcOn(T) ? hvDrain(i, T) : null, storm = gsStorm(i, T) > 0;
-        const state = dk ? "◌ gone dark" : dr && dr.on ? `✺ being drained · ${Math.round(dr.d * 100)}%` : storm ? "☀ solar storm" : ss.al ? (ss.al === S.ally ? "your alliance's" : `held by [${esc(ss.tag)}]`) : "unclaimed";
+        const state = dk ? "◌ gone dark" : !gsAwake(i, T) ? `☾ asleep · Omen ${i + 1}` : dr && dr.on ? `✺ being drained · ${Math.round(dr.d * 100)}%` : storm ? "☀ solar storm" : ss.al ? (ss.al === S.ally ? "your alliance's" : `held by [${esc(ss.tag)}]`) : "unclaimed";
         return `<button class="tgt gsft" data-act="gstar" data-id="${i}" style="--hc:${hc}"><img src="${gsArtSrc(i)}" alt="" loading="lazy"><span><span class="nm">✦ ${esc(D.n)}</span><br><span class="sub">L${L.n} ${esc(L.name)} · ${Math.round(d)} away · ${gsBonusTxt(D.b)}</span></span><span class="pill${dk || (dr && dr.on) ? "" : ss.al ? "" : " amb"}" style="${ss.al && !dk ? `border-color:${hc};color:${hc}` : ""}">${state}</span></button>`; }).join("")}</div>
       <h3 style="margin-top:14px;color:#ffe9c0">✧ The Rim Lanterns</h3><p class="note">${esc(BIN_LORE)}</p><div class="list">${BIN_DEF.map((B, i) => { const [k2, tx] = binState(i, T); return `<button class="tgt gsft" data-act="binSun" data-i="${i}" style="--hc:${BIN_COL[i]}"><img src="art/ln/t${i}.webp" alt="" loading="lazy"><span style="flex:1;min-width:0;text-align:left"><span class="nm">✧ ${esc(B.n)}</span><br><span class="sub">${esc(B.s)} · beyond the Rim</span></span><span class="pill${k2 === "lit" ? " amb" : ""}" style="flex:none;width:auto">${esc(tx)}</span></button>`; }).join("")}</div>
       <button class="btn ghost wide" data-act="gsList">Holders and rankings</button><button class="btn ghost wide" data-act="findClear">Clear highlight</button>`;
