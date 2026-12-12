@@ -2,7 +2,7 @@
 Hollow Choir … the map gradually gets brighter"; "build it all, whatever you think is most logical").
 * One Great Star wakes with each omen, Rim to Core in their existing order: Aurelis with Omen 1 on launch day, the Crown of Ash with Omen 12.
   Worked out from the shared omen clock (omenWk), so every device agrees.
-* A sleeping star is an ember on the map (small, dim, slowly breathing) labelled "asleep"; its page says which omen wakes it and when. Its
+* A sleeping star is an ember on the map (small, dim and still) labelled "asleep"; its page says which omen wakes it and when. Its
   guardians sleep with it: nobody can send a fleet to claim it (scouting still works). An alliance that already holds a star keeps it, its
   bonus and its garrison while it sleeps (nothing is taken away).
 * When a star wakes, the next time you look at the galaxy it ignites slowly (about nine seconds, never a flash), with a banner and a word
@@ -60,7 +60,7 @@ function gsWakeSay(i, n, first) { const D = GS_DEF[i]; setTimeout(() => { try { 
 /* drawing: an ember while asleep, then a slow ignition (about nine seconds) */
 function gsWakeFx(Z, X, i, T, t) { const aw = gsAwake(i, T), s0 = Z.wa && Z.wa[i]; let a = aw ? 1 : 0;
   if (aw && s0 != null) { const e = clamp((t - s0) / 9000, 0, 1); a = e * e * (3 - 2 * e); if (e >= 1) delete Z.wa[i]; }
-  if (a >= 1) return; const br = aw ? 1 : .9 + .1 * Math.sin(t * .0012 + i), k = (.32 + .68 * a) * br; X.grp.scale.setScalar(k);
+  if (a >= 1) return; const k = .32 + .68 * a; /* v1118b a sleeping star holds still (owner: no swelling and shrinking) */ X.grp.scale.setScalar(k);
   for (const B of X.bodies || []) { if (B.rays && B.rays.material) B.rays.material.opacity *= .12 + .88 * a; if (B.cor && B.cor[1] && B.cor[1].material) B.cor[1].material.opacity *= .3 + .7 * a; } }
 document.head.insertAdjacentHTML("beforeend", `<style>
 .gssleep{margin:8px 0;padding:12px;border-radius:14px;background:radial-gradient(circle at 12% 30%,color-mix(in srgb,var(--gc) 16%,transparent),rgba(8,12,22,.9) 60%);border:1px dashed color-mix(in srgb,var(--gc) 55%,transparent)}.gssleep b{display:block;font-size:15px;color:var(--gc)}.gssleep p{margin:6px 0;font-size:12.5px;color:#c9d6e8}.gssleep small{font-size:11px;color:#8fa0b8}
