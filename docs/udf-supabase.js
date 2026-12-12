@@ -466,10 +466,20 @@
     trCancel: function (id) { return need().then(function () { return run(sb.rpc("xc_tr_cancel", { p_id: id })); }); },
     trGet: function (id) { return need().then(function () { return run(sb.rpc("xc_tr_get", { p_id: id })); }); },
     spend: function (amt, why, key) { return need().then(function () { return run(sb.rpc("xc_spend", { p_amt: Math.round(amt), p_why: String(why || "").slice(0, 40), p_key: key })); }); },
+    postInv: function (id, mk, n, name, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_inv", { p_id: id || null, p_mk: mk || null, p_n: n || null, p_name: String(name || "").slice(0, 60), p_price: Math.round(price), p_hours: hours, p_key: key })); }); }, /* v1120 from the server inventory */
+    trPutInv: function (tid, id, mk, n, name, key) { return need().then(function () { return run(sb.rpc("xc_tr_put_inv", { p_trade: tid, p_id: id || null, p_mk: mk || null, p_n: n || null, p_name: String(name || "").slice(0, 60), p_key: key })); }); },
+    ordSellInv: function (id, n, key) { return need().then(function () { return run(sb.rpc("xc_ord_sell_inv", { p_order: id, p_n: n | 0, p_key: key })); }); },
     hall: function (set, name, tier) { return need().then(function () { return run(sb.rpc("xc_hall_claim", { p_set: set, p_name: String(name || "").slice(0, 30), p_tier: tier | 0 })); }); }, /* v1117 */
     hallList: function () { return need().then(function () { return run(sb.rpc("xc_hall_list")); }); },
     setMarket: function () { return need().then(function () { return run(sb.rpc("xc_setmarket")); }); },
     announce: function (name, src, rar) { return need().then(function () { return run(sb.rpc("xc_announce", { p_name: String(name || "").slice(0, 60), p_src: String(src || "").slice(0, 40), p_rar: rar | 0 })); }); }
+  };
+  /* v1120 the server inventory: one real copy of every flagship piece and material */
+  window.udfInv = {
+    init: function (items, mats) { return need().then(function () { return run(sb.rpc("inv_init", { p_items: items || [], p_mats: mats || {} })); }); },
+    get: function () { return need().then(function () { return run(sb.rpc("inv_get")); }); },
+    ops: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_ops", { p_ops: ops, p_key: key })); }); },
+    claim: function () { return need().then(function () { return run(sb.rpc("inv_claim")); }); }
   };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
