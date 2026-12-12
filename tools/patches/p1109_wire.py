@@ -3,8 +3,8 @@ unique and visually amazing? ... also why are the ships so bunched up ... we nee
 ships are clear and visible nearly edge to edge and mostly avoid overlapping").
 * BATTLE FORMATION, every screen shape: the formations now spread across the whole field (they were stretched across about 94% of its
   width, and opened up vertically when they sat in a narrow strip); the overlap push runs more passes; and when squads still overlap for a
-  moment, that side's ships shrink a step (5%, at most to half their start size, never growing back mid-fight) until they stand clear. A
-  boss keeps its size: the fleets around it make room.
+  moment, that side's ships shrink a step (5%, at most to 55% of their start size, never growing back mid-fight) until they stand clear of each other (squads only close on the enemy
+  when the fight brings them together). A boss keeps its size.
 * FLAGSHIP: the hero now shows the look you wear, live: the glow in the set's colour (2 pieces), an aura of motes circling slowly (4
   pieces) and the set's signature weapon firing every few seconds (the full set): a missile volley, a shockwave or a lance. Every set row has a
   Preview button that shows that set's full look on your ship, so players see what they are working toward.
@@ -24,14 +24,15 @@ s, k = re.subn(r"const GAME_V = 1\d\d\d;", "const GAME_V = 1109;", s); assert k 
 rep("for (let it = 0; it < (P.length > 50 ? 3 : 5); it++) {",
     "{ /* v1109 spread the formations across the field */ const pp = P.filter(p => !BOSSK[Q[p.i].k] && Q[p.i].k !== \"worldbreaker\"); if (pp.length >= 2) { let mn = 1e9, mx = -1e9, yn = 1e9, yx = -1e9; for (const p of pp) { mn = Math.min(mn, p.x - p.rx); mx = Math.max(mx, p.x + p.rx); yn = Math.min(yn, p.y - p.ry); yx = Math.max(yx, p.y + p.ry); }\n"
     "      const sp = mx - mn, want = (x1 - x0) * .94, c = (mn + mx) / 2, cx = (x0 + x1) / 2; if (sp > 1 && sp < want) { const k = Math.min(1.8, want / sp); for (const p of pp) p.x = cx + (p.x - c) * k; }\n"
-    "      const sy = yx - yn, wy = (y1 - y0) * .62, cy0 = (yn + yx) / 2; if (sy > 1 && sy < wy) { const k = Math.min(1.5, wy / sy); for (const p of pp) p.y = cy0 + (p.y - cy0) * k; } } }\n"
+    "      const sy = yx - yn, wy = (y1 - y0) * .75, cy0 = (yn + yx) / 2; if (sy > 1 && sy < wy) { const k = Math.min(1.5, wy / sy); for (const p of pp) p.y = cy0 + (p.y - cy0) * k; } } }\n"
     "    for (let it = 0; it < (P.length > 50 ? 4 : 9); it++) {")
+rep("if (ox * .55 < oy) {", "if (ox * (W < H ? 1.25 : .8) < oy) { /* v1109 portrait: squads stack in rows down the tall field instead of crowding one strip */")
 rep("p.y = clamp(p.y, y0 + p.ry * .6, y1 - p.ry * (BOSSK[Q[p.i].k] ? 1.05 : .6)); } } /* v86: giants stay clear of the bottom panel */",
     "p.y = clamp(p.y, y0 + p.ry * .6, y1 - p.ry * (BOSSK[Q[p.i].k] ? 1.05 : .6)); } } /* v86: giants stay clear of the bottom panel */\n"
     "    { /* v1109 still overlapping: that side's ships step down until they stand clear (a boss keeps its size) */ const ov = { a: 0, d: 0 }, ar = { a: 0, d: 0 }; for (const p of P) if (!BOSSK[Q[p.i].k]) ar[Q[p.i].side] += p.rx * p.ry * 4;\n"
-    "      for (let a = 0; a < P.length; a++) for (let c = a + 1; c < P.length; c++) { const A = P[a], C = P[c], ox = A.rx + C.rx - Math.abs(C.x - A.x), oy = A.ry + C.ry - Math.abs(C.y - A.y); if (ox <= 0 || oy <= 0) continue; const o = ox * oy, ba = !!BOSSK[Q[A.i].k], bc = !!BOSSK[Q[C.i].k]; if (!ba) ov[Q[A.i].side] += o * (bc ? 1 : .5); if (!bc) ov[Q[C.i].side] += o * (ba ? 1 : .5); }\n"
+    "      for (let a = 0; a < P.length; a++) for (let c = a + 1; c < P.length; c++) { const A = P[a], C = P[c]; if (Q[A.i].side !== Q[C.i].side) continue; const ox = (A.rx + C.rx) * 1.15 - Math.abs(C.x - A.x), oy = (A.ry + C.ry) * 1.1 - Math.abs(C.y - A.y); if (ox <= 0 || oy <= 0) continue; const o = ox * oy, ba = !!BOSSK[Q[A.i].k], bc = !!BOSSK[Q[C.i].k]; if (!ba && !bc) ov[Q[A.i].side] += o; }\n"
     "      const Z = b.dcl || (b.dcl = { a: 0, d: 0, f0: b.fitS ? Object.assign({}, b.fitS) : null }); b.dclR = { a: ar.a ? ov.a / ar.a : 0, d: ar.d ? ov.d / ar.d : 0 };\n"
-    "      if (b.fitS && Z.f0 && !b.superSide && b.fitLk) for (const sd of [\"a\", \"d\"]) { Z[sd] = b.dclR[sd] > .05 ? Z[sd] + real : 0; if (Z[sd] > 200) { Z[sd] = 0; b.fitS[sd] = Math.max(.3, (Z.f0[sd] || b.fitS[sd]) * .5, b.fitS[sd] * .95); } } }")
+    "      if (b.fitS && Z.f0 && b.fitLk) for (const sd of [\"a\", \"d\"]) { if (sd === b.superSide) continue; Z[sd] = b.dclR[sd] > .035 ? Z[sd] + real : 0; if (Z[sd] > 200) { Z[sd] = 0; b.fitS[sd] = Math.max(.3, (Z.f0[sd] || b.fitS[sd]) * .55, b.fitS[sd] * .95); } } }")
 
 # ---------- the flagship's look, live ----------
 FS = r'''
