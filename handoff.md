@@ -1169,3 +1169,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 1. `python3 tools/launch/launch.py YYYY-MM-DD` sets `launch:` and `reset:` in docs/supabase-config.js (idempotent, re-run to change the date) and writes tools/launch/launch_reset_YYYY-MM-DD.sql.
 2. Only with the owner's go: run that SQL in Supabase. It copies every public table into archive_YYYYMMDD first, then clears the galaxy (docs except feedback/profiles, seasons, arena, throne, league, wheel, ally gifts, logs). Accounts, profiles, purchases, Aether ledger, referrals, testers, config and moderation are kept.
 3. Rebuild and release as usual. Clients then restart bots from that date and every empire older than it starts over once (lr98).
+
+## v1105-v1108
+- v1105 hull finish signatures (hfxMap on map fleets, hfxUnder/hfxOver in battle; HFX_TXT in the picker).
+- v1106 live event layer for the 7 staged finales (LVX_K): lvxWin/lvxSt adapter, War Room inside shFinale (lvxRoom), War Marks S.lvxM[k], records S.lvx["k:s0"], strike card via addReport -> lvxRep, milestones LVX_MS, killing-blow banner lvxTick, recap lvxShare (1080x1920 via shotShow), War Chest lvxShop (no hull finishes: owner keeps hull colours for top premium), honours S.lvxHon published as hon, pushItems reminders, Events chip "fin". Test by overriding finCur/wbState (see /tmp/qa/lvx/s1.js pattern).
+- v1107 finale arenas lvxArena (static cache b.lvxA + slow layer), lvxLate: shock rings on boss hull hits, KILLING BLOW title + slow motion when rep.lvxKill.
+- v1108 base64 pictures >=8000 chars moved to docs/art/emb/<md5>.webp at build time (gz page 4.1 -> 3.0 MB); gal1108Sky nebula clouds + twinkle stars, follow galDarkTick.
