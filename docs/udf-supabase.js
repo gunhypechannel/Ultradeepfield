@@ -503,6 +503,8 @@
     find2: function (kind, set, s, t, src, key) { return need().then(function () { return run(sb.rpc("inv_find2", { p_kind: kind, p_set: set, p_s: s, p_t: t, p_src: src || null, p_key: key })); }); },
     tune: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_tune", { p_ops: ops, p_key: key })); }); },
     resync: function (items, mats, key) { return need().then(function () { return run(sb.rpc("inv_resync", { p_items: items || [], p_mats: mats || {}, p_key: key })); }); },
+    blackGet: function () { return need().then(function () { return run(sb.rpc("xc_black_get")); }); },
+    blackBuy: function (slot, key) { return need().then(function () { return run(sb.rpc("xc_black_buy", { p_slot: slot, p_key: key })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
