@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1160;
+const GAME_V = 1161;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -17514,7 +17514,7 @@ function bsDrop(rep) { if (!rep || rep.test || !S || !fsOn() || !fsBuilt()) retu
   (G.bsq = G.bsq || []).push({ it, src: bsSrcName(key) }); bsNext(); }
 /* the find: a slow crate reveal, after any battle view closes */
 function bsNext() { if (G.bsOn || !(G.bsq || []).length) return; if (document.getElementById("battle")) { clearTimeout(G.bsT); G.bsT = setTimeout(bsNext, 1500); return; }
-  const { it, src } = G.bsq.shift(), T = FS_TIER[it.t], B = BSET[it.set], f = fsOf(), own = new Set(f.inv.concat(xcVault().items).filter(x => x.set === it.set).map(x => x.s)).size, chase = it.t >= 7; G.bsOn = 1;
+  const { it, src } = G.bsq.shift(), T = FS_TIER[it.t], B = BSET[it.set] || { col: (HSET_BY[it.set] || {}).col || (it.set === "frost" ? "#9fe8ff" : "#5ff0ff"), n: (FS_SETS[it.set] || [it.set])[0] }, f = fsOf(), own = new Set(f.inv.concat(xcVault().items).filter(x => x.set === it.set).map(x => x.s)).size, chase = it.t >= 7; G.bsOn = 1;
   const el = document.createElement("div"); el.id = "bsfind"; el.className = `t${it.t}${chase ? " chase" : ""}`; el.style.setProperty("--rc", T[1]); el.style.setProperty("--sc", B.col);
   el.innerHTML = `<div class="bsf"><div class="bsrays"></div>${chase ? `<div class="bshalo"></div><div class="bsmotes">${"<i></i>".repeat(14)}</div>` : ""}<div class="bscrate"><i class="bslid l"></i><i class="bslid r"></i><span class="bsbox"></span></div>
     <div class="bsitem"><span class="fsimg ${fsGearCls(it)}"></span></div><div class="bstxt">${chase ? `<em>${it.t === 8 ? "Celestial find · announced to the galaxy" : "Exotic find · announced to the galaxy"}</em>` : `<em>Set piece found</em>`}<b style="color:${T[1]}">${esc(fsItemName(it))}</b>
@@ -19691,6 +19691,51 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .holgift span{font-size:20px}.holgift b{font:700 13px Oxanium,sans-serif;letter-spacing:.04em}.holgift small{font-size:11px;color:#9fffc0}
 @keyframes holgb{0%,100%{box-shadow:0 0 10px rgba(255,180,60,.25)}50%{box-shadow:0 0 22px rgba(255,190,70,.6)}}
 @media (prefers-reduced-motion:reduce){.holgift{animation:none}}
+</style>`);
+
+/* ---------- v1161 a gear set for every holiday ---------- */
+const HSET = {
+  lunar: { set: "lunar", n: "Lunar New Year", ic: "🧧", col: "#ff5a3a", path: "asl", b: [[2, { atk: 3 }], [4, { atk: 2, spd: 2 }], [6, { atk: 3, boss: 3 }]], look: ["#ff3a2a", "missiles", "Lantern firework volley"], src: "the lantern-lit", gift: "a Red Envelope", wx: ["#ffc860", -1] },
+  spring: { set: "bloom", n: "Spring", ic: "🌸", col: "#ff9ad8", path: "ind", b: [[2, { prod: 3 }], [4, { gath: 4, bld: 2 }], [6, { prod: 3, rsch: 3 }]], look: ["#ff9ad8", "pulse", "Blossom shockwave"], src: "the blossom-wreathed", gift: "a Blossom Cache", wx: ["#ffb4dc", 1] },
+  hollow: { set: "hollow", n: "Hollow Night", ic: "🎃", col: "#ff8a1a", path: "hnt", b: [[2, { boss: 4 }], [4, { boss: 3, shd: 2 }], [6, { boss: 4, atk: 3 }]], look: ["#ff8a1a", "lance", "Hollow lance"], src: "the hollow-eyed", gift: "a Hollow Cache", wx: ["#ff9a3a", -1] },
+  anniv: { set: "anniv", n: "Anniversary", ic: "🎉", col: "#ffd36a", path: "blw", b: [[2, { hul: 3 }], [4, { shd: 3, spd: 2 }], [6, { hul: 3, atk: 3 }]], look: ["#ffd36a", "pulse", "Anniversary starburst"], src: "the star-crowned", gift: "an Anniversary Crate", wx: ["#ffd36a", 1] } };
+const HSET_BY = Object.fromEntries(Object.values(HSET).map(h => [h.set, h]));
+setTimeout(() => { try { for (const h of Object.values(HSET)) { FS_SETS[h.set] = [h.n, h.b]; FS_LOOK[h.set] = h.look; if (FS_PATH[h.path] && !FS_PATH[h.path][4].includes(h.set)) FS_PATH[h.path][4].push(h.set); FS_PATH_OF[h.set] = h.path; } } catch (e) {} }, 0);
+{ const t0 = HOL_TAG; HOL_TAG = h => { const m = /^(lunar|bloom|hollow|anniv)(\d\d)$/.exec(h || ""); if (!m) return t0 ? t0(h) : ""; const H = HSET_BY[m[1]]; return `<i class="lb-hol lbh-${m[1]}">${H.ic} ${H.n} 20${m[2]}</i>`; }; }
+function hsOn() { const hk = holBase(); return HSET[hk] || null; }
+const hsYY = () => String(new Date(now()).getUTCFullYear()).slice(2);
+function hsPiece(H, src) {
+  if (invOn()) { const key = xcKey(), go = () => { window.udfInv.find2("hol", H.set, null, null, src, key).then(r => { if (r && r.v) invMirror(r.v); if (!r || !r.ok) return; const it = fsOf().inv.find(y => y.sid === r.id); if (it) { (G.bsq = G.bsq || []).push({ it, src }); setTimeout(bsNext, 600); } }).catch(() => invLater(go)); };
+    if (!INV.ready) invLater(go); else go(); return null; }
+  const f = fsOf(), R = Math.random(), t = R < .1 ? 6 : R < .4 ? 5 : 4, sl = FS_SLOTS[Math.floor(Math.random() * FS_SLOTS.length)][0];
+  const it = { id: "hq" + (f.seq++), s: sl, t, set: H.set, hol: H.set + hsYY(), f: FS_FAC[S.faction] ? S.faction : "terran", lv: 0, pv: [{ k: "find", at: now(), by: G.myName || S.cname || "A commander", src }] }; f.inv.push(it); fsQRoll(it); fsBump(); dirty();
+  (G.bsq = G.bsq || []).push({ it, src }); setTimeout(bsNext, 600); return it; }
+{ const d0 = bsDrop; bsDrop = function (rep) { const r = d0.apply(this, arguments); try { const H = hsOn(); if (H && rep && !rep.test && S && fsBuilt()) { let kill = false, key = null; if (rep.wb && rep.wbSeg) { key = rep.wb; kill = rep.wbSeg[1] === 0 && rep.wbSeg[0] > 0; } else if (rep.omega && rep.omSeg) { key = "omega"; kill = rep.omSeg[1] === 0 && rep.omSeg[0] > 0; }
+      if (kill) { const d = utcDay(); if (!S.hsd || S.hsd.d !== d) S.hsd = { d, n: 0, dry: (S.hsd && S.hsd.dry) || 0 }; if (S.hsd.n < 3) { if (Math.random() < .35 || S.hsd.dry >= 4) { S.hsd.n++; S.hsd.dry = 0; hsPiece(H, `${H.src} ${bsSrcName(key)}`); } else S.hsd.dry++; dirty(); } } } } catch (e) {} return r; }; }
+setTimeout(() => { const g0 = ACT.holGift; if (g0) ACT.holGift = d => { const H = hsOn(), ok = !!holGOn(); const r = g0(d); try { if (ok && H && fsBuilt() && Math.random() < .2) setTimeout(() => { hsPiece(H, H.gift); toast(`${H.ic} ${H.gift} held a ${H.n} piece!`, "win"); }, 900); } catch (e) {} return r; }; }, 400);
+function hsCardHTML() { if (!S || !fsBuilt()) return ""; const H = hsOn(); if (!H) return ""; const n = new Set(fsOf().inv.filter(x => x.set === H.set).map(x => x.s)).size, own = bsOwner(), pv = own && S.holBPrev != null;
+  return `<div class="ffcard hscard" style="--hc:${H.col}"><div><small>${H.ic} ${esc(H.n)}${pv ? " · preview" : ""}</small><b>The ${esc(H.n)} set is dropping</b><span>World bosses and Omega drop ${esc(H.n)} gear · ${n}/8 slots found · the daily gift on your base can hold a piece too</span></div></div>`; }
+{ const t0 = xcTickHTML; xcTickHTML = function () { const h = t0.apply(this, arguments); const H = hsOn(); if (!H) return h; const add = `<span style="--rc:${H.col}">${H.ic} ${H.n} Bazaar · ${H.n} gear keeps its ${new Date(now()).getUTCFullYear()} stamp</span>`; return h ? h.replace(/(<div style="--dur:[^"]*">)/, "$1" + add).replace(/(<\/div><\/div>)$/, add + "$1") : `<div class="xctick" aria-hidden="true"><div style="--dur:40s">${add}${add}</div></div>`; }; }
+/* the holiday's weather over battles */
+function hsBatTick(t) { try { const H = hsOn(), b = document.getElementById("battle"); let c = document.getElementById("hsb"); const on = H && b && !document.hidden && !G.lowFx && !(battle && battle.lowFx);
+    if (!on) { if (c) c.remove(); } else { if (!c || c.parentElement !== b) { if (c) c.remove(); c = document.createElement("canvas"); c.id = "hsb"; c.className = "ffsnow"; b.appendChild(c); }
+      const w = b.clientWidth, h = b.clientHeight, dpr = Math.min(1.5, devicePixelRatio || 1); if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      if (!hsBatTick.L || hsBatTick.k !== H.set) { hsBatTick.k = H.set; hsBatTick.L = [...Array(30)].map(() => ({ x: Math.random(), y: Math.random(), r: .7 + Math.random() * 1.6, v: .00003 + Math.random() * .00005, p: Math.random() * 6.28 })); }
+      const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.fillStyle = H.wx[0];
+      for (const f of hsBatTick.L) { const yy = (((f.y + H.wx[1] * t * f.v) % 1.05) + 1.05) % 1.05 - .025, xx = (f.x + Math.sin(t * .0004 + f.p) * .02 + 1) % 1; x.globalAlpha = .22 + f.r * .12; x.beginPath(); if (H.set === "bloom") x.ellipse(xx * c.width, yy * c.height, f.r * dpr * 1.6, f.r * dpr * .8, t * .001 + f.p, 0, 6.283); else x.arc(xx * c.width, yy * c.height, f.r * dpr, 0, 6.283); x.fill(); } } } catch (e) {}
+  setTimeout(() => requestAnimationFrame(hsBatTick), 40); }
+requestAnimationFrame(hsBatTick);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.hscard{background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--hc) 24%,transparent),transparent 60%),linear-gradient(110deg,rgba(22,12,10,.96),rgba(18,14,26,.96));border-color:color-mix(in srgb,var(--hc) 55%,transparent)}
+.hscard small{color:var(--hc)}
+.fsseti.fsset-lunar{background:radial-gradient(circle at 50% 42%,#ffd36a 0 16%,transparent 17%),radial-gradient(ellipse 34% 42% at 50% 52%,#e0201a 0 98%,transparent 100%);border-radius:50%}
+.fsseti.fsset-bloom{background:radial-gradient(circle,#fff0f8 0 14%,transparent 15%),conic-gradient(from 0deg,#ff9ad8 0 14%,transparent 14% 20%,#ff9ad8 20% 34%,transparent 34% 40%,#ff9ad8 40% 54%,transparent 54% 60%,#ff9ad8 60% 74%,transparent 74% 80%,#ff9ad8 80% 94%,transparent 94%);border-radius:50%}
+.fsseti.fsset-hollow{background:radial-gradient(ellipse 46% 38% at 50% 56%,#ff7a14 0 96%,transparent 100%),linear-gradient(#3a6a1a,#3a6a1a) 50% 16%/10% 18% no-repeat;border-radius:50%}
+.fsseti.fsset-anniv{background:conic-gradient(from 18deg,#ffd36a 0 10%,transparent 10% 20%,#ffd36a 20% 30%,transparent 30% 40%,#ffd36a 40% 50%,transparent 50% 60%,#ffd36a 60% 70%,transparent 70% 80%,#ffd36a 80% 90%,transparent 90%),radial-gradient(circle,#5fe8ff 0 22%,transparent 23%);border-radius:50%}
+.lootb .lbh-lunar{color:#ffe0c8;border-color:rgba(255,90,58,.6);background:linear-gradient(100deg,rgba(160,30,20,.55),rgba(60,12,8,.6))}
+.lootb .lbh-bloom{color:#ffe8f6;border-color:rgba(255,154,216,.6);background:linear-gradient(100deg,rgba(170,70,130,.5),rgba(60,20,50,.6))}
+.lootb .lbh-hollow{color:#ffe2c0;border-color:rgba(255,138,26,.6);background:linear-gradient(100deg,rgba(150,70,10,.55),rgba(40,16,40,.6))}
+.lootb .lbh-anniv{color:#fff2c8;border-color:rgba(255,211,106,.6);background:linear-gradient(100deg,rgba(150,110,20,.55),rgba(20,50,60,.6))}
 </style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
@@ -31060,7 +31105,7 @@ function shFlag() {
     body = `<div class="armg">${armSockets(f, 0)}<div class="fshero${(sheet.lkPrev || fsLookOf(f)) ? " lkon" : ""}" style="--tc:${(() => { const l = sheet.lkPrev ? lookFromCode(sheet.lkPrev) : lookFromCode(fsLookCode(fsLookOf(f))); return l ? l.hex : best ? FS_TIER[best][1] : "#38dfee"; })()}"><canvas class="fslkfx" data-lk="${esc(sheet.lkPrev || fsLookCode(fsLookOf(f)))}" aria-hidden="true"></canvas>${sheet.lkPrev ? `<button class="fslkpv" data-act="fsLkPrev" data-k="">Previewing · back to yours</button>` : ""}${art ? `<img src="${art}" alt="Your flagship">` : `<div class="fsload0">Preparing the 3D model…</div>`}<span class="fsglow"></span></div>${armSockets(f, 1)}</div>${stShowBar(f)}${armPowerHTML(f)}
       <div class="fsxp"><div class="xp"><i style="width:${f.lv >= FS_MAX ? 100 : clamp(f.xp / need * 100, 0, 100)}%"></i></div><small>${f.lv >= FS_MAX ? "Max level" : `${fmt(f.xp)} / ${fmt(need)} XP to Lv.${f.lv + 1}`} · ${fsPts(f)} skill point${fsPts(f) === 1 ? "" : "s"} to spend</small></div>
       <div class="fsslots" style="display:none">${FS_SLOTS.map(([s, n, ic]) => { const it = f.inv.find(x => x.id === f.eq[s]); return `<button class="fsslot${it ? " on" : ""}" style="--tc:${it ? FS_TIER[it.t][1] : "#2f9fd6"}" data-act="fsSlot" data-s="${s}" aria-label="${n}"><span class="fsimg ${it ? fsGearCls(it) : `s-${s}`}"></span><small>${it ? esc(fsItemName(it)) + (it.lv ? ` +${it.lv}` : "") : n}</small></button>`; }).join("")}</div>
-      ${armSetsHTML(f)}${ffCardHTML()}${rvCardHTML()}${prismHTML(f)}<details class="armdet"><summary>Every bonus in detail</summary><h2 class="sec">Combined bonuses</h2><div class="fsrows">${fsStatRows(tot.cap)}</div>${Object.keys(FS_CAP).some(k => (tot.raw[k] || 0) > FS_CAP[k]) ? `<p class="note">Some bonuses are at their cap (attack, shields and hull +40%, the rest +30–40%). Extra points there do nothing.</p>` : ""}
+      ${armSetsHTML(f)}${ffCardHTML()}${hsCardHTML()}${rvCardHTML()}${prismHTML(f)}<details class="armdet"><summary>Every bonus in detail</summary><h2 class="sec">Combined bonuses</h2><div class="fsrows">${fsStatRows(tot.cap)}</div>${Object.keys(FS_CAP).some(k => (tot.raw[k] || 0) > FS_CAP[k]) ? `<p class="note">Some bonuses are at their cap (attack, shields and hull +40%, the rest +30–40%). Extra points there do nothing.</p>` : ""}
       ${Object.keys(tot.sets).length ? `<h2 class="sec">Set bonuses</h2>${Object.entries(tot.sets).map(([s, n]) => `<div class="fsr"><span><i class="fsseti fsset-${s}"></i>${FS_SETS[s][0]} · ${n}/${fsSetMax(s)}</span><b>${FS_SETS[s][1].map(([k, o]) => `<i class="${n >= k ? "up" : "off"}">${k}: ${Object.entries(o).map(([a, v]) => `${FS_STAT[a]} ${fsPct(a, v)}`).join(", ")}</i>`).join(" ")}</b></div>`).join("")}` : ""}</details><details class="armdet"><summary>Looks and previews</summary>${fsLookHTML(f)}</details>
       <h2 class="sec">Loadouts</h2><div class="fsload">${[0, 1, 2].map(i => { const l = f.loads[i]; return `<div><b>${l ? esc(l.n) : `Loadout ${i + 1}`}</b><button class="btn ghost sm" data-act="fsLoadSave" data-i="${i}">Save current</button>${l ? `<button class="btn sm" data-act="fsLoadUse" data-i="${i}">Equip</button>` : ""}</div>`; }).join("")}</div>`; }
   else if (tab === "skills") { const cd = (f.resp || 0) + FS_RESPEC_MS - now();
