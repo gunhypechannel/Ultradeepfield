@@ -1211,3 +1211,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 - mapHid(it,T) mirrors the map's hidden test; offMap = isFogged || mapHid, used by the Finder lists (x/q/w), finderTiles counts and nearStrip. isFogged itself is unchanged (it waves hvx event targets through; shPirate's unexplored check relies on it).
 - shPirate: titans/spires not live (pnHid) get a .gonebar reason (goneTxt: asleep / fallen / part not in this form / down, regrows in) and Raid is off. Other event kinds keep their own rules (Aether targets are hidden on the main map by design but raided from their realm).
 - Server: xc_v6 (auctions xc_auc + cron xc_auc_sweep every minute, storefront xc_shop banner/show, museum) APPLIED and tested; client for it is the next patch (p1137).
+
+## v1137 market part one (client for xc_v6)
+- Auctions tab (xcAucHTML/xcAucLoad, 20 s refresh, 1 s countdown ticker on .xcaend/.gonebar), Sell mode toggle for t>=5 (xcModeHTML/xcAucSellHTML; off in server-inventory mode), S.xcAOut retry queue, inbox toasts won/outbid/auction/auction-ended (+vault fx on won).
+- Try-on in #xcshow (xcTryHTML: fsTotals delta vs the slot's piece; set look button → ACT.bsPrev). xcShowEnc now carries pr/hol/sm/aw.
+- Deal badges (xcDealPct: >25% under median of >=3 like rows on the page).
+- Storefronts: xcStoreHTML wrapper adds banner band, Featured, Museum, and Customize panel on your own store (XC.sedit; S.xcMus keeps chosen ids). Merchants tab has 'Your storefront and museum'.
+- Still to do from the market plan: crafting orders, set bundles, Holiday Bazaar decor for later holidays; then Named Legendaries, Mythic Relics, more holidays.
