@@ -71,8 +71,8 @@ function iaSqC(q) { const th = q && typeof q.own === "string" && q.own !== "pira
 function iaFlagPlume(ctx, thr, axA, L0, plK, fli, t, d, lo, th, base, foe, fxk) { const D = th && IA_TH[th], oc = D ? `rgba(${D.fx === "mimic" && foe ? foe : D.o},1)` : base, cc = D ? D.c : "rgba(255,255,255,1)", k = D ? D.len : 1;
   thr.forEach(([tx, ty], ni) => { const pL = L0 * .66 * plK * fli * k; ctx.save(); ctx.translate(tx * L0, ty * L0); ctx.rotate(axA); const ga = ctx.globalAlpha;
     if (D && D.fx === "ghost") { for (let j = 3; j >= 1; j--) { ctx.globalAlpha = ga * .16 / j; ctx.drawImage(glowSprite(oc), pL * (.2 + j * .3), -L0 * .05, pL, L0 * .1); } ctx.globalAlpha = ga * .8; }
-    ctx.drawImage(glowSprite(oc), -pL * .08, -L0 * .055, pL, L0 * .11); ctx.drawImage(glowSprite(oc), -L0 * .06, -L0 * .06, L0 * .12, L0 * .12); ctx.globalAlpha = ga; ctx.drawImage(glowSprite(cc), -L0 * .025, -L0 * .022, L0 * .17 * plK, L0 * .044);
-    if (D && !lo) try { iaFx(ctx, D, pL, L0 * (fxk || 1.35), t, d, ni, foe); } catch (e) {} ctx.globalAlpha = ga; ctx.restore(); }); }
+    if (D) { ctx.globalAlpha = ga * .6; ctx.drawImage(glowSprite(oc), -pL * .05, -L0 * .1, pL * 1.08, L0 * .2); ctx.globalAlpha = ga; } ctx.drawImage(glowSprite(oc), -pL * .08, -L0 * .055, pL, L0 * .11); ctx.drawImage(glowSprite(oc), -L0 * .06, -L0 * .06, L0 * .12, L0 * .12); ctx.globalAlpha = ga; ctx.drawImage(glowSprite(cc), -L0 * .025, -L0 * .022, L0 * .17 * plK, L0 * .044);
+    if (D && !lo) try { iaFx(ctx, D, pL, L0 * (fxk || 1.8), t, d, ni, foe); } catch (e) {} ctx.globalAlpha = ga; ctx.restore(); }); }
 const iaRnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const IA_PRISM = ["rgba(255,120,150,1)", "rgba(255,200,110,1)", "rgba(150,255,160,1)", "rgba(110,220,255,1)", "rgba(170,140,255,1)", "rgba(255,150,240,1)"];
 function iaFx(ctx, D, pL, L0, t, d, ni, foe) { const ga = ctx.globalAlpha, o = `rgba(${D.fx === "mimic" && foe ? foe : D.o},1)`, lw = Math.max(.7, L0 * .006);
