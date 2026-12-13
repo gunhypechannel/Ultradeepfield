@@ -494,8 +494,18 @@
     comPost: function (s, t, set, reward, key) { return need().then(function () { return run(sb.rpc("xc_com_post", { p_s: s, p_t: t, p_set: set, p_reward: Math.round(reward), p_key: key })); }); },
     comList: function () { return need().then(function () { return run(sb.rpc("xc_com_list")); }); },
     comFill: function (id, item, key) { return need().then(function () { return run(sb.rpc("xc_com_fill", { p_id: id, p_item: item, p_key: key })); }); },
-    comCancel: function (id) { return need().then(function () { return run(sb.rpc("xc_com_cancel", { p_id: id })); }); }
+    comCancel: function (id) { return need().then(function () { return run(sb.rpc("xc_com_cancel", { p_id: id })); }); },
+    /* v1147 the Infinite Armory: server-owned cosmetics (finds, equip, listing in escrow, other commanders' looks) */
+    cosMine: function () { return need().then(function () { return run(sb.rpc("cos_mine")); }); },
+    cosLook: function (uid) { return need().then(function () { return run(sb.rpc("cos_look", { p_uid: uid })); }); },
+    cosEquip: function (slot, cid) { return need().then(function () { return run(sb.rpc("cos_equip", { p_slot: slot, p_cid: cid == null ? null : cid })); }); },
+    cosRoll: function (src, key) { return need().then(function () { return run(sb.rpc("cos_roll", { p_src: src, p_key: key })); }); },
+    resync: function (items, mats, key) { return need().then(function () { return run(sb.rpc("inv_resync", { p_items: items || [], p_mats: mats || {}, p_key: key })); }); },
+    cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
   };
+  /* v1148 the Exchange calls added since v1132 were written into this object, but the game calls them on udfXc (they failed there): give
+     udfXc every Exchange call too. The server-inventory calls stay here only. */
+  Object.keys(window.udfInv).forEach(function (k) { if (["init", "get", "ops", "claim", "mark", "resync"].indexOf(k) < 0 && !window.udfXc[k]) window.udfXc[k] = window.udfInv[k]; });
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
   window.udfCnt = {
