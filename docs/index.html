@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1151;
+const GAME_V = 1152;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -19172,13 +19172,13 @@ Object.assign(IA_TH, IA_WP);
 const IA_WORDER = ["wf_omega", "wf_judgment", "wf_horizon", "wf_firstborn", "wf_neural", "wf_quantum", "wf_diamond", "wf_ruby", "wf_abyss", "wf_phantom"], IA_CORDER = Object.keys(IA_WC);
 const iaFamOf = def => (IA_TH[def] && IA_TH[def].fam) || "thruster";
 const iaSlot = def => iaFamOf(def);
-const iaFamLbl = def => ({ thruster: "thruster", wpn: "firing effect", wcol: "weapon colour" })[iaFamOf(def)] || "cosmetic";
+const iaFamLbl = def => ({ thruster: "thruster", wpn: "firing effect", wcol: "weapon colour", warp: "arrival effect" })[iaFamOf(def)] || "cosmetic";
 /* other commanders' looks: thruster, firing effect and weapon colour from one ask */
 iaThOf = function (u) { const c = iaLk(u); return c ? c.th : null; };
 function iaWpOf(u) { if (!u) return null; const c = iaLk(u); return c ? c.wp : null; }
 function iaWcOf(u) { if (!u) return null; const c = iaLk(u); return c ? c.wc : null; }
 function iaLk(u) { if (!u) return null; if (u === G.me) return { th: iaMyTh(), wp: iaMySlot("wpn"), wc: iaMySlot("wcol") }; const c = IA.lk[u]; if ((!c || now() - c.at > 600000) && iaOnline() && !IA.lkQ[u] && typeof u === "string" && /^[0-9a-f-]{36}$/.test(u)) { IA.lkQ[u] = 1;
-    window.udfXc.cosLook(u).then(r => { const g = k => r && r[k] && IA_TH[r[k].def] ? r[k].def : null; IA.lk[u] = { at: now(), th: g("thruster"), wp: g("wpn"), wc: g("wcol") }; }).catch(() => { IA.lk[u] = { at: now(), th: null, wp: null, wc: null }; }).finally(() => { IA.lkQ[u] = 0; }); }
+    window.udfXc.cosLook(u).then(r => { const g = k => r && r[k] && IA_TH[r[k].def] ? r[k].def : null; IA.lk[u] = { at: now(), th: g("thruster"), wp: g("wpn"), wc: g("wcol"), wa: g("warp") }; }).catch(() => { IA.lk[u] = { at: now(), th: null, wp: null, wc: null }; }).finally(() => { IA.lkQ[u] = 0; }); }
   return c || null; }
 function iaMySlot(sl) { const st = iaState(), id = st.eq && st.eq[sl]; if (!id) return null; const it = st.items.find(x => x.id === id && x.status === "owned"); return it && IA_TH[it.def] && iaFamOf(it.def) === sl ? it.def : null; }
 const iaMyWp = () => iaMySlot("wpn");
@@ -19249,7 +19249,7 @@ const IA_FAMS = [["thruster", "Thrusters", () => IA_ORDER, "Thrusters"], ["wpn",
     if (fam !== "thruster") { const F = IA_FAMS.find(f => f[0] === fam), L = F[2](), st = iaState(), mine = st.items.filter(x => x.status === "owned" || x.status === "escrow"), cnt = {}; for (const it of mine) cnt[it.def] = (cnt[it.def] || 0) + 1; const eqIt = mine.find(x => x.id === (st.eq || {})[fam] && x.status === "owned");
       const grid = `<h2 class="sec">${F[3]} <small>${L.filter(k => cnt[k]).length} of ${L.length} collected</small></h2><div class="iagrid">${L.map(k => { const Dk = IA_TH[k], Tk = iaRar(Dk.rar), own = cnt[k] || 0; return `<button class="iacard${sheet.iaDef === k ? " on" : ""}${own ? "" : " dim"}" style="--rc:${Tk[1]}" data-act="iaSel" data-def="${k}">${iaSwatch(k)}<b>${esc(Dk.n.replace(" Weapon Colour", ""))}</b><small>${eqIt && eqIt.def === k ? "Equipped" : own ? (own > 1 ? `${own} owned` : "Owned") : esc(Tk[0])}</small></button>`; }).join("")}</div>`;
       const mixNote = `<p class="note iamix">${fam === "wpn" ? `Wear one firing effect and one weapon colour together. ${iaMySlot("wcol") ? `The preview shows it with your ${esc(IA_TH[iaMySlot("wcol")].n)}.` : ""}` : `Wear one weapon colour and one firing effect together. ${iaMySlot("wpn") ? `The preview shows it with your ${esc(IA_TH[iaMySlot("wpn")].n)}.` : ""}`} Colours and effects never change damage.</p>`;
-      h = h.replace(/<h2 class="sec">Thrusters <small>[\s\S]*?<\/div>(?=<p class="note iaday">|<div class="iasoon">)/, mixNote + grid).replace(/ thruster(?=[ ·<])/, fam === "wpn" ? " firing effect" : " weapon colour").replace("Equip on my flagship", "Equip on my flagship's guns");
+      h = h.replace(/<h2 class="sec">Thrusters <small>[\s\S]*?<\/div>(?=<p class="note iaday">|<div class="iasoon">)/, (fam === "wpn" || fam === "wcol" ? mixNote : "") + grid).replace(/ thruster(?=[ ·<])/, " " + iaFamLbl(sheet.iaDef)).replace("Equip on my flagship", fam === "wpn" || fam === "wcol" ? "Equip on my flagship's guns" : "Equip on my flagship");
       h = h.replace("Weapon colours and effects, hull finishes,", "Hull finishes, ship attachments, shield effects,"); }
     else h = h.replace("Weapon colours and effects, hull finishes,", "Hull finishes, ship attachments, shield effects,");
     return h; }; }
@@ -19263,6 +19263,98 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .iaswc::before{height:5px;margin-top:-2.5px;background:var(--bg,linear-gradient(90deg,rgba(var(--o),.2),rgba(var(--o),1)))}
 .iamix{flex-shrink:0;margin:4px 0}
 .iasww i{left:auto;right:4px;width:7px;height:7px;margin-top:-3.5px;background:#fff;box-shadow:0 0 8px rgba(var(--o),1)}
+</style>`);
+
+
+/* ---------- v1152 the Armory, part three ---------- */
+const IA_WA = {
+  wa_rift: { fam: "warp", n: "Rift Tear Arrival", rar: 5, o: "160,80,255", c: "rgba(235,220,255,1)", fx: "rift", src: "Super Bosses and World Bosses", d: "A violet tear opens beside the ship as it arrives, then seals behind it." },
+  wa_solar: { fam: "warp", n: "Solar Gate Arrival", rar: 6, o: "255,200,90", c: "rgba(255,246,220,1)", fx: "gate", src: "Titans", d: "A slow-turning ring of gold light frames the ship as it comes through." },
+  wa_cube: { fam: "warp", n: "Cube Lattice Arrival", rar: 6, o: "80,255,140", c: "rgba(220,255,230,1)", fx: "lattice", src: "The Omega Cube and Cube battles", d: "Green lattice squares fold in around the hull and fade." },
+  wa_tide: { fam: "warp", n: "Abyssal Tide Arrival", rar: 4, o: "40,220,210", c: "rgba(215,255,250,1)", fx: "tide", src: "Monster hunts", d: "Turquoise ripples spread through the dark as the ship surfaces." },
+  wa_star: { fam: "warp", n: "Starfall Arrival", rar: 5, o: "150,200,255", c: "rgba(240,248,255,1)", fx: "fall", src: "Super Bosses and World Bosses", d: "Streaks of starlight trail in behind the ship and settle." },
+  wa_chain: { fam: "warp", n: "Celestial Chains Arrival", rar: 7, o: "255,214,120", c: "rgba(255,250,230,1)", fx: "chains", src: "Titans", d: "Gold chains circle the ship as it arrives, then fall away." } };
+Object.assign(IA_TH, IA_WA);
+const IA_AORDER = ["wa_chain", "wa_solar", "wa_cube", "wa_rift", "wa_star", "wa_tide"];
+IA_FAMS.push(["warp", "Arrivals", () => IA_AORDER, "Arrival effects"]);
+function iaArOf(u) { if (!u) return null; if (u === G.me) return iaMySlot("warp"); const c = iaLk(u); return c ? c.wa || null : null; }
+{ const s0 = iaSet; iaSet = function (v) { const r = s0.apply(this, arguments); try { if (v && S && S.ia && v.shards != null) S.ia.shards = +v.shards; } catch (e) {} return r; }; }
+/* one arrival, drawn around a ship of half-length L at (x, y); q runs 0..1 over the arrival */
+function iaArrOne(ctx, D, x, y, L, q, d, t) { const ga = ctx.globalAlpha, a = q < .15 ? q / .15 : q > .7 ? (1 - q) / .3 : 1, c = `rgba(${D.o},1)`, lw = Math.max(1, L * .012);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.strokeStyle = c; ctx.lineWidth = lw;
+  if (D.fx === "rift") { const h = L * .55, open = Math.min(1, q / .3) * (q > .6 ? 1 - (q - .6) / .4 : 1); ctx.globalAlpha = ga * a * .9; ctx.beginPath(); ctx.moveTo(x - L * .9, y - h * open); ctx.quadraticCurveTo(x - L * 1.05, y, x - L * .9, y + h * open); ctx.stroke(); ctx.globalAlpha = ga * a * .5; ctx.drawImage(glowSprite(c), x - L * 1.2, y - h * open, L * .5, h * 2 * open + 1); }
+  else if (D.fx === "gate") { const rot = t * .0004; ctx.globalAlpha = ga * a * .85; ctx.beginPath(); ctx.ellipse(x, y, L * .35, L * .7, 0, rot, rot + Math.PI * 1.6); ctx.stroke(); ctx.globalAlpha = ga * a * .4; ctx.beginPath(); ctx.ellipse(x, y, L * .42, L * .8, 0, -rot, -rot + Math.PI * 1.2); ctx.stroke(); }
+  else if (D.fx === "lattice") { const z = L * .06; for (let k = 0; k < 10; k++) { const ang = k / 10 * Math.PI * 2, r0 = L * (1.4 - q * .9), px = x + Math.cos(ang) * r0, py = y + Math.sin(ang) * r0 * .55; ctx.globalAlpha = ga * a * .8; ctx.strokeRect(px - z, py - z, z * 2, z * 2); } }
+  else if (D.fx === "tide") { for (let k = 0; k < 3; k++) { const ph = (q * 1.4 + k * .3) % 1; ctx.globalAlpha = ga * a * .7 * (1 - ph); ctx.beginPath(); ctx.ellipse(x, y, L * (.4 + ph * 1.2), L * (.2 + ph * .5), 0, 0, Math.PI * 2); ctx.stroke(); } }
+  else if (D.fx === "fall") { for (let k = 0; k < 7; k++) { const yy = y + (iaRnd(k) - .5) * L * .9, len = L * (1.6 - q) * (.6 + iaRnd(k + 9) * .6); ctx.globalAlpha = ga * a * .6; ctx.beginPath(); ctx.moveTo(x - L * .8 - len, yy); ctx.lineTo(x - L * .8, yy); ctx.stroke(); } }
+  else if (D.fx === "chains") { const n = 12, rot = t * .0005; for (let k = 0; k < n; k++) { const ang = rot + k / n * Math.PI * 2, px = x + Math.cos(ang) * L * .95, py = y + Math.sin(ang) * L * .5 + q * q * L * .4; ctx.globalAlpha = ga * a * .85; ctx.beginPath(); if (k % 2) ctx.ellipse(px, py, L * .045, L * .025, ang, 0, Math.PI * 2); else ctx.ellipse(px, py, L * .045, L * .009, ang, 0, Math.PI * 2); ctx.stroke(); } }
+  ctx.restore(); ctx.globalAlpha = ga; }
+function iaArrFx(ctx, b, t, d) { if (!b || !b.flags) return; for (const sd of ["a", "d"]) for (const e of b.flags[sd] || []) { if (e.iaA == null || e.dead != null || e.x == null) continue; if (e.iaA > t) e.iaA = t; const q = (t - e.iaA) / 3000; if (q < 0 || q > 1) continue; const w = iaArOf(e.u); if (!w || !IA_TH[w]) continue; iaArrOne(ctx, IA_TH[w], e.x, e.y, e.iaL || 60 * d, q, d, t); } }
+/* the Preview Chamber replays the arrival */
+{ const st0 = iaStage; iaStage = function (cv, th, opt) { if (!th || iaFamOf(th) !== "warp") return st0.apply(this, arguments); if (!cv || cv._ia === th) return; cv._ia = th; if (cv._raf) return; const acc = iaAcc(), stars = []; for (let i = 0; i < 70; i++) stars.push([iaRnd(i * 3.1), iaRnd(i * 7.7), .3 + iaRnd(i * 1.3) * .7]);
+    const loop = () => { if (!cv.isConnected) { cv._raf = 0; return; } cv._raf = requestAnimationFrame(loop); const r = cv.getBoundingClientRect(); if (!r.width) return; const dp = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dp), H = Math.round(r.height * dp); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const ctx = cv.getContext("2d"), t = performance.now(), D = IA_TH[cv._ia]; if (!D || iaFamOf(cv._ia) !== "warp") return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#03060e"; ctx.fillRect(0, 0, W, H);
+      for (const [x, y, a] of stars) { ctx.globalAlpha = a * .6; ctx.fillStyle = "#cfe0ff"; ctx.fillRect(x * W, y * H, dp, dp); } ctx.globalAlpha = 1;
+      const per = 3400, q = (t % per) / per, art = shipArtSoon("flagship", acc, "side"), L0 = Math.min(W * .26, H * .55), x = W * .55, y = H * .52;
+      if (art) { ctx.globalAlpha = Math.min(1, q / .25); ctx.drawImage(art, x - L0, y - L0 / 2, L0 * 2, L0); ctx.globalAlpha = 1; }
+      if (q < .7) iaArrOne(ctx, D, x, y, L0, q / .7, dp, t); };
+    cv._raf = requestAnimationFrame(loop); }; }
+{ const sw0 = iaSwatchW; iaSwatchW = function (def) { const D = IA_TH[def]; if (D && D.fam === "warp") return `<span class="iasw iaswa" style="--o:${D.o}"><i></i></span>`; return sw0.apply(this, arguments); }; }
+/* collections */
+const IA_COL = [
+  ["omegaasc", "Omega Ascendant", ["th_omega", "wf_omega", "wc_green", "wa_cube"]],
+  ["celjudg", "Celestial Judgment", ["th_celestial", "wf_judgment", "wc_gold", "wa_chain"]],
+  ["contres", "Continuum Resurrection", ["th_crimson", "wf_neural", "wc_red", "wa_rift"]],
+  ["carcaby", "Carcinid Abyss", ["th_abyssal", "wf_abyss", "wc_cyan", "wa_tide"]],
+  ["firstarch", "Firstborn Architect", ["th_firstborn", "wf_firstborn", "wc_white", "wa_solar"]],
+  ["golddyn", "Golden Dynasty", ["th_phoenix", "wf_diamond", "wc_gold", "wa_solar"]],
+  ["diaeter", "Diamond Eternity", ["th_quantum", "wf_diamond", "wc_white", "wa_star"]] ];
+function iaOwnedSet() { const s = new Set(); for (const it of iaState().items) if (it.status === "owned" || it.status === "escrow") s.add(it.def); return s; }
+function iaColHTML() { const own = iaOwnedSet(), done = IA_COL.filter(c => c[2].every(k => own.has(k)));
+  return `<h2 class="sec">Collections <small>${done.length} of ${IA_COL.length} complete</small></h2><div class="iacols">${IA_COL.map(([k, n, L]) => { const have = L.filter(x => own.has(x)).length, full = have === L.length, worn = S.iaTitle === k;
+    return `<div class="iacol${full ? " full" : ""}"><div class="iacolh"><b>${esc(n)}</b><small>${have}/${L.length}${full ? " · title earned" : ""}</small></div><div class="iacolr">${L.map(x => `<button class="${own.has(x) ? "have" : ""}" data-act="iaSel" data-def="${x}" title="${esc(IA_TH[x].n)}">${iaSwatch(x)}</button>`).join("")}</div>${full ? `<button class="btn ghost sm" data-act="iaTitle" data-k="${k}">${worn ? "Wearing this title" : "Wear the title"}</button>` : ""}</div>`; }).join("")}</div>`; }
+/* the Workshop: salvage and craft */
+const iaShv = r => [2, 5, 10, 20, 40, 80, 160, 320][Math.max(1, Math.min(8, r)) - 1];
+const iaCost = def => { const D = IA_TH[def]; return D ? iaShv(D.rar) * (D.rar >= 7 ? 4 : 3) : 0; };
+function iaWorkHTML(def, it) { const st = iaState(), sh = +(st.shards || 0), on = iaOnline(), cost = iaCost(def), eq = it && Object.values(st.eq || {}).includes(it.id), D = IA_TH[def];
+  return `<div class="iawork"><div><b>Workshop</b><small>Armory shards: <em>${fmt(sh)}</em>${st.day && st.day.crafts != null ? ` · crafts today ${st.day.crafts}/5` : ""}</small></div><div class="iaworkb">
+    <button class="btn ghost sm" data-act="iaCraft" data-def="${def}" ${on && sh >= cost ? "" : "disabled"}>Craft ${esc(D.n.replace(" Weapon Colour", ""))} · ${fmt(cost)} shards</button>
+    ${it && it.status === "owned" && !it.bound ? `<button class="btn ghost sm" data-act="iaSalv" data-id="${it.id}" ${on && !eq ? "" : "disabled"} title="${eq ? "Unequip it first" : ""}">Salvage #${it.serial} · +${fmt(iaShv(D.rar))} shards</button>` : ""}</div></div>`; }
+/* style presets */
+function iaPreHTML() { const L = Array.isArray(S.iaPre) ? S.iaPre : [], st = iaState(); const has = id => st.items.some(x => x.id === id && x.status === "owned");
+  return `<h2 class="sec">Style presets</h2><div class="iapres">${L.map((p, i) => { const miss = Object.values(p.eq || {}).filter(id => !has(id)).length; return `<div class="iapre"><span>${Object.values(p.eq || {}).map(id => { const it = st.items.find(x => x.id === id); return it ? iaSwatch(it.def) : `<span class="iasw iamiss"></span>`; }).join("")}</span><b>${esc(p.n)}</b>${miss ? `<small class="warn">${miss} missing</small>` : ""}<button class="btn ghost sm" data-act="iaPreUse" data-i="${i}" ${iaOnline() ? "" : "disabled"}>Wear</button><button class="btn ghost sm" data-act="iaPreDel" data-i="${i}" aria-label="Remove preset">✕</button></div>`; }).join("") || `<p class="note">Save what you're wearing as a preset to switch looks in one tap.</p>`}
+    <div class="iapresave"><input class="minput" id="iapren" maxlength="24" placeholder="Preset name, e.g. Omega War Fleet"><button class="btn ghost sm" data-act="iaPreSave">Save current look</button></div></div>`; }
+{ const a1 = shArmory; shArmory = function () { let h = a1.apply(this, arguments); try { const st = iaState(), def = sheet.iaDef && IA_TH[sheet.iaDef] ? sheet.iaDef : null, it = def ? st.items.find(x => x.def === def && x.id === sheet.iaId) || st.items.find(x => x.def === def && x.status === "owned") : null;
+      if (def) { const i0 = h.indexOf('<div class="iastage">'), i1 = i0 < 0 ? -1 : h.indexOf("</div></div>", i0); if (i1 > 0) h = h.slice(0, i1 + 12) + iaWorkHTML(def, it) + h.slice(i1 + 12); }
+      const title = S.iaTitle && IA_COL.find(c => c[0] === S.iaTitle); if (title) h = h.replace("<h2>The Infinite Armory</h2>", `<h2>The Infinite Armory</h2><div class="iatitle">${esc(title[1])}</div>`);
+      h = h.replace('<div class="iasoon">', iaColHTML() + iaPreHTML() + '<div class="iasoon">'); } catch (e) {} return h; }; }
+setTimeout(() => { try { Object.assign(ACT, {
+  iaTitle: d => { S.iaTitle = S.iaTitle === d.k ? null : d.k; dirty(); renderSheet(); },
+  iaSalv: async d => { const id = +d.id, it = iaState().items.find(x => x.id === id); if (!it) return; if (sheet.iaSalvC !== id) { sheet.iaSalvC = id; toast(`Tap Salvage again to turn ${iaName(it)} into shards. This can't be undone.`, "warn"); setTimeout(() => { if (sheet && sheet.iaSalvC === id) sheet.iaSalvC = 0; }, 6000); return; }
+    sheet.iaSalvC = 0; try { const r = await window.udfXc.cosSalvage(id); if (r && r.ok) { iaSet(r.v); toast(`Salvaged for ${r.shards} shards.`, "win"); } else toast(r && r.err === "equipped" ? "Unequip it first." : "Couldn't salvage that one.", "warn"); } catch (e) { toast("Couldn't reach the Armory.", "warn"); } renderSheet(); },
+  iaCraft: async d => { const def = d.def; try { const r = await window.udfXc.cosCraft(def, xcKey()); if (r && r.ok) { iaSet(r.v); IA.justGot = r.got.id; iaReveal(r.got); } else toast(r && r.err === "cap" ? "Five crafts a day: the Workshop opens again tomorrow." : r && r.err === "shards" ? `Not enough shards (${fmt(r.have)} of ${fmt(r.need)}).` : "Couldn't craft that.", "warn"); } catch (e) { toast("Couldn't reach the Armory.", "warn"); } renderSheet(); },
+  iaPreSave: () => { const n = ((document.getElementById("iapren") || {}).value || "").trim().slice(0, 24) || `Look ${(S.iaPre || []).length + 1}`, eq = Object.assign({}, iaState().eq || {}); if (!Object.keys(eq).length) { toast("Equip something first.", "info"); return; } S.iaPre = (Array.isArray(S.iaPre) ? S.iaPre : []).concat([{ n, eq }]).slice(-8); dirty(); toast(`Saved "${n}".`, "win"); renderSheet(); },
+  iaPreDel: d => { S.iaPre = (S.iaPre || []).filter((_, i) => i !== +d.i); dirty(); renderSheet(); },
+  iaPreUse: async d => { const p = (S.iaPre || [])[+d.i]; if (!p) return; const st = iaState(); let n = 0, miss = 0; for (const [sl, id] of Object.entries(p.eq || {})) { if (!st.items.some(x => x.id === id && x.status === "owned")) { miss++; continue; } try { const r = await window.udfXc.cosEquip(sl, id); if (r && r.v) { iaSet(r.v); n++; } } catch (e) {} }
+    toast(`${p.n}: ${n} piece${n === 1 ? "" : "s"} on${miss ? `, ${miss} no longer yours` : ""}.`, miss ? "warn" : "win"); renderSheet(); } }); } catch (e) {} }, 190);
+/* the Exchange: a family filter under Cosmetics */
+document.addEventListener("change", e => { try { if (e.target && e.target.id === "xccat" && sheet && sheet.type === "xc") { xcReadF(); renderSheet(); } } catch (er) {} });
+{ const r0 = xcReadF; xcReadF = function () { r0.apply(this, arguments); try { const el = document.getElementById("xcslot"); XC.f = Object.assign({}, XC.f, { slot: el && XC.f.cat === "cos" ? el.value : "" }); } catch (e) {} }; }
+{ const x0 = shXc; shXc = function () { let h = x0.apply(this, arguments); try { if ((XC.f || {}).cat === "cos") h = h.replace(/(id="xccat">[\s\S]*?<\/select>)/, m => m + `<select class="minput" id="xcslot" aria-label="Family">${[["", "Every family"], ["thruster", "Thrusters"], ["wpn", "Firing effects"], ["wcol", "Weapon colours"], ["warp", "Arrivals"]].map(([v, n]) => `<option value="${v}"${(XC.f.slot || "") === v ? " selected" : ""}>${n}</option>`).join("")}</select>`); } catch (e) {} return h; }; }
+document.head.insertAdjacentHTML("beforeend", `<style>
+.iaswa::before{left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:none;border:2px solid rgba(var(--o),1);filter:blur(.4px);box-shadow:0 0 8px rgba(var(--o),.8)}
+.iaswa i{left:50%;margin-left:-4px}
+.iamiss{opacity:.35;background:repeating-linear-gradient(45deg,#333 0 4px,#222 4px 8px)}
+.iawork{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.iawork>div:first-child{display:flex;flex-direction:column}.iawork b{font-size:12.5px}.iawork small{font-size:11.5px;opacity:.75}.iawork em{font-style:normal;color:#7dffb0}.iaworkb{display:flex;flex-wrap:wrap;gap:6px}
+.iatitle{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:999px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#ffd77a;border:1px solid rgba(255,215,122,.4)}
+.iacols{flex-shrink:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:4px 0}
+.iacol{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)}.iacol.full{border-color:rgba(255,215,122,.45)}
+.iacolh{display:flex;justify-content:space-between;gap:6px}.iacolh b{font-size:12.5px}.iacolh small{font-size:11px;opacity:.7}
+.iacolr{display:flex;gap:6px}.iacolr button{padding:2px;border-radius:14px;border:1px solid transparent;background:none;opacity:.4}.iacolr button.have{opacity:1;border-color:rgba(255,255,255,.12)}
+.iapres{flex-shrink:0;display:flex;flex-direction:column;gap:6px;margin:4px 0}.iapre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.025)}
+.iapre>span{display:flex;gap:4px}.iapre b{flex:1;min-width:80px;font-size:12.5px}.iapre .warn{color:#ffb070;font-size:11px}
+.iapresave{display:flex;gap:6px;flex-wrap:wrap}.iapresave input{flex:1;min-width:140px}
 </style>`);
 
 function shEvents(inline) {
@@ -33022,7 +33114,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
       let tx = clamp(mx + ux * rear, L0 * .55 + ex, W - L0 * .55 - ex) - uy * o, ty = clamp(my + uy * rear, vb[0] + L0 * .55 + ey, vb[1] - L0 * .5 - ey) + ux * o;
       const vt = Math.abs(uy) > Math.abs(ux), gx = L0 * 1.75, gy = L0 * .8; for (const q of b.flags[sd]) { if (q === e || q.x == null || q.dead != null) continue; const dx = tx - q.x, dy = ty - q.y; /* v427 two flagships never settle on each other: this one aims aside, across the line of fire */
         if (Math.abs(dx) < gx && Math.abs(dy) < gy) { const sg = (vt ? dx : dy) > 0 || ((vt ? dx : dy) === 0 && kS > b.flags[sd].indexOf(q)) ? 1 : -1; if (vt) tx = clamp(q.x + sg * gx, L0 * .55, W - L0 * .55); else ty = clamp(q.y + sg * gy, vb[0] + L0 * .55, vb[1] - L0 * .5); } }
-      e.dead = null; if (e.x == null) { e.x = tx; e.y = ty; } const f = reduced ? 1 : Math.min(1, real / 1300); e.x += (tx - e.x) * f; e.y += (ty - e.y) * f; }
+      e.dead = null; if (e.x == null) { e.x = tx; e.y = ty; e.iaA = t; } e.iaL = L0; const f = reduced ? 1 : Math.min(1, real / 1300); e.x += (tx - e.x) * f; e.y += (ty - e.y) * f; }
     else { if (e.x == null) continue; if (e.dead == null) { e.dead = t; if (!gone) { for (const [ox, oy, big] of [[0, 0, 1], [-.5, .06, 0], [.45, -.05, 0], [-.2, -.08, 0]]) b.booms.push({ x: e.x + ox * L0, y: e.y + oy * L0, t: t + Math.abs(ox) * 260, big }); b.shake = Math.max(b.shake, 8 * d); } } }
     const fade = e.dead == null ? 1 : clamp(1 - (t - e.dead) / (gone ? 500 : 950), 0, 1); if (fade <= 0) continue;
     if (e.fa == null) e.fa = foeW ? (foeX / foeW >= e.x ? 1 : -1) : sd === "a" ? 1 : -1; const face = e.fa, fsc = face, ppx = e.px == null ? e.x : e.px; e.px = e.x; /* v255 it holds its heading and backs up on retros instead of flipping */ e.vx = (e.vx || 0) + ((e.x - ppx) / Math.max(1, real) - (e.vx || 0)) * Math.min(1, real / 300); e.rv = (e.rv || 0) + ((e.vx * face < -.0025 * L0 / 100 ? 1 : 0) - (e.rv || 0)) * Math.min(1, real / 420); const frv = e.rv;
@@ -33060,7 +33152,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
   b.fgS = shots; }
 const FLAG_GUNS = [[.56, -.075], [.26, -.11], [-.04, -.135], [-.3, -.125], [-.56, -.09]]; // where its five turrets sit along the hull, as a fraction of its size
 /* the tracers go on the HDR light layer, over the ships: thin white-hot dashes in the faction's colour, a blink at each gun, and a spark on some of the hits */
-function drawFlagShots(ctx, b, scr, t, d, lo) { const shots = b.fgS; if (!shots) return; b.fgS = shots.filter(o => t - o.t < o.life); if (!b.fgS.length && !b.flags) return; const by = new Map();
+function drawFlagShots(ctx, b, scr, t, d, lo) { try { iaArrFx(ctx, b, t, d); } catch (e) {} const shots = b.fgS; if (!shots) return; b.fgS = shots.filter(o => t - o.t < o.life); if (!b.fgS.length && !b.flags) return; const by = new Map();
   ctx.save(); ctx.lineCap = "round"; const dash = 15 * d;
   for (const o of b.fgS) { const s = scr[o.i]; if (!s || t < o.t) continue; const k = (t - o.t) / o.life, tx = s.x + o.ox, ty = s.y + o.oy, dx = tx - o.x, dy = ty - o.y, L = Math.hypot(dx, dy) || 1, hd = k * L, tl = Math.max(0, hd - dash); let P = by.get(o.rgba); if (!P) by.set(o.rgba, P = []); P.push(o.x + dx / L * tl, o.y + dy / L * tl, o.x + dx / L * hd, o.y + dy / L * hd);
     if (k > .86 && !o.hit) { o.hit = 1; if (!lo && Math.random() < .3) { (b.hits = b.hits || []).push({ x: tx, y: ty, t, r: 7 * d, col: o.rgba, rot: Math.random() * .8 }); if (b.hits.length > 40) b.hits.shift(); } } }

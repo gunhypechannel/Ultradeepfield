@@ -1,0 +1,5 @@
+-- cos_v3 (v1152, applied as cos_v3_arrivals_salvage_craft): warp arrival effects (slot 'warp', 6 defs), Armory shards (cos_state.shards),
+-- cos_salvage(cid) (owned + unequipped + unbound -> shards by rarity: 2,5,10,20,40,80,160,320; row kept as 'salvaged' for history),
+-- cos_craft(def, key) (3x salvage value, Exotic+ 4x, five a UTC day, own serial, src 'craft'), cos_view hides salvaged rows and reports shards.
+-- Pools rebuilt with the arrivals. Full text: supabase migration cos_v3_arrivals_salvage_craft.
+-- also: xc_search accepts p.slot (a family filter: thruster, wpn, wcol, warp), added in place.
