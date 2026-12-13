@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1152;
+const GAME_V = 1153;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -18071,7 +18071,7 @@ function fm22Split(n) { const i = String(n).indexOf(" · "); return i < 0 ? ["",
 function fm22When(rel) { if (!rel) return "Release date sealed"; const d = new Date(rel).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }), left = rel - now();
   return left <= 0 ? `Decrypting now · ${d}` : `Decrypts ${d} · in ${left > 2 * DAY ? Math.ceil(left / DAY) + " days" : left > HOUR ? Math.ceil(left / HOUR) + " hours" : Math.max(1, Math.ceil(left / 60000)) + " min"}`; }
 fmLibHTML = function () { const L = fmLib(), d = t => t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
-  return `<h2 class="sec arsec">The Cinematic Chronicle</h2><p class="note">The history of this galaxy, as it happened here. Sealed films arrive as encrypted transmissions and decrypt as their release draws near.</p><div class="fmlib">${L.map((f, fi) => { const live = f.on && !fm91Sil(f), col = fm91Col(f, fi);
+  return `<h2 class="sec arsec">The Cinematic Chronicle</h2><p class="note">The history of this galaxy, as it happened here. Sealed films arrive as encrypted transmissions and decrypt as their release draws near.</p><div class="fmlib">${L.map((f, fi) => { const live = f.on && (!!G.owner || !fm91Sil(f)), col = fm91Col(f, fi);
     if (live) return `<div class="fmcard live" style="--fc:${col}"><div class="fmp" style="background-image:url('${f.img}')"><s></s><s></s><s></s><s></s><button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Play ${esc(f.n)}">▶</button></div><b>${esc(f.n)}</b><small>${esc(f.sub)} · ${esc(f.rt)}</small><p>${esc(f.syn)}</p><em>${esc(f.out)}${f.rel ? ` · ${d(f.rel)}` : ""}</em>${f.k === "lc1" && G.owner ? `<div class="lc1ed">${[["v", "Victory"], ["p", "Partial"], ["d", "Defeat"]].map(([e, n]) => `<button class="btn ghost" data-act="fmWatch" data-k="lc1" data-e="${e}">${n}</button>`).join("")}</div>` : ""}</div>`;
     const rel = fm22Rel(f), k = fm22K(rel), [lab, nm] = fm22Split(f.n);
     return `<div class="fmcard enc" style="--fc:${col};--k:${k.toFixed(3)}"><div class="fmp"><div class="e2img" style="background-image:url('${f.img}')"></div><u class="e2scan"></u><u class="e2bar"></u><u class="e2bar e2bar2"></u><span class="e2chip">${k > .02 ? `Decrypting ${Math.round(k * 100)}%` : "Encrypted"}</span>${f.on ? `<span class="fmprev">Preview</span><button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Preview ${esc(f.n)}">▶</button>` : `<i class="e2lock">⟁</i>`}</div>
@@ -19355,6 +19355,23 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .iapres{flex-shrink:0;display:flex;flex-direction:column;gap:6px;margin:4px 0}.iapre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.025)}
 .iapre>span{display:flex;gap:4px}.iapre b{flex:1;min-width:80px;font-size:12.5px}.iapre .warn{color:#ffb070;font-size:11px}
 .iapresave{display:flex;gap:6px;flex-wrap:wrap}.iapresave input{flex:1;min-width:140px}
+</style>`);
+
+
+/* ---------- v1153 upright films on a PC: full height over a blurred copy of themselves ---------- */
+function fmPcWrap(w) { try { if (!w || w.dataset.pc || !cnPc()) return; const v = w.querySelector("video"); if (!v) return; w.dataset.pc = 1; w.classList.add("fmpc");
+    const bg = document.createElement("video"); bg.className = "fmpcbg"; bg.muted = true; bg.playsInline = true; bg.preload = "auto"; bg.src = v.currentSrc || v.src; bg.setAttribute("aria-hidden", "true"); w.appendChild(bg);
+    const sync = () => { try { if (Math.abs(bg.currentTime - v.currentTime) > .25) bg.currentTime = v.currentTime; if (v.paused !== bg.paused) (v.paused ? bg.pause() : bg.play().catch(() => {})); } catch (e) {} };
+    ["play", "pause", "seeked", "timeupdate", "ratechange"].forEach(ev => v.addEventListener(ev, sync)); bg.play().catch(() => {}); } catch (e) {} }
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n && (n.id === "fmnewv" || n.id === "anbo")) setTimeout(() => fmPcWrap(n), 0); }).observe(document.body, { childList: true });
+addEventListener("resize", () => { try { for (const id of ["fmnewv", "anbo"]) { const w = document.getElementById(id); if (w && !w.dataset.pc) fmPcWrap(w); } } catch (e) {} });
+document.head.insertAdjacentHTML("beforeend", `<style>
+.fmpc{overflow:hidden}
+#fmnewv.fmpc .fmpcbg,#anbo.fmpc .fmpcbg{position:absolute;max-width:none;max-height:none;border-radius:0;box-shadow:none;background:none;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(38px) brightness(.38) saturate(1.15);pointer-events:none;z-index:0}
+#fmnewv.fmpc .fmnv-in{z-index:1}
+#fmnewv.fmpc video:not(.fmpcbg){max-height:calc(100vh - 72px);height:calc(100vh - 72px);width:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06)}
+#anbo.fmpc video:not(.fmpcbg){position:relative;z-index:1;height:100vh;width:auto;max-width:none;box-shadow:0 0 90px rgba(0,0,0,.8)}
+#anbo.fmpc>button{z-index:2}
 </style>`);
 
 function shEvents(inline) {
