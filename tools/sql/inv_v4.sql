@@ -1,0 +1,4 @@
+-- inv_v4 (applied as migration inv_v4_prismatic_retune): inv_lt keeps 'pr' (Prismatic: counts toward the set you wear most) and 'hol'
+-- (holiday tag like frost26); server rolls Prismatic for Mythic and up (1 in 80); inv_mark gains 'retune' {id, set}: forge set to forge
+-- set, or boss set to boss set up to Mythic (t<=6), logged in the piece's provenance; frozen commanders refused; 40 calls a day.
+-- Full text: see the migration in Supabase (supabase_migrations.schema_migrations, name inv_v4_prismatic_retune).
