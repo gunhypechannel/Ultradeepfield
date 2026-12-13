@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1149;
+const GAME_V = 1150;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -17970,7 +17970,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!S.invInit || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
 const INV = { q: [], busy: 0, ready: 0, at: 0 };
 /* the mirror: the server's copy becomes the hold, the Vault, materials and Echoes; equipped pieces and loadouts follow their new ids */
-function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, pr: x.pr ? 1 : undefined, hol: x.hol || undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
+function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, pr: x.pr ? 1 : undefined, hol: x.hol || undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, nm: x.nm || undefined, tp: x.tp ? +x.tp : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
   const items = (v.items || []).map(toL), ids = new Set(items.map(x => x.id)), fix = id => ids.has(id) ? id : map[id] != null && ids.has("v" + map[id]) ? "v" + map[id] : null;
   for (const sl in f.eq) { const n = fix(f.eq[sl]); if (n) f.eq[sl] = n; else delete f.eq[sl]; } for (const l of f.loads || []) if (l && l.eq) for (const sl in l.eq) { const n = fix(l.eq[sl]); if (n) l.eq[sl] = n; else delete l.eq[sl]; }
   f.inv = items.filter((x, i) => (v.items[i].place || "hold") === "hold"); const V = xcVault(); V.items = items.filter((x, i) => v.items[i].place === "vault");
@@ -18017,7 +18017,7 @@ setTimeout(() => {
   invWrap("xcLock", (pre, d) => { const it = fsOf().inv.find(x => x.id === d.id); return it && it.sid ? [{ op: "lock", id: it.sid, on: !!it.lk }] : []; });
   /* finished forge jobs: the server makes the piece */
   const ft0 = fsTick; fsTick = function () { if (!invOn() || !S || !S.fs) return ft0.apply(this, arguments); if (!INV.ready) return; const f = fsOf(), q0 = f.q.map(j => j.id); const r = ft0.apply(this, arguments);
-    const done = q0.filter(id => !f.q.some(j => j.id === id) && f.inv.some(x => x.job === id)); if (done.length) invQ(done.map(job => ({ op: "forged", job }))); return r; };
+    const done = q0.filter(id => !f.q.some(j => j.id === id) && f.inv.some(x => x.job === id)); if (done.length) invQ(done.map(job => ({ op: "forged", job })), r => { try { for (const x of (r && r.res) || []) if (x && x.job && x.id) INV.jobMap = Object.assign(INV.jobMap || {}, { [x.job]: x.id }); } catch (e) {} }); return r; };
   /* materials earned anywhere */
   const fd0 = fsDrop; fsDrop = function (list, why, opt) { const c = fd0.apply(this, arguments); try { if (invOn() && c && Object.keys(c).length) invGain(c, /pack|box/i.test(String(why || "")) ? "pack" : opt && opt.nocap ? "boss" : "loot"); } catch (e) {} return c; };
   /* boss-set finds: rolled by the server */
@@ -18632,7 +18632,7 @@ function colSphere1138(R) { const g = new TH.Group(), B = borgMats(), r = rnd(22
   return g; }
 
 /* ---------- v1141 the forge remastered ---------- */
-const fgSrv = () => { try { return invOn(); } catch (e) { return false; } };
+const fgSrv = () => { try { return false; } catch (e) { return false; } };
 function fgGainOf(f, it) { try { const cur = fsEquipped(f), A = fsTotals(f).cap, B = fsTotals(f, cur.filter(x => x.s !== it.s).concat([Object.assign({ id: "_r", q: 100 }, it)])).cap;
     return Object.keys(FS_STAT).map(k => [k, +((B[k] || 0) - (A[k] || 0)).toFixed(1)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); } catch (e) { return []; } }
 function fgRec(f, fac) { const all = fsSuggest(); if (!all.length) return null; let bs = null; try { bs = fsBestSet(); } catch (e) {}
@@ -19078,7 +19078,7 @@ function invSig(items, mats) { return JSON.stringify([(items || []).map(x => [x.
 /* the hold that was here, kept before anything replaces it */
 function invHoldSnap(why) { try { const o = invHoldOut(); S.invSnaps = (Array.isArray(S.invSnaps) ? S.invSnaps : []).concat([{ at: now(), why, items: o.items.map(x => ({ id: x.id, sid: x.sid, s: x.s, t: x.t, set: x.set, f: x.f, lv: x.lv || 0, place: x.place, pv: (x.pv || []).slice(-6), q: x.q, sm: x.sm, hol: x.hol, pr: x.pr })), mats: o.mats }]).slice(-3); dirty(); } catch (e) {} }
 async function invResyncUp(v) { const o = invHoldOut(); if (invSig(o.items, o.mats) === invSig((v.items || []).map(x => Object.assign({}, x, { set: x.set || "" })), v.mats)) { S.invOffAt = 0; dirty(); invMirror(v); return true; }
-  invHoldSnap("before sending to the server"); if (!bsOwner() || !window.udfInv.resync) { /* players: never pull over local changes without keeping them; the owner sorts it out from the snapshot */ toast("Your flagship hold changed while it wasn't synced. It's kept as it is on this device for now.", "warn"); return false; }
+  invHoldSnap("before sending to the server"); if (!bsOwner() || !window.udfInv.resync) { /* players: the server's copy wins; the device's copy is kept in the snapshot above */ S.invOffAt = 0; dirty(); invMirror(v); toast("Your flagship hold was brought back in step with the server. Nothing is lost: the copy from this device is kept.", "info"); return true; }
   try { const r = await window.udfInv.resync(o.items, o.mats, xcKey()); if (r && r.ok && r.v) { S.invMap = Object.assign(S.invMap || {}, r.map || {}); S.invOffAt = 0; dirty(); invMirror(r.v); toast(`Your flagship hold is synced: the changes you made while it wasn't (${(r.updated || 0) + (r.added || 0)} pieces, materials) are kept on the server.`, "win"); return true; }
     toast(`Couldn't sync your hold yet (${r && r.err || "no answer"}). It stays as it is on this device; trying again shortly.`, "warn"); } catch (e) {} return false; }
 /* every refresh from the server that would change the hold keeps the old one and says so */
@@ -19109,6 +19109,33 @@ setTimeout(() => { try { const rv0 = ACT.rvPick; if (rv0) ACT.rvPick = function 
       if (c.k !== "piece") return rv0.apply(this, arguments); /* materials and Echoes already go to the server */
       R.pick = i; dirty(); renderSheet(); window.udfInv.find2("rift", c.set, c.s, c.t, "the Rift Vault", "rv" + R.w).then(r => { if (r && r.v) invMirror(r.v); if (!r || !r.ok) { if (r && r.err !== "cap") { R.pick = null; dirty(); } toast(r && r.err === "cap" ? "This week's Rift Vault piece is already yours." : "The Rift Vault couldn't open. Try again in a moment.", "warn"); renderSheet(); return; }
         const it = fsOf().inv.find(y => y.sid === r.id); if (it) { (G.bsq = G.bsq || []).push({ it, src: "the Rift Vault" }); setTimeout(bsNext, 500); } renderSheet(); }).catch(() => { R.pick = null; dirty(); invWait(); }); }; } catch (e) {} }, 160);
+
+
+/* ---------- v1150 the forge's extras on the server ---------- */
+const invDet = it => ({ q: Math.min(110, Math.max(90, +lootQn(it) || 100)), ax: LOOT_AX[it.ax] ? it.ax : "", pr: it.pr ? 1 : 0, nm: it.nm || "", tp: it.tp ? +it.tp : 0 });
+const invDetOps = (sid, a, b) => { const o = []; if (a.q > b.q) o.push({ op: "q", id: sid, q: a.q }); if (a.ax && a.ax !== b.ax) o.push({ op: "ax", id: sid, ax: a.ax }); if (a.pr && !b.pr) o.push({ op: "pr", id: sid }); if (a.tp && !b.tp) o.push({ op: "tp", id: sid, tp: a.tp }); if (a.nm && !b.nm) o.push({ op: "nm", id: sid, nm: a.nm }); return o; };
+const invAll = () => fsOf().inv.concat(xcVault().items || []);
+/* what the forge changed since the last look goes to the server */
+function invDetSync() { if (!S || !invOn() || !INV.det) return; const ops = []; for (const it of invAll()) { const sid = invSidOf(it); if (!sid) continue; const d = invDet(it), l = INV.det[sid]; if (l) ops.push(...invDetOps(sid, d, l)); INV.det[sid] = d; }
+  if (ops.length) { S.invTQ = (Array.isArray(S.invTQ) ? S.invTQ : []).concat(ops).slice(-200); dirty(); invTQFlush(); } }
+async function invTQFlush() { if (!S || !Array.isArray(S.invTQ) || !S.invTQ.length || INV.tqBusy || !invOn() || !INV.ready || !window.udfInv.tune) return; INV.tqBusy = 1;
+  try { while (S.invTQ.length) { const L = S.invTQ.slice(0, 20), key = L.map(o => o.op + o.id + (o.q || o.ax || o.tp || o.nm || "") + (o.job || "")).join("").slice(0, 70); let r; try { r = await window.udfInv.tune(L, key + L.length); } catch (e) { break; }
+      if (r && (r.ok || (r.err && r.err !== "rate"))) { S.invTQ = S.invTQ.slice(L.length); dirty(); if (r.ok) for (const x of r.res || []) if (x && x.op === "nmjob" && x.err) nmBack(x); if (r.v && !(S.invQ || []).length && !S.invTQ.length) invMirror(r.v); } else break; } } finally { INV.tqBusy = 0; } }
+setInterval(() => { try { invDetSync(); invTQFlush(); } catch (e) {} }, 3000);
+/* a refresh from the server keeps what is still on its way there, and what the forge gave a finished piece */
+{ const m1 = invMirror; invMirror = function (v) { let pend = null, jobs = null; try { if (INV.det) invDetSync(); pend = (S.invTQ || []).slice(); const jm = INV.jobMap || {}; jobs = fsOf().inv.filter(x => x.job && jm[x.job] && !x.sid).map(x => [jm[x.job], invDet(x)]); } catch (e) {}
+    const r = m1.apply(this, arguments);
+    try { const all = invAll(), byS = {}; for (const it of all) { const sid = invSidOf(it); if (sid) byS[sid] = it; }
+      const carry = []; for (const [sid, d] of jobs || []) { const it = byS[sid]; if (it) carry.push(...invDetOps(sid, d, invDet(it))); }
+      if (carry.length) { S.invTQ = (S.invTQ || []).concat(carry); pend = (pend || []).concat(carry); dirty(); }
+      for (const o of pend || []) { const it = byS[o.id]; if (!it) continue; if (o.op === "q") it.q = Math.max(+lootQn(it) || 100, o.q); else if (o.op === "ax") it.ax = o.ax; else if (o.op === "pr") it.pr = 1; else if (o.op === "tp") it.tp = o.tp; else if (o.op === "nm") it.nm = o.nm; }
+      INV.det = {}; for (const it of all) { const sid = invSidOf(it); if (sid) INV.det[sid] = invDet(it); } if (carry.length) setTimeout(invTQFlush, 300); } catch (e) {}
+    return r; }; }
+/* a Named Legendary's forge job is booked on the server */
+function nmBack(x) { try { const f = fsOf(), j = f.q.find(q => q.id === x.job); if (!j) return; f.q = f.q.filter(q => q !== j); S.bp = S.bp || {}; S.bp[j.nm] = Math.max(5, S.bp[j.nm] || 0); S.fgE = (S.fgE || 0) + 300; if (j.res) for (const k in j.res) S.res[k] = (S.res[k] || 0) + j.res[k]; fsBump(); dirty();
+    toast(x.err === "cap" ? "One Named Legendary a day: this one waits until tomorrow. Its fragments and essence are back." : "The server couldn't book that Named Legendary (materials). Its fragments, essence and resources are back.", "warn"); renderSheet(); } catch (e) {} }
+setTimeout(() => { try { const n0 = ACT.nmForge; if (n0) ACT.nmForge = function (d) { if (!invOn()) return n0.apply(this, arguments); if (!INV.ready) return invWait(); const f = fsOf(), before = new Set(f.q.map(j => j.id)); const r = n0.apply(this, arguments);
+      const j = f.q.find(q => !before.has(q.id) && q.nm); if (j) { S.invTQ = (S.invTQ || []).concat([{ op: "nmjob", job: j.id, s: j.s, set: j.set, f: j.f }]); dirty(); invTQFlush(); } return r; }; } catch (e) {} }, 170);
 
 function shEvents(inline) {
   const T = now(), E = evState();
