@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1135;
+const GAME_V = 1136;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -18463,6 +18463,18 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .ffcard{flex-shrink:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,rgba(159,232,255,.2),transparent 60%),linear-gradient(110deg,rgba(10,22,36,.96),rgba(14,26,48,.96));border:1px solid rgba(159,232,255,.45)}
 .ffcard>div:first-child{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.ffcard small{font:700 10px system-ui;letter-spacing:.2em;text-transform:uppercase;color:#9fe8ff}.ffcard b{font-size:15px;color:#eef8ff}.ffcard span{font-size:12px;color:#a9c3d4}.ffbtns{display:flex;gap:6px}
 </style>`);
+
+/* ---------- v1136 the Finder lists only what the map shows ---------- */
+function mapHid(it, T) { try { T = T || now(); return !!((it.mon === "gwhale" && !nightNow()) || (it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || PN_M[it.mon] && pnHid(it, T) || AN_M[it.mon] && anHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T)); } catch (e) { return false; } }
+const offMap = (x, T) => isFogged(x, T) || mapHid(x, T);
+function goneTxt(x, T) { try { if (PN_M[x.mon] && x.pnk) { const s = pnState(T).t[x.pnk], D = s.D, C = s.F.comp;
+      if (!s.aw) return `Not on the map: ${esc(D.n)} hasn't awakened yet.`;
+      if (s.dead) return `Not on the map: ${esc(D.n)} has fallen.${s.rest > T ? ` It returns in <b data-end="${s.rest}">${ftime(s.rest - T)}</b>.` : ""}`;
+      if (x.pnc) { if (!C || x.cj >= C.c) return `Not on the map: ${esc(D.n)}'s current form has no part here.`; const c = s.cs[x.cj] || {};
+        if (c.down) { const at = c.dead && D.rg ? c.dead + D.rg : 0; return `Not on the map: this ${esc(C.n.toLowerCase())} is down.${at > T ? ` It regrows in <b data-end="${at}">${ftime(at - T)}</b>.` : " It doesn't regrow in this cycle."}`; } } }
+    if (x.mon === "gwhale") return "Not on the map: the Ghost Whale only surfaces at night."; } catch (e) {}
+  return "Not on the map right now. It comes back by itself; the Finder lists it again when it does."; }
+document.head.insertAdjacentHTML("beforeend", `<style>.gonebar{margin:4px 0 10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,190,120,.55);background:rgba(255,160,80,.08);color:#ffd9b0;font-size:14px;line-height:1.4}.gonebar b{color:#fff}</style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -18600,7 +18612,7 @@ const NEAR_K = [["x", "☠", "Pirates", "#ff6b5a", "pirate", T => PIRATES.filter
   ["m", "⛏", "Gather", "#5dff9a", "node", T => NODES.filter(x => x.res !== "s" && !occOf(x.id, T))], ["s", "◆", "Shard Mines", "#c890ff", "node", T => NODES.filter(x => x.res === "s" && !shardRest(x))],
   ["h", "⬢", "Hive Worlds", "#f0a945", "planet", T => G.list.filter(p => pStatus(p, T) === "hive")], ["d", "♻", "Salvage", "#9fe8d8", "planet", T => G.list.filter(p => p.debris && (p.debris.m || 0) + (p.debris.c || 0) > 0)]];
 function nearStrip() { try { const T = now(), h = originPlanet() || homePlanet(); if (!h) return ""; const a = pos(h, T), I = G.nearI || (G.nearI = {}), sh = {}; for (const k in S.ships || {}) if (S.ships[k] && SH[k]) sh[k] = S.ships[k];
-  const cards = NEAR_K.map(([r, ic, nm, col, act, f]) => { let L = []; try { L = f(T).filter(x => !isFogged(x, T)).map(x => { const b = pos(x, T); return [x, Math.hypot(a.x - b.x, a.y - b.y)]; }).sort((p, q) => p[1] - q[1]).slice(0, 8); } catch (e) {} if (!L.length) return "";
+  const cards = NEAR_K.map(([r, ic, nm, col, act, f]) => { let L = []; try { L = f(T).filter(x => !offMap(x, T)).map(x => { const b = pos(x, T); return [x, Math.hypot(a.x - b.x, a.y - b.y)]; }).sort((p, q) => p[1] - q[1]).slice(0, 8); } catch (e) {} if (!L.length) return "";
     const i = (I[r] || 0) % L.length, [x, d] = L[i]; let ms = 0; try { ms = Object.keys(sh).length ? travelMs(h, x, sh) : 0; } catch (e) {}
     return `<div class="nrc" style="--nc:${col}"><div class="nrt"><span class="nri">${ic}</span><b>${nm}</b><small>${i + 1}/${L.length}</small></div><div class="nrn">${esc(x.name || "")}${x.lvl ? ` · Lv.${x.lvl}` : ""}</div><div class="nrd">${fmt(Math.round(d))} away${ms ? ` · ✈ ${ftime(ms)}` : ""}</div><div class="nrb"><button class="btn amber sm" data-act="${act}" data-id="${x.id}">Go ›</button>${L.length > 1 ? `<button class="btn ghost sm" data-act="nearNext" data-r="${r}">Next</button>` : ""}</div></div>`; }).join("");
   return cards ? `<div class="nrst"><div class="nrh">◎ Nearest to ${esc(h.name || "you")}</div><div class="nrrow">${cards}</div></div>` : ""; } catch (e) { return ""; } }
@@ -28458,7 +28470,7 @@ function shFind() {
   if (r === "x" || r === "q" || r === "w") {
     const boss = r === "q", monF = r === "w", bands = boss || monF ? [["1-5", 1, 5], ["6-10", 6, 10], ["11-15", 11, 15], ["16-20", 16, 20], ["21-25", 21, 25], ["26-30", 26, 30]] : [["5", 5, 5], ["10", 10, 10], ["15", 15, 15]];
     const band = bands.find(b => b[0] === G.pirLvl), pool = PIRATES.filter(x => monF ? !!x.mon : !!x.boss === boss && !x.mon);
-    const list = pool.filter(x => !isFogged(x, T) && (!band || (x.lvl >= band[1] && x.lvl <= band[2]))).sort((a, b) => (pirDown(a) > T) - (pirDown(b) > T) || dist(a) - dist(b)).slice(0, 14);
+    const list = pool.filter(x => !offMap(x, T) && (!band || (x.lvl >= band[1] && x.lvl <= band[2]))).sort((a, b) => (pirDown(a) > T) - (pirDown(b) > T) || dist(a) - dist(b)).slice(0, 14);
     return `<div class="hd"><div><div class="chapter" style="color:${monF ? "#7fd4ff" : boss ? "#5dff6a" : "#ff6b5a"}">🔭 Finder</div><h2>${monF ? "Space monsters" : boss ? "Assimilation Cubes" : "Pirate hideouts"}</h2><p class="note">${monF ? `${pool.length} space monsters of fourteen kinds drift across every layer (the Ghost Whale only at night): Lv.1-5 on the Rim, up to Lv.26-30 at the Core. Slay them for resources, Void Shards and time accelerators.` : boss ? `${pool.length} boss Cubes: Lv.1-5 on the Rim, rising layer by layer to Lv.26-30 at the Core. They glow green.` : `${pool.length} hideouts: Lv.5 crews in the outer layers, Lv.10 in the middle, Lv.15 near the Core. They glow red.`} Nearest to ${esc(h ? h.name : S.homeName)} first.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${segAll}
       <div class="note">Level</div><div class="segc" style="overflow-x:auto">${bands.map(b => `<button style="flex:none;padding:8px 12px" class="${G.pirLvl === b[0] ? "on" : ""}" data-act="pirLvl" data-v="${b[0]}">${b[0]}</button>`).join("")}</div>
       <div class="list">${list.map(x => pirRow(x, h, T)).join("") || '<p class="note">None in this range.</p>'}</div>
@@ -29000,7 +29012,7 @@ function shTargets() { const fd = sub.gal === "targets";
   return `<div class="hd"><div><div class="chapter" style="color:var(--cyan)">${fd ? "🔭 Finder" : "Galaxy"}</div><h2>${fd ? "Everything out in space" : "Targets and worlds"}</h2>${fd ? '<p class="note">Loot, pirates, monsters and treasure. Tap a box to find the closest ones.</p>' : ""}</div><div class="fhdb">${fd ? '<button class="x fhelp" data-act="fTour" aria-label="Show me how the Finder works">?</button>' : ""}<button class="x" data-act="close" aria-label="Close">✕</button></div></div>${vGalaxyBelow()}`;
 }
 /* v373 the Finder's boxes: one per kind of thing to do outside the base, with how many are charted near you */
-function finderTiles(T, h) { const ready = x => !isFogged(x, T);
+function finderTiles(T, h) { const ready = x => !offMap(x, T);
   const n = { m: NODES.filter(x => x.res !== "s" && ready(x) && !occOf(x.id, T)).length, x: PIRATES.filter(x => !x.boss && !x.mon && pirDown(x) <= T && ready(x)).length,
     w: PIRATES.filter(x => x.mon && pirDown(x) <= T && ready(x)).length, y: PYRAMIDS.filter(y => pyrDown(y) <= T && ready(y)).length,
     q: PIRATES.filter(x => x.boss && !x.mon && pirDown(x) <= T && ready(x)).length, s: NODES.filter(x => x.res === "s" && ready(x) && !shardRest(x)).length,
@@ -29094,7 +29106,7 @@ function shPyramid() {
 }
 function shPirate() {
   const x = PB[sheet.id]; if (!x) return ""; { const q = pos(x, now()); if (!fogSeen(q.x, q.y) && !CNT_BOSS[x.id] && x.aetSg == null && !HC_M[x.mon] && !PN_M[x.mon] && !AN_M[x.mon]) return shUnexplored(x); } if (x.mon === "anobs") return shAnObs(x); /* v899 */ if (x.mon === "hcanom") return shHcAnom(x); /* v878 */ if (CRC_M[x.mon]) try { crcSurvey(x); } catch (e) {} /* v703 */ if (CNT_M[x.mon]) try { cntSurvey(x); } catch (e) {} /* v740 */
-  const T = now(), h = originPlanet(), avail = originAvail(), sel = selected(), down = pirDown(x), force = xForce(x), L = xLoot(x), sentOut = S.fleets.some(f => f.xid === x.id && f.phase === "out");
+  const T = now(), h = originPlanet(), avail = originAvail(), sel = selected(), down = pirDown(x), gone = !!(PN_M[x.mon] && x.pnk && pnHid(x, T)), force = xForce(x), L = xLoot(x), sentOut = S.fleets.some(f => f.xid === x.id && f.phase === "out");
   const head = x.mon ? `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:${MON[x.mon].col}">${PN_M[x.mon] && PN_BY[PN_M[x.mon]] ? `${esc(PN_BY[PN_M[x.mon]].cls)} · Lv.${x.lvl}` : `${PN_M[x.mon] ? "Firstborn Pantheon" : AN_M[x.mon] ? "The Neverending Punishment" : "Space monster"} · ${MON[x.mon].n} · Lv.${x.lvl}`}</div><h2>${MON[x.mon].ic} ${esc(x.name)}</h2><p class="note">${MON[x.mon].d}${MIM_BOSS[x.id] || PN_M[x.mon] || AN_M[x.mon] ? "" : ` Slay it for a hoard of resources, Void Shards and ${monAccel(x.lvl).n} ${monAccel(x.lvl).tier} time accelerator${monAccel(x.lvl).n > 1 ? "s" : ""}.`}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${PN_M[x.mon] ? pnHeadArt(x) : AN_M[x.mon] ? anHeadArt(x) : HC_M[x.mon] ? (HC_ART[x.mon] ? `<div class="monart hcart"><img src="art/hc/${HC_ART[x.mon]}.webp" alt="" loading="lazy"></div>` : `<div class="monart hcart"><canvas data-ship="${HC_M[x.mon]}" width="600" height="300"></canvas></div>`) : CNT_M[x.mon] ? cntHeadArt(x) : CRC_M[x.mon] ? (CRC_ART[x.mon] ? `<div class="monart crcart"><img src="art/carcinid/${CRC_ART[x.mon]}.webp?v=1" alt="" loading="lazy"></div>` : `<div class="monart crcart"><canvas data-ship="${CRC_M[x.mon]}" width="600" height="300"></canvas></div>`) : monArt(MON_ARTF[x.mon] || x.mon)}`
     : x.boss ? `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#5dff6a">Boss · Assimilation Cube · Lv.${x.lvl}</div><h2>■ ${esc(x.name)}</h2><p class="note">A city-sized cube of the Collective, laced with green fire. It adapts, it repairs, it does not negotiate. Destroy it for a vault of resources, Void Shards and a guaranteed item.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`
     : `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#ff6b5a">Pirate hideout · Lv.${x.lvl}</div><h2>☠ ${esc(x.name)}</h2><p class="note">Outlaw crews hiding in the dust lanes. Beat them and your holds fill with their stolen cargo.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
@@ -29102,9 +29114,9 @@ function shPirate() {
   const lprev = AN_M[x.mon] ? "" /* v901 the season's own loot is shown instead */ : lootPreview(lk === "cube" ? LOOT.cube(x.lvl) : lk === "mon" ? LOOT.monster(x.lvl, el, x.mon) : LOOT.pirate(x.lvl, el), fk ? `<p class="lfk">First ${lk === "cube" ? "Cube" : lk === "mon" ? "monster" : "pirate"} kill at Lv.${x.lvl}: ◆2 and ${matsText(LOOT.first(lk, x.lvl))}</p>` : "");
   const info = MIM_BOSS[x.id] ? mimBossInfo(x, T) + cineBtn(x.id) : `${el ? `<div class="elite">★ ELITE · 60% stronger this week · double materials, triple rare chance</div>` : ""}${lprev}<dl class="kv"><dt>Loot on a win</dt><dd>${costHTML(L)}${xShards(x) ? ` + ◆${xShards(x)}` : ""}${x.boss ? " + an item" : x.mon ? ` + ${monAccel(x.lvl).n}× ${monAccel(x.lvl).tier} accelerator` : ""}</dd>${x.mon ? `<dt>Monster strength</dt><dd>×${(.25 + .15 * x.lvl).toFixed(2)} · ${x.mon === "mimic" ? `Stage ${mimStage(x, T)} · ${MIM_STAGE[mimStage(x, T)]}</dd><dt>The brood</dt><dd>${mimForceTxt(x)}` : PN_M[x.mon] ? pnInfo(x, T) : AN_M[x.mon] ? anInfo(x, T) : CNT_M[x.mon] ? cntInfo(x, T) : CRC_M[x.mon] ? crcInfo(x, T) : HC_M[x.mon] ? hcInfo(x, T) : `${xForce(x)[x.mon]} in the ${x.mon === "ssquid" ? "pack" : "pod"}`}</dd>` : x.boss ? `<dt>Teamwork</dt><dd>Too strong alone? Start a joint strike: every commander who joins adds +10% attack and shields, up to +30%.</dd><dt>Cube strength</dt><dd>×${((.5 + .25 * x.lvl) * CUBE_BOSS_K).toFixed(2)} on every unit</dd>` : `<dt>Pirate tech</dt><dd>Weapons, shields and armour ${pirTech(x.lvl).weapons}</dd>`}<dt>Orbit</dt><dd>${Math.round(x.r)} · ${zoneOf(x.r)}</dd>
     ${h ? `<dt>Flight from ${esc(h.name)}</dt><dd>${ftime(travelMs(h, x, { fighter: 1 }))}</dd>` : ""}<dt>${x.mon ? "Another surfaces after" : x.boss ? "Rebuilds after defeat" : "Regroups after a raid"}</dt><dd>${ftime(xRegroup(x))}</dd></dl>${cineBtn(x.id)}`;
-  const scan = `<h2 class="sec">${x.mon ? "The beast" : x.boss ? "Collective forces" : "Crews"}</h2>${down > T ? `<p class="note">${x.mon ? "Slain. Another of its kind drifts in within" : x.boss ? "The Cube is wrecked. It rebuilds in" : "You cleaned this hideout out. The pirates regroup in"} <b data-end="${down}">${ftime(down - T)}</b>.</p>` : unitGrid(force)}`;
+  const scan = `<h2 class="sec">${x.mon ? "The beast" : x.boss ? "Collective forces" : "Crews"}</h2>${gone ? `<p class="note goneN">${goneTxt(x, T)}</p>` : down > T ? `<p class="note">${x.mon ? "Slain. Another of its kind drifts in within" : x.boss ? "The Cube is wrecked. It rebuilds in" : "You cleaned this hideout out. The pirates regroup in"} <b data-end="${down}">${ftime(down - T)}</b>.</p>` : unitGrid(force)}`;
   let body;
-  if (down > T) body = "";
+  if (down > T || gone) body = "";
   else if (!canPlay()) body = `<p class="note">${G.mode === "connecting" ? connNote() : "You can only watch this galaxy."}</p>`;
   else if (!Object.keys(avail).length) body = `${originBar()}<p class="note">No ships at ${esc(h ? h.name : S.homeName)}.</p>`;
   else {
@@ -29119,8 +29131,8 @@ function shPirate() {
       <button class="btn wide" data-act="raid" data-id="${x.id}" ${Object.keys(sel).length && !sentOut ? "" : "disabled"}>${sentOut ? "Fleet already en route" : sheet.joint && (x.boss || x.mon) ? "⚔ Start the joint strike" : x.mon ? "Launch the hunt" : x.boss ? "Attack the Cube" : "Launch raid"}</button>`;
   }
   const fav = !!(S.fav || {})[x.id];
-  const grid = `<div class="agrid"><button data-act="jump" data-to="strike" ${down > T ? "disabled" : ""}>${AI.atk}<span>Raid</span></button><button data-act="fav" data-id="${x.id}" class="${fav ? "on" : ""}" aria-pressed="${fav}">${AI.fav}<span>${fav ? "Favorited" : "Favorite"}</span></button><button data-act="viewMode" data-m="planet" data-id="${x.id}">${VICON.planet}<span>Close view</span></button></div>`;
-  return head + grid + info + debXCard(x) + scan + body;
+  const grid = `<div class="agrid"><button data-act="jump" data-to="strike" ${down > T || gone ? "disabled" : ""}>${AI.atk}<span>Raid</span></button><button data-act="fav" data-id="${x.id}" class="${fav ? "on" : ""}" aria-pressed="${fav}">${AI.fav}<span>${fav ? "Favorited" : "Favorite"}</span></button><button data-act="viewMode" data-m="planet" data-id="${x.id}">${VICON.planet}<span>Close view</span></button></div>`;
+  return head + (gone ? `<div class="gonebar">${goneTxt(x, T)}</div>` : "") + grid + info + debXCard(x) + scan + body;
 }
 /* the follow bar: while the camera follows one of your fleets, a slim bar under the HUD shows where it is going and when, with
    the main controls one tap away (boost, recall, full controls, stop following). Tapping a fleet on the map starts this. */
