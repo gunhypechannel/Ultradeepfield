@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1148;
+const GAME_V = 1149;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -17967,7 +17967,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .xcmc{padding:10px;border-radius:12px;background:linear-gradient(160deg,rgba(255,210,122,.1),rgba(8,12,22,.85));border:1px solid rgba(255,210,122,.35);margin-bottom:8px}.xcmc>b{font-size:15px;color:#ffd27a}.xcmc>small{display:block;font-size:11px;color:#9fb0c8}.xcbadges{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.xcbadges i{font-style:normal;font-size:10.5px;padding:3px 8px;border-radius:10px;background:rgba(255,210,122,.16);color:#ffe2a0;border:1px solid rgba(255,210,122,.4)}.xcver{margin-top:4px;font-style:italic}
 </style>`);
 /* ---------- v1120 THE SERVER INVENTORY ---------- */
-const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
+const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!S.invInit || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
 const INV = { q: [], busy: 0, ready: 0, at: 0 };
 /* the mirror: the server's copy becomes the hold, the Vault, materials and Echoes; equipped pieces and loadouts follow their new ids */
 function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, pr: x.pr ? 1 : undefined, hol: x.hol || undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
@@ -17982,7 +17982,7 @@ async function invBoot() { if (!invOn() || INV.busy || !G.ready) return; INV.bus
   try { if (!S.invInit) { const f = fsOf(), items = f.inv.map(x => Object.assign({}, x, { place: "hold" })).concat(xcVault().items.map(x => Object.assign({}, x, { place: "vault" }))), mats = Object.assign({}, f.mats); for (const k in S.bse || {}) if (S.bse[k] > 0) mats["echo:" + k] = S.bse[k];
       const r = await window.udfInv.init(items, mats); if (r && r.ok) { S.invMap = r.map || {}; S.invInit = 1; dirty(); invMirror(r.v); INV.ready = 1; if (!r.already) toast("Your flagship hold is now kept safe by the server.", "win"); } }
     else { const r = await window.udfInv.get(); if (r && r.init === false) { S.invInit = 0; dirty(); } else if (r && r.v) { if (S.invOffAt) { if (await invResyncUp(r.v)) INV.ready = 1; } else { if (!INV.q.length && !(S.invQ || []).length) invMirror(r.v); INV.ready = 1; } } }
-  } catch (e) {} finally { INV.busy = 0; } if (INV.ready) invPump(); }
+  } catch (e) { INV.ready = 0; clearTimeout(INV.retryT); INV.retryT = setTimeout(() => { try { if (S && G.ready && invOn()) invBoot(); } catch (er) {} }, 8000); } finally { INV.busy = 0; } if (INV.ready) { invPump(); invLaterRun(); } }
 setInterval(() => { try { if (S && G.ready && invOn()) invBoot(); } catch (e) {} }, 120000);
 setTimeout(() => { try { if (S && G.ready && invOn()) invBoot(); } catch (e) {} }, 8000);
 document.addEventListener("visibilitychange", () => { try { if (!document.hidden && S && G.ready && invOn() && now() - INV.at > 30000) invBoot(); } catch (e) {} });
@@ -18004,7 +18004,7 @@ function invDiffOps(pre) { const f = fsOf(), ops = [], use = {};
   for (const m in FS_MATS) { let c = 0; const cs = []; for (let t = 1; t <= 6; t++) { const k = fsMatKey(m, t), d = (f.mats[k] || 0) - (pre.mats[k] || 0) + (use[k] || 0) - c; if (t === 6) { if (d !== 0) return null; break; } if (d > 0 || (-d) % 5) return null; c = -d / 5; if (c) cs.push({ op: "comb", k, n: c }); }
     ops.push(...cs); }
   return ops; }
-function invWrap(name, after) { const f0 = ACT[name]; if (typeof f0 !== "function") return; ACT[name] = function (d) { if (!invOn() || !INV.ready) return f0.apply(this, arguments); const pre = invSnap(); const out = f0.apply(this, arguments);
+function invWrap(name, after) { const f0 = ACT[name]; if (typeof f0 !== "function") return; ACT[name] = function (d) { if (!invOn()) return f0.apply(this, arguments); if (!INV.ready) return invWait(); const pre = invSnap(); const out = f0.apply(this, arguments);
     const fin = () => { try { const ops = after(pre, d); if (ops === null) { toast("Your hold is being checked with the server.", "info"); invBoot(); } else if (ops && ops.length) invQ(ops); } catch (e) {} }; if (out && typeof out.then === "function") out.then(fin, fin); else fin(); return out; }; }
 setTimeout(() => {
   for (const n of ["fsComb", "fsCombAll", "fsAutoComb", "fsAuto", "fsCraft", "sbForge"]) invWrap(n, pre => invDiffOps(pre));
@@ -18016,24 +18016,24 @@ setTimeout(() => {
   invWrap("xcVout", (pre, d) => { const it = fsOf().inv.find(x => x.id === d.id); return it && it.sid ? [{ op: "place", id: it.sid, to: "hold" }] : []; });
   invWrap("xcLock", (pre, d) => { const it = fsOf().inv.find(x => x.id === d.id); return it && it.sid ? [{ op: "lock", id: it.sid, on: !!it.lk }] : []; });
   /* finished forge jobs: the server makes the piece */
-  const ft0 = fsTick; fsTick = function () { if (!invOn() || !INV.ready || !S || !S.fs) return ft0.apply(this, arguments); const f = fsOf(), q0 = f.q.map(j => j.id); const r = ft0.apply(this, arguments);
+  const ft0 = fsTick; fsTick = function () { if (!invOn() || !S || !S.fs) return ft0.apply(this, arguments); if (!INV.ready) return; const f = fsOf(), q0 = f.q.map(j => j.id); const r = ft0.apply(this, arguments);
     const done = q0.filter(id => !f.q.some(j => j.id === id) && f.inv.some(x => x.job === id)); if (done.length) invQ(done.map(job => ({ op: "forged", job }))); return r; };
   /* materials earned anywhere */
   const fd0 = fsDrop; fsDrop = function (list, why, opt) { const c = fd0.apply(this, arguments); try { if (invOn() && c && Object.keys(c).length) invGain(c, /pack|box/i.test(String(why || "")) ? "pack" : opt && opt.nocap ? "boss" : "loot"); } catch (e) {} return c; };
   /* boss-set finds: rolled by the server */
-  const bd0 = bsDrop; bsDrop = function (rep) { if (!invOn() || !INV.ready) return bd0.apply(this, arguments); if (!rep || rep.test || !S || !fsOn() || !fsBuilt()) return;
+  const bd0 = bsDrop; bsDrop = function (rep) { if (!invOn()) return bd0.apply(this, arguments); if (!INV.ready) { invLater(() => bsDrop(rep)); return; } if (!rep || rep.test || !S || !fsOn() || !fsBuilt()) return;
     let key = null, seg = 0, kill = false; if (rep.wb && rep.wbSeg) { key = rep.wb; seg = Math.max(0, rep.wbSeg[0] - rep.wbSeg[1]); kill = rep.wbSeg[1] === 0 && seg > 0; } else if (rep.omega && rep.omSeg) { key = "omega"; seg = Math.max(0, rep.omSeg[0] - rep.omSeg[1]); kill = rep.omSeg[1] === 0 && seg > 0; }
     if (!key || !BSRC[key] || !(seg > 0)) return; let fin = false; try { const fk = key === "epx" ? "conv" : key; fin = !!(FIN_EV[fk] && finCur(fk, now())); } catch (e) {}
     invQ([{ op: "find", wb: key, seg, kill, fin, f: FS_FAC[S.faction] ? S.faction : "terran", src: bsSrcName(key) }], r => { const x = r && r.ok && r.res && r.res[0]; if (!x || !x.got) return; if (r.v) invMirror(r.v);
       const it = fsOf().inv.find(y => y.sid === x.id); if (!it) return; S.log.unshift({ t: S.t, msg: `${fsItemName(it)} found in the fight with ${bsSrcName(key)}.`, kind: "win" }); if (S.log.length > 30) S.log.length = 30; changed = true;
       if (it.t >= 7 && xcOn()) window.udfXc.announce(fsItemName(it), bsSrcName(key), it.t).catch(() => {}); (G.bsq = G.bsq || []).push({ it, src: bsSrcName(key) }); bsNext(); }); };
   /* the daily roll: rolled by the server */
-  const br0 = bsRoll; bsRoll = function () { if (!invOn() || !INV.ready) return br0.apply(this, arguments); if (S.bsr === utcDay()) return; S.bsr = utcDay(); renderSheet();
+  const br0 = bsRoll; bsRoll = function () { if (!invOn()) return br0.apply(this, arguments); if (!INV.ready) return invWait(); if (S.bsr === utcDay()) return; S.bsr = utcDay(); renderSheet();
     invQ([{ op: "roll", f: FS_FAC[S.faction] ? S.faction : "terran" }], r => { const x = r && r.ok && r.res && r.res[0]; if (!x) return; if (r.v) invMirror(r.v);
       if (x.kind === "piece") { const it = fsOf().inv.find(y => y.sid === x.id); if (it) { (G.bsq = G.bsq || []).push({ it, src: "the daily roll" }); bsNext(); } }
       else if (x.kind === "mats") toast(`Daily roll: ${xcMatName(x.k, x.n)}.`, "win"); else if (x.kind === "echo") toast(`Daily roll: ${x.n} ${(BSET[x.set] || { n: "set" }).n} Echoes.`, "win"); }); };
   /* the Workshop: the server works out what comes back */
-  const ws0 = bsWsDo; bsWsDo = function () { if (!invOn() || !INV.ready) return ws0.apply(this, arguments); const f = fsOf(), C = sheet.wc; if (!C) return; sheet.wc = null;
+  const ws0 = bsWsDo; bsWsDo = function () { if (!invOn()) return ws0.apply(this, arguments); if (!INV.ready) return invWait(); const f = fsOf(), C = sheet.wc; if (!C) return; sheet.wc = null;
     const done = (r, msg) => { if (r && r.v) invMirror(r.v); if (r && r.ok) { const x = r.res && r.res[0]; if (x && x.id) { const it = fsOf().inv.find(y => y.sid === x.id); if (it) { (G.bsq = G.bsq || []).push({ it, src: "the Workshop" }); setTimeout(bsNext, 300); } } else if (msg) toast(msg(x), "win"); } renderSheet(); };
     if (C.kind === "salv") { const it = bsFree(f).find(x => x.id === C.id); if (!it || !it.sid) return; invQ([{ op: "break", id: it.sid, why: "salv" }], r => done(r, x => `Salvaged: ${Object.entries((x && x.got) || {}).map(([k, n]) => k.startsWith("echo:") ? `${n} ${(BSET[k.slice(5)] || { n: "" }).n} Echoes` : xcMatName(k, n)).join(", ")}.`)); }
     else if (C.kind === "asc") { const keep = bsFree(f).find(x => x.id === C.id); if (!keep || !keep.sid || !BSET[keep.set] || keep.t > 6) return; const others = bsFree(f).filter(x => x !== keep && x.set === keep.set && x.t === keep.t && x.sid).slice(0, 2); if (others.length < 2) return;
@@ -18041,24 +18041,24 @@ setTimeout(() => {
     else if (C.kind === "att") { const [k, sl, t0] = String(C.id).split(":"); invQ([{ op: "att", set: k, s: sl, t: +t0, f: FS_FAC[S.faction] ? S.faction : "terran" }], r => done(r)); }
     renderSheet(); };
   /* deliveries straight into the server inventory */
-  const xi0 = xcInbox; xcInbox = async function (quiet) { if (!invOn() || !INV.ready) return xi0.apply(this, arguments); let r; try { r = await window.udfInv.claim(); } catch (e) { return; } if (!r || !r.ok) return;
+  const xi0 = xcInbox; xcInbox = async function (quiet) { if (!invOn()) return xi0.apply(this, arguments); if (!INV.ready) return; let r; try { r = await window.udfInv.claim(); } catch (e) { return; } if (!r || !r.ok) return;
     for (const g of r.got || []) { if (quiet) continue; if (g.kind === "note") { if (g.reason === "sold") toast(`Sold on the Exchange: ${g.name || "an item"} for ₵${fmt(+g.price || 0)} (₵${fmt(+g.cr || 0)} after the fee).`, "win"); }
       else { const nm = g.kind === "mat" ? xcMatName(g.k, g.n) : g.name || "A piece"; toast(g.reason === "bought" ? `${nm} is in your Flagship hold.` : g.reason === "order" ? `Buy order filled: ${nm} is in your Flagship hold.` : g.reason === "trade" ? `Trade complete: ${nm} is in your Flagship hold.` : g.reason === "trade-back" ? `${nm} is back from the trade window.` : `${nm} came back from the Exchange (${g.reason}).`, g.reason === "bought" || g.reason === "order" || g.reason === "trade" ? "win" : "info"); } }
     if (!(S.invQ || []).length) invMirror(r.v); if (sheet && sheet.type === "xc") renderSheet(); };
   /* listing, trading and selling into orders from the server inventory */
-  const xp0 = ACT.xcPost; ACT.xcPost = async function () { if (!invOn() || !INV.ready) return xp0.apply(this, arguments); const f = fsOf(), P0 = XC.pick; if (!P0) return; const pr = Math.round(+((document.getElementById("xcprice") || {}).value || 0)); if (!(pr >= 10)) return toast("Set a price of at least ₵10.", "warn");
+  const xp0 = ACT.xcPost; ACT.xcPost = async function () { if (!invOn()) return xp0.apply(this, arguments); if (!INV.ready) return invWait(); const f = fsOf(), P0 = XC.pick; if (!P0) return; const pr = Math.round(+((document.getElementById("xcprice") || {}).value || 0)); if (!(pr >= 10)) return toast("Set a price of at least ₵10.", "warn");
     let sid = null, mk = null, n = null, name; if (P0[0] === "g") { const it = f.inv.find(x => x.id === P0.slice(2)); if (!it || xcEquipped(it) || it.lk) return; if (!it.sid) { invBoot(); return toast("Your hold is syncing with the server. Try again in a moment.", "info"); } sid = it.sid; name = fsItemName(it); }
     else { mk = P0.slice(2); n = clamp(Math.round(+((document.getElementById("xcqty") || {}).value || 1)), 1, f.mats[mk] || 0); if (!n) return; name = xcMatName(mk, n); }
     const key = XC.pk && XC.pk.p === P0 ? XC.pk.key : (XC.pk = { p: P0, key: xcKey() }).key;
     try { const r = await window.udfXc.postInv(sid, mk, n, name, pr, XC.hours || 72, key); if (r && r.ok) { XC.pk = null; XC.pick = null; if (r.v) invMirror(r.v); toast(r.sold ? `Sold at once to a waiting buy order for ₵${fmt(pr)}.` : `Listed for ₵${fmt(pr)}.`, "win"); sheet.tab = "list"; xcLoad("list"); } else { XC.pk = null; toast(`Couldn't list it: ${xcErr(r && (r.why ? "item" : r.err))}${r && r.why ? ` (${r.why})` : ""}.`, "warn"); } }
     catch (e) { toast("No answer from the Exchange. Tap List it again: it can only be listed once.", "warn"); } };
-  const tp0 = ACT.xcTrPut; ACT.xcTrPut = async function (d) { if (!invOn() || !INV.ready) return tp0.apply(this, arguments); const T0 = XC.tr, it = fsOf().inv.find(x => "g:" + x.id === d.v); if (!T0 || T0.status !== "open" || !it || xcEquipped(it) || it.lk) return; if (!it.sid) return invBoot();
+  const tp0 = ACT.xcTrPut; ACT.xcTrPut = async function (d) { if (!invOn()) return tp0.apply(this, arguments); if (!INV.ready) return invWait(); const T0 = XC.tr, it = fsOf().inv.find(x => "g:" + x.id === d.v); if (!T0 || T0.status !== "open" || !it || xcEquipped(it) || it.lk) return; if (!it.sid) return invBoot();
     try { const r = await window.udfXc.trPutInv(T0.id, it.sid, null, null, fsItemName(it), xcKey()); if (r && r.ok) { if (r.t) { XC.tr = r.t; XC.trAt = now(); } if (r.v) invMirror(r.v); } else toast(`Couldn't add it: ${xcErr(r && (r.why ? "item" : r.err))}.`, "warn"); } catch (e) { toast("No answer from the Exchange. Try again.", "warn"); } xcTrRefresh(); };
-  const tm0 = ACT.xcTrPutM; ACT.xcTrPutM = async function () { if (!invOn() || !INV.ready) return tm0.apply(this, arguments); const T0 = XC.tr, f = fsOf(), k = (document.getElementById("xctrmk") || {}).value, n = clamp(Math.round(+((document.getElementById("xctrmn") || {}).value || 0)), 0, (f.mats || {})[k] || 0); if (!T0 || !k || !n) return toast("Choose a material and how many.", "warn");
+  const tm0 = ACT.xcTrPutM; ACT.xcTrPutM = async function () { if (!invOn()) return tm0.apply(this, arguments); if (!INV.ready) return invWait(); const T0 = XC.tr, f = fsOf(), k = (document.getElementById("xctrmk") || {}).value, n = clamp(Math.round(+((document.getElementById("xctrmn") || {}).value || 0)), 0, (f.mats || {})[k] || 0); if (!T0 || !k || !n) return toast("Choose a material and how many.", "warn");
     try { const r = await window.udfXc.trPutInv(T0.id, null, k, n, xcMatName(k, n), xcKey()); if (r && r.ok) { if (r.t) { XC.tr = r.t; XC.trAt = now(); } if (r.v) invMirror(r.v); } else toast(`Couldn't add it: ${xcErr(r && (r.why ? "item" : r.err))}.`, "warn"); } catch (e) { toast("No answer from the Exchange. Try again.", "warn"); } xcTrRefresh(); };
-  const sn0 = ACT.xcSellNow; ACT.xcSellNow = async function (d) { if (!invOn() || !INV.ready) return sn0.apply(this, arguments); const f = fsOf(), k = d.k, n = clamp(Math.round(+((document.getElementById("xcsn") || {}).value || 0)), 0, f.mats[k] || 0); if (!n || XC.snbusy) return; XC.snbusy = 1;
+  const sn0 = ACT.xcSellNow; ACT.xcSellNow = async function (d) { if (!invOn()) return sn0.apply(this, arguments); if (!INV.ready) return invWait(); const f = fsOf(), k = d.k, n = clamp(Math.round(+((document.getElementById("xcsn") || {}).value || 0)), 0, f.mats[k] || 0); if (!n || XC.snbusy) return; XC.snbusy = 1;
     try { const r = await window.udfXc.ordSellInv(+d.id, n, xcKey()); if (r && r.ok) { toast(`Sold ${fmt(n)} for ₵${fmt(r.paid)} after the ₵${fmt(r.fee)} fee.`, "win"); if (XC.bal && r.cr != null) XC.bal.cr = r.cr; if (r.v) invMirror(r.v); } else toast(`Couldn't sell: ${xcErr(r && r.err)}.`, "warn"); } catch (e) { toast("No answer from the Exchange. Try again.", "warn"); } finally { XC.snbusy = 0; } XC.pick = null; delete (XC.bk2 || {})[k]; renderSheet(); };
-  Object.assign(ACT, { invTest: () => { if (!bsOwner()) return; S.invTest = !S.invTest; dirty(); toast(S.invTest ? "Server inventory test on for your account." : "Server inventory test off.", "info"); if (S.invTest) invBoot(); renderSheet(); } });
+  Object.assign(ACT, { invTest: () => { if (!bsOwner()) return; if (S.invInit && S.invTest) { toast("Your hold is kept by the server now. That can no longer be switched off.", "info"); return; } S.invTest = !S.invTest; dirty(); toast(S.invTest ? "Server inventory test on for your account." : "Server inventory test off.", "info"); if (S.invTest) invBoot(); renderSheet(); } });
 }, 60);
 document.head.insertAdjacentHTML("beforeend", `<style>.invok{font-size:11px;color:#6aff8a;align-self:center;margin-left:6px}</style>`);
 /* ---------- v1122 the Cinematic Chronicle, encrypted until release ---------- */
@@ -18632,7 +18632,7 @@ function colSphere1138(R) { const g = new TH.Group(), B = borgMats(), r = rnd(22
   return g; }
 
 /* ---------- v1141 the forge remastered ---------- */
-const fgSrv = () => { try { return invOn() && INV.ready; } catch (e) { return false; } };
+const fgSrv = () => { try { return invOn(); } catch (e) { return false; } };
 function fgGainOf(f, it) { try { const cur = fsEquipped(f), A = fsTotals(f).cap, B = fsTotals(f, cur.filter(x => x.s !== it.s).concat([Object.assign({ id: "_r", q: 100 }, it)])).cap;
     return Object.keys(FS_STAT).map(k => [k, +((B[k] || 0) - (A[k] || 0)).toFixed(1)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); } catch (e) { return []; } }
 function fgRec(f, fac) { const all = fsSuggest(); if (!all.length) return null; let bs = null; try { bs = fsBestSet(); } catch (e) {}
@@ -19093,6 +19093,22 @@ async function invMQFlush() { if (!S || !Array.isArray(S.invMQ) || !S.invMQ.leng
     else if (r && r.err && r.err !== "rate") { S.invOffAt = S.invOffAt || now(); S.invMQ = S.invMQ.filter(x => !L.includes(x)); dirty(); } } catch (e) {} finally { INV.mqBusy = 0; } }
 setInterval(() => { try { invMQFlush(); } catch (e) {} }, 30000);
 { const p0 = invPump; invPump = function () { const r = p0.apply(this, arguments); try { setTimeout(invMQFlush, 500); } catch (e) {} return r; }; }
+
+
+/* ---------- v1149 the server is the only copy ---------- */
+function invWait() { try { if (now() - (INV.waitT || 0) > 4000) { INV.waitT = now(); toast(navigator.onLine === false ? "You're offline. Gear changes wait until you're back online." : "Reconnecting to the server… gear changes wait a moment.", "info"); } invBoot(); } catch (e) {} return false; }
+function invLater(fn) { INV.later = (INV.later || []).concat([fn]).slice(-20); if (now() - (INV.laterT || 0) > 6000) { INV.laterT = now(); toast("Loot found while offline is waiting for the server.", "info"); } try { invBoot(); } catch (e) {} }
+function invLaterRun() { const L = INV.later || []; INV.later = []; for (const fn of L) try { fn(); } catch (e) {} }
+window.addEventListener("offline", () => { try { if (invOn()) INV.ready = 0; } catch (e) {} });
+window.addEventListener("online", () => { try { if (S && G.ready && invOn()) invBoot(); } catch (e) {} });
+/* Frostfall pieces come from the server */
+{ const p0 = ffPiece; ffPiece = function (src) { if (!invOn()) return p0.apply(this, arguments); const key = xcKey(), go = () => { window.udfInv.find2("hol", null, null, null, src, key).then(r => { if (r && r.v) invMirror(r.v); if (!r || !r.ok) return;
+      const it = fsOf().inv.find(y => y.sid === r.id); if (it) { (G.bsq = G.bsq || []).push({ it, src }); setTimeout(bsNext, 600); } }).catch(() => invLater(go)); };
+    if (!INV.ready) invLater(go); else go(); return null; }; }
+setTimeout(() => { try { const rv0 = ACT.rvPick; if (rv0) ACT.rvPick = function (d) { if (!invOn()) return rv0.apply(this, arguments); if (!INV.ready) return invWait(); const R = rvRoll(), i = +d.i, c = R.c && R.c[i]; if (R.pick != null || !c) return;
+      if (c.k !== "piece") return rv0.apply(this, arguments); /* materials and Echoes already go to the server */
+      R.pick = i; dirty(); renderSheet(); window.udfInv.find2("rift", c.set, c.s, c.t, "the Rift Vault", "rv" + R.w).then(r => { if (r && r.v) invMirror(r.v); if (!r || !r.ok) { if (r && r.err !== "cap") { R.pick = null; dirty(); } toast(r && r.err === "cap" ? "This week's Rift Vault piece is already yours." : "The Rift Vault couldn't open. Try again in a moment.", "warn"); renderSheet(); return; }
+        const it = fsOf().inv.find(y => y.sid === r.id); if (it) { (G.bsq = G.bsq || []).push({ it, src: "the Rift Vault" }); setTimeout(bsNext, 500); } renderSheet(); }).catch(() => { R.pick = null; dirty(); invWait(); }); }; } catch (e) {} }, 160);
 
 function shEvents(inline) {
   const T = now(), E = evState();
