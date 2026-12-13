@@ -62,13 +62,13 @@ Object.assign(IA_TH, IA_WP);
 const IA_WORDER = ["wf_omega", "wf_judgment", "wf_horizon", "wf_firstborn", "wf_neural", "wf_quantum", "wf_diamond", "wf_ruby", "wf_abyss", "wf_phantom"], IA_CORDER = Object.keys(IA_WC);
 const iaFamOf = def => (IA_TH[def] && IA_TH[def].fam) || "thruster";
 const iaSlot = def => iaFamOf(def);
-const iaFamLbl = def => ({ thruster: "thruster", wpn: "firing effect", wcol: "weapon colour" })[iaFamOf(def)] || "cosmetic";
+const iaFamLbl = def => ({ thruster: "thruster", wpn: "firing effect", wcol: "weapon colour", warp: "arrival effect" })[iaFamOf(def)] || "cosmetic";
 /* other commanders' looks: thruster, firing effect and weapon colour from one ask */
 iaThOf = function (u) { const c = iaLk(u); return c ? c.th : null; };
 function iaWpOf(u) { if (!u) return null; const c = iaLk(u); return c ? c.wp : null; }
 function iaWcOf(u) { if (!u) return null; const c = iaLk(u); return c ? c.wc : null; }
 function iaLk(u) { if (!u) return null; if (u === G.me) return { th: iaMyTh(), wp: iaMySlot("wpn"), wc: iaMySlot("wcol") }; const c = IA.lk[u]; if ((!c || now() - c.at > 600000) && iaOnline() && !IA.lkQ[u] && typeof u === "string" && /^[0-9a-f-]{36}$/.test(u)) { IA.lkQ[u] = 1;
-    window.udfXc.cosLook(u).then(r => { const g = k => r && r[k] && IA_TH[r[k].def] ? r[k].def : null; IA.lk[u] = { at: now(), th: g("thruster"), wp: g("wpn"), wc: g("wcol") }; }).catch(() => { IA.lk[u] = { at: now(), th: null, wp: null, wc: null }; }).finally(() => { IA.lkQ[u] = 0; }); }
+    window.udfXc.cosLook(u).then(r => { const g = k => r && r[k] && IA_TH[r[k].def] ? r[k].def : null; IA.lk[u] = { at: now(), th: g("thruster"), wp: g("wpn"), wc: g("wcol"), wa: g("warp") }; }).catch(() => { IA.lk[u] = { at: now(), th: null, wp: null, wc: null }; }).finally(() => { IA.lkQ[u] = 0; }); }
   return c || null; }
 function iaMySlot(sl) { const st = iaState(), id = st.eq && st.eq[sl]; if (!id) return null; const it = st.items.find(x => x.id === id && x.status === "owned"); return it && IA_TH[it.def] && iaFamOf(it.def) === sl ? it.def : null; }
 const iaMyWp = () => iaMySlot("wpn");
@@ -139,7 +139,7 @@ const IA_FAMS = [["thruster", "Thrusters", () => IA_ORDER, "Thrusters"], ["wpn",
     if (fam !== "thruster") { const F = IA_FAMS.find(f => f[0] === fam), L = F[2](), st = iaState(), mine = st.items.filter(x => x.status === "owned" || x.status === "escrow"), cnt = {}; for (const it of mine) cnt[it.def] = (cnt[it.def] || 0) + 1; const eqIt = mine.find(x => x.id === (st.eq || {})[fam] && x.status === "owned");
       const grid = `<h2 class="sec">${F[3]} <small>${L.filter(k => cnt[k]).length} of ${L.length} collected</small></h2><div class="iagrid">${L.map(k => { const Dk = IA_TH[k], Tk = iaRar(Dk.rar), own = cnt[k] || 0; return `<button class="iacard${sheet.iaDef === k ? " on" : ""}${own ? "" : " dim"}" style="--rc:${Tk[1]}" data-act="iaSel" data-def="${k}">${iaSwatch(k)}<b>${esc(Dk.n.replace(" Weapon Colour", ""))}</b><small>${eqIt && eqIt.def === k ? "Equipped" : own ? (own > 1 ? `${own} owned` : "Owned") : esc(Tk[0])}</small></button>`; }).join("")}</div>`;
       const mixNote = `<p class="note iamix">${fam === "wpn" ? `Wear one firing effect and one weapon colour together. ${iaMySlot("wcol") ? `The preview shows it with your ${esc(IA_TH[iaMySlot("wcol")].n)}.` : ""}` : `Wear one weapon colour and one firing effect together. ${iaMySlot("wpn") ? `The preview shows it with your ${esc(IA_TH[iaMySlot("wpn")].n)}.` : ""}`} Colours and effects never change damage.</p>`;
-      h = h.replace(/<h2 class="sec">Thrusters <small>[\s\S]*?<\/div>(?=<p class="note iaday">|<div class="iasoon">)/, mixNote + grid).replace(/ thruster(?=[ ·<])/, fam === "wpn" ? " firing effect" : " weapon colour").replace("Equip on my flagship", "Equip on my flagship's guns");
+      h = h.replace(/<h2 class="sec">Thrusters <small>[\s\S]*?<\/div>(?=<p class="note iaday">|<div class="iasoon">)/, (fam === "wpn" || fam === "wcol" ? mixNote : "") + grid).replace(/ thruster(?=[ ·<])/, " " + iaFamLbl(sheet.iaDef)).replace("Equip on my flagship", fam === "wpn" || fam === "wcol" ? "Equip on my flagship's guns" : "Equip on my flagship");
       h = h.replace("Weapon colours and effects, hull finishes,", "Hull finishes, ship attachments, shield effects,"); }
     else h = h.replace("Weapon colours and effects, hull finishes,", "Hull finishes, ship attachments, shield effects,");
     return h; }; }
