@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1132;
+const GAME_V = 1134;
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
@@ -17965,7 +17965,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 const invOn = () => { try { return xcOn() && !!S && !!window.udfInv && (!!(G.flags && G.flags.inv) || !!(S.invTest && bsOwner())); } catch (e) { return false; } };
 const INV = { q: [], busy: 0, ready: 0, at: 0 };
 /* the mirror: the server's copy becomes the hold, the Vault, materials and Echoes; equipped pieces and loadouts follow their new ids */
-function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
+function invMirror(v) { if (!v || !S) return; const f = fsOf(), map = S.invMap || {}, toL = x => ({ q: lootQn(x), an: x.an ? 1 : 0, ax: LOOT_AX[x.ax] ? x.ax : undefined, sm: x.sm != null && x.sm >= 0 && x.sm < 12 ? +x.sm : undefined, pr: x.pr ? 1 : undefined, hol: x.hol || undefined, kc: x.kc ? clamp(x.kc | 0, 0, 25) : undefined, aw: x.aw ? 1 : undefined, id: "v" + x.id, sid: x.id, s: x.s, t: x.t, set: x.set || undefined, f: x.f, lv: x.lv || 0, pv: Array.isArray(x.pv) ? x.pv : [], lk: x.lk ? 1 : undefined });
   const items = (v.items || []).map(toL), ids = new Set(items.map(x => x.id)), fix = id => ids.has(id) ? id : map[id] != null && ids.has("v" + map[id]) ? "v" + map[id] : null;
   for (const sl in f.eq) { const n = fix(f.eq[sl]); if (n) f.eq[sl] = n; else delete f.eq[sl]; } for (const l of f.loads || []) if (l && l.eq) for (const sl in l.eq) { const n = fix(l.eq[sl]); if (n) l.eq[sl] = n; else delete l.eq[sl]; }
   f.inv = items.filter((x, i) => (v.items[i].place || "hold") === "hold"); const V = xcVault(); V.items = items.filter((x, i) => v.items[i].place === "vault");
@@ -18069,9 +18069,9 @@ fmLibHTML = function () { const L = fmLib(), d = t => t ? new Date(t).toLocaleDa
   return `<h2 class="sec arsec">The Cinematic Chronicle</h2><p class="note">The history of this galaxy, as it happened here. Sealed films arrive as encrypted transmissions and decrypt as their release draws near.</p><div class="fmlib">${L.map((f, fi) => { const live = f.on && !fm91Sil(f), col = fm91Col(f, fi);
     if (live) return `<div class="fmcard live" style="--fc:${col}"><div class="fmp" style="background-image:url('${f.img}')"><s></s><s></s><s></s><s></s><button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Play ${esc(f.n)}">▶</button></div><b>${esc(f.n)}</b><small>${esc(f.sub)} · ${esc(f.rt)}</small><p>${esc(f.syn)}</p><em>${esc(f.out)}${f.rel ? ` · ${d(f.rel)}` : ""}</em>${f.k === "lc1" && G.owner ? `<div class="lc1ed">${[["v", "Victory"], ["p", "Partial"], ["d", "Defeat"]].map(([e, n]) => `<button class="btn ghost" data-act="fmWatch" data-k="lc1" data-e="${e}">${n}</button>`).join("")}</div>` : ""}</div>`;
     const rel = fm22Rel(f), k = fm22K(rel), [lab, nm] = fm22Split(f.n);
-    return `<div class="fmcard enc" style="--fc:${col};--k:${k.toFixed(3)}"><div class="fmp"><div class="e2img" style="background-image:url('${f.img}')"></div><div class="e2img e2r1" style="background-image:url('${f.img}')"></div><div class="e2img e2b1" style="background-image:url('${f.img}')"></div><u class="e2scan"></u><u class="e2bar"></u><u class="e2bar e2bar2"></u><span class="e2chip">${k > .02 ? `Decrypting ${Math.round(k * 100)}%` : "Encrypted"}</span>${f.on ? `<span class="fmprev">Preview</span><button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Preview ${esc(f.n)}">▶</button>` : `<i class="e2lock">⟁</i>`}</div>
+    return `<div class="fmcard enc" style="--fc:${col};--k:${k.toFixed(3)}"><div class="fmp"><div class="e2img" style="background-image:url('${f.img}')"></div><u class="e2scan"></u><u class="e2bar"></u><u class="e2bar e2bar2"></u><span class="e2chip">${k > .02 ? `Decrypting ${Math.round(k * 100)}%` : "Encrypted"}</span>${f.on ? `<span class="fmprev">Preview</span><button class="fmplay" data-act="fmWatch" data-k="${f.k}" aria-label="Preview ${esc(f.n)}">▶</button>` : `<i class="e2lock">⟁</i>`}</div>
       <b>${lab ? `<span class="e2lab">${esc(lab)} · </span>` : ""}${fm22Scr(nm, k, f.k + "n")}</b><small>${fm22Scr(f.sub, k, f.k + "s")}</small><p class="e2when">${esc(fm22When(rel))}</p><p class="lk">${esc(f.lock || "")}</p></div>`; }).join("")}</div>`; };
-setInterval(() => { try { if (document.hidden) return; const els = document.querySelectorAll(".fmcard.enc [data-e2]"); if (!els.length) return; for (const e of els) if (Math.random() < .35) e.textContent = FM22_GL[(Math.random() * FM22_GL.length) | 0]; } catch (e) {} }, 140);
+setInterval(() => { try { if (document.hidden) return; const els = document.querySelectorAll(".fmcard.enc [data-e2]"); if (!els.length) return; const H = innerHeight; for (const e of els) { if (Math.random() > .3) continue; const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > H) continue; e.textContent = FM22_GL[(Math.random() * FM22_GL.length) | 0]; } } catch (e) {} }, 500); /* v1134 slower, on-screen only */
 document.head.insertAdjacentHTML("beforeend", `<style>
 .fmcard.enc .fmp{position:relative;overflow:hidden;background:#05070c!important;box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--fc) 45%,transparent),0 0 18px color-mix(in srgb,var(--fc) calc(18% + 20% * var(--k)),transparent);animation:e2glow 4.5s ease-in-out infinite}
 @keyframes e2glow{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--fc) 40%,transparent),0 0 12px color-mix(in srgb,var(--fc) 18%,transparent)}50%{box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--fc) 80%,transparent),0 0 26px color-mix(in srgb,var(--fc) 38%,transparent),inset 0 0 22px color-mix(in srgb,var(--fc) 22%,transparent)}}
@@ -18175,7 +18175,7 @@ function armPowerHTML(f) { const eq = fsEquipped(f), P = eq.reduce((a, it) => a 
 function armSetsHTML(f) { const eq = fsEquipped(f), c = fsSetCounts(eq), own = new Set(f.inv.concat(xcVault().items || []).map(x => x.set).filter(k => k && FS_SETS[k]));
   const L = [...own].sort((a, b) => (c[b] || 0) - (c[a] || 0)); if (!L.length) return "";
   const line = o => Object.entries(o).map(([a, v]) => `${FS_STAT[a]} ${fsPct(a, v)}`).join(", ");
-  return `<h2 class="sec">Sets</h2><div class="armsets">${L.map(k => { const n = c[k] || 0, mx = fsSetMax(k), tiers = FS_SETS[k][1], LK = FS_LOOK[k], col = LK ? LK[0] : (BSET[k] && BSET[k].col) || "#7fd8ff", now0 = tiers.filter(([j]) => n >= j), nx = tiers.find(([j]) => n < j);
+  return `${pathHTML(eq)}<h2 class="sec">Sets</h2><div class="armsets">${L.map(k => { const n = c[k] || 0, mx = fsSetMax(k), tiers = FS_SETS[k][1], LK = FS_LOOK[k], col = LK ? LK[0] : (BSET[k] && BSET[k].col) || "#7fd8ff", now0 = tiers.filter(([j]) => n >= j), nx = tiers.find(([j]) => n < j);
     const lights = [[2, "Glow"], mx > 4 ? [4, "Aura"] : null, [mx, LK ? LK[2] : "Full set"]].filter(Boolean);
     return `<button class="armset" style="--sc:${col}" data-act="fsLkPrev" data-k="${k}3" aria-label="Preview the ${esc(FS_SETS[k][0])} look"><span class="armsn"><i class="fsseti fsset-${k}"></i><b>${esc(FS_SETS[k][0])}</b><small>${n}/${mx} worn</small></span>
       <span class="armlt">${lights.map(([j, nm]) => `<span class="${n >= j ? "on" : ""}"><i></i>${esc(nm)}</span>`).join("")}</span>
@@ -18354,6 +18354,73 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 #xceco .xeg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#xceco .xeg div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}#xceco .xeg small{font-size:11px;color:#8fa0b0}#xceco .xeg b{font-size:16px;color:#f2f6fa}
 #xceco h3{margin:10px 0 2px;font:700 12px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#7fd8ff}
 #xceco .xer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}#xceco .xer span{display:flex;flex-direction:column;min-width:0}#xceco .xer small{color:#9fb0c0;font-size:12px}
+</style>`);
+/* ---------- v1133 the set revamp ---------- */
+const FS_PATH = {
+  asl: ["Assault", "⚔", "#ff7a5c", [[2, { atk: 1.5 }], [4, { atk: 1.5 }], [6, { atk: 2, hul: 1 }]], ["conq", "sov", "bdev", "bbrd", "bwym"]],
+  blw: ["Bulwark", "⛨", "#5fb8ff", [[2, { shd: 1.5 }], [4, { hul: 1.5 }], [6, { shd: 1.5, hul: 1.5 }]], ["guard", "abyss", "bovl", "bwar", "bkrk", "bomg"]],
+  hnt: ["Hunter", "◎", "#c08cff", [[2, { boss: 2 }], [4, { boss: 2 }], [6, { boss: 2, atk: 1 }]], ["hunt", "celes", "gorgon", "blev", "bpen"]],
+  ind: ["Industry", "⚙", "#7fe08a", [[2, { prod: 1.5 }], [4, { gath: 2 }], [6, { bld: 1.5, rsch: 1.5 }]], ["harv", "arch", "sci", "btyr", "bcol"]] };
+const FS_PATH_OF = Object.fromEntries(Object.entries(FS_PATH).flatMap(([p, v]) => v[4].map(k => [k, p])));
+const FS_FORGE_SETS = ["conq", "guard", "harv", "arch", "sci", "hunt"];
+function fsPathCounts(items) { const c = {}, sc = fsSetCounts(items); for (const k in sc) { const p = FS_PATH_OF[k]; if (p) c[p] = (c[p] || 0) + sc[k]; } return c; }
+function fsBestSet() { try { const c = fsSetCounts(fsEquipped(fsOf())); return FS_FORGE_SETS.filter(k => c[k]).sort((a, b) => c[b] - c[a])[0] || "conq"; } catch (e) { return "conq"; } }
+const fsLine = o => Object.entries(o).map(([a, v]) => `${FS_STAT[a]} ${fsPct(a, v)}`).join(", ");
+function pathHTML(eq) { const pc = fsPathCounts(eq);
+  return `<h2 class="sec">Paths</h2><p class="note">Pieces of the same Path count together, even from different sets.</p><div class="pthrow">${Object.entries(FS_PATH).map(([k, P]) => { const n = pc[k] || 0, on = P[3].filter(([j]) => n >= j), nx = P[3].find(([j]) => n < j);
+    return `<div class="pthc${n >= 2 ? " on" : ""}" style="--pc:${P[2]}"><b>${P[1]} ${P[0]}</b><small>${n} worn</small><span class="armlt">${P[3].map(([j]) => `<span class="${n >= j ? "on" : ""}" style="--sc:${P[2]}"><i></i>${j}</span>`).join("")}</span><em>${on.length ? esc(fsLine(Object.assign({}, ...on.map(x => x[1])))) : nx ? `Wear ${nx[0]}: ${esc(fsLine(nx[1]))}` : ""}</em></div>`; }).join("")}</div>${planHTML(eq)}`; }
+function fgGuide(f, s, set) { try { const eq = fsEquipped(f).filter(x => x.s !== s), now0 = fsSetCounts(fsEquipped(f)), after = fsSetCounts(eq.concat([{ s, set, t: 1 }])), n = after[set] || 0, mx = fsSetMax(set), tier = FS_SETS[set][1].find(([j]) => j === n), P = FS_PATH_OF[set], pn = P ? (fsPathCounts(eq.concat([{ s, set, t: 1 }]))[P] || 0) : 0;
+    const best = Object.keys(now0).filter(k => FS_SETS[k]).sort((a, b) => now0[b] - now0[a])[0];
+    let warn = ""; if (!(now0[set]) && best && now0[best] >= 2 && best !== set) warn = `<p class="fgwarn">You wear ${now0[best]} ${esc(FS_SETS[best][0])} pieces${FS_FORGE_SETS.includes(best) ? `. <button class="btn ghost sm" data-act="fsPick" data-k="fset" data-v="${best}">Make it ${esc(FS_SETS[best][0])}</button>` : ` (a boss set): a ${esc(FS_SETS[set][0])} piece won't add to it, but it still counts for the ${P ? FS_PATH[P][0] : ""} Path.`}</p>`;
+    return `<p class="fgguide">Makes <b>${esc(FS_SETS[set][0])} ${n}/${mx}</b>${tier ? ` · unlocks <b>${esc(fsLine(tier[1]))}</b>` : ""}${P ? ` · ${FS_PATH[P][1]} ${FS_PATH[P][0]} Path ${pn}` : ""}</p>${warn}`; } catch (e) { return ""; } }
+/* Retune */
+const rtCost = t => ({ m: 8000 * t, c: 6000 * t, g: 2000 * t });
+const rtTargets = it => !it || !it.set ? [] : FS_FORGE_SETS.includes(it.set) ? FS_FORGE_SETS.filter(k => k !== it.set) : BSET[it.set] && it.t <= 6 ? Object.keys(BSET).filter(k => k !== it.set) : [];
+function rtBtnHTML(it) { return rtTargets(it).length ? `<button class="btn ghost" data-act="rtOpen" data-id="${it.id}">Retune</button>` : ""; }
+function rtPickHTML(it) { if (sheet.rt !== it.id) return ""; const c = rtCost(it.t), ok = can(c);
+  return `<div class="rtpick"><p>Retune <b>${esc(fsItemName(it))}</b> to another set. It keeps its rarity, quality, level and traits. Cost: ${esc(typeof resStr === "function" ? resStr(c) : `${fmt(c.m)} metal, ${fmt(c.c)} crystal, ${fmt(c.g)} gas`)}.</p><div class="fgsets">${rtTargets(it).map(k => `<button ${ok ? "" : "disabled"} data-act="rtDo" data-id="${it.id}" data-set="${k}"><i class="fsseti fsset-${k}"></i><small>${esc(FS_SETS[k][0])}</small></button>`).join("")}</div></div>`; }
+/* the Set Planner */
+function planHTML(eq) { const f = fsOf(), c = fsSetCounts(eq), owned = new Set(f.inv.map(x => x.set).filter(Boolean)), L = Object.keys(FS_SETS).filter(k => owned.has(k) || c[k]); if (!L.length) return ""; const k = sheet.plan && FS_SETS[sheet.plan] ? sheet.plan : Object.keys(c).filter(x => FS_SETS[x]).sort((a, b) => c[b] - c[a])[0] || L[0];
+  const src = BSET[k] ? (() => { const w = Object.keys(BSRC).find(x => BSRC[x] === k); return w ? `Drops from ${bsSrcName(w)}` : "Boss drop"; })() : SBG[k] ? "Super Boss Forge" : "";
+  const slots = (BSET[k] ? FS_SLOTS : FS_SLOTS.slice(0, fsSetMax(k) >= 8 ? 8 : 8)).map(([sl, nm]) => { const w = eq.find(x => x.s === sl && x.set === k), h = !w && f.inv.find(x => x.s === sl && x.set === k);
+    return `<div class="plns${w ? " w" : h ? " h" : ""}"><span class="fsimg s-${sl}"></span><small>${esc(nm.split(" ")[0])}</small>${w ? "<em>Worn</em>" : h ? `<button class="btn ghost sm" data-act="fsEquip" data-id="${h.id}">Equip</button>` : FS_FORGE_SETS.includes(k) ? `<button class="btn ghost sm" data-act="fgLoad" data-s="${sl}" data-t="${Math.max(1, Math.min(6, fsDockTier(fsDockL())))}" data-set="${k}">Forge it</button>` : `<em class="m">${esc(src)}</em>`}</div>`; }).join("");
+  return `<h2 class="sec">Set Planner</h2><div class="plnsel">${L.map(x => `<button class="${x === k ? "on" : ""}" data-act="planSet" data-k="${x}">${esc(FS_SETS[x][0])}</button>`).join("")}</div><div class="plngrid">${slots}</div>`; }
+/* Prismatic rolls and badges */
+{ const r0 = fsQRoll; fsQRoll = function (it) { const fresh = it && it.q == null; const r = r0.apply(this, arguments); try { if (fresh && it.t >= 6 && Math.random() < 1 / 80) it.pr = 1; } catch (e) {} return r; }; }
+{ const b0 = lootBadge; lootBadge = function (it) { let h = b0(it); try { const add = []; if (it && it.pr) add.push(`<i class="lb-pr">◈ Prismatic</i>`); if (it && it.hol && HOL_TAG && HOL_TAG(it.hol)) add.push(HOL_TAG(it.hol)); if (add.length) h = h ? h.replace(/<\/span>$/, add.join("") + "</span>") : `<span class="lootb">${add.join("")}</span>`; } catch (e) {} return h; }; }
+{ const k0 = lootKeep; lootKeep = function (dst, src) { const r = k0(dst, src); try { if (src && src.pr) dst.pr = 1; if (src && /^[a-z]{3,8}\d{2}$/.test(src.hol || "")) dst.hol = src.hol; } catch (e) {} return r; }; }
+var HOL_TAG = null; /* set by the holiday events */
+setTimeout(() => Object.assign(ACT, {
+  rtOpen: d => { sheet.rt = sheet.rt === d.id ? null : d.id; renderSheet(); },
+  rtDo: d => { const f = fsOf(), it = f.inv.find(x => x.id === d.id); if (!it || !rtTargets(it).includes(d.set)) return; const c = rtCost(it.t); if (!pay(c)) return toast("Not enough resources to retune.", "warn");
+    const from = it.set; it.set = d.set; it.pv = (it.pv || []).concat([{ k: "retune", at: now(), from }]).slice(-12); sheet.rt = null; fsBump(); dirty();
+    try { if (invOn() && INV.ready && it.sid) invMarkQ([{ op: "retune", id: it.sid, set: d.set }]); } catch (e) {}
+    toast(`${fsItemName(it)} now counts toward ${FS_SETS[d.set][0]}.`, "win"); renderSheet(); },
+  planSet: d => { sheet.plan = d.k; renderSheet(); }
+}), 70);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.pthrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;flex-shrink:0}
+.pthc{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:12px;background:rgba(8,12,22,.8);border:1px solid color-mix(in srgb,var(--pc) 30%,transparent)}
+.pthc.on{background:linear-gradient(140deg,color-mix(in srgb,var(--pc) 16%,transparent),rgba(8,12,22,.85));border-color:color-mix(in srgb,var(--pc) 60%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--pc) 20%,transparent)}
+.pthc b{color:var(--pc);font-size:14px}.pthc small{color:#8fa0b0}.pthc em{font-style:normal;font-size:11.5px;color:#b9c7d4}
+.fgguide{margin:8px 0 0;font-size:13px;color:#b9c7d4}.fgguide b{color:#eef4fa}.fgwarn{margin:6px 0 0;font-size:12.5px;color:#ffd08a;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rtpick{flex-shrink:0;margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(127,224,255,.3);background:rgba(8,16,28,.8)}.rtpick p{font-size:13px;color:#c7d3de;margin:0 0 8px}
+.lootb .lb-pr{color:#fff;border-color:transparent;background:linear-gradient(100deg,#ff8a5c,#ffd36a,#7fe08a,#5fb8ff,#c08cff);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.plnsel{display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0}.plnsel button{padding:5px 11px;border-radius:999px;border:1px solid rgba(140,180,220,.3);background:rgba(8,14,26,.8);color:#dfe9f2;font-size:12px;cursor:pointer}.plnsel button.on{border-color:#7fe0ff;box-shadow:0 0 8px rgba(127,224,255,.35)}
+.plngrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;flex-shrink:0}
+.plns{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;border:1px dashed rgba(140,180,220,.3);background:rgba(6,10,20,.6);text-align:center}
+.plns .fsimg{width:42px;opacity:.55}.plns.w{border-style:solid;border-color:rgba(127,224,255,.55)}.plns.w .fsimg,.plns.h .fsimg{opacity:1}.plns.h{border-style:solid;border-color:rgba(255,211,106,.5)}
+.plns small{font-size:10px;color:#8fa0b0;text-transform:uppercase;letter-spacing:.04em}.plns em{font-style:normal;font-size:11px;color:#7fe0ff}.plns em.m{color:#a99cc4;font-size:10px;line-height:1.2}
+@media (max-width:420px){.plngrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.fmcard.enc{contain:layout paint;content-visibility:auto;contain-intrinsic-size:auto 340px}
+.fmcard.enc .fmp{animation:none!important;isolation:isolate;box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 0 0 1px color-mix(in srgb,var(--fc) 55%,transparent),0 0 16px color-mix(in srgb,var(--fc) calc(20% + 18% * var(--k)),transparent)!important}
+.fmcard.enc .e2img{inset:-6%!important;transform:none!important;filter:blur(calc(9px - 7px * var(--k))) grayscale(calc(.75 - .4 * var(--k))) contrast(1.25) saturate(calc(.6 + .4 * var(--k))) brightness(calc(.62 + .25 * var(--k)))!important}
+.fmcard.enc .e2bar{mix-blend-mode:normal!important;top:0!important;opacity:calc(.5 - .3 * var(--k))!important;animation:e2bar34 4.5s linear infinite!important;will-change:transform}
+.fmcard.enc .e2bar2{animation-duration:6.5s!important;animation-delay:-2.5s!important;opacity:calc(.35 - .2 * var(--k))!important}
+@keyframes e2bar34{from{transform:translateY(-120%)}to{transform:translateY(1100%)}}
+.fmcard.enc .e2lock{animation:none!important;opacity:.8}
 </style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
@@ -29495,12 +29562,12 @@ const fsLookCode = l => l ? l.s + l.t + (l.fl || "") : "";
 function lookFromCode(c) { const m = /^([a-z]+)([123])([mxc]{0,3})$/.exec(String(c || "")); if (!m || !FS_LOOK[m[1]]) return null; const [hex, sig, nm] = FS_LOOK[m[1]], h = parseInt(hex.slice(1), 16);
   return { s: m[1], t: +m[2], col: h, hex, rgba: `rgba(${h >> 16},${h >> 8 & 255},${h & 255},1)`, sig, nm, m: m[3].includes("m"), x: m[3].includes("x") || m[3].includes("c"), c: m[3].includes("c") }; }
 function uidLook(u) { try { if (!u) return null; if (u === G.me) return S && S.fs && fsBuilt() ? lookFromCode(fsLookCode(fsLookOf(fsOf()))) : null; const p = G.players[u]; return p && p.tech ? lookFromCode(p.tech.fsl) : null; } catch (e) { return null; } }
-function fsSetCounts(items) { const c = {}; for (const it of items) if (it.set) c[it.set] = (c[it.set] || 0) + 1; return c; }
+function fsSetCounts(items) { const c = {}; let pr = 0; for (const it of items) { if (it.pr) { pr++; continue; } if (it.set) c[it.set] = (c[it.set] || 0) + 1; } if (pr) { const top = Object.keys(c).filter(k => FS_SETS[k]).sort((a, b) => c[b] - c[a])[0]; if (top) c[top] += pr; } return c; } /* v1133 Prismatic pieces join the set you wear most */
 /* the flagship's total bonus per stat (in %), raw sums and the capped values used by the game */
 function fsTotals(f, eqOverride) { f = f || fsOf(); const raw = {}; const add = (o, m = 1) => { for (const k in o) raw[k] = (raw[k] || 0) + o[k] * m; };
   for (const [id, , , nodes] of FS_TREES) nodes.forEach((n, i) => { const r = +f.sk[id + i] || 0; if (!r) return; raw[n[0]] = (raw[n[0]] || 0) + n[1] * r; if (n[4]) raw[n[4]] = (raw[n[4]] || 0) + n[5] * r; });
   const items = eqOverride || fsEquipped(f); for (const it of items) add(fsItemStats(it));
-  const sc = fsSetCounts(items); for (const s in sc) for (const [n, o] of FS_SETS[s][1]) if (sc[s] >= n) add(o);
+  const sc = fsSetCounts(items); for (const s in sc) for (const [n, o] of FS_SETS[s][1]) if (sc[s] >= n) add(o); try { const pc = fsPathCounts(items); for (const pk in pc) for (const [n, o] of FS_PATH[pk][3]) if (pc[pk] >= n) add(o); } catch (e) {} /* v1133 Paths */
   const cap = {}; for (const k in FS_CAP) cap[k] = Math.min(FS_CAP[k], +(raw[k] || 0).toFixed(2)); return { raw, cap, sets: sc }; }
 /* cached, because battles ask for tech many times a frame */
 function fsB(k) { return fsB0(k) + gsB(k); } /* v882 the Great Stars */
@@ -29683,12 +29750,12 @@ function fgClosest() { const f = fsOf(), dt = fsDockTier(fsDockL()); let best = 
   return best; }
 function fgRecipeHTML(rc, f) { return `<div class="fgrec">${Object.entries(rc.mats).map(([k, n]) => { const m = k.slice(0, -1), t = +k.slice(-1), h = f.mats[k] || 0, ok = h >= n;
     return `<div class="fgri${ok ? " ok" : ""}" style="--c:${FS_TIER[t][1]};--p:${Math.min(1, h / n).toFixed(2)}"><span class="fgring"></span><img src="art/mat/${m}-${t}.webp" alt=""><b>${fmt(h)}/${n}</b><small>${FS_TIER[t][0]} ${esc(FS_MATS[m][0])}</small>${ok ? "" : `<button class="btn ghost sm" data-act="fsFind" data-r="${FS_SRC[m][0]}">Find ›</button>`}</div>`; }).join("")}</div>`; }
-function fgForgeTab(f, fac) { const dt = fsDockTier(fsDockL()), s = sheet.fs || "weapon", t = Math.min(sheet.ft || 1, dt), set = sheet.fset || "conq", rc = fsRecipe(s, t), T = now(), it = { s, t, set, f: fac, lv: 0 };
+function fgForgeTab(f, fac) { const dt = fsDockTier(fsDockL()), s = sheet.fs || "weapon", t = Math.min(sheet.ft || 1, dt), set = sheet.fset || fsBestSet(), rc = fsRecipe(s, t), T = now(), it = { s, t, set, f: fac, lv: 0 };
   const cur = f.inv.find(x => x.id === f.eq[s]), okM = fsHasMats(f, rc.mats), okR = can(rc.res), full = f.q.length >= fsQMax(), fx = G.fgFx && performance.now() - G.fgFx.at < 2600 ? G.fgFx : null;
   const slots = `<div class="fgslots">${FS_SLOTS.map(([k, n]) => `<button class="${s === k ? "on" : ""}" data-act="fsPick" data-k="fs" data-v="${k}" aria-label="${n}"><span class="fsimg s-${k}"></span></button>`).join("")}</div>`;
   const tiers = `<div class="fgtiers">${[1, 2, 3, 4, 5, 6].map(k => { const lk = FS_DOCK_T[k] > fsDockL(); return `<button class="${t === k ? "on" : ""}${lk ? " lk" : ""}" style="--c:${FS_TIER[k][1]}" data-act="fgTier" data-v="${k}" aria-label="${FS_TIER[k][0]}${lk ? ", needs Flagship Dock Lv." + FS_DOCK_T[k] : ""}"><i></i><small>${lk ? "🔒" : FS_TIER[k][0]}</small></button>`; }).join("")}</div>`
     + (sheet.ftLock ? `<p class="fglock">${FS_TIER[sheet.ftLock][0]} gear opens at Flagship Dock Lv.${FS_DOCK_T[sheet.ftLock]} (yours is Lv.${fsDockL()}). <button class="btn ghost sm" data-act="fsDockGo">Upgrade the dock ›</button></p>` : "");
-  const sets = `<p class="fgseth">Set · which set bonus this piece counts toward</p><div class="fgsets">${Object.entries(FS_SETS).filter(([k]) => !SBG[k] && !BSET[k]).map(([k, v]) => `<button class="${set === k ? "on" : ""}" data-act="fsPick" data-k="fset" data-v="${k}"><i class="fsseti fsset-${k}"></i><small>${esc(v[0])}</small></button>`).join("")}</div>`;
+  const sets = `<p class="fgseth">Set · which set bonus this piece counts toward</p><div class="fgsets">${Object.entries(FS_SETS).filter(([k]) => !SBG[k] && !BSET[k]).map(([k, v]) => `<button class="${set === k ? "on" : ""}" data-act="fsPick" data-k="fset" data-v="${k}"><i class="fsseti fsset-${k}"></i><small>${esc(v[0])}</small></button>`).join("")}</div>${fgGuide(f, s, sheet.fset || fsBestSet())}`;
   const hero = `<div class="fghero${fx ? " forging" : ""}" style="--c:${FS_TIER[t][1]}"><span class="fganvil"></span>${fx ? `<i class="fgin">${"<s></s>".repeat(5)}</i><i class="fgspark"></i>` : ""}<span class="fsimg fghimg ${fsGearCls(it)}"></span>
       <div class="fghn"><b style="color:${FS_TIER[t][1]}">${esc(fsItemName(it))}</b><small>${FS_SLOT[s][1]} · ${esc(FS_SETS[set][0])} set${cur ? ` · replaces ${esc(fsItemName(cur))}` : " · fills an empty slot"}</small></div>
       <div class="fsrows fgstats">${fsStatRows(fsItemStats(it), cur ? fsItemStats(cur) : {})}</div></div>`;
@@ -29735,7 +29802,7 @@ function shFlag() {
       body += `<div class="mcard">${fsItemCard(sel, f, "fsNoop")}<h3 style="margin-top:8px">${eqd ? "If you take it off" : cur ? `Compared with ${esc(fsItemName(cur))}${cur.lv ? ` +${cur.lv}` : ""}` : "If you equip it"}</h3><div class="fsrows">${fsStatRows(tNew, tNow)}</div>
         <div class="fsact"><button class="btn" data-act="${eqd ? "fsUnequip" : "fsEquip"}" data-id="${sel.id}">${eqd ? "Unequip" : "Equip"}</button>
         ${(sel.lv || 0) < FS_ENH ? `<button class="btn amber" data-act="fsEnh" data-id="${sel.id}" ${fsHasMats(f, ec.mats) && can(ec.res) ? "" : "disabled"}>Enhance to +${(sel.lv || 0) + 1}</button>` : '<span class="pill ok">Fully enhanced</span>'}
-        <button class="btn red" data-act="fsDis" data-id="${sel.id}">Dismantle</button></div>
+        <button class="btn red" data-act="fsDis" data-id="${sel.id}">Dismantle</button>${rtBtnHTML(sel)}</div>${rtPickHTML(sel)}
         ${(sel.lv || 0) < FS_ENH ? `<p class="note">Enhancing costs ${Object.entries(ec.mats).map(([k, n]) => fsMatChip(k, n, f.mats[k] || 0)).join(" ")} ${costHTML(ec.res)} and adds 5% to every stat on this item.</p>` : ""}
         <p class="note">Dismantling returns half of its recipe's materials.</p><button class="btn ghost wide" data-act="fsItemClose">Back to the list</button></div>`; }
     else body += list.length ? `<div class="fsil">${list.map(it => fsItemCard(it, f)).join("")}</div>` : `<p class="note">No equipment yet. Craft some in the Forge.</p>`; }
@@ -41163,7 +41230,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   fsPick: d => { sheet[d.k] = d.k === "ft" ? +d.v : d.v; renderSheet(); },
   fgTier: d => { const k = +d.v; if (FS_DOCK_T[k] > fsDockL()) sheet.ftLock = sheet.ftLock === k ? 0 : k; else { sheet.ft = k; sheet.ftLock = 0; } renderSheet(); },
   fgLoad: d => { sheet.fs = d.s; sheet.ft = +d.t; if (FS_SETS[d.set]) sheet.fset = d.set; sheet.ftLock = 0; renderSheet(); setTimeout(() => { const h = document.querySelector(".fghero"); if (h) h.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); }, /* v624 */
-  fsCraft: () => { const f = fsOf(), s = sheet.fs || "weapon", t = sheet.ft || 1, set = sheet.fset || "conq", rc = fsRecipe(s, t); if (!rc || !FS_SETS[set]) return;
+  fsCraft: () => { const f = fsOf(), s = sheet.fs || "weapon", t = sheet.ft || 1, set = sheet.fset || fsBestSet(), rc = fsRecipe(s, t); if (!rc || !FS_SETS[set]) return;
     if (!fsDockL()) return toast("Build the Flagship Dock first.", "warn"); if (FS_DOCK_T[t] > fsDockL()) return toast(`${FS_TIER[t][0]} gear needs Flagship Dock Lv.${FS_DOCK_T[t]}.`, "warn");
     if (f.q.length >= fsQMax()) return toast("The forge queue is full. Upgrade the Flagship Dock for more slots.", "warn"); if (!fsHasMats(f, rc.mats)) return toast("Not enough materials.", "warn"); if (!pay(rc.res)) return toast("Not enough resources.", "warn");
     fsTakeMats(f, rc.mats); const T = now(), first = !f.q.length; f.q.push({ id: "fj" + (f.seq++) + "-" + T.toString(36), s, t, set, f: facOf(), ms: rc.ms, s0: first ? T : null, e: first ? T + rc.ms : 9e15, mats: rc.mats, res: rc.res });
