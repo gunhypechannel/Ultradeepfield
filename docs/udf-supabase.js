@@ -482,7 +482,13 @@
     claim: function () { return need().then(function () { return run(sb.rpc("inv_claim")); }); },
     mark: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_mark", { p_ops: ops, p_key: key })); }); },
     econ: function () { return need().then(function () { return run(sb.rpc("xc_econ")); }); },
-    ban: function (uid, days, why) { return need().then(function () { return run(sb.rpc("xc_ban_set", { p_uid: uid, p_days: days, p_why: why || "" })); }); }
+    ban: function (uid, days, why) { return need().then(function () { return run(sb.rpc("xc_ban_set", { p_uid: uid, p_days: days, p_why: why || "" })); }); },
+    /* v1137 auctions, storefront showcase, the museum */
+    aucPost: function (item, start, hours, key) { return need().then(function () { return run(sb.rpc("xc_auc_post", { p_item: item, p_start: Math.round(start), p_hours: hours, p_key: key })); }); },
+    aucBid: function (id, amt, key) { return need().then(function () { return run(sb.rpc("xc_auc_bid", { p_id: id, p_amt: Math.round(amt), p_key: key })); }); },
+    aucList: function () { return need().then(function () { return run(sb.rpc("xc_auc_list")); }); },
+    shopSet: function (banner, show) { return need().then(function () { return run(sb.rpc("xc_shop_set", { p_banner: banner || null, p_show: show || [] })); }); },
+    museumSet: function (list) { return need().then(function () { return run(sb.rpc("xc_museum_set", { p: list || [] })); }); }
   };
   /* v613 the shared story: each commander's choices and Titan count, and the galaxy's tally of them (for the Seal Strain and "62% spared it") */
   /* v748 the Resurrection War at scale: fights and war points are applied by the server (cnt_apply), never read-modify-write */
