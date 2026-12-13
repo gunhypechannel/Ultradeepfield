@@ -1221,3 +1221,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 ## v1138 Collective battle units
 - buildAlien skips the sculpts for cube/sphere; buildCollective uses colCube1138 (borgCube detail 3 with darker cloned plating COL_SEAM.hull/block, an instanced grid of green seam bars, bright edges) and colSphere1138 (borg plating on a sphere, 520 instanced plates, latitude/meridian torus seams, pin lights). No halo sprites: they inflate the fit box and shrink the unit.
+- v1139: p1138b lets cube/sphere stacks join the overlap step-down (bk1); phone Cube battles no longer pile up.

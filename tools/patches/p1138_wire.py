@@ -17,6 +17,9 @@ rep('if (MON_SC[k]) { monSculptLoad(k); if (MON_GEO[k]) return monSculpted(k); }
     'if (MON_SC[k] && k !== "cube" && k !== "sphere") { monSculptLoad(k); if (MON_GEO[k]) return monSculpted(k); } /* v756 the Hive and the Collective, sculpted; v1138 the Cube and the Sphere are the Super Cube\'s machinery */')
 rep('  if (k === "cube") { g.add(borgCube(2.6, 2, 31)); g.rotation.set(.4, .6, 0); }\n  else if (k === "sphere") {',
     '  if (k === "cube") { g.add(colCube1138(2.6)); g.rotation.set(.4, .6, 0); }\n  else if (k === "sphere" && typeof colSphere1138 === "function") { g.add(colSphere1138(1.15)); g.rotation.set(.25, .5, 0); }\n  else if (k === "sphere") {')
+# v1138b phones: a Cube battle has many Cube and Sphere stacks; they now step down like ordinary ships until they stand clear
+rep('const ov = { a: 0, d: 0 }, ar = { a: 0, d: 0 }; for (const p of P) if (!BOSSK[Q[p.i].k]) ar[Q[p.i].side] += p.rx * p.ry * 4;', 'const ov = { a: 0, d: 0 }, ar = { a: 0, d: 0 }, bk1 = k => !!BOSSK[k] && k !== "cube" && k !== "sphere"; for (const p of P) if (!bk1(Q[p.i].k)) ar[Q[p.i].side] += p.rx * p.ry * 4;')
+rep('const o = ox * oy, ba = !!BOSSK[Q[A.i].k], bc = !!BOSSK[Q[C.i].k];', 'const o = ox * oy, ba = bk1(Q[A.i].k), bc = bk1(Q[C.i].k);')
 JS = r'''
 /* ---------- v1138 the Collective's battle units: small Super Cubes ---------- */
 const COL_SEAM = { m: null };
