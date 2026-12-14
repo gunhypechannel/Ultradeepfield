@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1179;
+const GAME_V = 1181;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -20932,6 +20932,125 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 @media (max-width:520px){.lkcts{gap:6px}.lkct{padding:10px 4px}.lkcti{width:48px;height:48px}.lkct small{display:none}}
 @media (prefers-reduced-motion:reduce){.cmcp.bl3::before,.cmcp.bl5::after,.lkcpw,.lknew,.lkct.has .lkcti i{animation:none}}
 </style>`);
+
+/* ---------- v1180 flagship effects, the escort, gifts, best dressed ---------- */
+const LKFX = { sh0: ["sh", "Azure Lattice", "110,200,255", 0], sh1: ["sh", "Void Lattice", "190,120,255", 3], sh2: ["sh", "Solar Lattice", "255,205,110", 4], sh3: ["sh", "Crimson Lattice", "255,90,90", 5],
+  df0: ["df", "Ember", "255,130,60", 0], df1: ["df", "Void Ember", "200,110,255", 3], df2: ["df", "Starfire", "160,230,255", 4],
+  vc0: ["vc", "Gold Wake", "255,210,120", 0], vc1: ["vc", "Aurora Wake", "120,255,200", 3], vc2: ["vc", "Void Crown", "200,140,255", 5] };
+const LKFX_K = { sh: ["Shield", "A textured lattice round your flagship in battle, with a slow light sweeping across it."], df: ["Defiance", "Slow embers rise off your flagship once its hull is badly hurt."], vc: ["Victory", "A slow wake and halo behind your flagship as your side wins."], es: ["Escort", "Your companion flies beside your flagship in battle."] };
+function lkFx() { const F = S.lkFx = S.lkFx && typeof S.lkFx === "object" ? S.lkFx : {}; F.own = F.own || {}; F.eq = F.eq || {}; for (const id in LKFX) if (!LKFX[id][3]) F.own[id] = 1; return F; }
+function lkFxPool() { const F = lkFx(); return Object.keys(LKFX).filter(id => LKFX[id][3] && !F.own[id]); }
+function lkFxGive(id) { const F = lkFx(), D = LKFX[id]; F.own[id] = 1; dirty(); return { t: `✦ ${D[1]} · ${LKFX_K[D[0]][0]} effect`, ic: "✦", rar: "epic" }; }
+{ const r0 = lkRollR, v0 = lkRollV; lkRollR = function () { const P = lkFxPool(); if (P.length && Math.random() < .1) return lkFxGive(P[Math.floor(Math.random() * P.length)]); return r0.apply(this, arguments); };
+  lkRollV = function () { const out = v0.apply(this, arguments), P = lkFxPool(); if (P.length && Math.random() < .25) out.unshift(lkFxGive(P[Math.floor(Math.random() * P.length)])); return out; }; }
+function lkResonance() { try { const C = cosOf(), m = k => { const id = C.eq[k]; const d = id && cosDef(id); return d ? d.si : null; }, a = m("banner"); if (a == null || a !== m("frame") || a !== m("trail")) return null; const d = cosDef(C.eq.banner); return { si: a, c: d.col }; } catch (e) { return null; } }
+let LK_LAT = null;
+function lkLattice() { if (LK_LAT) return LK_LAT; const c = document.createElement("canvas"); c.width = 256; c.height = 128; const x = c.getContext("2d"), R = 9, H = R * Math.sqrt(3); x.strokeStyle = "#fff"; x.lineWidth = 1.2;
+  for (let row = -1; row < 128 / H + 1; row++) for (let col = -1; col < 256 / (R * 1.5) + 1; col++) { const cx0 = col * R * 1.5, cy0 = row * H + (col % 2 ? H / 2 : 0); x.globalAlpha = .35 + .5 * ((hash("l" + row + "_" + col) % 100) / 100); x.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const px = cx0 + R * Math.cos(a), py = cy0 + R * Math.sin(a); k ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke(); }
+  return LK_LAT = c; }
+function lkFxDraw(ctx, o) { const { cx, cy, L, face, t, wd, win, F } = o; ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const res = o.res; if (res) { ctx.globalAlpha = .22; ctx.drawImage(glowSprite(res.c), cx - L * .75, cy - L * .2, L * 1.5, L * .5); }
+  if (F.sh && LKFX[F.sh]) { const c = LKFX[F.sh][2], rx = L * .62, ry = L * .26; ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+    ctx.globalAlpha = .12; ctx.drawImage(glowSprite(`rgba(${c},1)`), cx - rx * 1.2, cy - ry * 1.3, rx * 2.4, ry * 2.6);
+    ctx.globalAlpha = .16; ctx.drawImage(lkLattice(), cx - rx, cy - ry, rx * 2, ry * 2); const sw = cx + rx * Math.sin(t * .00045);
+    const g = ctx.createLinearGradient(sw - rx * .25, 0, sw + rx * .25, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(.5, `rgba(${c},.45)`); g.addColorStop(1, `rgba(${c},0)`); ctx.globalAlpha = .5; ctx.fillStyle = g; ctx.fillRect(sw - rx * .25, cy - ry, rx * .5, ry * 2);
+    ctx.globalAlpha = .55; ctx.drawImage(lkLattice(), sw - rx * .22, cy - ry, rx * .44, ry * 2); ctx.restore();
+    ctx.globalAlpha = .35; ctx.strokeStyle = `rgba(${c},.8)`; ctx.lineWidth = Math.max(1, L * .006); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke(); }
+  if (F.df && LKFX[F.df] && wd > .55) { const c = LKFX[F.df][2], k0 = Math.min(1, (wd - .55) / .25); for (let k = 0; k < 14; k++) { const ph = (t * .00022 + k * .071) % 1, hx = ((hash("df" + k) % 1000) / 1000 - .5) * L * .8, x = cx + hx + Math.sin(t * .0006 + k) * L * .02, y = cy + L * .06 - ph * L * .34, r = L * (.012 + .01 * ((k * 7) % 3));
+      ctx.globalAlpha = k0 * .75 * Math.sin(Math.PI * ph); ctx.drawImage(glowSprite(`rgba(${c},1)`), x - r * 3, y - r * 3, r * 6, r * 6); }
+    ctx.globalAlpha = k0 * .18; ctx.drawImage(glowSprite(`rgba(${c},1)`), cx - L * .5, cy - L * .14, L, L * .28); }
+  if (F.vc && LKFX[F.vc] && win > 0) { const c = LKFX[F.vc][2]; ctx.globalAlpha = win * .35; ctx.drawImage(glowSprite(`rgba(${c},1)`), cx - L * .6, cy - L * .3, L * 1.2, L * .6);
+    const ax = cx - face * L * .45; for (let k = 0; k < 4; k++) { const len = L * (.9 + k * .25), w = L * (.05 - k * .008); ctx.globalAlpha = win * (.5 - k * .09); ctx.drawImage(glowSprite(`rgba(${c},1)`), face > 0 ? ax - len : ax, cy - w + (k - 1.5) * L * .03, len, w * 2); }
+    ctx.globalAlpha = win * .5; ctx.strokeStyle = `rgba(${c},.9)`; ctx.lineWidth = Math.max(1, L * .008); ctx.beginPath(); ctx.ellipse(cx, cy - L * .2, L * .16, L * .04, 0, 0, 7); ctx.stroke(); }
+  if (F.es && o.cp) { const cc = o.cp.c || "#c9a6ff", ex = cx - face * L * .58 + Math.sin(t * .0005) * L * .03, ey = cy - L * .3 + Math.sin(t * .0009) * L * .03, r = L * .085;
+    ctx.globalAlpha = .55; ctx.drawImage(glowSprite(cc), ex - r * 2, ey - r * 2, r * 4, r * 4); ctx.globalAlpha = .9; ctx.drawImage(glowSprite("#ffffff"), ex - r * .5, ey - r * .5, r, r);
+    for (let k = 1; k < 6; k++) { ctx.globalAlpha = .18 * (1 - k / 6); ctx.drawImage(glowSprite(cc), ex + face * k * r * .55 - r * .6, ey - r * .6, r * 1.2, r * 1.2); }
+    if (o.bond >= 10) { ctx.globalAlpha = .6; ctx.strokeStyle = "rgba(255,224,138,.9)"; ctx.lineWidth = Math.max(1, L * .005); ctx.beginPath(); ctx.ellipse(ex, ey - r * 1.1, r * .9, r * .25, 0, 0, 7); ctx.stroke(); } }
+  ctx.restore(); }
+function lkFxCtx() { const F = lkFx().eq; let cp = null, bond = 0; try { const M = cmOf(); if (M.eq && M.eq.cp) { cp = CM_CP.find(x => x.id === M.eq.cp) || null; bond = cpBond(M.eq.cp).lv; } } catch (e) {} return { F, cp, bond, res: lkResonance() }; }
+function lkBfx(ctx, b, q, cx, cy, L, face, t, T, p) { const X = b.lkfx || (b.lkfx = lkFxCtx()); const F = X.F; if (!F.sh && !F.df && !F.vc && !F.es && !X.res) return;
+  const win = b.R && b.R.winner === q.side && b.end != null ? Math.max(0, Math.min(1, (T - (b.end - 1.2)) / 1.5)) : 0;
+  lkFxDraw(ctx, { cx, cy, L, face, t, wd: (p && p.wd) || 0, win, F, cp: X.cp, bond: X.bond, res: X.res }); }
+/* ---------- the Ship pages: Shield, Defiance, Victory, Escort ---------- */
+{ const s1 = lkSecs; lkSecs = function () { const r = s1.apply(this, arguments); try { r[1][3].push(["Shield", "lkfx", { fk: "sh" }], ["Defiance", "lkfx", { fk: "df" }], ["Victory", "lkfx", { fk: "vc" }], ["Escort", "lkfx", { fk: "es" }]); } catch (e) {} return r; }; }
+LK_T.lkfx = ["lkfx", "Effects", "✦"];
+const LKR_N = ["Common", "Common", "Uncommon", "Rare", "Epic", "Legendary"];
+function lkFxHTML() { const k = LKFX_K[sheet.fk] ? sheet.fk : "sh", F = lkFx(), X = lkFxCtx(), res = X.res;
+  const head = `<div class="hd"><div><div class="chapter">Ship</div><h2>${LKFX_K[k][0]}</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div><div class="lkfxst"><canvas class="lkfxcv" data-fk="${k}"></canvas><span>${esc(LKFX_K[k][1])}</span></div>`;
+  if (k === "es") { const M = cmOf(), cp = M.eq && M.eq.cp && CM_CP.find(x => x.id === M.eq.cp), on = !!F.eq.es;
+    return head + `<div class="lkfxc"><p class="note">${cp ? `${esc(cp.n)} flies beside your flagship${on ? "" : " once you turn this on"}. At bond level 10 it wears a halo.` : "Wear a companion first (Look › Companion), then it can fly beside your flagship."}</p><button class="btn ${on ? "ghost" : "amber"} wide" data-act="lkFxEq" data-k="es" data-id="${on ? "" : "1"}"${cp ? "" : " disabled"}>${on ? "Turn the escort off" : "Fly my companion as an escort"}</button></div>`; }
+  const ids = Object.keys(LKFX).filter(id => LKFX[id][0] === k);
+  return head + `${res ? `<p class="lkres" style="--rc:${res.c}">✦ Set resonance: your ${esc(COS_SEA[res.si])} banner, frame and trail give your flagship that season's glow.</p>` : `<p class="note">Set resonance: wear a banner, frame and warp trail from the same season and your flagship carries that season's glow.</p>`}
+    <div class="lkfxg">${[null].concat(ids).map(id => { const own = !id || !!F.own[id], on = (F.eq[k] || null) === id, D = id && LKFX[id];
+      return `<button class="lkfxk${on ? " on" : ""}${own ? "" : " lock"}" style="--c:${D ? `rgb(${D[2]})` : "#666"}" data-act="${own ? "lkFxEq" : "lkFxPrev"}" data-k="${k}" data-id="${id || ""}"><i></i><b>${D ? esc(D[1]) : "Off"}</b><small>${on ? "✓ In battle" : !id ? "Battles as before" : own ? `${LKR_N[D[3]]} · tap to use` : `🔒 ${LKR_N[D[3]]} · Rare and Void Caches`}</small></button>`; }).join("")}</div>`; }
+function lkFxPrevLoop() { const cv = document.querySelector(".sheet .lkfxcv"); if (!cv) return; if (cv._run) return; cv._run = 1; let art = null; try { const u = fsArt(facOf()); if (u) { art = new Image(); art.src = u; } } catch (e) {}
+  const draw = t => { if (!cv.isConnected) return; const W = cv.clientWidth || 320, H = cv.clientHeight || 160, dpr = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const L = Math.min(W * .7, H * 1.9), cx = W / 2, cy = H / 2; if (art && art.complete && art.naturalWidth) { const w = L, h = w * art.naturalHeight / art.naturalWidth; x.drawImage(art, cx - w / 2, cy - h / 2, w, h); }
+    const X = lkFxCtx(), F = Object.assign({}, X.F), k = cv.dataset.fk, pv = (sheet && sheet.fxPrev) || null; if (pv && LKFX[pv]) F[LKFX[pv][0]] = pv; else if (k !== "es" && !F[k]) F[k] = k + "0"; if (k === "es" && !F.es) F.es = 1;
+    lkFxDraw(x, { cx, cy, L, face: 1, t, wd: k === "df" ? .8 : 0, win: k === "vc" ? .6 + .4 * Math.sin(t * .0007) ** 2 : 0, F, cp: X.cp, bond: X.bond, res: X.res }); requestAnimationFrame(draw); };
+  requestAnimationFrame(draw); }
+{ const d0 = lkDecor; lkDecor = function () { d0.apply(this, arguments); try { if (sheet && sheet.type === "lkfx") setTimeout(lkFxPrevLoop, 30); } catch (e) {} }; }
+/* ---------- gift a spare Armory piece to an alliance member ---------- */
+function lkGiftOpen() { const a = (() => { try { return myAlly(); } catch (e) { return null; } })(); if (!a) return toast("Join an alliance to give gifts to its members.", "info");
+  const st = iaState(), def = sheet && sheet.iaDef, eqIds = new Set(Object.values(st.eq || {})), mine = st.items.filter(x => x.def === def && x.status === "owned"), spare = mine.filter(x => !eqIds.has(x.id));
+  if (mine.length < 2 || !spare.length) return toast("You can gift a piece only when you hold a spare copy.", "info");
+  const it = spare[spare.length - 1], M = Object.keys(a.members || {}).filter(u => u !== G.me);
+  if (!M.length) return toast("Nobody else is in your alliance yet.", "info"); G.lkGift = it.id;
+  lkModal(`<div class="lkgift"><h3 class="lkh3">Gift ${esc(iaName(it))} <small>to someone in your alliance</small></h3><p class="note">You keep your other copy. Three gifts a day. Nothing is paid for it.</p><div class="lknwl">${M.map(u => `<div><span><b>${esc(nameOf(u))}</b><small>${esc((G.players && G.players[u] && G.players[u].nm) || "Alliance member")}</small></span><button class="btn amber sm" data-act="lkGiftTo" data-u="${esc(u)}">Gift</button></div>`).join("")}</div></div>`, "lkmgift"); }
+async function lkGiftTo(u) { const id = G.lkGift; if (!id || !window.udfXc || !udfXc.cosGift) return; document.querySelectorAll(".lkmd").forEach(e => e.remove());
+  try { const r = await udfXc.cosGift(id, u); if (r && r.ok) { if (r.v) iaSet(r.v); toast(`Gift sent to ${nameOf(u)}. ${r.left > 0 ? `${r.left} more today.` : "That was today's last gift."}`, "win"); try { lkSound(); } catch (e) {} }
+    else toast({ ally: "They need to be in your alliance.", last: "Keep one copy: you can only gift a spare.", equipped: "Unequip it first.", bound: "That piece is bound to you.", today: "Three gifts a day: try again tomorrow.", own: "That piece isn't in your Armory now." }[r && r.err] || "Couldn't send the gift. Please try again.", "warn"); }
+  catch (e) { toast("Couldn't reach the Armory. Please try again.", "warn"); } if (sheet) renderSheet(); }
+{ const b0 = lkBar; lkBar = function (sc) { b0.apply(this, arguments); try { if (sheet.type !== "armory") return; const st = iaState(), def = sheet.iaDef, eqIds = new Set(Object.values(st.eq || {})), mine = st.items.filter(x => x.def === def && x.status === "owned");
+    if (mine.length < 2 || !mine.some(x => !eqIds.has(x.id))) return; let el = sc.querySelector(".lkeq");
+    if (!el) { el = document.createElement("div"); el.className = "lkeq"; el.innerHTML = `<div class="lkeqi"><div><b>${esc((IA_TH[def] || {}).n || "Armory piece")}</b><small>${mine.length} copies</small></div></div><div class="lkeqb"></div>`; sc.appendChild(el); }
+    const bx = el.querySelector(".lkeqb"); if (bx && !bx.querySelector("[data-act=lkGift]")) bx.insertAdjacentHTML("beforeend", `<button class="btn ghost sm" data-act="lkGift">🎁 Gift a spare</button>`); } catch (e) {} }; }
+/* ---------- best dressed ---------- */
+function lkBestDressed() { const L = []; try { for (const [u, P] of Object.entries(G.players || {})) if (P && P.lks != null) L.push([u, +P.lks]); } catch (e) {} try { if (!L.some(x => x[0] === G.me)) L.push([G.me, lkStyle()]); } catch (e) {} return L.sort((a, b) => b[1] - a[1]).slice(0, 5); }
+{ const h0 = lkHallHTML; lkHallHTML = function () { const h = h0.apply(this, arguments), B = lkBestDressed();
+    return h + `<h3 class="lkh3">Best dressed <small>the most stylish commanders you know of</small></h3><div class="lkbd5">${B.map(([u, sc], i) => { const r = lkRank(sc); return `<div class="${u === G.me ? "me" : ""}"><em>${i + 1}</em><b>${esc(u === G.me ? (G.myName || "You") : nameOf(u))}</b><span style="color:${r.c}">◈ ${esc(r.n)} · ${fmt(sc)}</span></div>`; }).join("")}</div>`; }; }
+setTimeout(() => Object.assign(ACT, {
+  lkFxEq: d => { const F = lkFx(); if (d.id && d.k !== "es" && !F.own[d.id]) return; if (d.id) F.eq[d.k] = d.k === "es" ? 1 : d.id; else delete F.eq[d.k]; if (sheet) sheet.fxPrev = null; dirty(); try { lkSound(); } catch (e) {} toast(d.id ? `${d.k === "es" ? "Escort" : LKFX[d.id][1]} is on for your battles.` : `${LKFX_K[d.k][0]} is off: battles look as before.`, "win"); renderSheet(); },
+  lkFxPrev: d => { if (sheet) { sheet.fxPrev = d.id; toast(`Previewing ${LKFX[d.id][1]}. Find it in Rare and Void Caches.`, "info"); renderSheet(); } },
+  lkGift: () => lkGiftOpen(), lkGiftTo: d => lkGiftTo(d.u) }), 130);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.lkfxst{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(201,166,255,.28);background:radial-gradient(80% 90% at 50% 40%,#1c1538,#06050c);margin-bottom:8px}
+.lkfxcv{display:block;width:100%;height:clamp(150px,30vh,260px)}.lkfxst span{position:absolute;left:12px;right:12px;bottom:8px;color:#cfc4ea;font-size:.76rem;text-shadow:0 1px 6px #000}
+.lkfxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lkfxk{display:grid;justify-items:start;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:linear-gradient(160deg,#171127,#0a0714);color:#efe7ff;font:inherit;cursor:pointer}
+.lkfxk i{width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--c),transparent);opacity:.85}.lkfxk b{font-size:.88rem}.lkfxk small{color:#a99ec4;font-size:.7rem}
+.lkfxk.on{border-color:var(--c);box-shadow:0 0 16px color-mix(in srgb,var(--c) 35%,transparent)}.lkfxk.on small{color:#8dffb0}.lkfxk.lock{opacity:.7}
+.lkfxc{display:grid;gap:8px}.lkres{padding:8px 12px;border-radius:12px;border:1px solid var(--rc);color:#fff;background:color-mix(in srgb,var(--rc) 14%,#0b0816);font-size:.8rem}
+.lkbd5{display:grid;gap:6px}.lkbd5>div{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid rgba(201,166,255,.18);background:#110c1f}.lkbd5>div.me{border-color:rgba(255,211,106,.55)}
+.lkbd5 em{font-style:normal;font:700 1rem Georgia,serif;color:#ffd36a}.lkbd5 b{color:#fff;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lkbd5 span{font-size:.74rem;font-weight:700}
+</style>`);
+
+/* v1181 canvas guards: a bad colour or a negative radius draws nothing for that one call instead of throwing and blanking the frame */
+{ const P = CanvasGradient.prototype, a0 = P.addColorStop; P.addColorStop = function (o, c) { try { return a0.call(this, o, c); } catch (e) { try { if (!P.addColorStop.bad) { P.addColorStop.bad = 1; errCrumb("colour stop " + String(c) + " " + String(new Error().stack || "").split("\n").slice(2, 4).join(" | ")); } } catch (e2) {} return a0.call(this, Math.min(1, Math.max(0, +o || 0)), "rgba(0,0,0,0)"); } };
+  const C = CanvasRenderingContext2D.prototype, e0 = C.ellipse; C.ellipse = function (x, y, rx, ry, ...r) { return e0.call(this, x, y, rx > 0 ? rx : 0, ry > 0 ? ry : 0, ...r); };
+  const r0 = C.arc; C.arc = function (x, y, rr, ...r) { return r0.call(this, x, y, rr > 0 ? rr : 0, ...r); };
+  for (const k of ["createRadialGradient"]) { const f0 = C[k]; C[k] = function (x0, y0, r0_, x1, y1, r1) { return f0.call(this, x0, y0, r0_ > 0 ? r0_ : 0, x1, y1, r1 > 0 ? r1 : 0); }; } }
+/* ---------- v1181 no squadron stands inside a boss ---------- */
+function bClearBoss(b, scr, Q, W, H, top, bot, real) { if (!scr || !Q) return; const x0 = W * .03, x1 = W * .97, y0 = top, y1 = bot, Bs = [];
+  const giantK = k => k === "worldbreaker" || !!(typeof TITAN_LEN !== "undefined" && TITAN_LEN[k]) || !!BOSSK[k] || (MON[k] && typeof bBig === "function" && bBig(k));
+  if (b.superSide && b.scC) { const Lc = Math.min(W, H) * .62, wb = b.r && (b.r.wb || b.r.sbk || b.r.omega); Bs.push({ x: b.scC.x, y: b.cyF != null ? b.cyF : b.scC.y, rx: wb ? Math.min(W * .3, Lc * .62) : Lc * .44, ry: wb ? Math.min((bot - top) * .44, Lc * .52) : Lc * .44, side: b.superSide }); }
+  const isB = new Set(); Q.forEach((q, i) => { if (!q || !scr[i]) return; if (b.superSide && q.side === b.superSide) { isB.add(i); return; }
+    if ((b.anb && i === b.anb.i) || (b.pnb && i === b.pnb.i) || (q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]) || giantK(q.k)) { isB.add(i); if (b.n[i] > 0 || (b.deadAt[i] != null)) { const f = scr[i].fp; const rx = f ? f.rx : W * .12, ry = f ? f.ry : H * .12; Bs.push({ x: scr[i].x, y: scr[i].y, rx: rx * .92, ry: ry * .92, side: q.side, i }); } } });
+  if (!Bs.length) return; const seen = new Set(), M = [];
+  Q.forEach((q, i) => { const p = scr[i]; if (!p || isB.has(i) || !(b.n[i] > 0) || seen.has(p)) return; seen.add(p); const f = p.fp, rx = f ? f.rx : W * .03, ry = f ? f.ry : H * .03; M.push({ i, p, x: p.x, y: p.y, rx: rx * .8, ry: ry * .8, side: q.side }); });
+  if (!M.length) return;
+  const out = m => { for (const B of Bs) { if (B.side === m.side) continue; const ax = B.rx + m.rx, ay = B.ry + m.ry, dx = m.x - B.x, dy = m.y - B.y, dn = Math.hypot(dx / ax, dy / ay); if (dn >= 1.02) continue;
+      let ux = dx / ax, uy = dy / ay; if (Math.hypot(ux, uy) < .05) { ux = 0; uy = m.side === "a" ? 1 : -1; } const l = Math.hypot(ux, uy); ux /= l; uy /= l;
+      let nx = B.x + ux * ax * 1.04, ny = B.y + uy * ay * 1.04;
+      if (ny < y0 + m.ry * .6 || ny > y1 - m.ry * .6) { ny = clamp(ny, y0 + m.ry * .6, y1 - m.ry * .6); const r = 1 - ((ny - B.y) / ay) ** 2; const wx = r > 0 ? Math.sqrt(r) * ax * 1.04 : 0; nx = B.x + (dx >= 0 ? 1 : -1) * Math.max(wx, Math.abs(nx - B.x)); }
+      if (nx < x0 + m.rx * .6 || nx > x1 - m.rx * .6) { nx = clamp(nx, x0 + m.rx * .6, x1 - m.rx * .6); const r = 1 - ((nx - B.x) / ax) ** 2; const wy = r > 0 ? Math.sqrt(r) * ay * 1.04 : 0; ny = clamp(B.y + (dy >= 0 ? 1 : -1) * wy, y0 + m.ry * .6, y1 - m.ry * .6); }
+      m.x = nx; m.y = ny; } };
+  for (const m of M) out(m);
+  for (let it = 0; it < 4; it++) { for (let a = 0; a < M.length; a++) for (let c = a + 1; c < M.length; c++) { const A = M[a], C = M[c], dx = C.x - A.x, dy = C.y - A.y, ox = (A.rx + C.rx) * 1.04 - Math.abs(dx), oy = (A.ry + C.ry) * 1.04 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue;
+      if (ox < oy * (W > H ? 1.2 : .8)) { const s = (dx >= 0 ? 1 : -1) * ox * .5; A.x -= s; C.x += s; } else { const s = (dy >= 0 ? 1 : -1) * oy * .5; A.y -= s; C.y += s; } }
+    for (const m of M) { m.x = clamp(m.x, x0 + m.rx * .6, x1 - m.rx * .6); m.y = clamp(m.y, y0 + m.ry * .6, y1 - m.ry * .6); out(m); } }
+  const C0 = b.clr || (b.clr = {}), k = Math.min(1, (real || 16) / 420);
+  for (const m of M) { const c = C0[m.i] || (C0[m.i] = { x: 0, y: 0 }); c.x += ((m.x - m.p.x) - c.x) * k; c.y += ((m.y - m.p.y) - c.y) * k; m.p.x += c.x; m.p.y += c.y; } }
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -32456,7 +32575,7 @@ function renderSheet0() {
   if (G.rangeHeld && sheet) { G.rangeLate = 1; return; }
   let w = $("#sheetwrap");
   let html = ({ aetsaga: shAetSaga, arena: shArena, league: shLeague, throne: shThrone, sealLed: shSealLed, liveBat: shLiveBat, aet: shAet, aettgt: shAetTgt, mimic: shMimic, carcinid: shCarcinid, hc: shHc, an: shAn2, pn: shPn, gstar: shGStar, gstars: shGStars, cnt: shCnt, planet: shPlanet, report: shReport, settings: shSettings, void: shVoid, assault: shAssault, targets: shTargets, node: shNode, bld: shBld, nexus: shNexus, skin: shSkin, find: shFind, pirate: shPirate, pyramid: shPyramid, wboss: shWboss, omega: shOmega, finale: shFinale, sboss: shSboss, matbox: () => { const s = SHOP[sheet.k]; if (!s) return ""; const f = fsOf(), tt = s.mbT; return `<div class="hd"><div><div class="chapter" style="color:${FS_TIER[tt][1]}">Material Selection Box</div><h2>${esc(s.n)}</h2><p class="note">${sheet.all && (S.items || {})[sheet.k] > 1 ? `Pick one for all ${S.items[sheet.k]} boxes: you get ${fmt(MB_N[tt] * S.items[sheet.k])} × ${FS_TIER[tt][0]} of it.` : `Pick one: you get ${MB_N[tt]} × ${FS_TIER[tt][0]} of it.`}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div><div class="fsmb">${Object.keys(FS_MATS).map(m => `<button class="btn" data-act="matboxPick" data-v="${m}" style="--tc:${FS_TIER[tt][1]}"><i class="fsmi lg fsmat-${m}"></i><b>${FS_MATS[m][0]}</b><small>you have ${fmt(f.mats[fsMatKey(m, tt)] || 0)}</small></button>`).join("")}</div>`; }, fctl: shFctl, station: shStation, ally: shAlly, layers: shLayers, tile: shTile, graphics: shGfx, cuberes: shCubeRes, basedet: shBaseDet, planets: shPlanets, fo: shFo, allymem: shAllyMem, altools: () => { const a = myAlly(); return a ? `<div class="hd"><div><div class="chapter">[${esc(a.tag)}] ${esc(a.name)}</div><h2>${allyRank(a, G.me) === "lead" ? "Leader" : "Captain"} tools</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${allyTools(a) || '<p class="note">Only the leader and captains have these tools.</p>'}` : ""; },
-    yard: shYard, labs: shLabs, flagship: shFlag, sound: shSound, shop: shShop, pack: shPack, packadmin: shPackAdmin, moddesk: shModDesk, modnote: shModNote, vip: shVip, spyrep: shSpyRep, spysend: shSpySend, repshare: shRepShare, stress: shStress, bosslab: shBossLab, cubepick: shCubePick, binsun: shBinSun, health: shHealth, howto: shHowTo, fbinbox: shFbInbox, events: shEvents, xc: shXc, armory: shArmory, sets: shSets, ach: shAch, archives: shArch, depot: shDepot, inv: shInv, premium: shPrem, avatars: shAvatars, detail: shDetail, faction: shFaction, profile: shProfile, wardrobe: shWardrobe, chamber: shChamber, vault: shVault, lktitle: () => lkTitleHTML(), lkbook: () => lkBookHTML(), lkcache: () => lkCacheHTML(), lkhall: () => lkHallHTML(), titan3d: shTitan3D, ranks: shRanks, friends: shFriends, chat: shChat,
+    yard: shYard, labs: shLabs, flagship: shFlag, sound: shSound, shop: shShop, pack: shPack, packadmin: shPackAdmin, moddesk: shModDesk, modnote: shModNote, vip: shVip, spyrep: shSpyRep, spysend: shSpySend, repshare: shRepShare, stress: shStress, bosslab: shBossLab, cubepick: shCubePick, binsun: shBinSun, health: shHealth, howto: shHowTo, fbinbox: shFbInbox, events: shEvents, xc: shXc, armory: shArmory, sets: shSets, ach: shAch, archives: shArch, depot: shDepot, inv: shInv, premium: shPrem, avatars: shAvatars, detail: shDetail, faction: shFaction, profile: shProfile, wardrobe: shWardrobe, chamber: shChamber, vault: shVault, lktitle: () => lkTitleHTML(), lkbook: () => lkBookHTML(), lkcache: () => lkCacheHTML(), lkfx: () => lkFxHTML(), lkhall: () => lkHallHTML(), titan3d: shTitan3D, ranks: shRanks, friends: shFriends, chat: shChat,
     advlog: shAdvLog, omen: shOmen2, depths: (...a) => shDepths(...a), clog: shCLog, mastery: () => `<div class="hd"><div><div class="chapter">Progression</div><h2>Path to Mastery</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${mMastery()}` })[sheet.type]();
   if (!html) { closeSheet(); return; }
   try { html = evkWrap(html); } catch (e) {} /* v805 */
@@ -34587,7 +34706,8 @@ function glowSprite(kind) {
   if (kind === "boom") { g.addColorStop(0, "rgba(255,250,232,1)"); g.addColorStop(.3, "rgba(255,190,90,1)"); g.addColorStop(1, "rgba(255,80,30,1)"); }
   else if (kind === "fire") { g.addColorStop(0, "rgba(255,238,180,1)"); g.addColorStop(.35, "rgba(255,136,44,1)"); g.addColorStop(1, "rgba(255,60,20,1)"); }
   else if (kind === "smoke") { g.addColorStop(0, "rgba(60,52,48,1)"); g.addColorStop(1, "rgba(60,52,48,1)"); }
-  else { g.addColorStop(0, "#ffffff"); g.addColorStop(.16, "#ffffff"); g.addColorStop(.42, kind); g.addColorStop(1, kind); }
+  else { let kc = kind; if (typeof kc !== "string" || !kc || kc === "undefined") { kc = "rgba(150,190,255,1)"; try { if (!glowSprite.bad) { glowSprite.bad = 1; errCrumb("glow colour missing " + String(new Error().stack || "").split("\n").slice(2, 4).join(" | ")); } } catch (e) {} } /* v1181 a missing colour no longer throws */
+    g.addColorStop(0, "#ffffff"); g.addColorStop(.16, "#ffffff"); try { g.addColorStop(.42, kc); g.addColorStop(1, kc); } catch (e) { g.addColorStop(.42, "rgba(150,190,255,1)"); g.addColorStop(1, "rgba(150,190,255,1)"); } }
   x.fillStyle = g; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = "destination-in"; const a = x.createRadialGradient(m, m, 0, m, m, m);
   for (const [o, v] of [[0, 1], [.12, .86], [.25, .55], [.4, .27], [.55, .12], [.72, .04], [1, 0]]) a.addColorStop(o, `rgba(0,0,0,${v})`); x.fillStyle = a; x.fillRect(0, 0, Z, Z); return (GSPR[kind] = c);
 }
@@ -41564,12 +41684,13 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     const mx = use.reduce((a, i) => a + scr[i].x, 0) / use.length, my = use.reduce((a, i) => a + scr[i].y, 0) / use.length; let tx, ty; [tx, ty] = (b.r.wb || b.r.sbk || b.r.omega) ? wbFitC(b, W, H, mx, my) : [b.r.wb && W < H ? W / 2 : clamp(mx, W * .22, W * .78), clamp(my, H * .28, H * .72)];
     if (!b.scC) b.scC = { x: tx, y: ty }; else { const k = Math.min(1, real / 500); b.scC.x += (tx - b.scC.x) * k; b.scC.y += (ty - b.scC.y) * k; }
     const R0 = Math.min(W, H) * .2; idx.forEach((i, k) => { const a = k * 2.399, rr = R0 * (.25 + .55 * ((k * .618) % 1)); scr[i] = { x: b.scC.x + Math.cos(a) * rr, y: b.scC.y + Math.sin(a) * rr * .8, s: 1 }; }); }
+  try { bClearBoss(b, scr, Q, W, H, top, bot, real); } catch (e) {} /* v1181 nothing stands inside a boss */
   /* v78 light sources this frame (from the effects already on screen): blasts, beam impacts and muzzle flashes */
   const lights = []; if (!lo) { for (const o of b.flashes) { const k = (t - o.t) / o.life; if (k >= 0 && k < 1) lights.push({ x: o.x, y: o.y, r: o.r * 4, I: (1 - k) * 1.1, c: [255, 225, 190] }); }
     for (const m of b.beams) { const A = scr[m.s], E = scr[m.e], age = T - m.t0; if (!A || !E || age < m.charge || m.sb) continue; const c = (Q[m.s] || {}).k === "worldbreaker" ? [255, 60, 40] : m.side === "a" ? [120, 225, 255] : [255, 140, 110]; lights.push({ x: E.x, y: E.y, r: W * .16, I: .9, c }, { x: (A.x + E.x) / 2, y: (A.y + E.y) / 2, r: W * .12, I: .45, c }); }
     for (const m of b.muz || []) { const A0 = scr[m.s], SM = (Q[m.s] || {}).k === "cserp" && b.serpMo && b.serpMo[m.s], A = SM ? { x: SM[0], y: SM[1] } : A0; if (A && T >= m.t && T - m.t < .22) lights.push({ x: A.x, y: A.y, r: W * .08, I: .5 * (1 - (T - m.t) / .22), c: [255, 230, 200] }); }
     if (lights.length > 14) lights.splice(0, lights.length - 14); }
-  const drawSq = (q, i) => drawSq0(q, i, bossHd(ctx, b, q)); /* v1022 every boss on the sharp layer */
+  const drawSq = (q, i) => { try { drawSq0(q, i, bossHd(ctx, b, q)); } catch (e) { try { ctx.restore(); } catch (e2) {} try { errCrumb("battle squad: " + (e && e.message) + " " + String((e && e.stack) || "").split("\n")[1]); } catch (e2) {} } }; /* v1022 every boss on the sharp layer; v1181 one squad's error no longer blanks the rest */
   const drawSq0 = (q, i, ctx) => {
     if (b.superSide && q.side === b.superSide) { // v109: draw the one grand Cube once, for the whole side
       const idx = Q.map((q2, k) => q2.side === b.superSide ? k : -1).filter(k => k >= 0), alive = idx.filter(k => b.n[k] > 0), lastDead = Math.max(...idx.map(k => b.deadAt[k] != null ? b.deadAt[k] : -1e9));
@@ -41642,6 +41763,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
           ctx.restore(); }
         ctx.restore(); if (dying) ctx.restore(); }
       if (!dying && (!lo || hfxFin(b, i))) try { hfxOver(ctx, b, i, cx, cy, L, face, t, T, busy, d, scr); } catch (e) {} /* v1105 */
+      if (!dying && q.k === "flagship" && q.own === G.me) try { lkBfx(ctx, b, q, cx, cy, L, face, t, T, p); } catch (e) {} /* v1180 */
       /* v78 battle damage from the squadron's real hull state: glowing breaches, plasma venting aft, electrical arcs over capital hulls */
       if (!lo && !dying && p.wd > .2) { const nb = Math.min(heavyT ? 6 : 3, 1 + Math.floor(p.wd * (heavyT ? 7 : 4))); ctx.save(); ctx.globalCompositeOperation = "lighter";
         for (let k = 0; k < nb; k++) { const hx = ((hash("dm" + i + k) % 1000) / 1000 - .5) * L * .7, hy = ((hash("dn" + i + k) % 1000) / 1000 - .5) * L * .16, fl = .55 + .45 * Math.sin(t * (.006 + k * .0013) + k * 2.3), r0 = L * (.045 + .025 * (k % 3)) * fl;
@@ -42124,7 +42246,7 @@ function idleSkip(t) { if (!MOBILE || battle || gfxTarget() > 60 || (view !== "g
 /* v83: if a battle frame throws, the canvases are reset (a half-drawn frame can leave transforms and save states behind), the
    effects step down a tier, and the replay carries on; after many errors in a row it switches to low effects */
 function battleErr(e) {
-  const b = battle; if (!b) return; b.errs = (b.errs || 0) + 1; if (!battleErr.seen) { battleErr.seen = 1; console.warn("battle frame error", e); } errCrumb("battle frame: " + (e && e.message) + " " + String((e && e.stack) || "").split("\n")[1]); // v260: recorded for the crash report, not only skipped
+  const b = battle; if (!b) return; { const nw = performance.now(); if (b.errT && nw - b.errT > 3000) b.errs = 0; b.errT = nw; } b.errs = (b.errs || 0) + 1; if (!battleErr.seen) { battleErr.seen = 1; console.warn("battle frame error", e); } errCrumb("battle frame: " + (e && e.message) + " " + String((e && e.stack) || "").split("\n")[1]); // v260: recorded for the crash report, not only skipped
   for (const c of [$("#bcv"), b.fxc]) { if (!c) continue; const x = c.getContext("2d"); if (x.reset) x.reset(); else { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; } }
   b.tier = Math.min(2, (b.tier || 0) + 1); if (b.errs > 20 && !b.lowFx) { b.lowFx = true; battleCtl(); }
 }
@@ -44481,7 +44603,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   bspeed: () => { const b = battle; if (!b) return; b.speed = b.speed === 1 ? 2 : b.speed === 2 ? 4 : b.speed === 4 ? .5 : 1; battleCtl(); try { crumb(`battle speed ${b.speed}x · ${(b.Q || []).length} stacks`); } catch (e) {} },
   bros: d => { const b = battle; if (!b) return; b.rosOpen = b.rosOpen || {}; b.rosOpen[d.s] = !b.rosOpen[d.s]; },
   blbl: () => { G.bLbl = !bLblOn(); try { localStorage.setItem("udfBLbl", G.bLbl ? "1" : "0"); } catch (e) {} battleCtl(); toast(G.bLbl ? "Ship names and counts shown." : "Ship names and counts hidden."); },
-  bfx: () => { const b = battle; if (!b) return; b.lowFx = !b.lowFx; G.lowFx = b.lowFx; battleCtl(); },
+  bfx: () => { const b = battle; if (!b) return; b.errs = 0; b.lowFx = !b.lowFx; G.lowFx = b.lowFx; battleCtl(); },
   bclip: () => battleClip(), /* v544 */
   breplay: () => { const b = battle; if (!b) return; const r = b.r, sp = b.speed, lf = b.lowFx; playBattle(r); battle.speed = sp; battle.lowFx = lf; battleCtl(); },
   combatTest: () => { const res = combatTests(); sheet.tests = res; renderSheet(); },
