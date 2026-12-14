@@ -558,6 +558,10 @@
     claim: function (a) { return need().then(function () { return run(sb.rpc("throne_claim", { p_ally: a })); }); },
     title: function (u, t) { return need().then(function () { return run(sb.rpc("throne_title", { p_uid: u, p_title: t || "" })); }); }
   };
+  window.udfBd = { /* v1187 Best Dressed */
+    put: function (sc, n) { return need().then(function () { return run(sb.rpc("lk_style_put", { p_score: Math.round(sc) | 0, p_name: String(n || "").slice(0, 40) })); }); },
+    top: function () { return need().then(function () { return run(sb.rpc("lk_style_top")); }); }
+  };
   window.udfFr = { /* v1185 friend requests */
     list: function () { return need().then(function () { return run(sb.rpc("fr_list")); }); },
     send: function (u) { return need().then(function () { return run(sb.rpc("fr_send", { p_to: u })); }); },
