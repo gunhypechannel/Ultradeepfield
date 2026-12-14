@@ -10147,7 +10147,7 @@ function sanctCard() { const X = xsOf(), L = xsLvl(), T = now(), slots = xsIncN(
     : `<p class="note">No eggs yet. Win monster hunts: each one has a chance to leave an egg.</p>`;
   const hab = X.hab.length ? X.hab.map(c => { const D = XS[c.sp], r = XR[D[1]], on = sel.includes(c.id), pct = xsCrPct(c), rk = "xsr|" + c.id;
     const Qx = xsQx(c); return `<div class="xscr${on ? " on" : ""}${c.pr ? " pr" : ""} g${c.g || 0}${X.comp === c.id ? " cmp" : ""}${Qx.cls}" style="--c:${xsCol(c.sp)};--r:${Qx.col};${Qx.sty}"><div class="xsart" data-sp="${c.sp}"><img src="${xsImg(c.sp)}" alt="" loading="lazy"><i class="xsspin" data-sp="${c.sp}"></i></div><div class="xsci"><b>${c.pr ? "✦ " : c.sh ? "✨ " : ""}${esc(xsName(c.sp))}</b>${Qx.lbl}${R(D[0])}${xsTrChip(c)}<span class="xsgr">${xsGrow(c)[0]}</span><em>+${pct}% ${esc(ELEM[D[0]].stat.toLowerCase())}</em>${xsCrFeedNote(c)}</div>
-      <div class="xscb">${xsCrExtra(c)}<button class="btn sm${on ? " amber" : ""}" data-act="xsSel" data-id="${c.id}">${on ? "✓ Breeding" : "Breed"}</button><button class="btn ghost sm${buyArmed(rk) ? " pxarm" : ""}" data-act="xsRel" data-id="${c.id}">${buyArmed(rk) ? "Confirm" : "Release"}</button></div></div>`; }).join("")
+      <div class="xscb">${xsCrExtra(c)}${G.xsVisit ? "" : `<button class="btn ghost sm" data-act="xsTrade" data-id="${c.id}">Trade</button>`}<button class="btn sm${on ? " amber" : ""}" data-act="xsSel" data-id="${c.id}">${on ? "✓ Breeding" : "Breed"}</button><button class="btn ghost sm${buyArmed(rk) ? " pxarm" : ""}" data-act="xsRel" data-id="${c.id}">${buyArmed(rk) ? "Confirm" : "Release"}</button></div></div>`; }).join("")
     : `<p class="note">The habitat is empty. Hatched creatures live here.</p>`;
   const a = X.hab.find(c => c.id === sel[0]), b = X.hab.find(c => c.id === sel[1]), bc = xsBrCost(), cd = Math.max(0, (X.brT || 0) - T);
   const rc = a && b ? XS_RCP.find(([x, y]) => (XS[a.sp][0] === x && XS[b.sp][0] === y) || (XS[a.sp][0] === y && XS[b.sp][0] === x)) : null;
@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1187;
+const GAME_V = 1188;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -21249,6 +21249,53 @@ lkBestDressed = function () { if (!BD.top || !BD.top.now) { const L = []; try { 
 document.head.insertAdjacentHTML("beforeend", `<style>
 .bdcrown{display:inline-block;margin:4px 0;padding:3px 10px;border-radius:999px;border:1px solid #ffd36a;background:linear-gradient(90deg,rgba(255,200,90,.22),rgba(255,236,190,.1));color:#ffe3a3;font-size:.74rem;font-weight:700;box-shadow:0 0 12px rgba(255,190,90,.25)}
 .bdlast{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.bdlast small{width:100%;color:#a99ec4;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}.bdlast span{padding:4px 10px;border-radius:999px;border:1px solid rgba(201,166,255,.25);color:#e9e1ff;font-size:.78rem}.bdlast span.w{border-color:#ffd36a;color:#ffe3a3;box-shadow:0 0 10px rgba(255,190,90,.2)}
+</style>`);
+
+/* ---------- v1188 creature trading ---------- */
+const XTR = { br: null, mine: null, t: 0, busy: 0 };
+const xtrOn = () => G.mode === "online" && window.udfXtr;
+function xtrPack(c) { return { sp: c.sp, g: c.g | 0, pr: c.pr ? 1 : 0, tr: c.tr || "", rq: c.rq | 0, vr: c.vr | 0, sh: c.sh ? 1 : 0, vs: c.vs | 0 }; }
+function xtrUnpack(d) { if (!d || !XS[d.sp] || XS[d.sp][3]) return null; return { id: "c" + (S.seq++), sp: d.sp, at: 1, g: clamp(+d.g || 0, 0, 2), pr: d.pr ? 1 : 0, tr: XS_TR[d.tr] ? d.tr : "", rq: clamp(+d.rq || 0, 0, 6), vr: clamp(+d.vr || 0, 0, 5), sh: d.sh ? 1 : 0, vs: +d.vs || 0 }; }
+function xtrRoom() { const X = xsOf(); return X.hab.length + X.inc.filter(Boolean).length < xsCap(xsLvl()); }
+function xtrName(d) { const q = XQ[clamp(+d.rq || 0, 0, 6)], v = XQ_V[clamp(+d.vr || 0, 0, 5)]; return `${d.sh ? "✨ " : d.pr ? "✦ " : ""}${xsName(d.sp)}`; }
+function xtrSub(d) { const q = XQ[clamp(+d.rq || 0, 0, 6)], v = XQ_V[clamp(+d.vr || 0, 0, 5)]; return `<small style="color:${q[1]}">${q[0]}${+d.vr ? " · " + v[0] : ""}${d.sh ? " · Shiny" : ""}${d.pr ? " · Prismatic" : ""} · ${XS_GROW[clamp(+d.g || 0, 0, 2)][0]}</small>`; }
+function xtrTake(id) { const X = xsOf(), i = X.hab.findIndex(c => c.id === id); if (i < 0) return null; const c = X.hab.splice(i, 1)[0]; if (X.comp === id) X.comp = ""; G.xsSel = (G.xsSel || []).filter(x => x !== id); dirty(); return c; }
+async function xtrLoad(force) { if (!xtrOn() || XTR.busy) return; if (!force && Date.now() - XTR.t < 30000) return; XTR.busy = 1; XTR.t = Date.now();
+  try { const [b, m] = await Promise.all([window.udfXtr.browse(), window.udfXtr.mine()]); XTR.br = Array.isArray(b) ? b : []; XTR.mine = m && m.list ? m : { list: [], gifts: [] }; } catch (e) {} XTR.busy = 0;
+  if (sheet && sheet.type === "detail" && sheet.k === "sanct") renderSheet(); }
+function xtrHTML() { if (!xtrOn()) return ""; if (!XTR.br) { setTimeout(() => xtrLoad(true), 50); return `<div class="xtr"><h3>Creature Market</h3><p class="note">Loading…</p></div>`; } setTimeout(() => xtrLoad(), 50);
+  const M = XTR.mine || { list: [], gifts: [] }, card = (d, extra, by) => `<div class="xtrc" style="--c:${xsCol(d.sp)}"><img src="${xsImg(d.sp)}" alt="" loading="lazy" style="${+d.vr && XQ_V[+d.vr] && XQ_V[+d.vr][1] ? `filter:${XQ_V[+d.vr][1]}` : ""}"><div><b>${esc(xtrName(d))}</b>${xtrSub(d)}${by ? `<em>${esc(by)}</em>` : ""}</div>${extra}</div>`;
+  return `<div class="xtr"><h3>Creature Market <small>Void Tokens only · you have ${VT}${fmt(S.vtok || 0)}</small></h3>
+    ${M.gifts.length ? `<h4>Gifts for you</h4>${M.gifts.map(g => card(g.d, `<button class="btn amber sm" data-act="xtrGet" data-i="${g.id}">Accept</button>`, "from " + (g.an || nameOf(g.a)))).join("")}` : ""}
+    ${M.list.length ? `<h4>Your listings</h4>${M.list.map(l => card(l.d, l.st === "sold" ? `<button class="btn amber sm" data-act="xtrCol" data-i="${l.id}">Collect ${VT}${l.p}</button>` : `<span class="xtrp">${VT}${l.p}</span><button class="btn ghost sm" data-act="xtrCan" data-i="${l.id}">Cancel</button>`)).join("")}` : ""}
+    <h4>On the market <button class="btn ghost sm" data-act="xtrRef">↻</button></h4>${XTR.br.length ? XTR.br.map(l => card(l.d, `<button class="btn ${(S.vtok || 0) >= l.p ? "amber" : "ghost"} sm" data-act="xtrBuy" data-i="${l.id}" data-p="${l.p}"${(S.vtok || 0) >= l.p ? "" : " disabled"}>Buy ${VT}${l.p}</button>`, "from " + (l.an || nameOf(l.a)))).join("") : `<p class="note">Nothing listed right now. List a spare creature with Trade on its card.</p>`}</div>`; }
+{ const s0 = sanctCard; sanctCard = function () { const h = s0.apply(this, arguments); try { if (!G.xsVisit && xsLvl()) return h + xtrHTML(); } catch (e) {} return h; }; }
+function xtrOpen(id) { const X = xsOf(), c = X.hab.find(x => x.id === id); if (!c) return; if (!xtrOn()) return toast("Trading needs you to be online.", "warn"); G.xtrId = id; const d = xtrPack(c), fr = (S.friends || []).filter(u => !isBot(u));
+  lkModal(`<div class="xtrm"><h3 class="lkh3">Trade ${esc(xtrName(d))}</h3>${xtrSub(d)}
+    <h4>List on the Creature Market</h4><p class="note">Pick a price in Void Tokens. It leaves your dome while it is listed; cancel to bring it back.</p><div class="xtrps">${[10, 25, 50, 100, 200, 500].map(p => `<button class="btn ghost sm" data-act="xtrList" data-p="${p}">${VT}${p}</button>`).join("")}</div>
+    <h4>Gift it to a friend</h4>${fr.length ? `<div class="lknwl">${fr.map(u => `<div><span><b>${esc(nameOf(u))}</b><small>Friend</small></span><button class="btn amber sm" data-act="xtrGift" data-u="${esc(u)}">Gift</button></div>`).join("")}</div>` : `<p class="note">Add friends (they accept) to give them creatures.</p>`}</div>`, "xtrmd"); }
+const xtrErr = { many: "Five listings at a time: cancel or wait for one to sell.", price: "Pick a price from 10 to 500.", friend: "You can only gift to friends.", today: "Five gifts a day: try again tomorrow.", gone: "That one is gone.", data: "That creature can't be traded." };
+setTimeout(() => Object.assign(ACT, {
+  xsTrade: d => xtrOpen(d.id),
+  xtrList: async d => { const c = xsOf().hab.find(x => x.id === G.xtrId); if (!c) return; document.querySelectorAll(".lkmd").forEach(e => e.remove());
+    try { const r = await window.udfXtr.list(xtrPack(c), +d.p, G.myName || S.homeName || ""); if (r && r.ok) { xtrTake(c.id); toast(`${xsName(c.sp)} is on the Creature Market for ${VT}${d.p}.`, "win"); } else toast(xtrErr[r && r.err] || "Couldn't list it. Please try again.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } await xtrLoad(true); renderSheet(); },
+  xtrGift: async d => { const c = xsOf().hab.find(x => x.id === G.xtrId); if (!c) return; document.querySelectorAll(".lkmd").forEach(e => e.remove());
+    try { const r = await window.udfXtr.gift(d.u, xtrPack(c), G.myName || S.homeName || ""); if (r && r.ok) { xtrTake(c.id); toast(`${xsName(c.sp)} is on its way to ${nameOf(d.u)}.`, "win"); } else toast(xtrErr[r && r.err] || "Couldn't send the gift.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } renderSheet(); },
+  xtrCan: async d => { try { const r = await window.udfXtr.cancel(+d.i); if (r && r.ok) { const c = xtrUnpack(r.d); if (c) { xsOf().hab.push(c); dirty(); toast(`${xsName(c.sp)} is back in your dome.`, "win"); } } else toast(xtrErr[r && r.err] || "Couldn't cancel.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } await xtrLoad(true); },
+  xtrBuy: async d => { const p = +d.p; if ((S.vtok || 0) < p) return toast("Not enough Void Tokens.", "warn"); if (!xtrRoom()) return toast("Your dome is full. Release a creature or raise the Sanctuary first.", "warn");
+    try { const r = await window.udfXtr.buy(+d.i); if (r && r.ok) { const c = xtrUnpack(r.d); S.vtok = Math.max(0, (S.vtok || 0) - (+r.p || p)); if (c) { xsOf().hab.push(c); try { xsQDex(c); } catch (e) {} } dirty(); toast(`${c ? xsName(c.sp) : "The creature"} is yours. ${VT}${r.p || p} paid.`, "win"); } else toast(xtrErr[r && r.err] || "Couldn't buy it.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } await xtrLoad(true); },
+  xtrCol: async d => { try { const r = await window.udfXtr.collect(+d.i); if (r && r.ok && r.k === "paid") { S.vtok = (S.vtok || 0) + (+r.p || 0); dirty(); toast(`Sold: ${VT}${r.p} Void Tokens collected.`, "win"); } else toast(xtrErr[r && r.err] || "Nothing to collect.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } await xtrLoad(true); },
+  xtrGet: async d => { if (!xtrRoom()) return toast("Your dome is full. Release a creature or raise the Sanctuary first.", "warn");
+    try { const r = await window.udfXtr.collect(+d.i); if (r && r.ok && r.k === "gift") { const c = xtrUnpack(r.d); if (c) { xsOf().hab.push(c); try { xsQDex(c); } catch (e) {} dirty(); toast(`${xsName(c.sp)} from ${r.an || "a friend"} is in your dome.`, "win"); } } else toast(xtrErr[r && r.err] || "That gift is gone.", "warn"); } catch (e) { toast("Couldn't reach the market.", "warn"); } await xtrLoad(true); },
+  xtrRef: () => xtrLoad(true) }), 180);
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".lkmd [data-act^=xtr]"); if (!t) return; e.preventDefault(); e.stopPropagation(); const f = ACT[t.dataset.act]; if (f) f(Object.assign({}, t.dataset)); }, true);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.xtr{margin-top:14px;padding:12px;border-radius:16px;border:1px solid rgba(255,211,106,.25);background:linear-gradient(170deg,#161224,#08060f)}.xtr h3{margin:0 0 6px;font:700 1rem Georgia,serif;color:#fff2d8}.xtr h3 small{font:500 .72rem system-ui,sans-serif;color:#b6abd2;margin-left:6px}
+.xtr h4,.xtrm h4{margin:12px 0 6px;font:700 .78rem system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfc4ea;display:flex;align-items:center;gap:8px}
+.xtrc{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,transparent);background:#0f0b1b;margin-bottom:6px}
+.xtrc img{width:48px;height:48px;object-fit:contain}.xtrc b{display:block;color:#fff;font-size:.86rem}.xtrc small{font-size:.68rem;font-weight:700}.xtrc em{display:block;font-style:normal;color:#8e84aa;font-size:.66rem}.xtrp{color:#ffe3a3;font-weight:700;font-size:.8rem}
+.xtrps{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:480px){.xtrc{grid-template-columns:40px minmax(0,1fr) auto}.xtrc img{width:40px;height:40px}.xtrc .xtrp{display:none}}
 </style>`);
 function shEvents(inline) {
   const T = now(), E = evState();

@@ -558,6 +558,15 @@
     claim: function (a) { return need().then(function () { return run(sb.rpc("throne_claim", { p_ally: a })); }); },
     title: function (u, t) { return need().then(function () { return run(sb.rpc("throne_title", { p_uid: u, p_title: t || "" })); }); }
   };
+  window.udfXtr = { /* v1188 creature trading */
+    list: function (d, p, n) { return need().then(function () { return run(sb.rpc("xs_tr_list", { p_data: d, p_price: p | 0, p_name: String(n || "").slice(0, 40) })); }); },
+    browse: function () { return need().then(function () { return run(sb.rpc("xs_tr_browse")); }); },
+    buy: function (id) { return need().then(function () { return run(sb.rpc("xs_tr_buy", { p_id: id })); }); },
+    cancel: function (id) { return need().then(function () { return run(sb.rpc("xs_tr_cancel", { p_id: id })); }); },
+    gift: function (u, d, n) { return need().then(function () { return run(sb.rpc("xs_tr_gift", { p_to: u, p_data: d, p_name: String(n || "").slice(0, 40) })); }); },
+    mine: function () { return need().then(function () { return run(sb.rpc("xs_tr_mine")); }); },
+    collect: function (id) { return need().then(function () { return run(sb.rpc("xs_tr_collect", { p_id: id })); }); }
+  };
   window.udfBd = { /* v1187 Best Dressed */
     put: function (sc, n) { return need().then(function () { return run(sb.rpc("lk_style_put", { p_score: Math.round(sc) | 0, p_name: String(n || "").slice(0, 40) })); }); },
     top: function () { return need().then(function () { return run(sb.rpc("lk_style_top")); }); }
