@@ -1276,3 +1276,11 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1172: .sheet children flex-shrink:0 (overflow-hidden buttons were collapsing on long pages, e.g. profile Block/Report), solid sheet background,
   profile reorder (Bio → Record → showcases), alliance honours on own row, Block/Report as small links, owner freeze tools under Moderation.
 - Breakout re-render stopped at the 2 h background limit (done: m2 prison/eye/resist/first; mw2 prison/eye/resist/first/cascade/lastchain). Not restarted.
+
+## v1173-v1175
+- v1173: Continuum signature = red ring gliding back and forth (2D battle hfxOver, livMat kind 7 shader band, map hfxMap); premium sigs draw in lowFx.
+- v1174: Omens film narrated (14 Advisor clips, keys in /tmp/omv/lines.json; cinema() speaks b.txt when a clip exists); omRecap uses same captions;
+  12 wide 16:9 Omens paintings docs/art/omw/*.webp via CN_W on PC (ElevenLabs flow 9FwsgP45Ml1ADcgX58gx, gemini-3-pro-image; celestial failed, kept original);
+  fmWeeks k{w}log radio lines now spoken; Xeno Sanctuary menu tile (ACT.xsMenu → bld sanct).
+- v1175: The Locker: drawers chamber/avatars/wardrobe/armory/flagship(tab gear)/sets/inv/vault; sheet.lk flag set by openSheet wrapper (not flagship);
+  lkDecor injects stage after renderSheet and hides the native .hd; style rating lkStyle() published as myPub().lks; profile has one Locker button; menu tile.
