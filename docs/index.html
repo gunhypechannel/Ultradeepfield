@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1176;
+const GAME_V = 1177;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -20422,7 +20422,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 
 /* ---------- v1174 the Sanctuary tile ---------- */
 function xsTileTxt() { try { const L = xsLvl(); if (!L) return "Hatch eggs from hunts"; const X = xsOf(); return `Lv.${L} · ${X.hab.length} creature${X.hab.length === 1 ? "" : "s"}${X.eggs.length ? ` · ${X.eggs.length} egg${X.eggs.length === 1 ? "" : "s"}` : ""}`; } catch (e) { return "Hatch eggs from hunts"; } }
-setTimeout(() => Object.assign(ACT, { xsMenu: () => { try { closeSheet(); } catch (e) {} setTimeout(() => openSheet({ type: "bld", k: "sanct", pid: null }), 60); } }), 20);
+setTimeout(() => Object.assign(ACT, { xsMenu: () => { try { closeSheet(); } catch (e) {} setTimeout(() => openSheet({ type: "detail", kind: "b", k: "sanct", qty: 1, tab: xsLvl() ? 1 : 0 }), 60); } }), 20);
 document.head.insertAdjacentHTML("beforeend", `<style>.xstile .xsic{display:grid;place-items:center;font-size:1.35rem;color:#6fffb0;text-shadow:0 0 10px rgba(111,255,176,.55)}</style>`);
 
 /* ---------- v1175 the Locker ---------- */
@@ -20494,6 +20494,55 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .lkrank{display:flex;justify-content:center}.lkchip{font-size:.75rem;padding:3px 10px;border-radius:999px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(10,8,18,.6)}
 .lktile .lkic{display:grid;place-items:center;font-size:1.3rem;color:#c9a6ff;text-shadow:0 0 10px rgba(201,166,255,.55)}
 @media (prefers-reduced-motion:reduce){.lkray{animation:none}}
+</style>`);
+
+/* ---------- v1177 the Locker, one system ---------- */
+function lkSecs() { const fams = (typeof IA_FAMS !== "undefined" ? IA_FAMS : [["thruster", "Thrusters"]]).map(f => [f[1], "armory", { iaFam: f[0] }]);
+  return [["me", "You", "◈", [["Commander", "chamber", { tab: "cmd" }], ["Outfit", "chamber", { tab: "out" }], ["Pose", "chamber", { tab: "pose" }], ["Aura", "chamber", { tab: "au" }], ["Companion", "chamber", { tab: "cp" }], ["Evolving", "chamber", { tab: "ev" }], ["Portrait", "avatars", {}], ["Frame", "wardrobe", { k: "frame" }], ["Title", "lktitle", {}], ["Loadouts", "chamber", { tab: "lo" }]]],
+    ["show", "Display", "⚑", [["Banner", "wardrobe", { k: "banner" }], ["Chamber", "chamber", { tab: "bg" }], ["Arrival", "chamber", { tab: "en" }], ["Advisor", "wardrobe", { k: "adv" }], ["Clip frame", "wardrobe", { k: "clip" }], ["Wheel", "wardrobe", { k: "wheel" }]]],
+    ["ship", "Flagship", "✦", fams.concat([["Warp trail", "wardrobe", { k: "trail" }], ["Laser", "wardrobe", { k: "laser" }], ["World aura", "wardrobe", { k: "aura" }], ["Living skin", "wardrobe", { k: "skinx" }]])],
+    ["gear", "Gear", "⬢", [["Hold", "flagship", { tab: "gear" }], ["Sets", "sets", {}], ["Forge", "flagship", { tab: "forge" }], ["Materials", "flagship", { tab: "mats" }]]],
+    ["bag", "Items", "▣", [["Items", "inv", {}], ["Collections", "chamber", { tab: "col" }], ["Vault", "vault", {}]]]]; }
+LK_T.lktitle = ["lktitle", "Title", "🎖"];
+const LK_DEF = { chamber: { tab: "out" }, wardrobe: { k: "banner" }, armory: { iaFam: "thruster" }, flagship: { tab: "over" } };
+function lkCur() { const S0 = lkSecs(); for (let a = 0; a < S0.length; a++) for (let c = 0; c < S0[a][3].length; c++) { const [, t, pr] = S0[a][3][c]; if (t !== sheet.type) continue; const D = LK_DEF[t] || {}; if (Object.keys(pr).every(k => (sheet[k] == null ? D[k] : sheet[k]) === pr[k])) return [a, c]; }
+  for (let a = 0; a < S0.length; a++) for (let c = 0; c < S0[a][3].length; c++) if (S0[a][3][c][1] === sheet.type) return [a, c]; return [0, 0]; }
+function lkTitleHTML() { const L = (S.vpTitles || []).slice(), cur = S.vpTitle || null;
+  return `<div class="hd"><div><div class="chapter">Commander</div><h2>Title</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    <p class="note">A title shows under your name on your profile and your card. Earn more from the Depths ranks, seasons and achievements.</p>
+    <div class="lktl">${[null].concat(L).map(t => `<button class="lktc${cur === t ? " on" : ""}" data-act="vpTitle" data-v="${esc(t || "")}"><span>${t ? "🎖" : "○"}</span><b>${t ? esc(t) : "No title"}</b><small>${cur === t ? "✓ Wearing" : "Wear"}</small></button>`).join("")}</div>${L.length ? "" : `<p class="note">No titles yet.</p>`}`; }
+lkHead = function () { const sc = lkStyle(), r = lkRank(sc), S0 = lkSecs(), [ca, cc] = lkCur(), ring = 2 * Math.PI * 16, off = ring * (1 - r.p), sec = S0[ca];
+  return `<div class="lkbar"><div class="lkpt">${cosFrame(G.me, avCanvas(G.me, "avc"))}</div><div class="lkid"><small>The Locker</small><b>${esc(G.myName || "Commander")}</b>${S.vpTitle ? `<i>🎖 ${esc(S.vpTitle)}</i>` : ""}</div>
+    <div class="lkrg" style="--c:${r.c}" title="Style ${fmt(sc)}${r.next ? ` · ${fmt(r.next[0] - sc)} to ${r.next[1]}` : ""}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" class="t"/><circle cx="20" cy="20" r="16" class="f" stroke-dasharray="${ring.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><span><b>${esc(r.n)}</b><small>${fmt(sc)} style</small></span></div>
+    <button class="lkx" data-act="close" aria-label="Close">✕</button></div>
+  <nav class="lksec" role="tablist">${S0.map(([k, n, ic], a) => `<button role="tab" aria-selected="${a === ca}" class="${a === ca ? "on" : ""}" data-act="lkSec" data-a="${a}"><span>${ic}</span><b>${n}</b></button>`).join("")}</nav>
+  <div class="lkchips" role="tablist">${sec[3].map(([n], c) => `<button role="tab" aria-selected="${c === cc}" class="${c === cc ? "on" : ""}" data-act="lkChip" data-a="${ca}" data-c="${c}">${esc(n)}</button>`).join("")}</div>`; };
+function lkGoTo(a, c) { const S0 = lkSecs(), sec = S0[a]; if (!sec) return; const ch = sec[3][c] || sec[3][0]; (G.lkLast = G.lkLast || {})[a] = c;
+  G.sheetDir = 0; sheet = Object.assign({ type: ch[1], lk: 1 }, ch[2]); renderSheet(); try { lkSound(); } catch (e) {} try { const sc = $("#sheetwrap .sheet"); if (sc) sc.scrollTop = 0; } catch (e) {}
+  setTimeout(() => { try { const on = document.querySelector(".lkchips .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {} }, 60); }
+setTimeout(() => Object.assign(ACT, {
+  xsMenu: () => { try { if (G.trayOpen) { G.trayOpen = false; trayRender(); dock(); } } catch (e) {} try { closeSheet(); } catch (e) {} setTimeout(() => openSheet({ type: "detail", kind: "b", k: "sanct", qty: 1, tab: xsLvl() ? 1 : 0 }), 60); },
+  lkSec: d => lkGoTo(+d.a, (G.lkLast || {})[+d.a] || 0),
+  lkChip: d => lkGoTo(+d.a, +d.c),
+  lkGo: d => { const S0 = lkSecs(); for (let a = 0; a < S0.length; a++) { const c = S0[a][3].findIndex(x => x[1] === d.t); if (c >= 0) return lkGoTo(a, c); } },
+  lkOpen: d => { try { if (G.trayOpen) { G.trayOpen = false; trayRender(); dock(); } } catch (e) {} try { if (sheet && !(sheet.lk && LK_T[sheet.type])) closeSheet(); } catch (e) {} setTimeout(() => lkGoTo(0, (G.lkLast || {})[0] || 1), 40); } }), 80);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.lkr .cwtabs,.lkr .cmtabs,.lkr .iafam,.lkr .fstabs,.lkr .xctabs,.lkr .lkdr{display:none!important}
+.lkbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid rgba(201,166,255,.3);background:radial-gradient(120% 140% at 0% 0%,rgba(140,100,230,.28),transparent 60%),linear-gradient(180deg,#151026,#09070f)}
+.lkbar .lkpt .avc{width:44px;height:44px}.lkbar .lkid{display:grid;gap:0;min-width:0}.lkbar .lkid small{letter-spacing:.26em;text-transform:uppercase;font-size:.58rem;color:#b7a6e6}.lkbar .lkid b{font:700 1rem/1.15 Georgia,serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lkbar .lkid i{font-style:normal;font-size:.72rem;color:#ffe08a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkbar .lkrg{position:relative;width:auto;height:40px;display:flex;align-items:center;gap:6px}.lkbar .lkrg svg{position:relative;inset:auto;width:40px;height:40px;transform:rotate(-90deg)}.lkbar .lkrg circle{stroke-width:4}.lkbar .lkrg span{display:grid;gap:0}.lkbar .lkrg span b{margin:0;font:700 .8rem/1 inherit;color:var(--c)}.lkbar .lkrg span small{margin:2px 0 0;font-size:.6rem;color:#a99ec4;letter-spacing:0;text-transform:none}
+.lksec{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lksec button{display:grid;justify-items:center;gap:2px;padding:9px 2px 7px;border-radius:12px;border:1px solid rgba(201,166,255,.2);background:linear-gradient(180deg,#1b1430,#0c0917);color:#c7bce2;font:inherit;cursor:pointer;min-width:0;transition:border-color .4s,box-shadow .6s,color .4s}
+.lksec button span{font-size:1.15rem;color:#c9a6ff;text-shadow:0 0 8px rgba(201,166,255,.45)}.lksec button b{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lksec button.on{color:#fff;border-color:rgba(220,200,255,.7);background:linear-gradient(180deg,#33285a,#140f28);box-shadow:0 0 16px rgba(170,130,255,.26)}.lksec button.on span{color:#f2e8ff;text-shadow:0 0 12px rgba(220,200,255,.8)}
+.lkchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 4px;margin-bottom:2px}.lkchips::-webkit-scrollbar{display:none}
+.lkchips button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid rgba(201,166,255,.22);background:rgba(20,15,36,.85);color:#cfc4ea;font:inherit;font-size:.8rem;cursor:pointer;white-space:nowrap;transition:background .4s,border-color .4s,color .4s}
+.lkchips button.on{background:linear-gradient(180deg,#e2d4ff,#a98cf0);border-color:#efe6ff;color:#1a1030;font-weight:700}
+.lkr .cwc,.lkr .cmcard,.lkr .iacard{border-radius:12px!important;transition:transform .5s ease,box-shadow .6s ease,border-color .4s}
+.lkr .cwc.on,.lkr .cmcard.on,.lkr .iacard.on{box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 16px rgba(170,130,255,.25)}
+.lktl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.lktc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(232,194,90,.25);background:linear-gradient(160deg,#1a150d,#0a0806);color:#f0e2bf;font:inherit;cursor:pointer}
+.lktc span{grid-row:span 2;font-size:1.3rem}.lktc b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lktc small{font-size:.7rem;color:#a99a72}.lktc.on{border-color:#ffe08a;box-shadow:0 0 14px rgba(255,200,90,.25)}.lktc.on small{color:#8dffb0}
+@media (max-width:520px){.lksec button b{font-size:.58rem;letter-spacing:.04em}.lkbar .lkrg span small{display:none}}
 </style>`);
 function shEvents(inline) {
   const T = now(), E = evState();
@@ -32019,7 +32068,7 @@ function renderSheet0() {
   if (G.rangeHeld && sheet) { G.rangeLate = 1; return; }
   let w = $("#sheetwrap");
   let html = ({ aetsaga: shAetSaga, arena: shArena, league: shLeague, throne: shThrone, sealLed: shSealLed, liveBat: shLiveBat, aet: shAet, aettgt: shAetTgt, mimic: shMimic, carcinid: shCarcinid, hc: shHc, an: shAn2, pn: shPn, gstar: shGStar, gstars: shGStars, cnt: shCnt, planet: shPlanet, report: shReport, settings: shSettings, void: shVoid, assault: shAssault, targets: shTargets, node: shNode, bld: shBld, nexus: shNexus, skin: shSkin, find: shFind, pirate: shPirate, pyramid: shPyramid, wboss: shWboss, omega: shOmega, finale: shFinale, sboss: shSboss, matbox: () => { const s = SHOP[sheet.k]; if (!s) return ""; const f = fsOf(), tt = s.mbT; return `<div class="hd"><div><div class="chapter" style="color:${FS_TIER[tt][1]}">Material Selection Box</div><h2>${esc(s.n)}</h2><p class="note">${sheet.all && (S.items || {})[sheet.k] > 1 ? `Pick one for all ${S.items[sheet.k]} boxes: you get ${fmt(MB_N[tt] * S.items[sheet.k])} × ${FS_TIER[tt][0]} of it.` : `Pick one: you get ${MB_N[tt]} × ${FS_TIER[tt][0]} of it.`}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div><div class="fsmb">${Object.keys(FS_MATS).map(m => `<button class="btn" data-act="matboxPick" data-v="${m}" style="--tc:${FS_TIER[tt][1]}"><i class="fsmi lg fsmat-${m}"></i><b>${FS_MATS[m][0]}</b><small>you have ${fmt(f.mats[fsMatKey(m, tt)] || 0)}</small></button>`).join("")}</div>`; }, fctl: shFctl, station: shStation, ally: shAlly, layers: shLayers, tile: shTile, graphics: shGfx, cuberes: shCubeRes, basedet: shBaseDet, planets: shPlanets, fo: shFo, allymem: shAllyMem, altools: () => { const a = myAlly(); return a ? `<div class="hd"><div><div class="chapter">[${esc(a.tag)}] ${esc(a.name)}</div><h2>${allyRank(a, G.me) === "lead" ? "Leader" : "Captain"} tools</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${allyTools(a) || '<p class="note">Only the leader and captains have these tools.</p>'}` : ""; },
-    yard: shYard, labs: shLabs, flagship: shFlag, sound: shSound, shop: shShop, pack: shPack, packadmin: shPackAdmin, moddesk: shModDesk, modnote: shModNote, vip: shVip, spyrep: shSpyRep, spysend: shSpySend, repshare: shRepShare, stress: shStress, bosslab: shBossLab, cubepick: shCubePick, binsun: shBinSun, health: shHealth, howto: shHowTo, fbinbox: shFbInbox, events: shEvents, xc: shXc, armory: shArmory, sets: shSets, ach: shAch, archives: shArch, depot: shDepot, inv: shInv, premium: shPrem, avatars: shAvatars, detail: shDetail, faction: shFaction, profile: shProfile, wardrobe: shWardrobe, chamber: shChamber, vault: shVault, titan3d: shTitan3D, ranks: shRanks, friends: shFriends, chat: shChat,
+    yard: shYard, labs: shLabs, flagship: shFlag, sound: shSound, shop: shShop, pack: shPack, packadmin: shPackAdmin, moddesk: shModDesk, modnote: shModNote, vip: shVip, spyrep: shSpyRep, spysend: shSpySend, repshare: shRepShare, stress: shStress, bosslab: shBossLab, cubepick: shCubePick, binsun: shBinSun, health: shHealth, howto: shHowTo, fbinbox: shFbInbox, events: shEvents, xc: shXc, armory: shArmory, sets: shSets, ach: shAch, archives: shArch, depot: shDepot, inv: shInv, premium: shPrem, avatars: shAvatars, detail: shDetail, faction: shFaction, profile: shProfile, wardrobe: shWardrobe, chamber: shChamber, vault: shVault, lktitle: () => lkTitleHTML(), titan3d: shTitan3D, ranks: shRanks, friends: shFriends, chat: shChat,
     advlog: shAdvLog, omen: shOmen2, depths: (...a) => shDepths(...a), clog: shCLog, mastery: () => `<div class="hd"><div><div class="chapter">Progression</div><h2>Path to Mastery</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${mMastery()}` })[sheet.type]();
   if (!html) { closeSheet(); return; }
   try { html = evkWrap(html); } catch (e) {} /* v805 */

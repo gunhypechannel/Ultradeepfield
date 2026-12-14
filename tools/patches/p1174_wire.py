@@ -36,7 +36,7 @@ rep('<button class="ctile deptile" style="--c:#e8c25a" data-act="pydOpen">',
 JS = r'''
 /* ---------- v1174 the Sanctuary tile ---------- */
 function xsTileTxt() { try { const L = xsLvl(); if (!L) return "Hatch eggs from hunts"; const X = xsOf(); return `Lv.${L} · ${X.hab.length} creature${X.hab.length === 1 ? "" : "s"}${X.eggs.length ? ` · ${X.eggs.length} egg${X.eggs.length === 1 ? "" : "s"}` : ""}`; } catch (e) { return "Hatch eggs from hunts"; } }
-setTimeout(() => Object.assign(ACT, { xsMenu: () => { try { closeSheet(); } catch (e) {} setTimeout(() => openSheet({ type: "bld", k: "sanct", pid: null }), 60); } }), 20);
+setTimeout(() => Object.assign(ACT, { xsMenu: () => { try { closeSheet(); } catch (e) {} setTimeout(() => openSheet({ type: "detail", kind: "b", k: "sanct", qty: 1, tab: xsLvl() ? 1 : 0 }), 60); } }), 20);
 document.head.insertAdjacentHTML("beforeend", `<style>.xstile .xsic{display:grid;place-items:center;font-size:1.35rem;color:#6fffb0;text-shadow:0 0 10px rgba(111,255,176,.55)}</style>`);
 '''
 rep("function shEvents(inline) {", JS + "function shEvents(inline) {")
