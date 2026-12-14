@@ -439,6 +439,10 @@
     browse: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse2", { p_set: o.set || "", p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); }, /* v1114 with the set filter */
     browse1: function (o) { o = o || {}; return need().then(function () { return run(sb.rpc("xc_browse", { p_cat: o.cat || "", p_rar: o.rar || 0, p_q: o.q || "", p_sort: o.sort || "price_asc", p_off: o.off || 0, p_lim: o.lim || 20 })); }); },
     mine: function () { return need().then(function () { return run(sb.rpc("xc_mine")); }); },
+    /* v1190 seller upgrades (◆ only) */
+    perkGet: function () { return need().then(function () { return run(sb.rpc("xc_perk_get")); }); },
+    perkSlot: function (to) { return need().then(function () { return run(sb.rpc("xc_perk_slot", { p_to: to | 0 })); }); },
+    feature: function (id) { return need().then(function () { return run(sb.rpc("xc_feature", { p_id: id })); }); },
     inbox: function () { return need().then(function () { return run(sb.rpc("xc_inbox_list")); }); },
     ack: function (ids) { return need().then(function () { return run(sb.rpc("xc_ack", { p_ids: ids })); }); },
     /* v1114 buy orders (credits held by the Exchange), price history, the market pulse, galaxy announcements */
