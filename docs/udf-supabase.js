@@ -558,6 +558,12 @@
     claim: function (a) { return need().then(function () { return run(sb.rpc("throne_claim", { p_ally: a })); }); },
     title: function (u, t) { return need().then(function () { return run(sb.rpc("throne_title", { p_uid: u, p_title: t || "" })); }); }
   };
+  window.udfFr = { /* v1185 friend requests */
+    list: function () { return need().then(function () { return run(sb.rpc("fr_list")); }); },
+    send: function (u) { return need().then(function () { return run(sb.rpc("fr_send", { p_to: u })); }); },
+    respond: function (u, ok) { return need().then(function () { return run(sb.rpc("fr_respond", { p_from: u, p_ok: !!ok })); }); },
+    end: function (u) { return need().then(function () { return run(sb.rpc("fr_end", { p_u: u })); }); }
+  };
   window.udfXs = { /* v1090 sanctuaries on show */
     publish: function (n, d) { return need().then(function () { return run(sb.rpc("xs_publish", { p_name: String(n || "").slice(0, 40), p_data: d })); }); },
     list: function () { return need().then(function () { return run(sb.rpc("xs_list")); }); },
