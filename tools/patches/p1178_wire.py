@@ -165,7 +165,7 @@ function lkSel(sc) { if (sheet.type === "wardrobe") return sc.querySelector(".cw
 function lkBar(sc) { sc.querySelectorAll(".lkpx").forEach(e => e.classList.remove("lkpx")); const old = sc.querySelector(".lkeq"); if (old) old.remove();
   const body = e => e && !e.closest(".lkhd,.lkeq,.lkmd"), q = sel => [...sc.querySelectorAll(sel)].find(body), B = [];
   const px = (el, label, cls) => { if (!el || el.disabled) return; el.classList.add("lkpx"); B.push([label || el.textContent.trim(), cls || (el.classList.contains("amber") ? "amber" : "ghost"), el]); };
-  let name = "", status = ""; const card = lkSel(sc), key = card ? lkCardKey(card) : "", locked = !!card && (card.classList.contains("lock") || card.classList.contains("dim"));
+  let name = "", status = ""; const card = lkSel(sc), key = card ? lkCardKey(card) : "", locked = !!card && !card.classList.contains("on") && (card.classList.contains("lock") || card.classList.contains("dim"));
   if (card) { name = ((card.querySelector("b") || {}).textContent || "").trim(); status = ((card.querySelector("small") || {}).textContent || "").trim(); }
   const nb = q(".cwbar"); if (nb) { nb.classList.add("lkpx"); status = ((nb.querySelector("span") || {}).textContent || "").trim(); px(nb.querySelector("[data-act=cwRevert],[data-act=cmRevert]")); px(nb.querySelector("[data-act=cwSave],[data-act=cmSave]"), "", "amber"); }
   else if (sheet.type === "wardrobe") { px(q(".cwsb [data-act=cwEq]")); if (locked) px(q(".cwsb [data-act=vpOpen],.cwsb [data-act=cwTab]"), "How to get it"); }
