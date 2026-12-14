@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1185;
+const GAME_V = 1186;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -21220,6 +21220,17 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .frow.frin{border-color:rgba(255,211,106,.45);background:rgba(255,200,90,.06)}
 .frvis{display:flex;align-items:center;gap:8px;margin:6px 0}.frvis small{flex:1;color:var(--muted,#a99ec4)}
 </style>`);
+
+/* ---------- v1186 freeze attribution: the heavy parts of a frame, timed ---------- */
+const PFZ = { c: {} };
+function pfzAdd(k, ms) { if (ms > 2) PFZ.c[k] = (PFZ.c[k] || 0) + ms; }
+function pfzTop() { const L = Object.entries(PFZ.c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ":" + Math.round(v)).join(","); PFZ.c = {}; return L; }
+{ const T = (k, f) => function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { pfzAdd(k, performance.now() - t); } };
+  try { pnStaDraw = T("titan3d", pnStaDraw); } catch (e) {} try { bFinalLay = T("layout", bFinalLay); } catch (e) {} try { battleSim = T("sim", battleSim); } catch (e) {} try { simulate = T("sim", simulate); } catch (e) {}
+  try { bossHd = T("bosshd", bossHd); } catch (e) {} try { bpPaint = T("backdrop", bpPaint); } catch (e) {} try { texCanvas = T("texture", texCanvas); } catch (e) {} try { bmvDraw = T("bossmoves", bmvDraw); } catch (e) {}
+  try { hfxOver = T("hullfx", hfxOver); } catch (e) {} try { hfxUnder = T("hullfx", hfxUnder); } catch (e) {} try { cineDirect = T("cine", cineDirect); } catch (e) {}
+  try { const g0 = glowSprite; glowSprite = function (kind) { if (GSPR[kind]) return GSPR[kind]; const t = performance.now(); try { return g0.apply(this, arguments); } finally { pfzAdd("glowbuild", performance.now() - t); } }; } catch (e) {}
+  try { const s0 = shipArtSoon; shipArtSoon = function () { const t = performance.now(); try { return s0.apply(this, arguments); } finally { pfzAdd("shipart", performance.now() - t); } }; } catch (e) {} }
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -22719,12 +22730,12 @@ function pfBench() { const run = () => { const t0 = performance.now(); let a = 0
 try { pfBench(); } catch (e) {}
 function pfCpu(ms) { try { if (!(ms >= 0) || !G.ready || ms > 5000) return; const k = pfKey(), c = (PF.cpu || (PF.cpu = {}))[k] || (PF.cpu[k] = [0, 0, 0]); c[0]++; c[1] += ms; if (ms > 12) c[2]++; } catch (e) {} }
 function pfKey() { try { return battle ? "battle" : (view || "?") + (sheet ? "+panel" : ""); } catch (e) { return "?"; } }
-function pfFrame(rd) { if (!(rd > 0) || rd > 20000 || !G.ready || performance.now() - (G.pfOk || (G.pfOk = performance.now())) < 4000) return; /* start-up loading is not play */ const k = pfKey(), s = PF.vw[k] || (PF.vw[k] = [0, 0, 0, 0, 0]); s[0]++; s[1] += rd; if (rd > 34) s[2]++; if (rd > 50) s[3]++; if (rd > s[4]) s[4] = rd;
+function pfFrame(rd) { if (!(rd > 0) || rd > 20000 || !G.ready || performance.now() - (G.pfOk || (G.pfOk = performance.now())) < 4000) return; /* start-up loading is not play */ const k = pfKey(), s = PF.vw[k] || (PF.vw[k] = [0, 0, 0, 0, 0]); try { if (rd <= 700) PFZ.c = {}; } catch (e) {} s[0]++; s[1] += rd; if (rd > 34) s[2]++; if (rd > 50) s[3]++; if (rd > s[4]) s[4] = rd;
   if (G.evCur) { const e = (PF.ev || (PF.ev = {}))[G.evCur] || (PF.ev[G.evCur] = [0, 0, 0, 0, 0]); e[0]++; e[1] += rd; if (rd > 34) e[2]++; if (rd > 700) e[3]++; } /* v479 per event and stage */
-  if (rd > 700) { PF.frz.push([Math.round(rd), k, Date.now()]); if (PF.frz.length > 12) PF.frz.shift(); try { crumb(`freeze ${(rd / 1000).toFixed(1)} s on ${k}`); } catch (e) {} } }
+  if (rd > 700) { PF.frz.push([Math.round(rd), k, Date.now(), pfzTop()]); if (PF.frz.length > 12) PF.frz.shift(); try { crumb(`freeze ${(rd / 1000).toFixed(1)} s on ${k}`); } catch (e) {} } }
 function pfRec(P, end) { const vw = {}; let n = 0, ms = 0; for (const k in P.vw) { const s = P.vw[k]; if (s[0] < 30) continue; vw[k] = [s[0], Math.round(s[1]), s[2], s[3], Math.round(s[4])]; n += s[0]; ms += s[1]; }
   if (n < 600) return null; let mem = ""; try { if (performance.memory) mem = Math.round(performance.memory.usedJSHeapSize / 1e6) + " MB"; } catch (e) {}
-  return { kind: "perf", status: "log", at: Date.now(), now: P.v, end, dur: Math.round(ms / 1000), fps: Math.round(n * 1000 / ms * 10) / 10, vw: JSON.stringify(vw), frz: JSON.stringify(P.frz || []).slice(0, 900), errs: (P.errs || []).slice(0, 8).join(" | ").slice(0, 900),
+  return { kind: "perf", status: "log", at: Date.now(), now: P.v, end, dur: Math.round(ms / 1000), fps: Math.round(n * 1000 / ms * 10) / 10, vw: JSON.stringify(vw), frz: JSON.stringify(P.frz || []).slice(0, 1800), errs: (P.errs || []).slice(0, 8).join(" | ").slice(0, 900),
     device: hqDev(), w: innerWidth, h: innerHeight, dpr: devicePixelRatio, pr: P.pr || 0, gpu: P.gpu || "", preset: P.preset || "", hz: P.hz || 0, mem, ev: JSON.stringify(P.ev || {}).slice(0, 900), map: P.map || "", gl: P.gl || "", bench: P.bench || 0, cpu: JSON.stringify(Object.fromEntries(Object.entries(P.cpu || {}).map(([k, c]) => [k, [c[0], Math.round(c[1]), c[2]]]))).slice(0, 600) }; }
 /* v479 this session's per-event numbers, for Boss Lab: [frames, ms, slow, freezes, attacks] per event:stage */
 function evMetricsHTML() { const E = PF.ev || {}, ks = Object.keys(E); if (!ks.length) return ""; return `<details class="note" style="margin:4px 0 8px"><summary>This session, by event</summary>${ks.map(k => { const e = E[k]; return `${esc(k.replace(":", " · "))}: ${Math.round(e[1] / 1000)} s · ${e[1] ? (e[0] * 1000 / e[1]).toFixed(0) : 0} fps · ${e[2]} slow · ${e[3]} freezes · ${e[4] || 0} attacks`; }).join("<br>")}</details>`; }
@@ -41919,7 +41930,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
         if (!lo && !MON[q.k] && !(busy && j > 1)) { /* v651 living things have no engines. v83: big fights give plumes to the front two hulls only. v75 engines: a tapered plume with a white-hot core that flickers, longer under thrust */ const ex0 = sx - face * sz * .48, fl = 1 + .22 * Math.sin(t * .031 + i * 2.1 + j), pl = sz * (moving ? .7 : .32) * fl * (1 - rv * .78), pw = sz * (moving ? .09 : .07) * (1 - rv * .35);
           ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= .9; ctx.drawImage(glowSprite(iaSqO(q, col)), face > 0 ? ex0 - pl * 1.6 : ex0 - pl * .4, sy - pw * 1.6, pl * 2, pw * 3.2);
           ctx.drawImage(glowSprite(iaSqC(q)), ex0 - pw * 1.3, sy - pw * 1.3, pw * 2.6, pw * 2.6);
-          if (rv > .03 && !dying) { /* v255 retro thrust: the main drive drops to a glow and paired jets fire forward from the bow, angled a little outward */ const rx = sx + face * sz * .34, rl = sz * .34 * rv * fl, rw = sz * .05; for (const oy of [-.055, .055]) { const ry = sy + oy * sz; ctx.save(); ctx.translate(rx, ry); ctx.rotate(oy * 1.9 * face); ctx.globalAlpha = .95 * rv; ctx.drawImage(glowSprite(col.gk), face > 0 ? -rl * .08 : -rl * 1.92, -rw, rl * 2, rw * 2); ctx.globalAlpha = rv; ctx.drawImage(glowSprite("#ffffff"), face > 0 ? 0 : -rl * .7, -rw * .4, rl * .7, rw * .8); ctx.restore(); } }
+          if (rv > .03 && !dying) { /* v255 retro thrust: the main drive drops to a glow and paired jets fire forward from the bow, angled a little outward */ const rx = sx + face * sz * .34, rl = sz * .34 * rv * fl, rw = sz * .05; for (const oy of [-.055, .055]) { const ry = sy + oy * sz; ctx.save(); ctx.translate(rx, ry); ctx.rotate(oy * 1.9 * face); ctx.globalAlpha = .95 * rv; ctx.drawImage(glowSprite(col.gk || (col.gk = `rgba(${col.glow},1)`)), face > 0 ? -rl * .08 : -rl * 1.92, -rw, rl * 2, rw * 2); ctx.globalAlpha = rv; ctx.drawImage(glowSprite("#ffffff"), face > 0 ? 0 : -rl * .7, -rw * .4, rl * .7, rw * .8); ctx.restore(); } }
           ctx.globalAlpha = dying ? 1 - dk : 1; ctx.globalCompositeOperation = "source-over"; }
         drawSide(ctx, q.k, sx, sy, sz, acc3 || (q.acc || b.acc[q.side]), fs2, true); if (acc3b && w3 > .02) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * w3; drawSide(ctx, q.k, sx, sy, sz, acc3b, fs2, true); ctx.globalAlpha = ga; } // v416 cross-fade to the next pose
         /* v78 dynamic light: explosions, beams and muzzle flashes light up nearby hulls in their own colour */
