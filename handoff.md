@@ -1270,3 +1270,9 @@ Per-version detail is in **Recent versions** below. The big themes:
   dep_ally (view; creates the week's raid row), dep_ally_claim(m) at 100/250/500/1000 combined wbest, dep_raid_hit(dmg) once/UTC day capped 1500+120*best(≤150),
   hull 6000+3000*members, dep_raid_claim when fallen and you struck. Tables dep_ally_claim, dep_raid, dep_raid_hit, dep_raid_claim.
 - p1170: Alliance tablet (milestones, members, raid card with Warden painting w{raid.w}, HP bar, strike = sim vs pydForce(best+10), cine then hit).
+
+## v1171-v1172
+- v1171: Depths Warden battles name the Warden in the defender header (was "The Hive").
+- v1172: .sheet children flex-shrink:0 (overflow-hidden buttons were collapsing on long pages, e.g. profile Block/Report), solid sheet background,
+  profile reorder (Bio → Record → showcases), alliance honours on own row, Block/Report as small links, owner freeze tools under Moderation.
+- Breakout re-render stopped at the 2 h background limit (done: m2 prison/eye/resist/first; mw2 prison/eye/resist/first/cascade/lastchain). Not restarted.
