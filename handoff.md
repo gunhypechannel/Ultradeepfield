@@ -1284,3 +1284,4 @@ Per-version detail is in **Recent versions** below. The big themes:
   fmWeeks k{w}log radio lines now spoken; Xeno Sanctuary menu tile (ACT.xsMenu → bld sanct).
 - v1175: The Locker: drawers chamber/avatars/wardrobe/armory/flagship(tab gear)/sets/inv/vault; sheet.lk flag set by openSheet wrapper (not flagship);
   lkDecor injects stage after renderSheet and hides the native .hd; style rating lkStyle() published as myPub().lks; profile has one Locker button; menu tile.
+- v1176: wide battle fields (W/(bot-top) > 1.3, b.wideF) size ships so formations cover ~44% of the field instead of 58%×1.45 (less overlap); battle orientation untouched (owner: don't change the look). Sanctuary + Locker icons in the Game Menu top grid; Sanctuary ctile removed.
