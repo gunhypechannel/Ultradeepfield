@@ -1259,3 +1259,8 @@ Per-version detail is in **Recent versions** below. The big themes:
   rewards fly in with chimes, step/door/choir sounds, Warden portrait gallery, Warden entrance = painting living-still (cine 7.4 s),
   Signature ceremony shows the Warden, Warden battles use the Warden painting as arena. shDepths sheet map now calls through (reassignable).
 - Fix: 3D Xeno Sanctuary ✕ (close listener was bound to the photo button, first .xs3x).
+
+## v1169 Codex, Signature Book, Keeper Binding
+- SQL tools/sql/dep_v3.sql (migration dep_v3_keeper_binding): inv_lt keeps kst (1-5, vkp only); dep_bind(target, food, key): same slot, food tier >= target, food hold/not lk/not sg; +1 star.
+- p1169: Codex tiers from dep_state.kills (1/3/10 → +3/6/10% attack vs that Warden, pydCodexK in pydFight), Codex page modal (tap a portrait),
+  Signature Book tablet, Forge tablet = Keeper Binding + Trade-Up. Stars: +3% stats each (fsItemStats), shown after the name.
