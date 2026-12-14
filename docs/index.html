@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1182;
+const GAME_V = 1183;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -21092,6 +21092,38 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .lkkeep i{font-style:normal;font-size:1.3rem;color:var(--kc);text-shadow:0 0 10px var(--kc)}.lkkeep b{color:#fff;font:700 .92rem Georgia,serif}.lkkeep small{color:#cfc4ea;font:italic .78rem/1.4 Georgia,serif}.lkkeep em{font-style:normal;color:#a99ec4;font-size:.68rem}
 .lkkp{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.lkkp u{display:block;height:100%;background:var(--kc)}
 </style>`);
+
+/* ---------- v1183 the last layout pass: Cube Destroyers in their corners, nothing inside a giant, formations spaced ---------- */
+function bFinalLay(b, scr, Q, W, H, top, bot, real) { if (!scr || !Q) return; const x0 = W * .02, x1 = W * .98, y0 = top, y1 = bot, FH = Math.max(1, y1 - y0), seen = new Set(), fp = {};
+  for (const P of (b.lastP || [])) fp[P.i] = P; const fpI = i => { const P = fp[i], p = scr[i]; if (P && P.rx) { const k = p && p.s && P.s0 ? p.s / P.s0 : 1; return [P.rx * k, P.ry * k]; } return [W * .03, H * .03]; };
+  for (const P of (b.lastP || [])) if (scr[P.i] && P.s0 == null) P.s0 = scr[P.i].s;
+  const alive = i => b.n[i] > 0 || (b.deadAt[i] != null && (b.simT || 0) - b.deadAt[i] < .6);
+  const giantK = k => !!(typeof TITAN_LEN !== "undefined" && TITAN_LEN[k]) || !!BOSSK[k] || (MON[k] && typeof bBig === "function" && bBig(k));
+  /* 1. Cube Destroyers: their own side's rear corner, size capped, eased in once and then held */
+  const CD = b.cdC || (b.cdC = {}), cnt = { a: 0, d: 0 }, k0 = Math.min(1, (real || 16) / 600), Bs = [];
+  Q.forEach((q, i) => { if (!q || q.k !== "worldbreaker" || !scr[i] || b.superSide === q.side || !alive(i)) return; const p = scr[i] = Object.assign({}, scr[i]); let [rx, ry] = fpI(i);
+    const cap = Math.min(FH * .34, W * .2) / Math.max(1, ry * 2), sc = Math.min(1, cap); p.s *= sc; rx *= sc; ry *= sc;
+    const n = cnt[q.side]++, low = q.side === "a", left = n % 2 === 0, tx = left ? x0 + rx * .9 : x1 - rx * .9, ty = low ? y1 - ry * .95 : y0 + ry * .9;
+    const c = CD[i] || (CD[i] = { x: p.x, y: p.y }); c.x += (tx - c.x) * k0; c.y += (ty - c.y) * k0; p.x = c.x; p.y = c.y; Bs.push({ x: p.x, y: p.y, rx: rx * .85, ry: ry * .85, side: "*" }); seen.add(p); });
+  /* 2. the giants and bosses everyone keeps clear of */
+  if (b.superSide && b.scC) { const Lc = Math.min(W, H) * .62, wb = b.r && (b.r.wb || b.r.sbk || b.r.omega); Bs.push({ x: b.scC.x, y: b.cyF != null ? b.cyF : b.scC.y, rx: wb ? Math.min(W * .3, Lc * .62) : Lc * .44, ry: wb ? Math.min(FH * .44, Lc * .52) : Lc * .44, side: b.superSide }); }
+  const isB = new Set(); Q.forEach((q, i) => { if (!q || !scr[i]) return; if (q.k === "worldbreaker" && b.superSide !== q.side) { isB.add(i); return; } if (b.superSide && q.side === b.superSide) { isB.add(i); return; }
+    const pnT = b.pnTF && q.role === "station" && PN_M[q.k]; if ((b.anb && i === b.anb.i) || (b.pnb && i === b.pnb.i) || pnT || giantK(q.k)) { isB.add(i); if (!alive(i)) return;
+      if (pnT) Bs.push({ x: scr[i].x, y: scr[i].y, rx: W * .2, ry: FH * .3, side: q.side }); else { const [rx, ry] = fpI(i); Bs.push({ x: scr[i].x, y: scr[i].y, rx: rx * .9, ry: ry * .9, side: q.side }); } } });
+  /* 3. everyone else: out of the giants, then spaced */
+  const M = []; Q.forEach((q, i) => { const p = scr[i]; if (!p || isB.has(i) || !alive(i) || seen.has(p)) return; seen.add(p); const [rx, ry] = fpI(i); M.push({ i, p, x: p.x, y: p.y, rx: rx * .82, ry: ry * .82, side: q.side }); });
+  if (!M.length) return;
+  const out = m => { for (const B of Bs) { if (B.side === m.side) continue; const ax = B.rx + m.rx, ay = B.ry + m.ry, dx = m.x - B.x, dy = m.y - B.y, dn = Math.hypot(dx / ax, dy / ay); if (dn >= 1.02) continue;
+      let ux = dx / ax, uy = dy / ay; if (Math.hypot(ux, uy) < .05) { ux = B.x < W / 2 ? 1 : -1; uy = 0; } const l = Math.hypot(ux, uy); ux /= l; uy /= l; let nx = B.x + ux * ax * 1.04, ny = B.y + uy * ay * 1.04;
+      if (ny < y0 + m.ry * .6 || ny > y1 - m.ry * .6) { ny = clamp(ny, y0 + m.ry * .6, y1 - m.ry * .6); const r = 1 - ((ny - B.y) / ay) ** 2; const wx = r > 0 ? Math.sqrt(r) * ax * 1.04 : 0; nx = B.x + (dx >= 0 ? 1 : -1) * Math.max(wx, Math.abs(nx - B.x)); }
+      if (nx < x0 + m.rx * .6 || nx > x1 - m.rx * .6) { nx = clamp(nx, x0 + m.rx * .6, x1 - m.rx * .6); const r = 1 - ((nx - B.x) / ax) ** 2; const wy = r > 0 ? Math.sqrt(r) * ay * 1.04 : 0; ny = clamp(B.y + (dy >= 0 ? 1 : -1) * wy, y0 + m.ry * .6, y1 - m.ry * .6); }
+      m.x = nx; m.y = ny; } };
+  for (const m of M) out(m);
+  for (let it = 0; it < (M.length > 40 ? 4 : 7); it++) { for (let a = 0; a < M.length; a++) for (let c = a + 1; c < M.length; c++) { const A = M[a], C = M[c], dx = C.x - A.x, dy = C.y - A.y, ox = (A.rx + C.rx) * 1.08 - Math.abs(dx), oy = (A.ry + C.ry) * 1.08 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue;
+      if (ox / (x1 - x0) < oy / FH) { const sx = (dx >= 0 ? 1 : -1) * ox * .5; A.x -= sx; C.x += sx; } else { const sy = (dy >= 0 ? 1 : -1) * oy * .5; A.y -= sy; C.y += sy; } }
+    for (const m of M) { m.x = clamp(m.x, x0 + m.rx * .6, x1 - m.rx * .6); m.y = clamp(m.y, y0 + m.ry * .6, y1 - m.ry * .6); out(m); } }
+  const C0 = b.clr || (b.clr = {}), k = Math.min(1, (real || 16) / 420);
+  for (const m of M) { const c = C0[m.i] || (C0[m.i] = { x: 0, y: 0 }); c.x += ((m.x - m.p.x) - c.x) * k; c.y += ((m.y - m.p.y) - c.y) * k; m.p.x += c.x; m.p.y += c.y; } }
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -41725,7 +41757,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     const mx = use.reduce((a, i) => a + scr[i].x, 0) / use.length, my = use.reduce((a, i) => a + scr[i].y, 0) / use.length; let tx, ty; [tx, ty] = (b.r.wb || b.r.sbk || b.r.omega) ? wbFitC(b, W, H, mx, my) : [b.r.wb && W < H ? W / 2 : clamp(mx, W * .22, W * .78), clamp(my, H * .28, H * .72)];
     if (!b.scC) b.scC = { x: tx, y: ty }; else { const k = Math.min(1, real / 500); b.scC.x += (tx - b.scC.x) * k; b.scC.y += (ty - b.scC.y) * k; }
     const R0 = Math.min(W, H) * .2; idx.forEach((i, k) => { const a = k * 2.399, rr = R0 * (.25 + .55 * ((k * .618) % 1)); scr[i] = { x: b.scC.x + Math.cos(a) * rr, y: b.scC.y + Math.sin(a) * rr * .8, s: 1 }; }); }
-  try { bClearBoss(b, scr, Q, W, H, top, bot, real); } catch (e) {} /* v1181 nothing stands inside a boss */
+  try { bFinalLay(b, scr, Q, W, H, top, bot, real); } catch (e) {} /* v1183 the Cube Destroyer's corner and the spacing, last of all */
   /* v78 light sources this frame (from the effects already on screen): blasts, beam impacts and muzzle flashes */
   const lights = []; if (!lo) { for (const o of b.flashes) { const k = (t - o.t) / o.life; if (k >= 0 && k < 1) lights.push({ x: o.x, y: o.y, r: o.r * 4, I: (1 - k) * 1.1, c: [255, 225, 190] }); }
     for (const m of b.beams) { const A = scr[m.s], E = scr[m.e], age = T - m.t0; if (!A || !E || age < m.charge || m.sb) continue; const c = (Q[m.s] || {}).k === "worldbreaker" ? [255, 60, 40] : m.side === "a" ? [120, 225, 255] : [255, 140, 110]; lights.push({ x: E.x, y: E.y, r: W * .16, I: .9, c }, { x: (A.x + E.x) / 2, y: (A.y + E.y) / 2, r: W * .12, I: .45, c }); }
