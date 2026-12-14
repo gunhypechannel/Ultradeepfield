@@ -1264,3 +1264,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 - SQL tools/sql/dep_v3.sql (migration dep_v3_keeper_binding): inv_lt keeps kst (1-5, vkp only); dep_bind(target, food, key): same slot, food tier >= target, food hold/not lk/not sg; +1 star.
 - p1169: Codex tiers from dep_state.kills (1/3/10 → +3/6/10% attack vs that Warden, pydCodexK in pydFight), Codex page modal (tap a portrait),
   Signature Book tablet, Forge tablet = Keeper Binding + Trade-Up. Stars: +3% stats each (fsItemStats), shown after the name.
+
+## v1170 Alliance Descent + Echo raid
+- SQL tools/sql/dep_v4.sql (migrations dep_v4_alliance_descent_raid, dep_v4b_raid_hull): alliance = docs path alliances/<id> with data.members keyed by uid.
+  dep_ally (view; creates the week's raid row), dep_ally_claim(m) at 100/250/500/1000 combined wbest, dep_raid_hit(dmg) once/UTC day capped 1500+120*best(≤150),
+  hull 6000+3000*members, dep_raid_claim when fallen and you struck. Tables dep_ally_claim, dep_raid, dep_raid_hit, dep_raid_claim.
+- p1170: Alliance tablet (milestones, members, raid card with Warden painting w{raid.w}, HP bar, strike = sim vs pydForce(best+10), cine then hit).
