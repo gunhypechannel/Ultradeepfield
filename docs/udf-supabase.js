@@ -506,6 +506,13 @@
     blackGet: function () { return need().then(function () { return run(sb.rpc("xc_black_get")); }); },
     blackBuy: function (slot, key) { return need().then(function () { return run(sb.rpc("xc_black_buy", { p_slot: slot, p_key: key })); }); },
     wheelBet: function (mult, key) { return need().then(function () { return run(sb.rpc("xc_wheel_bet", { p_mult: mult, p_key: key })); }); },
+    depView: function () { return need().then(function () { return run(sb.rpc("dep_view")); }); },
+    depStart: function (key) { return need().then(function () { return run(sb.rpc("dep_start", { p_key: key })); }); },
+    depKey: function (key) { return need().then(function () { return run(sb.rpc("dep_buykey", { p_key: key })); }); },
+    depElixir: function (kind, key) { return need().then(function () { return run(sb.rpc("dep_elixir", { p_kind: kind, p_key: key })); }); },
+    depClear: function (floor, won, key) { return need().then(function () { return run(sb.rpc("dep_clear", { p_floor: floor, p_won: !!won, p_key: key })); }); },
+    depTop: function () { return need().then(function () { return run(sb.rpc("dep_top")); }); },
+    tradeUp: function (ids, key) { return need().then(function () { return run(sb.rpc("dep_tradeup", { p_ids: ids, p_key: key })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
