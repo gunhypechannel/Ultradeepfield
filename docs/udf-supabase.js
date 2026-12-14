@@ -521,6 +521,7 @@
     depRaidHit: function (dmg, key) { return need().then(function () { return run(sb.rpc("dep_raid_hit", { p_dmg: dmg, p_key: key })); }); },
     depRaidClaim: function (key) { return need().then(function () { return run(sb.rpc("dep_raid_claim", { p_key: key })); }); },
     depBind: function (target, food, key) { return need().then(function () { return run(sb.rpc("dep_bind", { p_target: target, p_food: food, p_key: key })); }); },
+    cosGift: function (cid, to) { return need().then(function () { return run(sb.rpc("cos_gift", { p_cid: cid, p_to: to })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
