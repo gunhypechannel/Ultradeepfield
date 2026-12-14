@@ -11382,7 +11382,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1161;
+const GAME_V = 1162;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -19737,6 +19737,24 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .lootb .lbh-hollow{color:#ffe2c0;border-color:rgba(255,138,26,.6);background:linear-gradient(100deg,rgba(150,70,10,.55),rgba(40,16,40,.6))}
 .lootb .lbh-anniv{color:#fff2c8;border-color:rgba(255,211,106,.6);background:linear-gradient(100deg,rgba(150,110,20,.55),rgba(20,50,60,.6))}
 </style>`);
+
+/* ---------- v1162 the base's finishing pass: sharper, cleaner, brighter glows ---------- */
+const COL_FS1162 = `uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float k; uniform vec2 px; uniform float aa; varying vec2 vUv;
+  vec3 at(vec2 o){ return texture2D(tS, vUv + o * px).rgb; }
+  float lu(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+  void main(){ vec3 c = at(vec2(0.)), n = at(vec2(0., 1.)), s = at(vec2(0., -1.)), e = at(vec2(1., 0.)), w = at(vec2(-1., 0.));
+    if (aa > .5) { float ln = lu(n), ls = lu(s), le = lu(e), lw = lu(w), lc = lu(c), mx = max(max(ln, ls), max(le, lw)), mn = min(min(ln, ls), min(le, lw));
+      float edge = smoothstep(.06, .22, mx - mn); vec3 bl = (n + s + e + w + c * 2.) / 6.; c = mix(c, bl, edge * .55); }
+    vec3 av = (n + s + e + w) * .25; c = clamp(c + (c - av) * .42, 0., 1.);
+    float l = lu(c); c = mix(vec3(l), c, 1.1); c = c * (1. + .08 * smoothstep(.25, .9, l)) - .015 * (1. - smoothstep(0., .25, l));
+    vec3 b = texture2D(tA, vUv).rgb * .85 + texture2D(tB, vUv).rgb * 1.05; gl_FragColor = vec4(clamp(c + b * k * (1. - c * .3), 0., 1.), 1.); }`;
+{ const o = colBloom; colBloom = function (W) { const B = o.apply(this, arguments); try { if (B && !B.v1162) { B.v1162 = 1; B.bright.uniforms.th.value = .74;
+      B.comp.uniforms.px = { value: new TH.Vector2(1 / 1024, 1 / 1024) }; B.comp.uniforms.aa = { value: B.ms ? 0 : 1 }; B.comp.uniforms.k.value = MOBILE ? .6 : .72; B.comp.fragmentShader = COL_FS1162; B.comp.needsUpdate = true;
+      const r0 = B.run; B.run = function () { try { const v = W.renderer.getDrawingBufferSize(new TH.Vector2()); B.comp.uniforms.px.value.set(1 / Math.max(2, v.x), 1 / Math.max(2, v.y)); } catch (e) {} return r0.apply(this, arguments); }; } } catch (e) {} return B; }; }
+/* stronger emission on every lit base material, once each */
+function colGlow1162(W) { if (!W || !W.scene || W.glowN === W.scene.children.length + Object.keys(W.blds || {}).length) return; W.glowN = W.scene.children.length + Object.keys(W.blds || {}).length;
+  W.scene.traverse(o => { for (let q = o; q; q = q.parent) if (q.name === "holB") return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (!m || m.v1162 || !m.emissive || m.transparent || m.wireframe) continue; m.v1162 = 1; const e = m.emissive; if (e.r + e.g + e.b > .02) m.emissiveIntensity = (m.emissiveIntensity == null ? 1 : m.emissiveIntensity) * 1.25; } }); }
+{ const d0 = drawColony; drawColony = function (t) { const r = d0.apply(this, arguments); try { if (C3 && ((colGlow1162.n = (colGlow1162.n || 0) + 1) % 30 === 0)) colGlow1162(C3); } catch (e) {} return r; }; }
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
