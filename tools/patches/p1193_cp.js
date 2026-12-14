@@ -29,7 +29,7 @@ const cpRelHas = f => Object.keys(S && S.relic || {}).some(f);
     if (get.tit) return cpRelHas(k => /^pn:/.test(k) && PN_M[k.slice(3)] === get.tit);
     if (get.cpn) return CM_CP.filter(c => c.id !== "mimpup" && (cmOf().own["cp:" + c.id] || (c.get && !c.get.cpn && !c.get.vt && G1(c.get)))).length >= get.cpn;
     if (get.xsq) return ((S.xs && S.xs.hab) || []).some(c => (c.rq | 0) >= get.xsq);
-    if (get.el) return ringX(get.el) >= 1 || ringT(get.el) >= 2;
+    if (get.el) return ringX(get.el) >= 2 || ringT(get.el) >= 1;
     if (get.relx) return cpRelHas(k => new RegExp(get.relx, "i").test(k));
     if (get.al) return !!(S && S.ally) && myCmdLv() >= get.al;
     if (get.astro) return ((S.r && S.r.astro) || 0) >= get.astro;
@@ -40,7 +40,7 @@ const cpRelHas = f => Object.keys(S && S.relic || {}).some(f);
     if (D) return `Win your first battle against ${D.n}, ${D.t} (its trophy relic hatches it)`;
     if (g.cpn) return `Own ${g.cpn} other companions: it learns to copy them`;
     if (g.xsq) return `Raise an Epic-or-better creature in the Xeno Sanctuary: your best one follows you`;
-    if (g.el) return `Expand your ${ELEM[g.el].n} rune ring once`;
+    if (g.el) return `Expand your ${ELEM[g.el].n} rune ring twice, or upgrade it once (now: ${ringX(g.el)} expansions, tier ${ringT(g.el)})`;
     if (g.relx) return `Win a trophy relic from a Cube Destroyer or the Omega Cube`;
     if (g.al) return `Join an alliance and reach commander level ${g.al}`;
     if (g.astro) return `Research Astrophysics to level ${g.astro}`;
@@ -110,7 +110,7 @@ const cpMood = () => { const m = S && S.cpMood; if (!m) return ""; const a = Dat
     if (id === "mimpup" && !other) { const own = CM_CP.filter(c => c.id !== "mimpup" && c.id !== "famil" && cmOf().own["cp:" + c.id]); if (own.length) { const c = own[Math.floor(Date.now() / 600000) % own.length]; h = h.replace(/<\/div>$/, `<div class="cpmimc">${c0(c.id)}</div></div>`); } }
     const extra = (lv >= 5 ? '<em class="cpf5"></em>' : "") + (lv >= 10 ? '<em class="cpf10"></em>' : "") + (!other && cmOf().eq.cp === id && cpMood() ? `<s class="cpmood ${cpMood()}"></s>` : "");
     if (extra) h = h.replace(/<\/div>$/, extra + "</div>"); if (!other && cmOf().eq.cp === id && cpMood()) h = h.replace('class="cmcp', `class="cmcp mood-${cpMood()}`); } catch (e) {} return h; }; }
-{ const s0 = cmStage; cmStage = function (L, opt) { const mine = !L || L.ally === undefined; const keep = [G.cpOther, G.cpOtherBond, G.cpOtherFam]; if (!mine) { G.cpOther = 1; G.cpOtherBond = L.cpb | 0; G.cpOtherFam = L.fam || null; }
+{ const s0 = cmStage; cmStage = function (L, opt) { const mine = !L || !L.cpUid || L.cpUid === G.me; const keep = [G.cpOther, G.cpOtherBond, G.cpOtherFam]; if (!mine) { const P = lkPubFor(L.cpUid) || {}; G.cpOther = 1; G.cpOtherBond = P.cpb | 0; G.cpOtherFam = P.fam || null; }
     try { return s0.apply(this, arguments); } finally { [G.cpOther, G.cpOtherBond, G.cpOtherFam] = keep; } }; }
 /* ---------- in battle: the companion itself, with its own slow behaviour ---------- */
 const CP_BSVG = { orb: `<svg viewBox="0 0 46 46"><defs><radialGradient id="o" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs><circle cx="23" cy="23" r="13" fill="url(#o)"/><ellipse cx="23" cy="23" rx="17" ry="5" fill="none" stroke="currentColor" stroke-width=".8" stroke-opacity=".7"/></svg>`,
