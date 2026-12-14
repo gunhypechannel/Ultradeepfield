@@ -516,6 +516,7 @@
     depBless: function (k, key) { return need().then(function () { return run(sb.rpc("dep_bless", { p_k: k, p_key: key })); }); },
     depShop: function (item, key) { return need().then(function () { return run(sb.rpc("dep_shop", { p_item: item, p_key: key })); }); },
     tradeUp: function (ids, key) { return need().then(function () { return run(sb.rpc("dep_tradeup", { p_ids: ids, p_key: key })); }); },
+    depBind: function (target, food, key) { return need().then(function () { return run(sb.rpc("dep_bind", { p_target: target, p_food: food, p_key: key })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
