@@ -1349,3 +1349,24 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Preview: cosvPrevHTML canvas + cosvTick (one rAF loop, started by a MutationObserver) drawing the same particles; label names the shape.
 - Frames: .cfr.fs-* (double, circuit, crystal, thorn, flame, halo, ring, dash) on non-art frames. Auras: cosRingTex2 styles (veil, twin, rune, storm, crown), moons per style, glow and moon swelling removed; preview .pau.as-*. Lasers untouched (battle look rule).
 - Checked: 31 trail previews side by side all distinct; glyph-ring trail on the map behind a flying fleet; wardrobe frame/aura pages render with style classes; probe [].
+
+## v1204 — steady battle camera (p1204_wire.py)
+- Owner video: everything kept resizing and moving in battle. drawBattle now fixes the camera once per battle (b.camFix): samples about 60 frames over the whole replay, 5–95 percentile box, sets c0 once. Battle look otherwise unchanged; lasers untouched.
+- Checked: Nexaris camera identical at simT 4 and 12; Battle Lab replays checked one at a time.
+
+## v1205 — boss and Titan fights play the Aexion fight's song (p1205_wire.py)
+- Owner: "the bosses and titans should be using the song from aexion dreadnought battle". Measured: the Aexion fight plays remix B (music_titan_b, via the v1111 finale rule). titanTrackOf returns "b" whenever bossFightOf(b) (world bosses incl. conduits/minions, super bosses, finale fights, every Titan). Anima and the Continuum keep their own. Convergence theme stands aside in a boss fight.
+- Checked: Battle Lab cases all report titanBattle() === "b".
+
+## v1206 — the Locker remastered (p1206_wire.py + p1206_lkx.js)
+- Owner: every tab needs varied loot worth grinding for. Deed pieces: ids <kind>X0..7 for all nine COS_K kinds (cxDef via cosDef wrapper). Earn-only by stats (cxStat: w wins, mo monsters, bo super bosses, pv players, dp Depths, sc style, bd bond, lv level, ti Titans = pn: relics); X7 = own the other seven. cxSync grants (on Wardrobe open, Title tab, every 20 s) and toasts.
+- Looks: banner patterns (CX_BP via cosBannerStyle, now let), frame styles hex/gear/laurel/prism (CSS), trail shapes feather/lattice/spiral/comet (COSV_TRS + cosvShape wrapper), aura styles, Advisor filters (advFxOf d.af), skinx coronas (cosvShape texture, turning, any painted skin). Living-skin corona no longer swells (all skins).
+- Chamber: CM_AU +8, CM_BG +6 (unused painted skins frostfire/forge/eden/bloom/aurum/amethyst) with get {dd:[stat,n]} in cmGetOk/cmHow. Title tab: 16 deed titles (CX_TT) with progress. Collection Book: a Deed page per kind.
+- Mastery: S.cosM[id] counts wins while worn (delta of rec.w, S.cosMw); I/II/III at 10/50/150; mastered frame gets .cfr.mst gold edge (own portrait). Set worn chip when 4+ pieces of one season are worn.
+- Rarity looks on .cwc (r-free/prem/set/myth), .cmcard and .iacard (rr-<rarity>): sheen 9 s, turning edge 14 s, drifting light 22 s; reduced-motion off. Nothing sold.
+- Checked in harness: 24 pieces granted from stats, all nine tabs render with deed cards and progress, chamber aura/backdrop deed cards, titles, trail on the map.
+
+## v1207 — the stalls from the owner's freeze reports (p1207_wire.py)
+- map3d 1.1–1.5 s = mapWarm in one go. Now mapWarmJobs/mapWarmStep: one job per ≥90 ms, never within 400 ms of a tap; driven by the park loop, the galaxy frame and a 150 ms interval off the map. Harness: 19 pieces, total ~1.8 s spread out (was one block).
+- bdraw 600–850 ms on boss fights = new WebGL context per fight. closeBattle now calls wbArtPark (keeps WBR.r/sc/cam, frees the model; iPhone still frees all). Harness: second Overlord fight first frame 1.0 s vs 5.3 s (swiftshader).
+- bake 0.4–1.2 s in battle = the Cube Destroyer's 23 aim poses. preBakeList adds worldbreaker ~p1..~p23 for attack fleets carrying Cube Destroyers.
