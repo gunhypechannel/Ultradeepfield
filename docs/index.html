@@ -11386,7 +11386,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1200;
+const GAME_V = 1201;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -28449,7 +28449,7 @@ function queueArt(c, make, draw) {
   ART_Q.push([c, make, draw]); if (artBusy) return; artBusy = true;
   // v66: bakes as many as fit in a time budget each frame (much more while a battle's intro is on screen), not just one
   const step = () => { const t0 = performance.now(), live = battle && !(battle.intro > 0), budget = battle && battle.intro > 0 ? 45 : battle ? 10 : 8; if (live && t0 < (queueArt.nx || 0)) { requestAnimationFrame(step); return; } /* v1058 a running battle gets its frames first */
-    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); return; } const [cv, mk, dr] = it; if (cv.isConnected) { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
+    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); return; } const [cv, mk, dr] = it; if (cv.isConnected) { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
     requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -51678,6 +51678,14 @@ const cpPainted = id => CP_ART.has(id) && id !== "famil";
     return `<div class="cmcp ${it.st} pt ${cls} ${mood}" style="${bl}--cc:${col}"><img src="art/cp/${f}.webp${CP_AV}" alt="" loading="lazy" decoding="async" draggable="false">${mim}${ex}</div>`; } catch (e) { return h; } }; }
 { const s1 = cpSprite; cpSprite = function (it, fam, lv) { if (!it || !cpPainted(it.id)) return s1.apply(this, arguments); const f = cpArtFile(it.id, lv | 0), key = "art|" + f; if (CP_IMG[key]) return CP_IMG[key];
     const im = new Image(); im.decoding = "async"; im.src = `art/cp/${f}.webp${CP_AV}`; return (CP_IMG[key] = { im, fam: null }); }; }
+
+/* ---------- v1201 freeze attribution v3: every big piece of a frame, by name ---------- */
+setTimeout(() => { const T = (k, f) => typeof f !== "function" || f.__pfz ? f : Object.assign(function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { pfzAdd(k, performance.now() - t); } }, { __pfz: 1 });
+  try { render = T("ui", render); } catch (e) {} try { renderSheet = T("sheet", renderSheet); } catch (e) {} try { flush = T("save", flush); } catch (e) {} try { syncPlayer = T("sync", syncPlayer); } catch (e) {}
+  try { advance = T("advance", advance); } catch (e) {} try { rebuild = T("rebuild", rebuild); } catch (e) {}
+  try { init3D = T("mapinit", init3D); } catch (e) {} try { draw3D = T("map3d", draw3D); } catch (e) {} try { map3DRebuild = T("maprebuild", map3DRebuild); } catch (e) {} try { overlay3D = T("mapover", overlay3D); } catch (e) {} try { fleet3D = T("mapfleet", fleet3D); } catch (e) {} try { mapBloom = T("mapbloom", mapBloom); } catch (e) {}
+  try { bglLight = T("bgl", bglLight); } catch (e) {} try { bglBackdrop = T("bgl", bglBackdrop); } catch (e) {} try { drawBattleFlags = T("bflags", drawBattleFlags); } catch (e) {} try { battleHUD = T("bhud", battleHUD); } catch (e) {}
+  try { cpEscDraw = T("cpesc", cpEscDraw); } catch (e) {} try { lkBfx = T("lkfx", lkBfx); } catch (e) {} }, 0);
 
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();

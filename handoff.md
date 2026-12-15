@@ -1331,3 +1331,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 - archImg wraps archImg0: missing own painting → ARCH_FB pick (existing art only) / E.img (path, or art/boss/<img>.webp) / ARCH_CATP by category / architects.webp; all archive imgs get onerror="this.remove()". ARCH_HAVE is built from docs/art/arch at build time.
 - archName wraps archName0: missing name → Five Gifts pair (E.th) or the category title; Dead Stars (choir) records now say "Chapter 2: The Dead Stars" instead of "A House".
 - Checked: every ARCH record at lv 1 and 2 resolves to an existing file (0 broken), 0 key subtitles; Five Gifts cards show the Elemental sigil paintings and the Convergence painting.
+
+## v1201 — freeze attribution v3 (p1201_wire.py)
+- First v1198 reports (owner's PC): battle stalls ~1 s, main thread busy throughout (lt), drawBattle only 0.4-0.5 s of it; map open 4.5 s with texture 0.4 s; the rest untimed.
+- Now timed by name (wrapped in a setTimeout(0) after the whole script, so later wrappers keep it): ui, sheet, save, sync, advance, rebuild, mapinit, map3d, maprebuild, mapover, mapfleet, mapbloom, bgl, bflags, bhud, cpesc, lkfx, and bake (each studio bake in queueArt).
+- Harness lead (swiftshader, not representative of GPU time): with the intro skipped, a Titan fight bakes its 24 animation poses (pn_nex ~f0-23) plus every hull side picture during the live battle, one stall per bake (0.2-0.8 s each in software GL). The next real reports will show whether bake is the owner's stall; if so: pre-bake monster poses before the fight or persist bakes.
+- Sweep: every static art/icons/models/films path in index.html exists; 58 sheets opened in the harness with no failed images and no code-name text; voice 404s in the harness are expected (voice lives in gunhypechannel/udf-media; spot-checked 6 ids exist).
