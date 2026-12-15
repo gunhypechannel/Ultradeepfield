@@ -57,7 +57,7 @@ function cosTrailMap(W, o, cu, path, pt, fs, t) { const d = cu.d, st = d.tr || "
   const cam = W.camera, V = cosTrailMap.v || (cosTrailMap.v = [new TH.Vector3(), new TH.Vector3()]);
   for (let i = 0; i < o.ct.length; i++) { const sp = o.ct[i], P = cosvPart(st, i, t), kk = path.k - P.u * stp; if (kk <= 0) { sp.visible = false; continue; }
     const q = ARC(path.a, path.b, kk), q2 = ARC(path.a, path.b, Math.min(1, kk + .002)); let dx = q2.x - q.x, dz = q2.z - q.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    sp.visible = true; sp.position.set(q.x + ox - dz * P.s * fs, q.y + oy + P.h * fs, q.z + oz + dx * P.s * fs); const SH = cosvSh(st, d.tr2, i); sp.scale.setScalar(fs * P.sz * SH[1]); sp.material.opacity = P.op;
+    sp.visible = true; sp.position.set(q.x + ox - dz * P.s * fs, q.y + oy + P.h * fs, q.z + oz + dx * P.s * fs); const SH = cosvSh(st, d.tr2, i); sp.scale.setScalar(fs * P.sz * SH[1] * (SH[0] === "orb" || SH[0] === "ember" || SH[0] === "void" ? 1 : .5)); sp.material.opacity = P.op;
     let rot = P.rot; if (SH[2] && cam) { V[0].set(q.x + ox, q.y + oy, q.z + oz).project(cam); V[1].set(q2.x + ox, q2.y + oy, q2.z + oz).project(cam); rot = Math.atan2((V[1].y - V[0].y) * (W.size ? W.size[1] : 1), (V[1].x - V[0].x) * (W.size ? W.size[0] : 1)); }
     sp.material.rotation = rot; } }
 /* the card preview: the same particles, drawn in 2D behind a little ship crossing a starfield */
