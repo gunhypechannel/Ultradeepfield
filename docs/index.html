@@ -11386,7 +11386,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1201;
+const GAME_V = 1202;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -51686,6 +51686,20 @@ setTimeout(() => { const T = (k, f) => typeof f !== "function" || f.__pfz ? f : 
   try { init3D = T("mapinit", init3D); } catch (e) {} try { draw3D = T("map3d", draw3D); } catch (e) {} try { map3DRebuild = T("maprebuild", map3DRebuild); } catch (e) {} try { overlay3D = T("mapover", overlay3D); } catch (e) {} try { fleet3D = T("mapfleet", fleet3D); } catch (e) {} try { mapBloom = T("mapbloom", mapBloom); } catch (e) {}
   try { bglLight = T("bgl", bglLight); } catch (e) {} try { bglBackdrop = T("bgl", bglBackdrop); } catch (e) {} try { drawBattleFlags = T("bflags", drawBattleFlags); } catch (e) {} try { battleHUD = T("bhud", battleHUD); } catch (e) {}
   try { cpEscDraw = T("cpesc", cpEscDraw); } catch (e) {} try { lkBfx = T("lkfx", lkBfx); } catch (e) {} }, 0);
+
+/* ---------- v1202 pre-bake the next fight ---------- */
+function preBakeList() { const out = [], S0 = studio(); if (!S0 || !S || !S.fleets) return out; const T = now(), seen = new Set();
+  const add = (k, acc) => { try { const a = hullAccK(k, acc), key = k + "|" + a + "|side"; if (seen.has(key) || S0.cache[key] !== undefined || ART_PEND.has(key)) return; seen.add(key); out.push([k, a, key]); } catch (e) {} };
+  for (const f of S.fleets) { if (!f || f.phase === "back" || !(f.arrive > T) || !/attack|raid|hunt|strike/.test(f.mission || "")) continue;
+    const e = (G.byId && G.byId[f.pid]) || (typeof PB !== "undefined" && PB[f.pid]) || (typeof NB !== "undefined" && NB[f.pid]), k = e && e.mon;
+    if (k && MON_WAVE[k]) { for (let i = 0; i < MBF_N; i++) add(k, "~f" + i); if (PN_SC[k]) for (const ph of PN_APH) for (const lv of [1, 2]) add(k, "~f" + (100 + ph * 10 + lv)); }
+    for (const sk in (f.n || {})) if ((f.n[sk] | 0) > 0 && (SH[sk] || DF[sk])) add(sk, myAcc() + "^me"); }
+  return out.slice(0, IOS ? 36 : 80); }
+function preBakeTick(chain) { if (preBakeTick.on && !chain) return; preBakeTick.on = false; try { if (document.hidden || battle || artBusy || G.sliding) return; if (view === "galaxy" && performance.now() - lastInput < 4000) return;
+    const L = preBakeList(); if (!L.length) return; const [k, a, key] = L[0]; ART_PEND.add(key); try { shipArt(k, a, "side"); } catch (e) {} ART_PEND.delete(key);
+    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2500 }) : f => setTimeout(f, 400); if (L.length > 1) { preBakeTick.on = true; idle(() => preBakeTick(true)); } } catch (e) {} }
+setInterval(preBakeTick, 8000);
+window.__preBakeList = preBakeList; window.__preBakeTick = preBakeTick;
 
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();
