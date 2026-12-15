@@ -27,8 +27,8 @@ def cover(im, w, h):
     s = max(w / im.width, h / im.height); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     x, y = (im.width - w) // 2, (im.height - h) // 2; return im.crop((x, y, x + w, y + h))
 def unbar(im):
-    a = np.asarray(im.convert("L")).astype(np.float32); col = a.mean(0); ok = np.where(col < 225)[0]
-    return im.crop((ok[0] + 2, 0, ok[-1] - 1, im.height))
+    a = np.asarray(im.convert("L")).astype(np.float32); col = np.percentile(a, 20, axis=0); ok = np.where(col < 200)[0]
+    return im.crop((ok[0] + 6, 0, ok[-1] - 5, im.height))  # the painter letterboxed the narrow originals with white bars
 done = []
 for nm in ["p_alarm", "p_closed", "p_command", "p_cube", "p_defeated", "p_explain", "p_point", "p_ready", "p_salute", "p_talk", "p_victory", "p_welcome"]:
     o = Image.open(R + "adv/" + nm + ".webp"); k = key(Image.open(B[nm]))
