@@ -1,7 +1,7 @@
 /* Ultra Deep Field service worker: lets phones install the game and opens it fast.
-   The game page is always fetched fresh when online (so updates show up), with the last copy as a fallback offline.
+   v1140: the game opens from the device's copy at once and refreshes it in the background; a new version shows on the next open or via Update now.
    Galaxy data never goes through here: Firebase handles that itself. */
-const CACHE = "udf-v825";
+const CACHE = "udf-v949";
 const LIBS = "udf-libs"; // v530 the 3D engine and fonts: kept across updates, so an update never downloads them again
 const MODELS = "udf-models"; // v356 3D models: fingerprinted file names, kept across updates
 const SHELL = ["./", "./index.html", "./udf-firebase.js", "./firebase-config.js", "./udf-supabase.js", "./udf-install.js", "./art/login.webp", "./supabase-config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
@@ -23,8 +23,11 @@ self.addEventListener("fetch", e => {
        version shows up on the very next open. version.json is never cached at all. */
     const fresh = u.pathname.endsWith("/version.json") ? new Request(r, { cache: "no-store" }) : r.mode === "navigate" ? new Request(r.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(r, { cache: "no-cache" });
     if (u.pathname.endsWith("/version.json")) { e.respondWith(fetch(fresh)); return; }
-    e.respondWith(fetch(fresh).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
-      .catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
+    /* v1140 stale-while-revalidate: answer from the device's copy at once (the page, its pictures and models), fetch the server's copy
+       in the background for next time. The game's own "Update now" bar opens the page with ?u=<version>, which goes to the server first. */
+    const net = () => fetch(fresh).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r.mode === "navigate" ? "./index.html" : r, cp)); } return res; });
+    if (r.mode === "navigate" && /[?&]u=/.test(u.search)) { e.respondWith(net().catch(() => caches.match("./index.html").then(m => m || Response.error()))); return; }
+    e.respondWith((r.mode === "navigate" ? caches.match("./index.html") : caches.match(r)).then(m => { const p = net(); if (m) { e.waitUntil(p.catch(() => {})); return m; } return p.catch(() => r.mode === "navigate" ? caches.match("./index.html").then(x => x || Response.error()) : Response.error()); }));
   } else if (lib) {
     // fonts, 3D engine and Firebase libraries rarely change: cache first
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok || res.type === "opaque") { const cp = res.clone(); caches.open(LIBS).then(c => c.put(r, cp)); } return res; })));

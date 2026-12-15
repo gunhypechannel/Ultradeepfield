@@ -1350,6 +1350,13 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Frames: .cfr.fs-* (double, circuit, crystal, thorn, flame, halo, ring, dash) on non-art frames. Auras: cosRingTex2 styles (veil, twin, rune, storm, crown), moons per style, glow and moon swelling removed; preview .pau.as-*. Lasers untouched (battle look rule).
 - Checked: 31 trail previews side by side all distinct; glyph-ring trail on the map behind a flying fleet; wardrobe frame/aura pages render with style classes; probe [].
 
+## v1204 — iPhone memory and cleaner crash reports (p1203b_wire.py, released 2026-12-15; owner: "yes build all and release")
+- Built by the feedback triage session from main v1203. The wire is named 1203b because p1204/p1205 already exist as unreleased work on wip-v884-harvest (camera, boss song). That work is NOT in this release; both wires were checked to apply on top of 1203b. When merging, keep "1203b" in rebuild.sh WIRES before 1204, or these fixes are lost on a rebuild.
+- bootbase (fb-20261215): iPhone only; a launch that returns to a screen other than the base or map releases the base 0.5 s after the session restore (crumb "base released (opened on another screen)"). The first trip to the base is then a cold build.
+- titanfree (fb-20261209): iPhone only; closing a battle drops Titan puppets and merged pn_* models. Harness, Quetzalcoatl x2 + Solarion + Nexaris: heap 285 MB after (378 MB on v1203).
+- hdfree (fb-20261204): QHD/WBHD layers emptied on battle close. flushpre (fb-20261206): flush() waits until S exists.
+- hidcrumb, hidboot, updcrash (fb-20261202, -1205, -1208): background closes and "Update now" reloads are no longer reported as crashes (updcrash anchors moved to the v1140 ?u= reload).
+- Open: the Dec 15 iPhone kills (second hunt replay in a row on v1198; Mail 24 s after launch on v1199) were not reproduced; watch new reports. Nothing here is confirmed on a real iPhone yet.
 ## v1204 — steady battle camera (p1204_wire.py)
 - Owner video: everything kept resizing and moving in battle. drawBattle now fixes the camera once per battle (b.camFix): samples about 60 frames over the whole replay, 5–95 percentile box, sets c0 once. Battle look otherwise unchanged; lasers untouched.
 - Checked: Nexaris camera identical at simT 4 and 12; Battle Lab replays checked one at a time.
