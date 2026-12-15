@@ -1325,3 +1325,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 ## v1199 — Energy Conduits in the Pyramid Overlord's palette (p1199_wire.py)
 - Owner: "the purple looks off and different". Conduit MH plates 0x08070c/bronze hi → the Overlord's 0x1a1424 / grey-violet 0x3a2e48; light lines hsGlow(0xa448ff, 1.5) (read white) → VIO2 at .95; crystal 0x2a0874 + emissive 0x5a18e8 (blue-indigo) → deep plum 0x2a1240 lit with VIO at .38; inner glow VIO; sprites (200,130,255). Shape and moves unchanged.
 - Checked on the galaxy map in the harness (camera on the Overlord, before/after side by side): crystals and rings now lavender like the Overlord's light lines instead of blue-indigo with bronze rings.
+
+## v1200 — Archive cards: no broken pictures, no code-name subtitles (p1200_wire.py)
+- Owner screenshot: The Five Gifts cards showed a broken image and "kin_0"/"kin_fire" under the title. 45 records pointed at missing art/arch/<key>.webp (kin_*, cn_*, ae_*, q_* Architect Logs, h_silent/h_choir/h_spires) and 70 showed their key as subtitle.
+- archImg wraps archImg0: missing own painting → ARCH_FB pick (existing art only) / E.img (path, or art/boss/<img>.webp) / ARCH_CATP by category / architects.webp; all archive imgs get onerror="this.remove()". ARCH_HAVE is built from docs/art/arch at build time.
+- archName wraps archName0: missing name → Five Gifts pair (E.th) or the category title; Dead Stars (choir) records now say "Chapter 2: The Dead Stars" instead of "A House".
+- Checked: every ARCH record at lv 1 and 2 resolves to an existing file (0 broken), 0 key subtitles; Five Gifts cards show the Elemental sigil paintings and the Convergence painting.
