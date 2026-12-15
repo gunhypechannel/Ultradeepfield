@@ -1377,3 +1377,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 - map3d 1.1–1.5 s = mapWarm in one go. Now mapWarmJobs/mapWarmStep: one job per ≥90 ms, never within 400 ms of a tap; driven by the park loop, the galaxy frame and a 150 ms interval off the map. Harness: 19 pieces, total ~1.8 s spread out (was one block).
 - bdraw 600–850 ms on boss fights = new WebGL context per fight. closeBattle now calls wbArtPark (keeps WBR.r/sc/cam, frees the model; iPhone still frees all). Harness: second Overlord fight first frame 1.0 s vs 5.3 s (swiftshader).
 - bake 0.4–1.2 s in battle = the Cube Destroyer's 23 aim poses. preBakeList adds worldbreaker ~p1..~p23 for attack fleets carrying Cube Destroyers.
+
+## v1208 — the Advisor in a full uniform (p1208_wire.py; tools/art/advisor/)
+- Google Play rejected the store update (Metadata policy, sexualized content; evidence: en-US advisor screenshot). Owner: "Yes fix the advisor please. Use eleven labs if needed and please resubmit".
+- 51 images repainted on ElevenLabs (gpt-image-2.5-sunburst edits of the originals, flow 84dc7V9Nx2AeZrQq7DuU; gens.txt, previews mapped in blobs.txt; about 19k credits): adv/p_* (12, chroma green keyed), adv/h_* (5), adv/n_*, s_* (talking heads: new collar below y≈318/272, original face above so lip sync frames stay aligned), season/s*-adv (26, colour themes kept, long coats over trousers), emb/b853…, emb/12ec…. p_victory and p_welcome were blocked as references by ElevenLabs, so they were painted from the new p_point.
+- proc.py rebuilds them from the previews. AF_V 610 → 1208.
+- Store shots: /tmp/ps store.py advisor scene recaptured for phone2/tab2/fold2, composed with compose.py.
