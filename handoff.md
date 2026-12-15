@@ -1342,3 +1342,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 - preBakeList(): for each own fleet still flying out on an attack-type mission, the target entity's monster poses (MON_WAVE: ~f0..MBF_N-1; Titans also the 6 strike poses ~f1xx) and the fleet's hull side pictures (myAcc()+"^me"), skipping cached/pending; capped 80 (iOS 36). preBakeTick (every 8 s, then chained on requestIdleCallback): one shipArt bake per idle slot, never in a battle, never hidden, on the map only after 4 s without input.
 - Harness: a fleet en route to pn_nex lists 33 bakes (24 + 6 + 3 hulls); after pre-baking, the Nexaris fight baked 0 Titan poses (was 8+ in the same span); the idle loop baked 12 of 25 in 40 s on the base view by itself.
 - Map-open stall still waiting on v1201 report data (follow-up scheduled Dec 15 14:00).
+
+## v1203 — cosmetics that each look their own (p1203_wire.py + p1203_cosv.js)
+- Owner: trails looked identical. Every trail was the same 16 dots in two colours. Now cosDef (wrapping cosDef0, cached) adds d.tr (trail shape per season: COSV_TR, 13 shapes), d.fr (frame style: COSV_FR, + Pathfinder "dash"), d.au (aura style: COSV_AU). Pathfinder (F) items: tapered streak alternating with the season's shape (d.tr2), colours swapped so the season colour leads.
+- Map: cosTrailMap replaces the dot loop (same path maths; per-shape canvas textures cosvShape; helix/drift/sway/jitter/flicker/twinkle; chevrons and streaks rotated to the path on screen; shaped sprites at .5 scale; void wake uses normal blending). Size never pulses.
+- Preview: cosvPrevHTML canvas + cosvTick (one rAF loop, started by a MutationObserver) drawing the same particles; label names the shape.
+- Frames: .cfr.fs-* (double, circuit, crystal, thorn, flame, halo, ring, dash) on non-art frames. Auras: cosRingTex2 styles (veil, twin, rune, storm, crown), moons per style, glow and moon swelling removed; preview .pau.as-*. Lasers untouched (battle look rule).
+- Checked: 31 trail previews side by side all distinct; glyph-ring trail on the map behind a flying fleet; wardrobe frame/aura pages render with style classes; probe [].
