@@ -1383,3 +1383,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 - 51 images repainted on ElevenLabs (gpt-image-2.5-sunburst edits of the originals, flow 84dc7V9Nx2AeZrQq7DuU; gens.txt, previews mapped in blobs.txt; about 19k credits): adv/p_* (12, chroma green keyed), adv/h_* (5), adv/n_*, s_* (talking heads: new collar below y≈318/272, original face above so lip sync frames stay aligned), season/s*-adv (26, colour themes kept, long coats over trousers), emb/b853…, emb/12ec…. p_victory and p_welcome were blocked as references by ElevenLabs, so they were painted from the new p_point.
 - proc.py rebuilds them from the previews. AF_V 610 → 1208.
 - Store shots: /tmp/ps store.py advisor scene recaptured for phone2/tab2/fold2, composed with compose.py.
+
+## v1211 — the commander profile, reorganised (p1211_wire.py + p1211_pf.js)
+- Owner (Fold screenshot of his profile): "How do we organize and optimize all of this, what can we do to make it simple and visually pleasing", then "Build it all".
+- shProfile is wrapped at the HTML-string level (pfBuild on a detached div), not after render: renderSheet morphs an open sheet in place, so a DOM rebuild after render fought the morph and duplicated chips. The lkpubrow and bdcrown renderSheet wrappers are kept out by a hidden `.lkpubrow` marker and a `.bdcrown` chip; pfChips rebuilds their chips (emote, streak, relics, "flies with" effects, Best Dressed).
+- Layout: hero card (name, tappable title ›, rank/level, chips, bio quote, ✎ Edit profile) · showcase with a grid strip (name + 2-line description left, Chamber button right) · 2x2 tiles (lkOpen, achOpen, ranks, faction; same data-acts) · one stats card with tabs split at the h2.sec headings (Record / Flagship / Sanctuary; .lvxhon and .pglory stay in Record). PF_TAB resets when another commander's profile opens.
+- New sheets: pftitle (Wearing panel, your titles, deed titles grouped Battle/Hunts/Depths/Style with locked progress) and pfedit (portrait, title, name #cnin + nameSave, bio #bioin + bioSave). Back returns to the profile.
+- `.sheet .sbk` now has a solid fade strip behind the Back button (all sheets), so it no longer lies over content.
