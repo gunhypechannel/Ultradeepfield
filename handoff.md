@@ -1316,3 +1316,8 @@ Per-version detail is in **Recent versions** below. The big themes:
 - p1196 fills CP_ARTF from the folder; p1197 bumps GAME_V and CP_AV to ?v=1197. Node / generation ids: nodesf.txt, gensf.txt; preview blob map: mapf_blobs.txt.
 - Checked: card shows koi_a at bond 5 and h_sol_x at bond 10; battle cpEscDraw shows base / Ascended / Exalted per bond; probe [].
 - Credits: forms 580 each (78 ≈ 45k), base art 337 each.
+
+## v1198 — offline notice + freeze attribution v2 (p1198_wire.py)
+- Owner's son's iPad (AzRobloxBoy, iPadOS) hadn't reached the site or Supabase since Nov 26-27, so it kept opening the service worker's offline copy and never saw the Update bar. Now: two failed version.json checks in a row show #offbar ("Offline · playing your saved copy vXXXX", Retry, ×); it hides as soon as the site answers; checks again on the `online` event (window.__udfVerCheck).
+- Perf reports: freeze entries' 4th field now also carries bdraw (drawBattle time), gl (THREE.WebGLRenderer.render time) and after "|" lt:N (Chromium long tasks overlapping the stall), hid / blur (page hidden / window unfocused). Owner's desktop battle stalls (1-3 s, untagged in v1186 data) and galaxy-entry stalls (texture 170-470 ms of 1.6-4.5 s) need one more round of reports with these tags before a fix.
+- Checked in the harness: bar shows on a phone width after two failed checks, Retry shows "Checking…", hides when the fetch works again; a 900 ms busy loop is recorded as lt:846; battle freezes carry bdraw.

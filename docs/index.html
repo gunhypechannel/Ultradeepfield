@@ -509,6 +509,10 @@ tr.rqgo{cursor:pointer}tr.rqgo:hover td,tr.rqgo:active td{background:rgba(255,90
 .alhero{background:linear-gradient(160deg,rgba(255,199,106,.08),rgba(85,214,232,.06) 40%,rgba(255,255,255,.015) 70%),var(--panel,#121a22)}
 /* v220 "new version ready" bar */
 #updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:95;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:14px;background:linear-gradient(180deg,rgba(18,44,62,.96),rgba(6,16,26,.97));border:1px solid var(--cyan);box-shadow:0 8px 26px rgba(0,0,0,.55),0 0 18px rgba(85,214,232,.35);font:13px var(--f-body);color:#eaf6fb;white-space:nowrap;animation:up .25s ease-out}
+#offbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);z-index:95;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:min(520px,calc(100vw - 24px));padding:8px 8px 8px 14px;border-radius:14px;background:linear-gradient(180deg,rgba(54,38,12,.96),rgba(24,16,6,.97));border:1px solid #f0b44c;box-shadow:0 8px 26px rgba(0,0,0,.55),0 0 16px rgba(240,180,76,.3);font:13px var(--f-body);color:#fbf1df}
+#offbar span{flex:1;min-width:0}#offbar b{font-family:var(--f-display);color:#ffc966}#offbar small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+#offbar button{border:1px solid #f0b44c;background:rgba(240,180,76,.18);color:#fff3dc;font:700 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border-radius:10px;cursor:pointer;flex:none}
+#offbar button[data-k=x]{padding:8px 10px;letter-spacing:0}
 #updbar b{font-family:var(--f-display);color:var(--cyan)}
 #updbar button{border:1px solid var(--cyan);background:rgba(85,214,232,.2);color:#eaffff;font:700 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border-radius:10px;cursor:pointer}
 /* v216 Cube champion badges and banner */
@@ -11382,13 +11386,13 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1197;
+const GAME_V = 1198;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
-  const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
+  const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
     const b = document.createElement("div"); b.id = "updbar"; b.setAttribute("role", "status"); b.innerHTML = `<span><b>New version v${v}</b> is ready</span><button type="button">Update now</button>`;
-    b.querySelector("button").onclick = () => { try { dirty(); flush(); } catch (e) {} setTimeout(() => location.replace(location.pathname + "?u=" + v + location.hash), 400); }; document.body.appendChild(b); } /* v1140 ?u= asks the service worker for the server copy */).catch(() => {}); };
-  setTimeout(check, 6000); setInterval(check, 120000); document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); }); })();
+    b.querySelector("button").onclick = () => { try { dirty(); flush(); } catch (e) {} setTimeout(() => location.replace(location.pathname + "?u=" + v + location.hash), 400); }; document.body.appendChild(b); } /* v1140 ?u= asks the service worker for the server copy */).catch(() => { try { udfOff(1); } catch (e) {} }); };
+  setTimeout(check, 6000); setInterval(check, 120000); addEventListener("online", () => setTimeout(check, 1500)); window.__udfVerCheck = check; document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); }); })();
 const BOT_HOSTILE = false; // the bots are pact allies of every commander: they never raid, and they answer strike requests
 /* v217: only your 100 nearest bot commanders keep the pact. They are fixed the first time your homeworld exists (measured then,
    so a pact never flips as the orbits turn) and saved with your game. Every other bot is hostile: it raids your colonies, shows
@@ -21224,7 +21228,7 @@ function pfzAdd(k, ms) { if (ms > 2) PFZ.c[k] = (PFZ.c[k] || 0) + ms; }
 function pfzTop() { const L = Object.entries(PFZ.c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ":" + Math.round(v)).join(","); PFZ.c = {}; return L; }
 { const T = (k, f) => function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { pfzAdd(k, performance.now() - t); } };
   try { pnStaDraw = T("titan3d", pnStaDraw); } catch (e) {} try { bFinalLay = T("layout", bFinalLay); } catch (e) {} try { battleSim = T("sim", battleSim); } catch (e) {} try { simulate = T("sim", simulate); } catch (e) {}
-  try { bossHd = T("bosshd", bossHd); } catch (e) {} try { bpPaint = T("backdrop", bpPaint); } catch (e) {} try { texCanvas = T("texture", texCanvas); } catch (e) {} try { bmvDraw = T("bossmoves", bmvDraw); } catch (e) {}
+  try { bossHd = T("bosshd", bossHd); } catch (e) {} try { bpPaint = T("backdrop", bpPaint); } catch (e) {} try { texCanvas = T("texture", texCanvas); } catch (e) {} try { drawBattle = T("bdraw", drawBattle); } catch (e) {} try { bmvDraw = T("bossmoves", bmvDraw); } catch (e) {}
   try { hfxOver = T("hullfx", hfxOver); } catch (e) {} try { hfxUnder = T("hullfx", hfxUnder); } catch (e) {} try { cineDirect = T("cine", cineDirect); } catch (e) {}
   try { const g0 = glowSprite; glowSprite = function (kind) { if (GSPR[kind]) return GSPR[kind]; const t = performance.now(); try { return g0.apply(this, arguments); } finally { pfzAdd("glowbuild", performance.now() - t); } }; } catch (e) {}
   try { const s0 = shipArtSoon; shipArtSoon = function () { const t = performance.now(); try { return s0.apply(this, arguments); } finally { pfzAdd("shipart", performance.now() - t); } }; } catch (e) {} }
@@ -21406,6 +21410,27 @@ function lkFxCtxOf(uid) { const L = lkPubFor(uid) || { fx: {} }, P = (G.players 
     if (L && hd && !sc.querySelector(".lkpubrow")) { const e = LKEMO.find(x => x[0] === L.emo), fx = LKPUB_K.filter(k => L.fx[k]).map(k => { if (k === "es") return `<span class="lkfxchip" style="--c:#c9a6ff">Escort${L.cpb >= 10 ? " · Exalted" : L.cpb >= 5 ? " · Ascended" : ""}</span>`; const D = LKFX[L.fx[k]]; return D ? `<span class="lkfxchip" style="--c:rgb(${D[2]})">${esc(D[1])}</span>` : ""; }).join("");
       hd.insertAdjacentHTML("afterend", `<div class="lkpubrow">${e ? `<div class="lkemochip">${e[1]} ${esc(e[2])}</div>` : ""}${L.rel ? `<div class="lkemochip lkrelchip" title="${esc(L.rl.join(", "))}">🏆 ${L.rel} trophy relic${L.rel === 1 ? "" : "s"}${L.rl[0] ? ` · latest: ${esc(L.rl[0])}` : ""}</div>` : ""}${L.stk >= 3 ? `<div class="lkemochip">🔥 ${L.stk} wins in a row</div>` : ""}${fx ? `<div class="lkfxrow"><small>Flies with</small>${fx}</div>` : ""}</div>`); } } } catch (e) {} return r; }; }
 
+
+/* ---------- v1198 offline notice ---------- */
+let OFF_N = 0;
+function udfOff(bad) {
+  const ex = document.getElementById("offbar");
+  if (!bad) { OFF_N = 0; if (ex) ex.remove(); return; }
+  if (++OFF_N < 2 || ex) return;
+  const b = document.createElement("div"); b.id = "offbar"; b.setAttribute("role", "status");
+  b.innerHTML = `<span><b>Offline</b> · playing your saved copy v${GAME_V}<small>Updates and account sync resume once it is back online.</small></span><button type="button" data-k="r">Retry</button><button type="button" data-k="x" aria-label="Hide">×</button>`;
+  b.onclick = e => { const k = e.target.closest("button") && e.target.closest("button").dataset.k; if (k === "x") b.remove(); else if (k === "r") { OFF_N = 1; b.querySelector("[data-k=r]").textContent = "Checking…"; try { window.__udfVerCheck(); } catch (er) {} setTimeout(() => { const q = b.querySelector("[data-k=r]"); if (q) q.textContent = "Retry"; }, 4000); } };
+  document.body.appendChild(b); }
+
+/* ---------- v1198 freeze attribution v2 (perf reports): what else held the frame ----------
+   gl = time inside WebGL render calls, lt = main-thread long tasks overlapping the stall (Chromium only), and the page state:
+   hid (hidden), blur (window not focused). A stall with none of these is the browser or the GPU, not the game's script. */
+const PFZ_LT = [];
+try { new PerformanceObserver(l => { for (const e of l.getEntries()) { PFZ_LT.push([e.startTime, e.duration]); if (PFZ_LT.length > 40) PFZ_LT.shift(); } }).observe({ type: "longtask", buffered: false }); } catch (e) {}
+function pfzCtx(rd) { const now = performance.now(), from = now - rd; let lt = 0; for (const [s, d] of PFZ_LT) { const a = Math.max(s, from), b = Math.min(s + d, now); if (b > a) lt += b - a; }
+  const o = []; if (lt > 0) o.push("lt:" + Math.round(lt)); try { if (document.hidden) o.push("hid"); else if (!document.hasFocus()) o.push("blur"); } catch (e) {}
+  return o.length ? "|" + o.join(",") : ""; }
+setTimeout(function pfzGl() { try { const P = TH.WebGLRenderer.prototype; if (P.__pfz) return; const r0 = P.render; P.render = function () { const t = performance.now(); try { return r0.apply(this, arguments); } finally { pfzAdd("gl", performance.now() - t); } }; P.__pfz = 1; } catch (e) { setTimeout(pfzGl, 3000); } }, 1500);
 function shEvents(inline) {
   const T = now(), E = evState();
   if (EVX_DAILY.some(e => e[0] === E.ev)) E.ev = "rw"; /* the daily rewards live on one page now */
@@ -22907,7 +22932,7 @@ function pfCpu(ms) { try { if (!(ms >= 0) || !G.ready || ms > 5000) return; cons
 function pfKey() { try { return battle ? "battle" : (view || "?") + (sheet ? "+panel" : ""); } catch (e) { return "?"; } }
 function pfFrame(rd) { if (!(rd > 0) || rd > 20000 || !G.ready || performance.now() - (G.pfOk || (G.pfOk = performance.now())) < 4000) return; /* start-up loading is not play */ const k = pfKey(), s = PF.vw[k] || (PF.vw[k] = [0, 0, 0, 0, 0]); try { if (rd <= 700) PFZ.c = {}; } catch (e) {} s[0]++; s[1] += rd; if (rd > 34) s[2]++; if (rd > 50) s[3]++; if (rd > s[4]) s[4] = rd;
   if (G.evCur) { const e = (PF.ev || (PF.ev = {}))[G.evCur] || (PF.ev[G.evCur] = [0, 0, 0, 0, 0]); e[0]++; e[1] += rd; if (rd > 34) e[2]++; if (rd > 700) e[3]++; } /* v479 per event and stage */
-  if (rd > 700) { PF.frz.push([Math.round(rd), k, Date.now(), pfzTop()]); if (PF.frz.length > 12) PF.frz.shift(); try { crumb(`freeze ${(rd / 1000).toFixed(1)} s on ${k}`); } catch (e) {} } }
+  if (rd > 700) { PF.frz.push([Math.round(rd), k, Date.now(), pfzTop() + pfzCtx(rd)]); if (PF.frz.length > 12) PF.frz.shift(); try { crumb(`freeze ${(rd / 1000).toFixed(1)} s on ${k}`); } catch (e) {} } }
 function pfRec(P, end) { const vw = {}; let n = 0, ms = 0; for (const k in P.vw) { const s = P.vw[k]; if (s[0] < 30) continue; vw[k] = [s[0], Math.round(s[1]), s[2], s[3], Math.round(s[4])]; n += s[0]; ms += s[1]; }
   if (n < 600) return null; let mem = ""; try { if (performance.memory) mem = Math.round(performance.memory.usedJSHeapSize / 1e6) + " MB"; } catch (e) {}
   return { kind: "perf", status: "log", at: Date.now(), now: P.v, end, dur: Math.round(ms / 1000), fps: Math.round(n * 1000 / ms * 10) / 10, vw: JSON.stringify(vw), frz: JSON.stringify(P.frz || []).slice(0, 1800), errs: (P.errs || []).slice(0, 8).join(" | ").slice(0, 900),
