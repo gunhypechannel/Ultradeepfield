@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1215**, service-worker cache **udf-v958**. `docs/version.json` = `{ "v": 1215, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1216**, service-worker cache **udf-v959**. `docs/version.json` = `{ "v": 1216, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1216** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1217** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -140,10 +140,10 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * A patch string-replaces exact text in `docs/index.html`; `rep(a, b)` asserts each match happens exactly once. Each patch also sets `GAME_V`.
 
 **Rebuild.**
-* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1212 1213 1214 1215`.
+* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1216_wire.py`, add `1216` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1217_wire.py`, add `1217` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1442,3 +1442,12 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Calendar Option A (each story once) withdrawn: the yearly Ten Seals cycle is canon (Eclipse every year, the Leviathan returns a year on) and ~16 systems hang on it (MIM/CNT/CRC/HC_RUN, AET_T0, anT0, pnT0, seaY0 Eclipse dates, cosNo/cosLive). Repeat years need new weekly story the owner approves.
 - Rulings from existing text only: Pantheon count = five woke, nine at the Judgment, Nivalor and Vorakh after; the Firstborn include made and found Titans. P2 and P7 accepted (no new facts). P1, P3–P6 and the draft Choir/Anima lines still wait for the owner.
 - Known: from 2033 the Pantheon page names Seasons of Nivalor/Vorakh (pnClock) while the season pass shows Ten Seals reruns; they need season passes and cosmetics before taking a calendar slot.
+
+## v1216 — the Galactic Record (p1216_wire.py)
+- Finale outcomes only lived a year (finLedger / FIN_YEAR). Each finished finale (season finales, Omen finales, the Eclipse verdict) is now written once to galaxy/history/<k>-<s0> ({k, s0, st, ch, v, held for the Eclipse}); the Archives show the record above the Cinematic Chronicle (fmLibHTML wrapper), one query on open; offline they show ghLocal (this device's last year).
+- Write guards (ghTick, every 60 s): online, session up 5 min, window closed 10 min, at most 3 days later for sb/dv/mim/eclipse (their state docs only hold the latest fight) or 30 days for the Seal Ledger types, the state source loaded (ghSrcOk), same outcome on two checks 5 min apart; first record stands except held replaces cracked; one write per tick; S.ghW marks done. Omen finales record "seen" (Witnessed): they have no held/cracked lines.
+- The server's event/wboss ledger was {} on 2026-12-16, so the Dec 2 Omen finale was nothing to hold; it will appear as Witnessed once an online player has run 5 minutes.
+- Checked: stub-server run wrote galaxy/history/om1-1796234400000 once, displayed, deduped; Archives at 412×915 and 884×1030; probe [].
+
+## Lore approved 2026-12-16
+- Owner: "Approved as long as it fits logically". Recorded in production/_canon/approved_2026-12-16.md (rulings R1–R2, proposals P1–P7, the Choir and Anima draft lines) and noted in registers 01–03. Not yet written into the game: P1's echo records and P7's timeline page are future work; P3–P6 guide new story text.
