@@ -7092,7 +7092,15 @@ const aetDonCost = () => { const l = Math.max(1, (S.b && (S.b.shipyard || 1)) ||
 function aetSgScan(T) { const sg = aetSaga(T); if (!sg || !aetSeen()) return; const M = aetSgS(T), key = sg.w + ":" + sg.j; if (M.sv[key]) return; M.sv[key] = 1; aetSgWk(M, sg.w).scan++; dirty(); toast(`Surveyed ${sg.j === 0 ? "Vesper Station" : sg.j === 1 ? "the living station" : "Nhalis"}.`, "info");
   try { archUnlock(["ae_vesper", "ae_living", "ae_nhalis", "ae_aperture"][sg.j], sg.w >= 3 ? 2 : 1, true); } catch (e) {} }
 /* ---------- the saga hub ---------- */
-function shAetSaga() { const T = now(), sg = aetSaga(T), own = ownerFree() && G.mode !== "offline" || G.owner; if (!sg) return `<div class="hd"><div><div class="chapter">Aetherion</div><h2>The saga isn't running</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
+/* v1215 the page between sagas: when it comes, its four seasons, and where its records go */
+function aetSagaIdleHTML(T) { const t0 = AET_T0(), si0 = Math.round((t0 - VP_BASE) / VP_LEN), e = aetE(T), before = e < 0, end = t0 + AET_SN * VP_LEN;
+  const rows = [0, 1, 2, 3].map(i => { const v = VP_SEASONS[15 + i] || ["Season " + (si0 + i + 1), "#9ff6ea"], a = t0 + i * VP_LEN, now0 = T >= a && T < a + VP_LEN;
+    return `<div class="mimwk aetwk${now0 ? " on" : T >= a + VP_LEN ? " past" : ""}"><b>${si0 + i + 1}</b><span>${esc(v[0])}</span></div>`; }).join("");
+  const when = before ? `<p class="note">Four seasons of its own, from <b>Season ${si0 + 1}</b>: ${new Date(t0).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" })} · in <span data-end="${t0}">${ftime(t0 - T)}</span>.</p>`
+    : `<p class="note">The saga ended on ${new Date(end).toLocaleDateString([], { year: "numeric", month: "long", day: "numeric" })}. What happened is kept in the Archives.</p><button class="btn wide" data-act="omxArch">Open the Archives</button>`;
+  return `<div class="hd"><div><div class="chapter">Aetherion</div><h2>${before ? "The Aetherion saga is coming" : "The Aetherion saga"}</h2></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    ${when}<h2 class="sec">Its seasons</h2><div class="mimwks aetwks">${rows}</div>`; }
+function shAetSaga() { const T = now(), sg = aetSaga(T), own = ownerFree() && G.mode !== "offline" || G.owner; if (!sg) return aetSagaIdleHTML(T);
   const j = sg.j, M = aetSgS(T), f = aetFin(T), pct = aetSagaPct(T), st = aetSgNorm(aetSgRaw(), T), my = (st.con[G.me] || 0) + (M.pend || 0), n = Object.keys(st.con).length, W = aetSgWk(M, sg.w);
   const finAt = f.start, when = f.on ? `<b>Happening now</b>` : f.done ? "Over" : `${new Date(finAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })} · in <span data-end="${finAt}">${ftime(finAt - T)}</span>`;
   const weeks = [1, 2, 3, 4].map(i => `<div class="mimwk aetwk${i === sg.w ? " on" : i < sg.w ? " past" : ""}"><b>${i}</b><span>${esc(AET_WB[j][i - 1])}</span></div>`).join("");
@@ -11386,7 +11394,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1214;
+const GAME_V = 1215;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;

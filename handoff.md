@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-15, 22:45 America/Phoenix.** Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
+**Updated 2026-12-16, 00:55 America/Phoenix.** The overhaul audit and plan (owner's "Ultimate creative and production overhaul" brief) is the Claude Doc https://claude.ai/artifact/9y331UNujerGK8reNaTu8a: findings, decisions taken, the prioritized plan. Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
 
 ## 1. What the game is
 Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends and family first and now heading to Google Play.
@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1213**, service-worker cache **udf-v956**. `docs/version.json` = `{ "v": 1213, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1215**, service-worker cache **udf-v958**. `docs/version.json` = `{ "v": 1215, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1214** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1216** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -140,10 +140,10 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * A patch string-replaces exact text in `docs/index.html`; `rep(a, b)` asserts each match happens exactly once. Each patch also sets `GAME_V`.
 
 **Rebuild.**
-* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1209 1211 1212 1213`.
+* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1212 1213 1214 1215`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1214_wire.py`, add `1214` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1216_wire.py`, add `1216` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1427,3 +1427,18 @@ Per-version detail is in **Recent versions** below. The big themes:
 ## v1213 — the Academy starts with building for everyone (p1213_wire.py)
 - Owner approved shortening onboarding ("Approved all, do whats most logical"). Saves: four commanders since 2026-11-24 finished the opening (faction, intro) and stopped at Academy step 0 "Choose your commander name" with the name modal open; one (Jiahui Lim) came back for weeks and never passed it. No brand-new commander has signed up since v812, so the fast start (S.fst) never reached them.
 - nm1213 (3 s interval): intro + faction + tut.i < 2 + no name → removes #nmq, pays steps 0–1, tut.i = 2 ("Build a Metal Extractor"); after Metal Extractor + Solar Array the Advisor's existing voiced line points at the portrait for naming (S.nm1213 1→2, S.fsNm).
+
+## v1214 — the galaxy opens without the freeze; Great Star cores on phones (p1214_wire.py)
+- Owner's Fold report (2026-12-15 21:41, v1213): 2.1 s stall opening the galaxy, map3d 1.7 s. Cause: the v1207 warm-up's map draws called draw3D while on the base, and draw3D returned at once without #mapwrap, so nothing on the map was compiled or built ahead. Harness: galaxy open compiled 19 programs and painted 16 ship textures.
+- draw3D draws off-screen when G3.offDraw is set (detached canvas, no overlay, no resize, no screenshot). mapWarmJobs: draws at 14/70/300 and at your camera, each repeating while compile pacing skipped shaders or new fleet models appeared (max 40), deferred during films/live cameras/battles; then renderer.initTexture over the scene's textures, 6 per slot. The 150 ms off-map interval now also runs while a page is open (still 400 ms after any tap, never in battle).
+- Great Stars: gsCoreMat glued "#define LO" onto GS_GLSL's last line, so the phone (lo) shader never compiled ("useProgram: program not valid" every frame) and the twelve Great Stars had no burning surface on the Fold and iPhone. Now "\n#define LO\n".
+- Checked: galaxy open after idle = 0 new programs (was 19), 3 ship textures (was 16); 0 link failures on galaxy and base, phone and PC; before/after capture of a Great Star. Watch the next perf rows: map3d on galaxy open should be well under 0.3 s.
+
+## v1215 — the Aetherion page between sagas (p1215_wire.py)
+- The saga page said only "The saga isn't running" for the years before it. aetSagaIdleHTML: before = first season number, date and live countdown, plus its four seasons (VP_SEASONS 15–18); after = end date and "Open the Archives" (omxArch). No new story text.
+- Checked at 412×915, 884×1030 and 1280×720; the ended state renders; probe [].
+
+## Overhaul decisions (2026-12-16, owner: "Do it. Whatever is most logical")
+- Calendar Option A (each story once) withdrawn: the yearly Ten Seals cycle is canon (Eclipse every year, the Leviathan returns a year on) and ~16 systems hang on it (MIM/CNT/CRC/HC_RUN, AET_T0, anT0, pnT0, seaY0 Eclipse dates, cosNo/cosLive). Repeat years need new weekly story the owner approves.
+- Rulings from existing text only: Pantheon count = five woke, nine at the Judgment, Nivalor and Vorakh after; the Firstborn include made and found Titans. P2 and P7 accepted (no new facts). P1, P3–P6 and the draft Choir/Anima lines still wait for the owner.
+- Known: from 2033 the Pantheon page names Seasons of Nivalor/Vorakh (pnClock) while the season pass shows Ten Seals reruns; they need season passes and cosmetics before taking a calendar slot.
