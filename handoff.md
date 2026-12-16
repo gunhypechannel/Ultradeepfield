@@ -1,175 +1,189 @@
-## v1150-v1157 (2026-12-13)
-- v1150 forge extras on the server (p1150, inv_v7), v1151 weapons per the Void Exchange 3.0 spec (p1151, cos_v2), v1152 arrivals/workshop/collections/presets (p1152, cos_v3, xc_v8 server parts), v1153 Chronicle open for owner + upright films over blurred fill on PC (fmPcWrap), v1154 Exchange remaster PARKED (in repo, not in WIRES; showroom tiles unverified), v1155 glowing Exchange tile in the Game Menu.
-- v1156 widescreen Anima films: films/an_breakout_w.mp4 and films/lc1_teaser_w.mp4 on udf-media, chosen when cnPc(); fmPcWrap skips *_w.mp4. Paintings art/aet/c_aperture_w.webp, c_descent_w.webp (outpainted, ElevenLabs flow 9FwsgP45Ml1ADcgX58gx) via a cnPcFit wrapper (CN_W).
-  Pipeline: the Anima films are our own renders. 3D stage /tmp/anim/st (stage.js cam() now takes ?fs= lens scale; run.py passes FS env), widescreen queue /tmp/anim/rq_wide.sh -> /tmp/anim/mw/<shot>.mp4 (1920x1080, dpr 1.2; FS .8 for wide shots prison/fury/punish/out_v/out_p). Breakout cut /tmp/anim/bo_cut_w.py. 2.5D film /tmp/an/film01.py with SF_W=1920 SF_H=1080 (sf.py text_layer remaps portrait layouts when W>H; captions absy; voice from /home/claude/udf-media/voice; 3D frames from /tmp/anim/fw/<shot>/%05d.jpg). Full film outputs '/mnt/user-data/outputs/lost_chronicles/Film 01 - ... (Victory|Partial|Defeat) (PC).mp4' (owner uploads to YouTube; LC1_YT links).
-  Known: bo_eye close-up shows a vertical seam beside the face (model texture/geometry; also in the portrait cut).
-- v1157 holiday dress for the base (holBase/holBBuild/holBTick, wraps drawColony): Frostfall Dec 1-Jan 6 (snow, frost overlay sharing ground geometry - never dispose it, light strings top->corners of built visible structures, tree by HQ), Lunar New Year (HOLB_LUNAR dates, lanterns, sparks), Spring Mar 20-Apr 10 (petals), Hollow Night Oct 24-Nov 1 (gourds, violet mist, embers), Anniversary (UDF_SUPABASE.launch +-3 days from year 2: fireworks, confetti). Owner button .holbbar on the base cycles (S.holBPrev; Calendar resets).
-
-- v1158 Exchange remaster live (p1154 in WIRES; xcOpen opens tab "show"; classes xrhi/xrfeedc/xrbadges renamed: .xshi/.xsfeed/.xcbadges belong to the Sanctuary/older Exchange).
-- v1159 Glyph Wheel bets/free games/lights (p1159): G.whlBet 1/2/3 chips, x2/x3 charged on the server (xc_wheel_bet in tools/sql/xc_v9.sql, migration xc_v9_wheel_bet: C1,500/C4,000, idempotent key whl:, 30/day; udfXc.wheelBet), wheelGrant wrapper multiplies the prize and rolls Free Games 6% (+3 S.whlCr, whlFreeShow); 28 .gwbulbs round the wheel. Owner bets are free (test mode).
-- v1160 every holiday equal (p1160 + p1157 edits): garlands round rooflines (no strands up masts), centerpieces per holiday (HBD.cp), daily holiday gift button .holgift (S.holG = utcDay()+hk; Frostfall uses it only before ffOn), galaxy map weather #holm (holMapTick) when the Frostfall map snow isn't running.
-
-- v1161 holiday sets (p1161, tools/sql/inv_v8.sql applied as inv_v8_holiday_sets): HSET lunar/bloom(spring)/hollow/anniv added to FS_SETS/FS_LOOK/FS_PATH (Assault/Industry/Hunter/Bulwark), HOL_TAG stamps set+yy, hsPiece (server find2 'hol' with the set; server hol_on(set) calendar; owner any time), bsDrop wrapper S.hsd (35%, 3/day, pity 4), holiday gift 20% piece, hsCardHTML on the Flagship page, Bazaar ticker line, battle weather #hsb. FIXED bsNext crash for non-boss sets (BSET[it.set] undefined: Frostfall finds would have crashed on Dec 15).
-
-- v1162 base finishing pass (p1162): colBloom composite replaced (sharpen, phone edge-blend when no MSAA, filmic grade, bloom th .74 / k .72 PC .6 phone), colGlow1162 emissive x1.25 once per opaque base material (skips holograms and the holB group). Holiday gift lines voiced (flow J2LkQTSMIwa2W39tWd3r, voice UDF Advisor v4): keys 9r5esz 17974mx 1d6mm7y 1nhice6 9xs6 on udf-media.
-
-- **v1149 (2026-12-13, released): the server is the only copy** (p1149, tools/sql/inv_v6.sql applied as inv_v6_server_finds). invOn sticky on S.invInit (test switch can't turn it off once on). Ready-gated wrappers no longer fall back to local when !INV.ready: user gear actions call invWait() ("Reconnecting…"), bsDrop/ffPiece defer via invLater() and replay in invLaterRun() after invBoot succeeds; fsTick skips; xcInbox skips. invBoot failure sets INV.ready 0 and retries in 8 s; window offline/online events. fgSrv = invOn() (forge part-one/two extras, named legendaries etc. are HIDDEN in server mode: port them to server ops before setting version.json f.inv for everyone). Frostfall (inv_find2 'hol': season or owner, 3/day, server rolls slot/tier, lt.hol frost26) and Rift Vault piece (inv_find2 'rift': boss set, t3-5, once a week, key rv+week). Tested with stub server: offline convert blocked, offline Frostfall waited then granted after reconnect, Rift via server, switch stays on.
-- **v1148 (2026-12-13, released): the hold never slips back** (p1148, tools/sql/inv_v5.sql applied as inv_v5_owner_resync). Cause: owner retuned 4 pieces to Void Hunter and found a Frostfall engine with the server-inventory test OFF (S.invTest false); switching it on pulled the stale Dec 12 import over the hold. Data repaired on the server (inv_item 49-52 iset hunt, Frostfall engine id 466 restored, mats set to the last pre-switch backup h2; inv_log 'fix' rows). Guards: S.invOffAt (1 s poll on fsOf().v while S.invInit && !invOn()) makes invBoot call owner-only inv_resync instead of mirroring; invMirror wrapper snapshots the old hold (S.invSnaps, last 3) and tells the owner what changed; retunes go through saved queue S.invMQ (invRtQ/invMQFlush). Players (non-owner) with off-mode changes keep the local hold and get a warning: design reconciliation before turning G.flags.inv on for everyone. ALSO FIXED: since v1132 the Exchange calls econ/ban/aucPost/aucBid/aucList/shopSet/museumSet/postBundle/comPost/comList/comFill/comCancel (and v1147 cos*) were inside window.udfInv while the game calls window.udfXc: they failed live. udf-supabase.js now copies every non-inventory udfInv key onto udfXc. Test stubs had hidden this: stub udfXc directly AND check the real file loads (node probe in this note's session).
-- **v1147 (released with v1148): the Infinite Armory part one** (p1147, tools/sql/cos_v1.sql applied as cos_v1_infinite_armory). cos_def/cos_item/cos_equip/cos_state; cos_mine, cos_look, cos_equip, cos_roll (omega 100%/20 h, titan .35/6 h, sb .3/4 h, wb .2/3 h, cube .15/2 h, monster .1/2 h; 3 finds and 40 rolls a UTC day), xc_post_cos (escrow, cat 'cos', pv_ok gate), trigger cos_inbox_move on xc_inbox moves ownership for buy/cancel/expiry. Rolled-back acceptance test passed (roll → equip → list → buy by B → B owns, pv trade → B relists and cancels → back to B; A can't relist). Client: IA_TH 10 thrusters, iaFlagPlume (battle flagship + Preview Chamber), iaSqO/iaSqC squad plume colours, iaLook → fleet3D engine colours (look.ia), shArmory sheet ('armory'), iaReveal, iaRep after addReport, xcCard for kind cos with Preview, Cosmetics category. Battle visual of the plume not yet screenshotted cleanly (tutorial popup covered it).
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-06 (America/Phoenix).** One document: read sections 1–4 to get going, the rest is reference. Live game: **v1049** on `main` (released 2026-12-06 23:00; owner: "build it all, release it all"; before it v1048 (Anima's breaking of the chains, battles in one pulled-back frame), v1045, v1042 (10:45, "release it all"), before that v1038, owner: "release it"; before that v1036 (owner: "release"); before it v1034, owner: "Release that asap"; v1033, v1032, v1031 and v1030 the same day). Next work continues on a wip branch; nothing goes to `main` until the owner says **"release it"**.
+**Updated 2026-12-15, 22:45 America/Phoenix.** Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
 
 ## 1. What the game is
-Ultra Deep Field is a space-empire strategy game for friends and family, shipped as one HTML file (`docs/index.html`, several MB: CSS, JS, three.js r128, inline art).
-* It is served by GitHub Pages from `main`, so a push to `main` is a deploy.
-* It installs as an app and syncs through Supabase.
-* Live site: https://gunhypechannel.github.io/Ultradeepfield/
-* Repo: https://github.com/gunhypechannel/Ultradeepfield. Use this capitalised URL as `origin`; the old lowercase one redirects.
-* A copy runs as a claude.ai artifact: https://claude.ai/artifact/YSphcWgn5cKuSSYNPhD8hP
-* The Android app is a WebView wrapper around the live site (section 9).
-* The owner designs the game, paints the art and tests on a Galaxy Z Fold 6 (usually unfolded, about 884×1030 CSS px at DPR 2.1) and an iPhone. **This repo is the master copy**; never overwrite `docs/index.html` with an older copy.
+Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends and family first and now heading to Google Play.
+* **One file.** The whole game is `docs/index.html`: several MB of CSS, JS, three.js r128 and inline art.
+* **Hosting.** GitHub Pages serves it from `main`, so a push to `main` is a deploy.
+* **Install and sync.** It installs as an app (PWA) and syncs through Supabase.
+* **Links.**
+  * Live site: https://gunhypechannel.github.io/Ultradeepfield/
+  * Repo: https://github.com/gunhypechannel/Ultradeepfield (use this capitalised URL as `origin`)
+  * Media repo: `gunhypechannel/udf-media` holds the voice clips and films.
+* **Android.** The Android app is a WebView wrapper around the live site (section 9), so game releases need no new app build.
+* **The owner.**
+  * Designs the game, paints much of the art and made the music.
+  * Tests on a Galaxy Z Fold 6 (usually unfolded: about 884×1030 CSS px at DPR 2.1), an iPhone and a Windows PC.
+  * His kids play on iPads.
+  * His in-game account is "IH IY IP IE IO N IE".
+  * He keeps his files in `-UDF-Files` on his PC desktop.
+* **Master copy.** This repo is the master copy. Never overwrite `docs/index.html` with an older copy, and never hand-edit it (section 5).
 
-## 2. Where things stand (2026-12-05)
+## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1049**, offline cache udf-v800 (before it: v1048, cache udf-v799) |
-| Work branch | `wip-v884-harvest` (everything in it is live). Rebuild: `bash tools/film/rebuild.sh` = main v1031 (`c94c2caf`) + wires p1032 to p1049 (the default list in rebuild.sh); number the next patch p1050. |
-| Backend | Supabase `slubtpfnimxtrfcozvhk`. Saves: `docs` path `data/users/<uid>/save` (its `json` field is a string). Public profile: `players/<uid>`. |
+| Live (`main`) | **v1213**, service-worker cache **udf-v956**. `docs/version.json` = `{ "v": 1213, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
+| Next patch number | **p1214** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
+| Google Play | Store-listing update in review (section 3) |
 
-### What v1043 to v1045 added (live since 2026-12-06 evening)
-* **v1043 phone framing** (`p1043_wire.py`): the Omega Cube and Vaelthar are no wider than a phone screen; the big bosses sit lower on phones (`wbFitC`), so Medusara's snakes and the Cube's top are never cut. Quetzalcoatl is deliberately left alone: since v1017 he is drawn on his own full-screen layer whose camera keeps his head in a safe zone.
-* **v1044 Titan music** (`p1044_wire.py`, `docs/music_titan_c.mp3`): every Titan fight (both forms) plays the owner's third SampleAll remix (identified by matching the three Dec 6 wavs in Downloads against A and B); the Pantheon page keeps B.
-* **v1045 faction colours on bases** (`p1045_wire.py`): Terran's building plating was hard-coded grey and Nyx's colours were greys, so their bases barely differed. Terran is now steel blue (bSteel 0x6f93c8) and Nyx dark crimson (0x7a2e38), as strong as Solar's gold and Verdant's jade. The sculpted Meshy buildings (non-WEAK devices) had no faction colour at all: their unsaturated plating now mixes toward `FACB[fac]` through the shared uniform `FACB_U` (cache key bld1045).
-
-### What v1039 to v1042 added (live since 2026-12-06)
-* **v1039 battles** (`p1039_wire.py`): one fixed, pulled-back camera for the whole fight (no punch-ins, shake capped); the layout is sized once from the starting forces and locked (nothing reshuffles as ships die); grander Titans (`Lw`/`Lh` fit), bosses drawn behind the fleets (`b.ord`); render scale chosen once per fight and only ever stepped down (steadier frame rate); fuller field (`fitT`/`half`); Leviathan's finale rings set back from the wall; Vorakh's Annihilation Cannons assembled in the air (`p1039_vorcan.txt`); a Boss Lab preview boss can no longer be attacked or shown as live; the hunt schedule searches 110 cycles. Effects drawn over a Titan use its fitted size (`PNR.fitLr`: Quetzalcoatl's eye glow sat far off his face).
-* **v1039 ships never go invisible** (`p1039_art.js`): an empty hull picture (lost studio WebGL context) is never cached; the studio is rebuilt and the picture redrawn (3 tries); every battle purges empty ones first.
-* **v1040 Titan music** (other session, `p1040_titan.js`): the owner's two remixes for Titan fights and the Firstborn Pantheon page.
-* **v1041 hull finishes** (`p1041_hull.js`): Eternal Judgment had no livery entry (`LIV_K`/`LIV_C`), so the first imported hull wearing it threw inside `onBeforeCompile`; the half-built ship stayed in the studio scene and every later hull picture failed, so all finished hulls fell back to plain grey. Every finish now gets a livery entry, a failed picture leaves nothing in the studio scene, and a finished hull that fails is drawn in standard plating. Eternal Judgment has its plate texture `art/hull/eternal.webp` (obsidian plates, gold trim, blue seams; `HULL_TV` 2). Ruby/emerald/diamond use larger facets (`ts`). The picker (`hullSection`) is one panel: preview, Whole fleet / One ship type (`S.hullScope`), one row of wearable finishes, one line of locked ones, trim behind a switch.
-* **v1042 battle framing** (`p1042_wire.py`): no health bar across super bosses; world and super bosses always fit on screen (`wbFitC`, size capped by field height); Titans fit wide screens; the Omega Cube sits lower. Found by the full battle audit (`/tmp/qa/audit.sh`: every boss, PC 1280×720 and phone 412×915).
-* **v1037 Aexion remaster** (`p1037_aex.js`) is now in release builds too.
-
-### What v1038 added (live since 2026-12-06)
-* **Battle reports no longer lost between devices** (owner: "my joint strike on the cube battle report is gone"). `flush()` wrote the separate reports record (`data/users/<uid>/reps`) before the save; a second device opened on an older copy wrote its older list first and only then had its save turned away, overwriting the newer list. The reports record is now written only after the save is accepted.
-* **Missing joint strike reports restored** (`p1038_rep.js`, `repRescue`): 20 s after launch and every 15 min, done `assaults` from the last 3 days that list you as a member and carry a report you don't have are put back into Mail (once per strike, `S.repRes`, so a deleted report stays deleted).
-
-### What v1035 and v1036 added (live since 2026-12-05, late)
-* **Cube panel made simple** (`p1035_cube.js`): a "Your ships" section with one big Recall button for ships holding the Cube and one for fleets flying to it (tap, then "Yes, recall"); the Cube's state in three lines; two big actions; the extras in one small row; the close button from v1034 kept.
-* **Aexion's fight line** says "warship" (he only becomes the war-mech mid-fight); voice clip `eiy592` re-voiced.
-* **Sculpted super bosses always show:** `wbSculptSwap` now also rebuilds the super bosses (SBW: Vaelthar, Khezaroth) and their map models when a sculpt lands, and every `WB_SC` sculpt is fetched 4 s after launch. Before, a first fight of the session kept the old Vaelthar to the end (and the Chapter 8 film was recorded that way).
-* **Shipyard shows exact counts** (11,234, not 11.2K) on ship and defense cards, colony cards and the unit page's Owned line; long numbers get `.bncnt.l` (smaller type).
-* **Super Cube back to its code-built hull:** v912 had laid the Omega Cube's Meshy model over the master cube (seed 4242), which showed holes all over; `borgCube` no longer skins it (map and Battle for the Cube). `BOSS3D.omega` keeps its model.
-* **Vaelthar's storm no longer blacks out phones:** shaders wrote `exp(-pow(x, 2.))` with x below zero; phone GPUs return NaN, painting every covered pixel black (his Annihilation's galaxy-wide plasma sheet did it each cycle). Seven such squares are written `x * x` now. Other `pow(1. - abs(dot(...)), k)` uses were left as they are.
-* **Vorakh remastered** (v1036, `pn_vor.py`, `p1036_vor.js`): sharper metallic sculpt, exhausts, yellow emissive glow and aura, and the **Doomsday Barrage** (40 missiles on curved paths, locks, smoke, fireballs) in place of his rain attack.
-
-### What v1030 added (live since 2026-12-05)
-**Cinematic Chronicle**
-* 263 new voice clips (ElevenLabs): the Advisor's narration across the Proto-Molecule film and all 10 chapter films, Ilsa Varn, Oren Hale, the Architect logs and fleet traffic. Installed in `docs/voice/`. The source bundle is `udf_voice_b19.bin` in the owner's Downloads.
-* Narration is wired through the Proto-Molecule (PM) film and the chapters: an opening line, a pre-week line, a pre-finale line, a held or cracked ledger line, and a handoff line to the next chapter. The chapters also carry the Lantern and fleet transmissions.
-* **New scout scene** in the PM film (after the impact art): a Concord survey corvette goes down for a closer look. Lattice tendrils grow up, and the ship is taken apart nose to tail. Then a red **CONCORD FLEET ADVISORY · Nhalis exclusion zone** card.
-* **Crash debris remastered:** torn hull plates with panel seams, rivets, lit windows, scorch and glowing edges, plus girders. No more flat-coloured chips.
-* In-game, Lantern and fleet transmissions are now spoken, not just logged.
-* Archives: a notice when a new film unlocks, and a "season, week by week" button on each unlocked chapter card.
-
-**Fixes the owner reported**
-* **Poses:** every pose now reaches the profile. It used to publish only poses 0 and 1, so Royal Presence (seated) showed standing.
-* **Wheel themes** now restyle the whole wheel (wedges, ticks, inner ring, background). Before, they only touched the rim; Omens looked unchanged.
-* **Chamber look and cosmetics** (banner, frame, trail, aura, laser, skin) were never sent to other players. They're now published and validated (`cosPubClean`).
-* **Companion** now appears in the victory moment too.
-
-**Boss and Titan fights**
-* **Calm screen:** the big-hit flash is eased in and out, capped at about 12%, and can't strobe. The shake is a smooth, slow rumble. The soft-light contrast pass eases instead of popping. Titan ultimates give a soft bloom. Quetzalcoatl's lightning light rises and falls smoothly at a 2.2 cap (was a 5.5 strobe).
-  * **Not yet confirmed on a real phone.** Headless tests couldn't reproduce the flicker, even on the old build. Ask the owner to test Quetzalcoatl.
-* **Opening banner:** every Titan fight opens on **RISE <NAME>**; Anima's fights open on **RISE ANIMA** and play `docs/sfx/anima_cry.mp3`.
-
-**Battle Lab**
-* Split into two tabs: **Films & videos** (36, in story order: opening, Proto-Molecule, chapter films + Weeks, Living Chronicle, finale reels, event cinematics) and **Battles & events** (132, grouped by arc). Each tab has a jump index.
+**Last few releases (details in the history at the end):**
+* **v1206 Locker remaster.**
+  * Deed pieces for every cosmetic slot, earned only from stats.
+  * Mastery on worn pieces.
+  * Rarity looks on the cards.
+* **v1207 stall fixes from the owner's freeze reports.**
+  * Map warm-up split into small jobs.
+  * The boss WebGL context is kept between fights.
+  * The Cube Destroyer's poses are baked ahead of time.
+* **v1208 Advisor repainted in a full uniform** (51 images). Google Play had rejected the listing for "sexualized content".
+* **v1211 commander profile reorganised.**
+  * Hero card, 2×2 tiles, one tabbed stats card.
+  * New "Titles" and "Edit profile" sheets.
+* **v1212 commander art made modest.**
+  * The android commander and three Mystic outfits were repainted (35 images).
+  * The Chamber no longer shows two search boxes.
+* **v1213 shorter start.**
+  * Commanders stuck at "Choose your commander name" skip both naming steps and still get those steps' rewards.
+  * The Academy opens at "Build a Metal Extractor".
+  * After the Metal Extractor and Solar Array are built, the Advisor tells them to tap their portrait to choose a name.
 
 ## 3. Open items, most urgent first
-0. **Titan music (p1040, not built or released yet).** The owner made two remixes of the game's song in SampleAll for the Titans (Dec 6). They are `docs/music_titan_a.mp3` (65 BPM, driving) and `docs/music_titan_b.mp3` (70 BPM, open and ominous). Each is a 16-beat seamless loop, four times over, at -14 LUFS like the other themes. `tools/patches/p1040_wire.py` + `p1040_titan.js` wire them:
-   * every Titan fight plays one: each Titan has its own, and a two-form Titan's second form switches to the other;
-   * a Titan fight takes over from the boss, Cube and Convergence themes and the owner's song;
-   * the Firstborn Pantheon page plays B when no event theme is on.
-   Build with `WIRES="1032 1033 1034 1035 1036 1037 1038 1039 1040" bash tools/film/rebuild.sh` (p1040 sets GAME_V 1040 and applies on top of p1039). Tested headless: all 17 Titan forms pick their track and play, the song ducks to 0 and returns, a live super-boss theme hands over and comes back, no page errors. Not yet heard on a phone.
-1. **Anima's cry: installed** as take 1, the deepest roar into a screech (`docs/sfx/anima_cry.mp3`, about 6 s, -15 LUFS). All four takes are in `tools/sfx_src/`; swap it if the owner prefers another. Checked: an Anima lab fight resolves to RISE ANIMA and loads the cry.
-2. **Film re-renders with the new voices.** `tools/film/queue.sh` renders, in order:
-   * the Proto-Molecule film
-   * chapter films 1–10
-   * the weekly films
-
-   The first Proto-Molecule render crashed at frame 1950, probably from running probes in parallel. The queue skips finished films, so a rerun redoes it. Each film takes about 30 minutes on 2 CPUs; don't run probes while it renders.
-3. **Flicker: root cause found and fixed on wip.** The owner's perf reports (Fold, iPhone and PC, all on v1023) show `battle frame` exceptions many times per fight.
-   * The cause: `rs603Draw` draws a hex-shield ripple ring with a negative radius whenever a hit is scheduled slightly ahead of the replay clock, and the canvas throws.
-   * Each throw aborts the frame, resets the canvases and steps the effects down a tier. That is the flicker.
-   * The fix: the ring's radius is clamped, and canvas `ellipse`, `arc`, `createRadialGradient` and `addColorStop` no longer accept negative or out-of-range values.
-   * The calm-screen changes (softer flash and shake) are on top of that.
-   * To confirm after release: `kind='perf'` rows with an empty `errs`.
-4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
-5. **Story films: covered (checked 2026-12-15).** The Dec 5 list is done: Lost Chronicles Film 01 "The Neverending Punishment" (four editions + breakout, udf-media), the season films (Omens prologue 1–3, the Hollow Choir, the Firstborn Pantheon I–V incl. "Judgment of the Firstborn", `FM_SEA` in p1032_films.js) and the Ten Seals chapters 0–10 (ch7–10 are the super bosses Aexion, Vaelthar, Khezaroth, Medusara). Owner approved the remaining items on 2026-12-15 ("Approved all"); no film was missing.
-6. **The 32 batch-18 Advisor lines: done** (voiced Dec 5, bundle `udf_voice_b20.bin`, installed with `tools/film/voice_b20_install.py`).
-7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
-   * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
-   * Read the newest `kind='perf'` feedback rows (`frz`, `ft`) before changing anything.
-8. **Onboarding length: shortened (v1213, owner approved).** The naming steps no longer block anyone; the Academy opens at "Build a Metal Extractor". Next: watch the next new commanders' saves (`tut.i`, `intro`) to see where they stop now.
-9. **Still unverified on real devices or accounts:**
-   * iOS "closed unexpectedly after: battle closed" crashes
-   * the alliance call-to-arms and SOS (needs two real accounts)
-   * a tap made while two devices play at once can be lost
-   * `settle_fight` phase 3
-   * Google sign-in is off (`google: false`)
-10. **After the v1030 release:** confirm the flicker fix in the owner's perf rows (`errs` empty) and his test of Anima's cry and the Titan banners.
+1. **Google Play: listing update, submission 7.**
+   * **Background.** Submissions up to 6 were rejected under the Metadata policy. Google's evidence was the old Advisor screenshot, and it said the problem also covers the "previous version available on Google Play".
+   * **What was sent.** On 2026-12-15 the owner chose to do both:
+     * submission 7, sent at 2:10 PM, with the new Advisor screenshots in all four slots;
+     * an appeal ("I believe I have fixed this issue"), which takes 5–8 days.
+   * **Status.** At the last check (21:31 UTC) submission 7 was "In review" and had passed the quick checks.
+   * **Next.** Managed publishing is on, so when Google approves, the **owner** presses Publish. Do not press it without him, and do not submit the pending translations unless he asks.
+   * **Copies of the new store images:**
+     * the owner's PC: `C:\Users\Feare\Desktop\-UDF-Files\PlayStore-advisor-v2\`;
+     * the repo branch `store-shots`, which can be removed once Play approves.
+2. **Did the shorter start work? (v1213)** No brand-new commander has signed up since about v812. When one does, read their save and see where they stop:
+   * the row is `docs` at path `data/users/<uid>/save`;
+   * the fields are in `(data->>'json')::jsonb`: `intro`, `faction`, `tut.i`, `tut.open`, `nm1213`.
+3. **Battle and map stalls.** Read the owner's newest perf reports before changing anything.
+   * The rows are `docs` with path `feedback/perf-*`; freeze tags come from v1198 and v1201.
+   * At the last check none were newer than v1202.
+   * v1207 fixed the three stalls the earlier reports showed.
+   * The map-open stall and the desktop battle stalls (main thread busy for about 1 s) still need fresh data.
+4. **iPhone crashes.** v1204 freed memory on iPhone. Watch for new `feedback/crash-*` rows. The Dec 15 iPhone kills were never reproduced, and nothing is confirmed on a real iPhone yet. Android WebView (UDFApp) restarts also show up as crash rows.
+5. **Son's iPad** (account AzRobloxBoy). It had been stuck on an offline copy since late November. Since v1198 it shows an "Offline · playing your saved copy" bar. The owner was going to check it.
+6. **Animated companion loops: blocked.** The proxy blocks downloads from elevenlabsusercontent.com. The workaround for audio is the browser-pane bundle (section 8); there isn't one for video yet.
+7. **Still unverified on real devices or accounts:**
+   * the alliance call-to-arms and SOS (needs two real accounts);
+   * a tap lost while two devices play at once;
+   * `settle_fight` phase 3;
+   * Google sign-in, which is off (`google: false`).
+8. **Already done, so don't redo them:**
+   * **Story films.** Lost Chronicles Film 01 "The Neverending Punishment" (four editions plus the breakout cut).
+   * **Season films** (`FM_SEA` in `p1032_films.js`): the Omens prologue 1–3, the Hollow Choir, and the Firstborn Pantheon I–V, including "Judgment of the Firstborn".
+   * **Ten Seals chapters 0–10.** Chapters 7–10 are the super bosses Aexion, Vaelthar, Khezaroth and Medusara.
 
 ## 4. Rules the owner set (keep them)
-* **Never upload, publish or print:**
-  * the Android keystore, `keystore-password.txt`, the PWABuilder `signing.keystore`, `signing-key-info.txt` or `netlify-token.txt`
-  * the VAPID private key, the cron secret or ElevenLabs keys
-* Never commit `seed.json` (player data).
-* Never type passwords. Don't extract auth tokens from the browser.
-* New lore (story text, Archives and Bestiary records, new scenes) needs the owner's approval first.
-* ElevenLabs generations need his go-ahead. **No voice for Anima**; his cry is a creature sound, which the owner asked for.
-* Leave the Meshy files alone. Elemental videos use only the code-built models.
-* In Supabase SQL, avoid the words "drop" and "delete".
+**Secrets**
+* Never upload, publish or print:
+  * the Android keystore or `keystore-password.txt`;
+  * the PWABuilder `signing.keystore` or `signing-key-info.txt`;
+  * `netlify-token.txt`.
+* Never echo the VAPID private key, the cron secret, ElevenLabs keys or the Google OAuth client secret.
+* Never commit `seed.json`.
+* Never type passwords. Never pull auth tokens out of the browser. Never click Allow on approval prompts.
+* Contact email for the store and players: udeepfield@gmail.com.
+
+**Approvals**
+* **Releases.** Releases to `main` are OK. On Play Console, ask the owner before Publish.
+* **Lore.** New lore needs the owner's approval: story text, Archives and Bestiary records, new scenes. Don't invent facts.
+* **ElevenLabs.** Every round of generations needs his go-ahead.
+* **Downloads.** Each file the owner has to save needs his permission, asked as a question.
+
+**Lost Chronicles**
+* Anima must not have a voice. His cry is a creature sound, which the owner asked for.
+* The Unmade must never be shown.
+
+**Art and motion**
+* Keep motion slow and realistic.
+* No white-out flashes, no swelling or size pulsing, and no soft solid-colour objects: everything needs texture.
+* Leave the Meshy files alone. The Elementals use only the code-built models, everywhere.
+
+**Battles**
+* Don't change how the battle simulation has always looked: sides, layout and movement.
+* The Cube Destroyer stays in the corner.
+* All boss and Titan fights play the Aexion dreadnought fight's song (remix B).
+
+**Economy**
+* Hull colours are top-premium only.
+* Cosmetics stay tradeable after they are equipped.
+* Wheel bets use Galactic Credits only.
+* Kids play, so rewards are earn-only and paid items (◆) are convenience only.
+
+**Supabase SQL.** Avoid the words "drop" and "delete", including in strings and comments.
+
+**How to work**
+* Find problems yourself.
+* Check fixes the way a player sees them, with screenshots at phone and Fold size.
+* Fix things once.
 * Don't repeat the same Advisor line over and over.
-* Find problems yourself. Check fixes the way a player sees them (screenshots at phone size). Fix things once.
-* Keep motion slow and realistic; he has asked many times for things to be slowed down.
-* Before he goes to bed, front-load anything that needs him (download and save prompts, picks).
-* He sends art as images in chat. His paintings are in `docs/art/` (`art/mon/` for monsters, `art/arch/` for the Archives).
-* Work on a wip branch; nothing goes to `main` without "release it".
+* Before the owner goes to bed, front-load anything that needs him, then work without him.
+
+**Commit trailers:**
+```
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
+```
 
 ## 5. How changes are made and released
-**Patches.** Every change is a Python patch script, `tools/patches/pNNNN_*.py` (often with a `.js` part beside it).
-* It string-replaces exact text in `docs/index.html` and asserts each replacement matched once.
-* Patches apply in version order, and each bumps `GAME_V`.
-* Never hand-edit `docs/index.html`.
+**Patches, never hand edits.**
+* Every change is a patch script, `tools/patches/pNNNN_wire.py`, often with a `.js` beside it.
+* A patch string-replaces exact text in `docs/index.html`; `rep(a, b)` asserts each match happens exactly once. Each patch also sets `GAME_V`.
 
-**The current wip branch:**
-`docs/index.html` on wip = main's v1023 build plus the patches `tools/patches/p1024_wire.py` … `p1030_wire.py`, applied in order.
+**Rebuild.**
+* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1209 1211 1212 1213`.
+* It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
+* Then it syntax-checks every `<script>`.
+* **To add work:** write `tools/patches/p1214_wire.py`, add `1214` to the end of that list, and rebuild.
 
+**Test.**
+* `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
+* `tools/qa/hulltest2.py` drives the game step by step. Set its environment variables:
+  * `STEPS`: lines of `js@@waitMs`;
+  * `VW` and `VH`: the viewport size;
+  * `DPR`: the pixel ratio;
+  * `FULL`: whole-page screenshots;
+  * `PORT`: the local server port.
+* **Sizes:** phone 412×915 (or 390×844), Fold 884×1030 at DPR 2.1, PC 1280×720.
+* **Files the helpers need.** They read three.js r128 from `/tmp/poses/three.min.js`, and hulltest2 reads its init script from `/tmp/op/cap3.py`. In a fresh session, put a three.js r128 copy at that path and point INIT at your own init, or recreate both.
+
+**Commit on wip.** A separate git index keeps stray files out:
 ```
-bash tools/film/rebuild.sh     # rebuilds docs/index.html + docs/test2.html, then syntax-checks every <script>
+export GIT_INDEX_FILE=.git/index93; git add <files>; git commit -m "…"; git push -q origin HEAD:wip-v884-harvest; unset GIT_INDEX_FILE; git reset -q
 ```
 
-* Each `pNNNN_wire.py` bumps GAME_V. It makes exact-string replacements (`rep(a, b)` asserts each string matches exactly once). It inserts its JS (`pNNNN_*.js`) just before the marker `/* ---------- v1004 Nivalor and Vorakh in every table the Firstborn use`. Its CSS goes after `#chr .fmdev.on{opacity:1}`.
-* **Add new work as a new patch (p1031…) or append it to p1030; never edit docs/index.html by hand.** Then rerun rebuild.sh, test, and commit both the patch and the built index.html.
-* `docs/test2.html` is the same page with `window.__E = eval` exposed. The headless scripts in `tools/film/` use it (Playwright + swiftshader, phone viewport 390×844).
+**Release.**
+* Run `bash tools/qa/release.sh <GAME_V>`. It needs a clone of the repo at `/tmp/udfmain`. It:
+  * merges wip into main;
+  * rebuilds and checks the `GAME_V` count;
+  * bumps the sw cache by one (`udf-vNNN` in `docs/sw.js`) and applies `swpatch.py`;
+  * writes the version into `docs/version.json`;
+  * commits "Release vNNNN" and pushes `main`.
+* Afterwards check that `docs/version.json` keeps its flags `"f": {"cnt": 1, "aet": 1, "inv": 1 }`.
+* Add a history entry at the end of this file.
 
-**Release checklist**
-1. Bump the version in all three places, to the same number:
-   * `GAME_V` in `docs/index.html`
-   * `docs/version.json` (open games check it every 2 minutes and show "Update now")
-   * `CACHE` in `docs/sw.js` (`udf-vNNN`); without it, installed phones keep the old copy
-2. Check the patch reproduces:
-   ```
-   git show main:docs/index.html > r.html
-   python3 tools/patches/pNNNN.py r.html
-   cmp r.html docs/index.html
-   ```
-   Then `node --check` the main script.
-3. Test at phone size (390×844 or 430×932) and Fold size (884×1030).
-4. `git fetch origin main && git rebase origin/main`. Merge with `--no-ff` into `main` and push. Add a history entry (section 11).
-5. Publish to the artifact: `python3 tools/to_artifact.py docs/index.html art.html`, then publish to the artifact URL with the label "Version NNN".
-6. Commit trailers: `Co-Authored-By:` and `Claude-Session:` lines.
+**ElevenLabs art (how the Advisor and commander repaints were made).**
+* Flow `84dc7V9Nx2AeZrQq7DuU`, model `gpt-image-2.5-sunburst`, custom width and height, opaque background.
+* The proxy blocks downloads. Instead, call `creative_get_generations` with **one id per call**: that saves a 1024 px preview, while several ids per call give only about 341 px.
+* `tools/art/<set>/proc.py` keys and resizes the previews into `docs/`. For example, `tools/art/commander/` uses a colour-distance chroma key, and its `gens.txt` and `blobs.txt` map ids to previews.
+* Reference images are hosted on the `store-shots` branch, under `ref/` and read via raw.githubusercontent.
+* About 44k credits were left on 2026-12-15.
+
+**Play Console (built-in browser pane).**
+* To upload an image, the page fetches it from raw.githubusercontent, wraps it in a `File` placed with `DataTransfer` on the `input[type=file]`, and dispatches `change`.
+* The asset library attaches the chosen asset to whichever section's "Open asset library" button was clicked last.
+* If a JS click does nothing (it fails while the pane is hidden), take a screenshot and click by coordinates.
+
+---
 
 ## 6. Repo layout
 | Path | What it is |
@@ -248,7 +262,7 @@ Playwright + Chrome are available in the cloud workspace. Pattern used this sess
 ## 10. Performance notes
 - **Performance work (v728–v735).** Live perf telemetry goes to Supabase `docs` (`col='feedback'`, `kind='perf'`: fields `vw`, `cpu`, `map`, `gl`, `bench`, `frz`). Battles moved their glows, beams and backdrop onto WebGL layers (`.bgu` under, the 2D `#bcv` in the middle, `.bgl` over with `plus-lighter`; code from `tools/patches/p731_gl.js`/`p732_gl.js`, functions `bglBegin`… `bglFree`; `?gl2d` forces the old 2D path). Battle fps on the owner's Fold went 11 → 27 → about 59 by the numbers. The galaxy draws planets as instanced batches.
 
-## 11. Version history (reference, newest first)
+## 11. Version history (reference: older blocks newest first, then dated blocks in order to the end of the file)
 ### v1071
 - **v1072-v1079 (2026-12-10, released, cache udf-v826..v832)** (owner: "Build it all"):
   v1072 `p1072` the Ten Seals made visible: Seal Ledger sheet (`shSealLed`), 10 monuments inside the Rim (`sealMap`, `sealOverlay`, tap → ledger), build-up stages (21/7/1 days), seal breaches + daily patrol (S.sealRift, story_act key `sw_<ch>_<day>` with v = alliance), Seal Watch board, Galactic Dispatch (S.sealDisp), seal shards (S.sealSh). v1073 `p1073` the Judge panel in the ledger (eyes, ledger marks on art/celestial.jpg, forecast meter, last verdict, Judge's notes from STRAIN_W choices, record), `judgeMoment` card, eyes chip on the Omen card; Advisor compact style (S.advSty cmp|full|voice; `advCompact()`, auto-advance, swipe). v1074 `p1074` Judge lore Option B (owner-approved), verdict effects (`jdWantP` +8 strain after Wanting; gold ring on Seal I after Worthy), six approved lines (JD_SAY; voiced as g6m6m8 1rj5zas izwjce 1ecwo84 1fe8ohx 6ng8f1 in bundle udf_voice_judge.bin with ax9jyz, NOT yet installed: owner must save the download). v1075 invite friends (ref_code/ref_join/ref_mine/ref_claim, `refCard` on Friends) + Google Translate fallback in chat. v1076 battle orders (S.bOrd → simulate docA), loadouts (S.fpre), decoy fleets (f.decoy, f.shown shown to radar/inbound). v1077 Arena (arena_* RPCs, AI rivals), Alliance League (league_*, AI alliances), Throne War (throne_*, days 1-3 monthly, `throneProd` in prodBonus). v1078 i18n (docs/i18n.json, 231 strings × es/pt/de/fr/ja, MutationObserver swap, Language setting). v1079 Google Play billing (Digital Goods API; Edge Function `play_verify` needs secret GOOGLE_PLAY_SA = service-account JSON with Play Console access; until then purchases wait in play_pending). The Android TWA must be rebuilt with Play Billing enabled for the Digital Goods API to exist.
@@ -1246,6 +1260,25 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1165 Depths part 2: server dep_v2 (dep_curses(wk), dep_room(u,wk,f) fight/elite/vault/shrine/trap/merchant(f%25=12)/warden, dep_offer, dep_bless, dep_shop, dep_clear2(floor,won,choice,key) + kills jsonb; dep_json adds curse/rooms/kills). Client p1165: PYD_BL/PYD_CU/PYD_RM, pydForce/pydFight/pydStair/pydRunHTML/pydLoreHTML reassigned, ACT.pydGo/pydTrap/pydBless/pydShop/pydListen; voices PYD_WV (Warden lines via speak) + PYD_RESEAL (S.pydWk); art/pyd/r1-10.webp Record paintings + rA.webp hall (header bg). Voice keys from /tmp/pydv/lines.json (31 clips in udf-media).
 - v1166 Depths cinematic: pydCine(f, rm, done) WebGL shaft descent (open-ended 4-sided cylinder, stone texture, 2 moving torch lights) + name card; Warden floors open on the hall painting plane (boxy pydWardenModel retired, wm=null; painted Wardens next); pydArena paints art/pyd/rA.webp into the battle bg for reps with r.pyd; pydSigShow vault-door ceremony before bsNext; pyramid cross-section canvas #pydmapc (pydMapDraw after renderSheet); pydDrone WebAudio drone on the Depths sheet; pydThud.
 - v1167 premium hulls in battle: battles bake GLB ship models -> livMat. Fixes: shipArtSoon waits for PREM_PAT textures (was falling back to glyph texture and caching), LIV_K.eternal=8 patterned (+LIV_MR[8], uPS eternal 1.3), pattern emissive only from bright veins tinted to rim, diffuse mixes base colour; hullTex prefetch for worn finishes at +2.5 s.
+
+## v1150-v1157 (2026-12-13)
+- v1150 forge extras on the server (p1150, inv_v7), v1151 weapons per the Void Exchange 3.0 spec (p1151, cos_v2), v1152 arrivals/workshop/collections/presets (p1152, cos_v3, xc_v8 server parts), v1153 Chronicle open for owner + upright films over blurred fill on PC (fmPcWrap), v1154 Exchange remaster PARKED (in repo, not in WIRES; showroom tiles unverified), v1155 glowing Exchange tile in the Game Menu.
+- v1156 widescreen Anima films: films/an_breakout_w.mp4 and films/lc1_teaser_w.mp4 on udf-media, chosen when cnPc(); fmPcWrap skips *_w.mp4. Paintings art/aet/c_aperture_w.webp, c_descent_w.webp (outpainted, ElevenLabs flow 9FwsgP45Ml1ADcgX58gx) via a cnPcFit wrapper (CN_W).
+  Pipeline: the Anima films are our own renders. 3D stage /tmp/anim/st (stage.js cam() now takes ?fs= lens scale; run.py passes FS env), widescreen queue /tmp/anim/rq_wide.sh -> /tmp/anim/mw/<shot>.mp4 (1920x1080, dpr 1.2; FS .8 for wide shots prison/fury/punish/out_v/out_p). Breakout cut /tmp/anim/bo_cut_w.py. 2.5D film /tmp/an/film01.py with SF_W=1920 SF_H=1080 (sf.py text_layer remaps portrait layouts when W>H; captions absy; voice from /home/claude/udf-media/voice; 3D frames from /tmp/anim/fw/<shot>/%05d.jpg). Full film outputs '/mnt/user-data/outputs/lost_chronicles/Film 01 - ... (Victory|Partial|Defeat) (PC).mp4' (owner uploads to YouTube; LC1_YT links).
+  Known: bo_eye close-up shows a vertical seam beside the face (model texture/geometry; also in the portrait cut).
+- v1157 holiday dress for the base (holBase/holBBuild/holBTick, wraps drawColony): Frostfall Dec 1-Jan 6 (snow, frost overlay sharing ground geometry - never dispose it, light strings top->corners of built visible structures, tree by HQ), Lunar New Year (HOLB_LUNAR dates, lanterns, sparks), Spring Mar 20-Apr 10 (petals), Hollow Night Oct 24-Nov 1 (gourds, violet mist, embers), Anniversary (UDF_SUPABASE.launch +-3 days from year 2: fireworks, confetti). Owner button .holbbar on the base cycles (S.holBPrev; Calendar resets).
+
+- v1158 Exchange remaster live (p1154 in WIRES; xcOpen opens tab "show"; classes xrhi/xrfeedc/xrbadges renamed: .xshi/.xsfeed/.xcbadges belong to the Sanctuary/older Exchange).
+- v1159 Glyph Wheel bets/free games/lights (p1159): G.whlBet 1/2/3 chips, x2/x3 charged on the server (xc_wheel_bet in tools/sql/xc_v9.sql, migration xc_v9_wheel_bet: C1,500/C4,000, idempotent key whl:, 30/day; udfXc.wheelBet), wheelGrant wrapper multiplies the prize and rolls Free Games 6% (+3 S.whlCr, whlFreeShow); 28 .gwbulbs round the wheel. Owner bets are free (test mode).
+- v1160 every holiday equal (p1160 + p1157 edits): garlands round rooflines (no strands up masts), centerpieces per holiday (HBD.cp), daily holiday gift button .holgift (S.holG = utcDay()+hk; Frostfall uses it only before ffOn), galaxy map weather #holm (holMapTick) when the Frostfall map snow isn't running.
+
+- v1161 holiday sets (p1161, tools/sql/inv_v8.sql applied as inv_v8_holiday_sets): HSET lunar/bloom(spring)/hollow/anniv added to FS_SETS/FS_LOOK/FS_PATH (Assault/Industry/Hunter/Bulwark), HOL_TAG stamps set+yy, hsPiece (server find2 'hol' with the set; server hol_on(set) calendar; owner any time), bsDrop wrapper S.hsd (35%, 3/day, pity 4), holiday gift 20% piece, hsCardHTML on the Flagship page, Bazaar ticker line, battle weather #hsb. FIXED bsNext crash for non-boss sets (BSET[it.set] undefined: Frostfall finds would have crashed on Dec 15).
+
+- v1162 base finishing pass (p1162): colBloom composite replaced (sharpen, phone edge-blend when no MSAA, filmic grade, bloom th .74 / k .72 PC .6 phone), colGlow1162 emissive x1.25 once per opaque base material (skips holograms and the holB group). Holiday gift lines voiced (flow J2LkQTSMIwa2W39tWd3r, voice UDF Advisor v4): keys 9r5esz 17974mx 1d6mm7y 1nhice6 9xs6 on udf-media.
+
+- **v1149 (2026-12-13, released): the server is the only copy** (p1149, tools/sql/inv_v6.sql applied as inv_v6_server_finds). invOn sticky on S.invInit (test switch can't turn it off once on). Ready-gated wrappers no longer fall back to local when !INV.ready: user gear actions call invWait() ("Reconnecting…"), bsDrop/ffPiece defer via invLater() and replay in invLaterRun() after invBoot succeeds; fsTick skips; xcInbox skips. invBoot failure sets INV.ready 0 and retries in 8 s; window offline/online events. fgSrv = invOn() (forge part-one/two extras, named legendaries etc. are HIDDEN in server mode: port them to server ops before setting version.json f.inv for everyone). Frostfall (inv_find2 'hol': season or owner, 3/day, server rolls slot/tier, lt.hol frost26) and Rift Vault piece (inv_find2 'rift': boss set, t3-5, once a week, key rv+week). Tested with stub server: offline convert blocked, offline Frostfall waited then granted after reconnect, Rift via server, switch stays on.
+- **v1148 (2026-12-13, released): the hold never slips back** (p1148, tools/sql/inv_v5.sql applied as inv_v5_owner_resync). Cause: owner retuned 4 pieces to Void Hunter and found a Frostfall engine with the server-inventory test OFF (S.invTest false); switching it on pulled the stale Dec 12 import over the hold. Data repaired on the server (inv_item 49-52 iset hunt, Frostfall engine id 466 restored, mats set to the last pre-switch backup h2; inv_log 'fix' rows). Guards: S.invOffAt (1 s poll on fsOf().v while S.invInit && !invOn()) makes invBoot call owner-only inv_resync instead of mirroring; invMirror wrapper snapshots the old hold (S.invSnaps, last 3) and tells the owner what changed; retunes go through saved queue S.invMQ (invRtQ/invMQFlush). Players (non-owner) with off-mode changes keep the local hold and get a warning: design reconciliation before turning G.flags.inv on for everyone. ALSO FIXED: since v1132 the Exchange calls econ/ban/aucPost/aucBid/aucList/shopSet/museumSet/postBundle/comPost/comList/comFill/comCancel (and v1147 cos*) were inside window.udfInv while the game calls window.udfXc: they failed live. udf-supabase.js now copies every non-inventory udfInv key onto udfXc. Test stubs had hidden this: stub udfXc directly AND check the real file loads (node probe in this note's session).
+- **v1147 (released with v1148): the Infinite Armory part one** (p1147, tools/sql/cos_v1.sql applied as cos_v1_infinite_armory). cos_def/cos_item/cos_equip/cos_state; cos_mine, cos_look, cos_equip, cos_roll (omega 100%/20 h, titan .35/6 h, sb .3/4 h, wb .2/3 h, cube .15/2 h, monster .1/2 h; 3 finds and 40 rolls a UTC day), xc_post_cos (escrow, cat 'cos', pv_ok gate), trigger cos_inbox_move on xc_inbox moves ownership for buy/cancel/expiry. Rolled-back acceptance test passed (roll → equip → list → buy by B → B owns, pv trade → B relists and cancels → back to B; A can't relist). Client: IA_TH 10 thrusters, iaFlagPlume (battle flagship + Preview Chamber), iaSqO/iaSqC squad plume colours, iaLook → fleet3D engine colours (look.ia), shArmory sheet ('armory'), iaReveal, iaRep after addReport, xcCard for kind cos with Preview, Cosmetics category. Battle visual of the plume not yet screenshotted cleanly (tutorial popup covered it).
 
 ## v1168 Depths remaster + painted Wardens + Sanctuary close fix
 - 20 Warden paintings (ElevenLabs gpt-image-2.5, flow 5iJ1Ls4MKhFp11cWpTUw) in docs/art/pyd/w5..w100.webp.
