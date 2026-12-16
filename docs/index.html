@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1223;
+const GAME_V = 1225;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -16945,7 +16945,94 @@ const archRar = k => k === "testament" ? 3 : ARCH_RAR[ARCH[k].cat] != null ? ARC
 const archGot = k => ((S && S.archC) || {})[k] | 0, archDue = k => Math.max(0, archLv(k) - archGot(k));
 function archClaim(k, all) { const n = archDue(k); if (!n) return 0; S.archC = S.archC || {}; S.archC[k] = archLv(k); S.shards = (S.shards || 0) + n; dirty(); if (!all) { G.archFlip = { k, at: performance.now(), lv: archLv(k) }; try { SFX.fanfare && SFX.fanfare(); } catch (e) {} shardFly(n); } return n; }
 function shardFly(n) { try { const el = document.createElement("div"); el.className = "arfly"; el.textContent = "+◆" + n; document.body.appendChild(el); setTimeout(() => el.remove(), 1400); } catch (e) {} }
-function shArch() { const id = sheet.id; S.archR = S.archR || {}; if (id === "t_h5" && archLv(id) === 1 && !(S.choices && S.choices.harb)) return tchChoiceHTML(); /* v700 */
+/* v1224 the Empire Origins bridge: ?eo= codes, the Founder's Legacy, small rewards once per EO empire */
+const EO_CH = ["The Ancient Guardians", "OMEGA-0, the First Cube", "The Elemental Sovereigns", "The Brood Matriarch", "The Buried Colossus", "The Event Horizon Wyrm", "The Shard Colossus", "Morvath, the Hollow King", "Eryndor, the Gate Sovereign", "Solkaris, the Sun Devourer"];
+const EO_SEAL = ["Flame", "Light", "Roots", "Storms", "Void"];
+const EO_AGE = ["Stone", "Bronze", "Iron", "Classical", "Medieval", "Renaissance", "Industrial", "World War", "Modern", "Space"];
+const EO_SH_CAP = 100; /* Void Shards from EO vaults, per season, all EO empires together */
+function eoFnv(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function eoInt(v, lo, hi) { v = Math.floor(+v || 0); return Math.max(lo, Math.min(hi, v)); }
+function eoB36(v) { const n = parseInt(String(v || "0"), 36); return isFinite(n) && n > 0 ? n : 0; }
+/* -> {id, n, c, s, e, l, vs, vn, k, r, t} or null */
+function eoParse(code) { try { code = String(code || "").trim(); let m = /^EO1-([HC-]{10})-([0-9a]{5})$/.exec(code);
+    if (m) return { v: 1, id: "eo1", n: "", c: m[1], s: m[2], e: -1, l: 0, vs: 0, vn: 0, k: 0, r: 0, t: 0 };
+    m = /^EO2-([A-Za-z0-9_-]+)-([0-9a-z]{4})$/.exec(code); if (!m || m[1].length > 2000) return null;
+    let b = m[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+    const json = decodeURIComponent(escape(atob(b))); if ((eoFnv("udf-eo-bridge|" + json) % 1679616).toString(36).padStart(4, "0") !== m[2]) return null;
+    const o = JSON.parse(json); if (!o || o.v !== 2 || !/^[0-9a-z]{1,4}$/.test(String(o.id))) return null;
+    const c = /^[HC-]{10}$/.test(o.c) ? o.c : "----------", sv = /^[0-9a]{5}$/.test(o.s) ? o.s : "00000";
+    return { v: 2, id: String(o.id), n: String(o.n || "").replace(/[<>&"]/g, "").slice(0, 32), c, s: sv, e: eoInt(o.e, 0, 9), l: eoB36(o.l), vs: eoInt(o.vs, 0, 1e7), vn: eoInt(o.vn, 0, 1e5), k: eoInt(o.k, 0, 1e6), r: eoInt(o.r, 0, 1e4), t: eoB36(o.t) };
+  } catch (e) { return null; } }
+/* read ?eo= at load (signed in or not), keep it until the account is ready, take it out of the address */
+(() => { try { const q = new URLSearchParams(location.search), code = q.get("eo"); if (!code) return;
+    if (eoParse(code)) localStorage.setItem("udfEoPend", code); q.delete("eo"); const r = q.toString();
+    history.replaceState(null, "", location.pathname + (r ? "?" + r : "") + location.hash); } catch (e) {} })();
+function eoS() { S.eo = S.eo || { ids: {}, last: "", sh: {} }; S.eo.ids = S.eo.ids || {}; S.eo.sh = S.eo.sh || {}; return S.eo; }
+/* merge a code into the account: best values seen for that EO empire */
+function eoTake(o) { const E = eoS(), R = E.ids[o.id] || (E.ids[o.id] = { n: "", c: "----------", s: "00000", e: -1, l: 0, vs: 0, vn: 0, k: 0, r: 0, got: {}, vsCr: 0, at: now() });
+  if (o.n) R.n = o.n; R.c = R.c.split("").map((x, i) => (x === "H" || o.c[i] === "H") ? "H" : (x === "C" || o.c[i] === "C") ? "C" : "-").join("");
+  R.s = o.s; R.e = Math.max(R.e, o.e); if (o.l) R.l = R.l || o.l; for (const k of ["vs", "vn", "k", "r"]) R[k] = Math.max(R[k] || 0, o[k] || 0); R.seen = now(); E.last = o.id; return R; }
+function eoHeld(R) { return R.c.split("").filter(x => x === "H").length; }
+function eoCracked(R) { return R.c.split("").filter(x => x === "C").length; }
+function eoSeals(R) { return R.s.split("").map(x => parseInt(x, 36) * 10); }
+/* rewards, each once per EO empire: [key, label, test, reward] ; reward {m,c,g} resources, ttl a title, sh Void Shards */
+function eoRewards(R) { const e = Math.max(0, R.e), h = eoHeld(R), out = [];
+  out.push(["found", "The Founder's welcome", true, { m: 800 * (e + 1), c: 500 * (e + 1), g: 250 * (e + 1), ttl: "Founder" }]);
+  for (const [n, k] of [[3, "h3"], [6, "h6"], [10, "h10"]]) out.push([k, `${n} seals held`, h >= n, n === 10 ? { m: 8000, c: 5000, g: 2500, ttl: "The Seals Held" } : { m: 650 * n, c: 400 * n, g: 200 * n }]);
+  if (R.e >= 0) out.push(["space", "Reached the Space Age", R.e >= 9, { m: 5000, c: 3000, g: 1500 }]);
+  out.push(["launch", "Launched to the Deep Field", !!R.l, { m: 4000, c: 3000, g: 2000, ttl: "Beyond the Stars" }]);
+  for (const [n, k] of [[10, "k10"], [50, "k50"], [200, "k200"]]) out.push([k, `${n} invaders beaten`, R.k >= n, { m: 25 * n + 750, c: 15 * n + 450, g: 8 * n + 220 }]);
+  for (const [n, k] of [[1, "r1"], [3, "r3"], [10, "r10"]]) out.push([k, `${n} raid giant${n > 1 ? "s" : ""} fought`, R.r >= n, { m: n === 10 ? 6000 : 1500 * n, c: n === 10 ? 3600 : 900 * n, g: n === 10 ? 1800 : 450 * n }]);
+  return out; }
+function eoShSeason() { try { return String(vpSeason(now())); } catch (e) { return String(Math.floor(now() / (56 * 864e5))); } }
+function eoShDue(R) { return Math.max(0, Math.floor((R.vs - (R.vsCr || 0)) / 10)); }
+function eoShLeft() { const E = eoS(), k = eoShSeason(); return Math.max(0, EO_SH_CAP - (E.sh[k] || 0)); }
+function eoRwTxt(w) { const a = []; if (w.m) a.push(fmt(w.m) + " metal"); if (w.c) a.push(fmt(w.c) + " crystal"); if (w.g) a.push(fmt(w.g) + " gas"); if (w.ttl) a.push(`the title “${w.ttl}”`); return a.join(" · "); }
+function eoClaim(id, key) { const E = eoS(), R = E.ids[id]; if (!R) return; R.got = R.got || {}; E.cl = E.cl || [];
+  if (!E.cl.includes(id)) { if (E.cl.length >= 3) return toast("Rewards come from up to three Empire Origins empires."); E.cl.push(id); }
+  if (key === "vault") { const due = eoShDue(R), n = Math.min(due, eoShLeft()); if (n <= 0) return toast(due ? "This season's Founder's Vault shards are already in." : "Nothing in the vault yet."); const sk = eoShSeason();
+    E.sh[sk] = (E.sh[sk] || 0) + n; R.vsCr = (R.vsCr || 0) + n * 10; S.shards = (S.shards || 0) + n; note(`The Founder's Vault: +◆${n} Void Shards.`, "win"); dirty(); renderSheet(); return; }
+  const it = eoRewards(R).find(x => x[0] === key); if (!it || !it[2] || R.got[key]) return; R.got[key] = now(); const w = it[3];
+  S.res.m += w.m || 0; S.res.c += w.c || 0; S.res.g += w.g || 0; if (w.ttl) { S.vpTitles = S.vpTitles || []; if (!S.vpTitles.includes(w.ttl)) S.vpTitles.push(w.ttl); }
+  note(`Founder's Legacy · ${it[1]}: ${eoRwTxt(w)}.`, "win"); dirty(); renderSheet(); }
+/* the Advisor remembers the Founder (lines from the bridge spec; text only) */
+function eoLines(R) { const h = eoHeld(R), c = eoCracked(R), sv = eoSeals(R), best = sv.indexOf(Math.max(...sv)), nm = R.n ? R.n : "your empire", L = [];
+  if (h || c) L.push(`In the age of empires, ${nm} held ${h} of the ten seals${c ? `, and ${c} cracked` : ""}.`);
+  if (Math.max(...sv) > 0) L.push(`The Seal of ${EO_SEAL[best]} held strongest of all.`);
+  L.push(R.l ? "You remembered, Founder. You took me with you." : "I remember you, Founder. I spoke to you through the stones.");
+  return L; }
+function eoTick() { try { if (!S || !G.ready) return; const code = localStorage.getItem("udfEoPend"); if (code) { localStorage.removeItem("udfEoPend"); const o = eoParse(code); if (o) { const R = eoTake(o); R.hi = R.hi || 0; dirty(); if (tutOn()) toast("Your Empire Origins legacy is safe. Open it from the Archives.", "win"); } }
+    const E = S.eo; if (!E || !E.last || tutOn() || G.cineOn) return; const R = E.ids[E.last]; if (!R || R.hi) return; R.hi = now(); dirty();
+    say(eoLines(R)); setTimeout(() => { try { if (!sheet) openSheet({ type: "archives", id: "eo:legacy" }); } catch (e) {} }, 6500); } catch (e) {} }
+setInterval(eoTick, 2500);
+/* the Founder's Legacy page (the Archives sheet with id eo:legacy) */
+function eoLegacyHTML() { const E = eoS(), ids = Object.keys(E.ids).sort((a, b) => (E.ids[b].seen || 0) - (E.ids[a].seen || 0));
+  const hd = `<div class="hd archd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#e2c48a">Echoes of Empire Origins</div><h2>The Founder's Legacy</h2><p class="note">What your empire did in the age of empires, before the next Eclipse.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>`;
+  if (!ids.length) return hd + `<p class="note">No empire yet. In Empire Origins, open the Observatory and tap “Continue in Ultra Deep Field”.</p>`;
+  return hd + ids.map(id => { const R = E.ids[id], sv = eoSeals(R), h = eoHeld(R);
+    const ch = R.c.split("").map((x, i) => `<div class="eoch ${x === "H" ? "h" : x === "C" ? "c" : ""}"><b>${i + 1}</b><span>${esc(EO_CH[i])}</span><em>${x === "H" ? "Held" : x === "C" ? "Cracked" : "Not yet"}</em></div>`).join("");
+    const seals = EO_SEAL.map((n, i) => `<div class="eosl"><span>${n}</span><i><b style="width:${sv[i]}%"></b></i><em>${sv[i]}%</em></div>`).join("");
+    const rw = eoRewards(R).map(([k, l, ok, w]) => { const got = R.got && R.got[k]; return `<div class="eorw${got ? " got" : ok ? " ok" : ""}"><div><b>${esc(l)}</b><small>${esc(eoRwTxt(w))}</small></div>${got ? `<em>✓</em>` : ok ? `<button class="btn" data-act="eoClaim" data-id="${esc(id)}" data-k="${k}">Claim</button>` : `<em>🔒</em>`}</div>`; }).join("");
+    const due = eoShDue(R), left = eoShLeft();
+    const vault = R.vs ? `<div class="eorw${due && left ? " ok" : ""}"><div><b>The Founder's Vault</b><small>${fmt(R.vs)} Starshards put in · ◆${fmt(Math.floor((R.vsCr || 0) / 10))} received · up to ◆${EO_SH_CAP} a season</small></div>${due && left ? `<button class="btn" data-act="eoClaim" data-id="${esc(id)}" data-k="vault">◆${Math.min(due, left)}</button>` : `<em>${due ? "Next season" : "✓"}</em>`}</div>` : "";
+    return `<div class="eocard"><div class="eohd"><b>${esc(R.n || "Your empire")}</b><small>${R.e >= 0 ? EO_AGE[R.e] + " Age · " : ""}${h} of 10 seals held${R.l ? " · launched to the Deep Field" : ""}${R.k ? ` · ${fmt(R.k)} invaders beaten` : ""}</small></div>
+      <h3 class="sec">The First Eclipse</h3><div class="eochs">${ch}</div><h3 class="sec">The five seals</h3>${seals}<h3 class="sec">Rewards</h3>${vault}${rw}</div>`; }).join(""); }
+function eoCardHTML() { const E = S && S.eo; if (!E || !E.last || !E.ids[E.last]) return ""; const R = E.ids[E.last], open = eoRewards(R).filter(x => x[2] && !(R.got && R.got[x[0]])).length + (eoShDue(R) && eoShLeft() ? 1 : 0);
+  return `<button class="eolink" data-act="eoLegacy"><span class="eot"><b>The Founder's Legacy</b><small>${esc(R.n || "Your empire")} · ${eoHeld(R)} of 10 seals held${open ? ` · ${open} reward${open > 1 ? "s" : ""} waiting` : ""}</small></span><i>›</i></button>`; }
+setTimeout(() => { try { Object.assign(ACT, { eoLegacy: () => openSheet({ type: "archives", id: "eo:legacy" }), eoClaim: d => eoClaim(d.id, d.k) }); } catch (e) {} }, 0);
+document.head.insertAdjacentHTML("beforeend", `<style>
+.eolink{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:8px 0 12px;padding:12px 14px;border-radius:14px;border:1px solid #e2c48a66;background:linear-gradient(90deg,#2a2112cc,#14101acc);color:#f3e6c8;cursor:pointer}
+.eolink .eot{flex:1;min-width:0}.eolink b{display:block;font-size:15px;color:#e2c48a}.eolink small{display:block;opacity:.8;font-size:12px;margin-top:2px}.eolink i{font-style:normal;font-size:22px;opacity:.7;margin-left:auto}
+.eocard{border:1px solid #e2c48a44;border-radius:14px;padding:12px;margin:10px 0;background:#15111bcc}.eohd b{font-size:17px;color:#e2c48a}.eohd small{display:block;opacity:.8;margin-top:2px}
+.eochs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.eoch{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff14}
+.eoch b{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-size:12px}.eoch span{flex:1;font-size:12px;line-height:1.2}.eoch em{font-style:normal;font-size:11px;opacity:.7}
+.eoch.h{border-color:#e2c48a88}.eoch.h b{background:#e2c48a;color:#1a1408}.eoch.h em{color:#e2c48a;opacity:1}.eoch.c{border-color:#ff7a6a66}.eoch.c em{color:#ff9a8a;opacity:1}
+.eosl{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.eosl span{width:64px}.eosl i{flex:1;height:8px;border-radius:4px;background:#ffffff14;overflow:hidden}.eosl i b{display:block;height:100%;background:linear-gradient(90deg,#b88a3a,#f2d58a)}.eosl em{width:40px;text-align:right;font-style:normal;opacity:.8}
+.eorw{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:5px 0;border-radius:10px;background:#ffffff08;border:1px solid #ffffff10}.eorw>div{flex:1;min-width:0}.eorw b{display:block;font-size:13px}.eorw small{display:block;opacity:.7;font-size:11.5px}
+.eorw em{font-style:normal;opacity:.7}.eorw.ok{border-color:#e2c48a66}.eorw.got{opacity:.55}
+</style>`);
+
+function shArch() { if (sheet.id === "eo:legacy") return eoLegacyHTML(); const id = sheet.id; S.archR = S.archR || {}; if (id === "t_h5" && archLv(id) === 1 && !(S.choices && S.choices.harb)) return tchChoiceHTML(); /* v700 */
   if (id && ARCH[id]) { const E = ARCH[id], lv = archLv(id); if (lv) { S.archR[id] = Math.max(S.archR[id] | 0, lv); dirty(); setTimeout(() => { try { trayRender(); } catch (e) {} }, 0); }
     const cat = ARCH_CAT.find(c => c[0] === E.cat);
     return `<div class="hd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#e2c48a">${esc(cat[1])}</div><h2>${lv ? esc(E.t) : "Sealed record"}</h2><p class="note">${lv ? `${esc(E.era)} · ${esc(E.civ)}` : "Not yet recovered"}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
@@ -16957,7 +17044,7 @@ function shArch() { const id = sheet.id; S.archR = S.archR || {}; if (id === "t_
   const card = k => { const E = ARCH[k], lv = archLv(k), nu = lv > (S.archR[k] | 0), due = archDue(k), got = archGot(k), rr = archRar(k), down = lv && got < 1, fl = G.archFlip && G.archFlip.k === k && performance.now() - G.archFlip.at < 1500;
     if (down) return `<button class="arcard back r${rr}" data-act="archFlip" data-id="${k}"><div class="arback"><i>✦</i><b>${ARCH_RN[rr]}</b><small>A new record</small></div><span><b>Tap to reveal</b><small>+◆${due} for this card</small><em class="arpips"><i class="due"></i><i class="${lv >= 2 ? "due" : ""}"></i></em></span><i class="arnew">NEW</i></button>`;
     return `<button class="arcard lv${lv} r${rr}${lv >= 2 && !due ? " foil" : ""}${due ? " gold" : ""}${fl ? " flip" + (G.archFlip.lv >= 2 ? " f2" : "") : ""}" data-act="${due ? "archFlip" : "archEntry"}" data-id="${k}">${lv ? archImg(E, lv, k) : `<div class="arback sealed"><i>✦</i><b>${ARCH_RN[rr]}</b></div>`}${due ? `<div class="ardue">Tap to interpret · +◆${due}</div>` : ""}<span><b>${lv ? esc(E.t) : k === "testament" ? "A sealed testament" : "Unrecovered record"}</b><small>${lv ? esc(archName(k)) : E.hint ? esc(E.hint) : k === "testament" ? "Unlocks after 10 interpretations" : /^s_/.test(k) ? "Open its Shipyard card" : /^o_/.test(k) ? "Shows in its omen week" : /^c_/.test(k) ? "Opens at its season finale" : /^e_/.test(k) ? (ARCH[k].ecl ? `Surfaces after Eclipse ${ARCH[k].ecl}` : `Surfaces on day ${ARCH[k].day} together`) : /^l_/.test(k) ? "Opens as the Archives fill" : "Encounter the entity to recover it"}</small><em><b class="arpips"><i class="${lv >= 1 ? (got >= 1 ? "on" : "due") : ""}"></i><i class="${lv >= 2 ? (got >= 2 ? "on" : "due") : ""}"></i></b>${lv >= 2 ? "Interpreted" : lv ? "Fragment" : "Sealed"} · ${ARCH_RN[rr]}</em></span>${nu && !due ? `<i class="arnew">NEW</i>` : ""}</button>`; };
-  return `<div class="hd archd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#e2c48a">Echoes of Empire Origins</div><h2>The Ancient Archives</h2><p class="note">The oldest empires left records of things they saw in the sky. We called them myths. ${n1} of ${ARCH_ORD.length} records recovered · ${n2} interpreted.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
+  return `<div class="hd archd"><div style="flex:1;min-width:0"><div class="chapter" style="color:#e2c48a">Echoes of Empire Origins</div><h2>The Ancient Archives</h2><p class="note">The oldest empires left records of things they saw in the sky. We called them myths. ${n1} of ${ARCH_ORD.length} records recovered · ${n2} interpreted.</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>${eoCardHTML()}
     ${S.intro ? storyPanel() : ""}${(() => { const tot = ARCH_ORD.length, got = ARCH_ORD.filter(k => archLv(k)).length, sh = ARCH_ORD.reduce((a, k) => a + archGot(k), 0), due = ARCH_ORD.reduce((a, k) => a + archDue(k), 0);
       return `<div class="arsum"><div><b>${got} / ${tot} cards</b><small>◆${sh} of ${tot * 2} earned · ◆1 for each card found and ◆1 more when it's interpreted</small><div class="colbar"><i style="width:${(sh / (tot * 2) * 100).toFixed(1)}%"></i></div></div>${due ? `<button class="btn amber sm" data-act="archAll">Collect all · ◆${due}</button>` : ""}</div>`; })()}<div class="colsum">🏆 <b>${collPct()}</b> of ${ARCH_CAT.filter(([c]) => ARCH_ORD.some(k => ARCH[k].cat === c)).length} collections complete · +${collPct()}% production on every world</div>
     ${ARCH_CAT.map(([c, nm, d]) => { const ks = ARCH_ORD.filter(k => ARCH[k].cat === c); if (!ks.length) return ""; const full = ks.filter(k => archLv(k) >= 2).length, done = full >= ks.length, got = !!(S.coll || {})[c]; /* v543 collections */
@@ -22750,14 +22837,18 @@ function thumbs(root) {
     else { c.style.opacity = .25; c._pend = kk; queueArt(c, () => researchArt(k, +L), (cv, a) => { fit(cv, a, lab); cv._dk = kk; cv._pend = null; }); } });
   // planet cards: a new render (after an upgrade changes the planet's look) is baked in the background while the previous one stays up
   root.querySelectorAll("canvas[data-pc]").forEach(c => {
-    const p = G.byId[c.dataset.pc]; if (!p) return; const S0 = studio(), key = S0 ? pArtKey(p) : "", kk = needDraw(c, key); if (!kk) return;
+    const p = G.byId[c.dataset.pc]; if (!p) return; const S0 = studio(), key = S0 ? pArtKey(p) : ""; let kk = needDraw(c, key);
+    /* v1225: a card waiting on a bake that has finished, or that ran for the canvas this one replaced, is painted (or queued again) now */
+    if (!kk && S0 && c._pend && c._dk !== c._pend && c._pend.endsWith("|" + key) && (S0.cache[key] || !ART_PEND.has(key))) kk = c._pend;
+    if (!kk) return;
     const d = DPR(), w = c.clientWidth || 340, h = c.clientHeight || 160; if (c.width !== w * d || c.height !== h * d) { c.width = w * d; c.height = h * d; }
     const put = (cv, art) => { if (!art || !art.width) return; const ctx = cv.getContext("2d"), s = Math.max(cv.width / art.width, cv.height / art.height); ctx.drawImage(art, (cv.width - art.width * s) / 2, (cv.height - art.height * s) / 2, art.width * s, art.height * s); };
     const ready = S0 && S0.cache[key];
     if (ready) { put(c, ready); c._dk = kk; return; }
     const prev = S0 && S0.lastP && S0.lastP[p.id];
     if (prev) put(c, prev); else { const ctx = c.getContext("2d"); ctx.fillStyle = "#03070d"; ctx.fillRect(0, 0, c.width, c.height); drawPlanetBody(ctx, p, c.width / 2, c.height / 2, c.height * .38, -.7, -.5); }
-    c._pend = kk; if (S0 && S0.cache[key] === undefined && !ART_PEND.has(key)) { ART_PEND.add(key); queueArt(c, () => planetArt(p), (cv, a) => { put(cv, a); cv._dk = kk; cv._pend = null; }); }
+    c._pend = kk; if (S0 && S0.cache[key] === undefined && !ART_PEND.has(key)) { ART_PEND.add(key); queueArt(c, () => planetArt(p), (cv, a) => { put(cv, a); cv._dk = kk; cv._pend = null;
+      document.querySelectorAll("canvas[data-pc]").forEach(c2 => { if (c2 !== cv && c2._pend === kk) { put(c2, a); c2._dk = kk; c2._pend = null; } }); }); }
   });
   root.querySelectorAll("canvas[data-skin]").forEach(c => { const kk = needDraw(c); if (!kk) return;
     const [type, v, tn, at, rg, rc, px] = c.dataset.skin.split("|"), d = DPR(), w = c.clientWidth || 40; if (px && !pxReady(px)) { pxNeed(px); return; } c.width = w * d; c.height = w * d;
@@ -28564,7 +28655,7 @@ function queueArt(c, make, draw) {
   ART_Q.push([c, make, draw]); if (artBusy) return; artBusy = true;
   // v66: bakes as many as fit in a time budget each frame (much more while a battle's intro is on screen), not just one
   const step = () => { const t0 = performance.now(), live = battle && !(battle.intro > 0), budget = battle && battle.intro > 0 ? 45 : battle ? 10 : 8; if (live && t0 < (queueArt.nx || 0)) { requestAnimationFrame(step); return; } /* v1058 a running battle gets its frames first */
-    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); return; } const [cv, mk, dr] = it; if (cv.isConnected) { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
+    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); if (queueArt.lost) { queueArt.lost = 0; setTimeout(() => { try { thumbs(document); } catch (e) {} }, 0); } return; } const [cv, mk, dr] = it; if (!cv.isConnected) queueArt.lost = 1; /* v1225: a bake skipped for a replaced canvas: look again once the queue is empty */ else { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
     requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
