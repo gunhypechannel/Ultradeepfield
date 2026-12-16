@@ -1396,3 +1396,7 @@ Per-version detail is in **Recent versions** below. The big themes:
 - proc.py keys the chroma green by colour distance (unmix for translucent swirls/shields; not for o_android_omega and o_mystic_convergence, whose greens are meant), scales to the original 1400 px height (width follows the new figure) and rebuilds full/t thumbnails; portraits trim a flat black strip the painter left on two.
 - Chamber outfit tab: the generic Locker slot tools no longer add a second search box beside #cmq (G.lkQ cleared there).
 - Checked: v1206 painted-skin deed corona renders (constant scale 2.3, slow rotation, opacity breathing only).
+
+## v1213 — the Academy starts with building for everyone (p1213_wire.py)
+- Owner approved shortening onboarding ("Approved all, do whats most logical"). Saves: four commanders since 2026-11-24 finished the opening (faction, intro) and stopped at Academy step 0 "Choose your commander name" with the name modal open; one (Jiahui Lim) came back for weeks and never passed it. No brand-new commander has signed up since v812, so the fast start (S.fst) never reached them.
+- nm1213 (3 s interval): intro + faction + tut.i < 2 + no name → removes #nmq, pays steps 0–1, tut.i = 2 ("Build a Metal Extractor"); after Metal Extractor + Solar Array the Advisor's existing voiced line points at the portrait for naming (S.nm1213 1→2, S.fsNm).
