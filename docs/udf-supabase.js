@@ -450,6 +450,7 @@
     unorder: function (id) { return need().then(function () { return run(sb.rpc("xc_ord_cancel", { p_id: id })); }); },
     orders: function () { return need().then(function () { return run(sb.rpc("xc_ord_mine")); }); },
     hist: function (cat, rar, set) { return need().then(function () { return run(sb.rpc("xc_hist", { p_cat: cat || "", p_rar: rar || 0, p_set: set || "" })); }); },
+    prices: function (keys) { return need().then(function () { return run(sb.rpc("xc_prices", { p_keys: keys || [] })); }); }, /* v1222 the portfolio */
     pulse: function () { return need().then(function () { return run(sb.rpc("xc_pulse")); }); },
     /* v1119 Exchange 2.0: search, material orders, receipts, merchants, direct trades, upgrade fees */
     search: function (o) { return need().then(function () { return run(sb.rpc("xc_search", { p: o || {} })); }); },
