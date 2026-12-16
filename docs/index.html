@@ -7901,7 +7901,7 @@ const gsV3 = h => { const c = new TH.Color(h); return new TH.Vector3(c.r, c.g, c
 /* the burning surface: granulation that churns, sunspots, a hot limb */
 function gsCoreMat(U, c, o) { o = o || {}; return new TH.ShaderMaterial({ uniforms: { uT: U, uC0: { value: gsV3(c[0]) }, uC1: { value: gsV3(c[1]) }, uC2: { value: gsV3(c[2]) }, uF: { value: o.f || 3.2 }, uSp: { value: o.spot || .5 }, uI: { value: o.i || 1.25 }, uSd: { value: o.sd || 0 } }, toneMapped: false,
   vertexShader: "varying vec3 vP,vN,vV;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}",
-  fragmentShader: "uniform float uT,uF,uSp,uI,uSd;uniform vec3 uC0,uC1,uC2;varying vec3 vP,vN,vV;" + GS_GLSL + (o.lo ? "#define LO\n" : "") + "void main(){vec3 p=normalize(vP)*uF+uSd;float t=uT*.05;\n#ifdef LO\nvec3 q=p+vec3(gf3(p+vec3(t,0.,0.)))*1.4;\n#else\nvec3 q=p+vec3(gf(p+vec3(t,0.,0.)),gf(p+vec3(0.,t*1.3,5.2)),gf(p+vec3(3.1,0.,t*.8)))*1.6;\n#endif\nfloat g=gf(q);float rd=1.-abs(2.*gf3(q*2.4+vec3(0.,t*.6,0.))-1.);float fil=pow(rd,7.);float cel=gf3(p*7.+vec3(t*2.));float hot=smoothstep(.6,.82,gf3(p*.9+vec3(11.,t*.3,4.)));float sp=smoothstep(.7,.76,gf3(p*.6+vec3(17.,3.,t*.15)))*uSp;vec3 col=mix(uC0*.55,uC1,smoothstep(.28,.74,g));col=mix(col,uC0*.3,(1.-smoothstep(.22,.5,g))*.55);col+=uC2*fil*.55+uC1*fil*.35+uC2*hot*hot*.75+uC1*cel*.1;col*=1.-sp*.8;float mu=clamp(dot(normalize(vN),normalize(vV)),0.,1.);col*=.6+.5*pow(mu,.35);col+=mix(uC1,uC2,.35)*pow(1.-mu,3.)*1.5;gl_FragColor=vec4(col*uI*.82,1.);}" }); }
+  fragmentShader: "uniform float uT,uF,uSp,uI,uSd;uniform vec3 uC0,uC1,uC2;varying vec3 vP,vN,vV;" + GS_GLSL + (o.lo ? "\n#define LO\n" : "\n") + "void main(){vec3 p=normalize(vP)*uF+uSd;float t=uT*.05;\n#ifdef LO\nvec3 q=p+vec3(gf3(p+vec3(t,0.,0.)))*1.4;\n#else\nvec3 q=p+vec3(gf(p+vec3(t,0.,0.)),gf(p+vec3(0.,t*1.3,5.2)),gf(p+vec3(3.1,0.,t*.8)))*1.6;\n#endif\nfloat g=gf(q);float rd=1.-abs(2.*gf3(q*2.4+vec3(0.,t*.6,0.))-1.);float fil=pow(rd,7.);float cel=gf3(p*7.+vec3(t*2.));float hot=smoothstep(.6,.82,gf3(p*.9+vec3(11.,t*.3,4.)));float sp=smoothstep(.7,.76,gf3(p*.6+vec3(17.,3.,t*.15)))*uSp;vec3 col=mix(uC0*.55,uC1,smoothstep(.28,.74,g));col=mix(col,uC0*.3,(1.-smoothstep(.22,.5,g))*.55);col+=uC2*fil*.55+uC1*fil*.35+uC2*hot*hot*.75+uC1*cel*.1;col*=1.-sp*.8;float mu=clamp(dot(normalize(vN),normalize(vV)),0.,1.);col*=.6+.5*pow(mu,.35);col+=mix(uC1,uC2,.35)*pow(1.-mu,3.)*1.5;gl_FragColor=vec4(col*uI*.82,1.);}" }); }
 /* a prominence: a tube of plasma whose brightness runs along it */
 function gsLoopMat(U, col, dir) { return new TH.ShaderMaterial({ uniforms: { uT: U, uC: { value: gsV3(col) }, uA: { value: 1 }, uD: { value: dir || 1 } }, transparent: true, depthWrite: false, blending: TH.AdditiveBlending, side: TH.DoubleSide, toneMapped: false,
   vertexShader: "varying vec2 vU;varying vec3 vN,vV;void main(){vU=uv;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}",
@@ -11386,7 +11386,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1213;
+const GAME_V = 1214;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -25746,8 +25746,8 @@ const MAPPROF = { on: true /* v729 always on: about a dozen clock reads a frame;
     const out = { frame: Object.assign(st(this.frames), { stutters: this.frames.filter(x => x > 33).length, samples: this.frames.length }) }; for (const k in this.s) out[k] = st(this.s[k].a); return out; } };
 function draw3D(t) {
   MAPPROF.begin();
-  const W = G3, host = $("#mapwrap"); if (!W || !host) return;
-  const w = host.clientWidth, h = host.clientHeight; if (w < 8 || h < 8) return;
+  const W = G3, host = $("#mapwrap"); if (!W || (!host && !W.offDraw)) return; /* v1214 W.offDraw: the warm-up draws the map off-screen */
+  const w = host ? host.clientWidth : W.size[0], h = host ? host.clientHeight : W.size[1]; if (w < 8 || h < 8) return;
   const fx = $("#galaxyfx"), dpr = DPR();
   if (W.size[0] !== w || W.size[1] !== h) { W.renderer.setSize(w, h, false); W.camera.aspect = w / h; W.camera.updateProjectionMatrix(); W.size = [w, h]; fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
   const T = now(), cam = W.cam;
@@ -26117,8 +26117,9 @@ function draw3D(t) {
   MAPPROF.mark("fleets");
   fleetLod(W, pxK);
   { const B = W.renderer.pace; if (B) { B.scene = W.scene; B.used = 0; B.n = 0; B.skips = 0; B.ms = MOBILE ? 22 : 45; } if (!mapBloom(W)) W.renderer.render(W.scene, W.camera); if (B) { B.scene = null; W.compSkip = B.skips; if (B.skips && !W.paceN) { W.paceN = 1; try { crumb("map shaders paced over several frames"); } catch (e) {} } } } /* v530 */
-  if (W.snapReq) { W.snapReq = 0; cineSnap(W); } // v96: a screenshot is grabbed right after the frame is drawn, while the buffer still holds it
+  if (W.snapReq && !W.offDraw) { W.snapReq = 0; cineSnap(W); } // v96: a screenshot is grabbed right after the frame is drawn, while the buffer still holds it
   MAPPROF.mark("GPU submit");
+  if (W.offDraw || !fx) return; /* v1214 */
   overlay3D(W, fx, w, h, dpr, t, T);
   try { cubeCrestOverlay(W, T); } catch (e) {} // v141
 }
@@ -42803,19 +42804,29 @@ function gfxApply() {
 /* first time the map opens: render the close-up and mid views once, off-screen in the same task (only the last render is shown),
    so the GPU compiles planet-detail, fleet and effect shaders now instead of stalling 200 ms the first time you zoom in */
 function mapWarmJobs() { const W = G3, h = homePlanet(); if (!W || !h) return null; const J = [];
-  for (const d of [14, 70, 300]) J.push(t => { const c = W.cam, keep = { tx: c.tx, ty: c.ty, tz: c.tz, dist: c.dist, th: c.th, ph: c.ph, goal: c.goal, follow: c.follow, followFleet: c.followFleet }, q = P3(h, now());
-    c.goal = null; c.follow = null; c.followFleet = null; c.tx = q.x; c.ty = q.y; c.tz = q.z; c.dist = d; try { draw3D(t); } catch (e) {} Object.assign(c, keep); });
+  const mapDraw = d => J.push(t => { const W2 = G3; if (!W2) return; const c = W2.cam; if (G.opn || G.chr || G.levIn || G.cineOn || c.cine || c.live || c.siege || c.followMv || battle) { W2.warmQ.unshift(mapDraw0(d)); return; }
+    const keep = { tx: c.tx, ty: c.ty, tz: c.tz, dist: c.dist, th: c.th, ph: c.ph, goal: c.goal, follow: c.follow, followFleet: c.followFleet }, q = P3(h, now()), off = !$("#mapwrap");
+    c.goal = null; c.follow = null; c.followFleet = null; if (d) { c.tx = q.x; c.ty = q.y; c.tz = q.z; c.dist = d; } W2.offDraw = off ? 1 : 0; const fm = W2.fleets ? W2.fleets.size : 0;
+    try { draw3D(t); } catch (e) {} W2.offDraw = 0; Object.assign(c, keep);
+    /* v1214 keep drawing while the pacing still skipped shaders or new fleet models were made this draw (at most 3 a frame), up to 40 draws */
+    const more = (W2.compSkip > 0 || (W2.fleets && W2.fleets.size !== fm)) && (W2.warmN = (W2.warmN || 0) + 1) < 40; if (more) W2.warmQ.unshift(mapDraw0(0)); });
+  const mapDraw0 = d => { const L = J.length; mapDraw(d); return J.splice(L, 1)[0]; };
+  for (const d of [14, 70, 300]) mapDraw(d); mapDraw(0); /* the last one draws the map where you left it; each repeats while there's more */
   // one of every model type the map can show, each compiled on its own frame and removed again (v1207: was all in one go, 1.1-1.5 s)
   const one = mk => J.push(() => { const W2 = G3; if (!W2) return; const tmp = []; try { const o = mk(W2); for (const g of [].concat(o || [])) { const gg = g && g.grp ? g.grp : g; if (gg) { tmp.push(gg); if (!gg.parent) W2.scene.add(gg); } }
       for (const g of tmp) { g.visible = true; g.position.set(W2.cam.tx, W2.cam.ty, W2.cam.tz); } W2.renderer.compile(W2.scene, W2.camera); } catch (e) {} for (const g of tmp) W2.scene.remove(g); });
   try { for (const k of MON_K.concat(MON_K2, MON_K3)) { const x = PIRATES.find(p => p.mon === k); if (x) one(W2 => pirateObj(W2, x)); } const cb = PIRATES.find(p => p.boss), pr = PIRATES.find(p => !p.boss && !p.mon); if (cb) one(W2 => pirateObj(W2, cb)); if (pr) one(W2 => pirateObj(W2, pr));
     for (const r of ["m", "c", "g"]) { const n = NODES.find(x => x.res === r); if (n) one(W2 => nodeObj(W2, n)); } if (PYRAMIDS[0]) one(W2 => pyramidObj(W2, PYRAMIDS[0]));
     const T = Object.keys(TYPE_N); for (let a = 0; a < T.length; a += 3) { const sl = T.slice(a, a + 3); one(W2 => sl.map(ty => new TH.Mesh(W2.sph, planetMat(W2, ty, 0)))); } } catch (e) {}
+  J.push(() => { const W2 = G3; if (!W2 || !W2.renderer.initTexture) return; const seen = new Set(), L = [];
+    W2.scene.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) for (const k of ["map", "emissiveMap", "normalMap", "roughnessMap", "metalnessMap", "alphaMap", "aoMap", "bumpMap"]) { const x = m && m[k]; if (x && x.isTexture && !seen.has(x)) { seen.add(x); L.push(x); } }
+      const u = o.material && o.material.uniforms; if (u) for (const k in u) { const x = u[k] && u[k].value; if (x && x.isTexture && !seen.has(x)) { seen.add(x); L.push(x); } } });
+    for (let i = 0; i < L.length; i += 6) { const sl = L.slice(i, i + 6); W2.warmQ.push(() => { for (const x of sl) { try { if (x.image && !W2.renderer.properties.get(x).__webglTexture) W2.renderer.initTexture(x); } catch (e) {} } }); } });
   return J; }
 /* one piece per call, at most one every 90 ms, never while you're tapping; G3.warmed is 2 once the queue is empty */
 function mapWarmStep(t) { const W = G3; if (!W || W.warmed === 2) return; if (!W.warmQ) { W.warmQ = mapWarmJobs(); W.warmed = 1; if (!W.warmQ) { W.warmed = 2; return; } }
   const tn = performance.now(); if (tn - (W.warmT || 0) < 90 || tn - (G.lastIn || 0) < 400) return; const j = W.warmQ.shift(); if (!j) { W.warmed = 2; W.warmQ = null; return; } W.warmT = tn; try { j(t); } catch (e) {} if (!W.warmQ.length) { W.warmed = 2; W.warmQ = null; } }
-function mapWarm(t) { while (G3 && G3.warmed !== 2) { G3.warmT = 0; G.lastIn = G.lastIn || 0; const L0 = G.lastIn; G.lastIn = -1e9; mapWarmStep(t); G.lastIn = L0; } }
+function mapWarm(t) { let n = 0; while (G3 && G3.warmed !== 2 && n++ < 200) { G3.warmT = 0; G.lastIn = G.lastIn || 0; const L0 = G.lastIn; G.lastIn = -1e9; mapWarmStep(t); G.lastIn = L0; } }
 /* ---------- v124 keyboard, mouse hover and right-click (laptop mode on the Z13), all rebindable ---------- */
 const KEY_N = { up: "Pan up", down: "Pan down", left: "Pan left", right: "Pan right", rotL: "Rotate left", rotR: "Rotate right", tiltUp: "Tilt up", tiltDown: "Tilt down", zoomIn: "Zoom in", zoomOut: "Zoom out",
   home: "Go to homeworld", map: "Base / galaxy", quests: "Quests", fleets: "Fleets", build: "Build", research: "Research", mail: "Mail", stop: "Stop following" };
@@ -51977,7 +51988,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 </style>`);
 
 /* v1207 the warm-up queue carries on off the map too (the park can be gone before it's done) */
-setInterval(() => { try { if (G3 && G3.warmQ && G3.warmed !== 2 && view !== "galaxy" && !battle && !sheet && !document.hidden) mapWarmStep(performance.now()); } catch (e) {} }, 150);
+setInterval(() => { try { if (G3 && G3.warmQ && G3.warmed !== 2 && view !== "galaxy" && !battle && !document.hidden) mapWarmStep(performance.now()); } catch (e) {} }, 150); /* v1214 also while a page is open */
 /* ---------- v1211 the commander profile, reorganised ---------- */
 /* Owner (with a Fold screenshot of his own profile): "How do we organize and optimize all of this, what can we do to make it
    simple and visually pleasing", then "Build it all". The profile was one long page: a wall of 13 title chips, the editing
