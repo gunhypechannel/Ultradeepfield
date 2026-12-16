@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1224;
+const GAME_V = 1225;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -22837,14 +22837,18 @@ function thumbs(root) {
     else { c.style.opacity = .25; c._pend = kk; queueArt(c, () => researchArt(k, +L), (cv, a) => { fit(cv, a, lab); cv._dk = kk; cv._pend = null; }); } });
   // planet cards: a new render (after an upgrade changes the planet's look) is baked in the background while the previous one stays up
   root.querySelectorAll("canvas[data-pc]").forEach(c => {
-    const p = G.byId[c.dataset.pc]; if (!p) return; const S0 = studio(), key = S0 ? pArtKey(p) : "", kk = needDraw(c, key); if (!kk) return;
+    const p = G.byId[c.dataset.pc]; if (!p) return; const S0 = studio(), key = S0 ? pArtKey(p) : ""; let kk = needDraw(c, key);
+    /* v1225: a card waiting on a bake that has finished, or that ran for the canvas this one replaced, is painted (or queued again) now */
+    if (!kk && S0 && c._pend && c._dk !== c._pend && c._pend.endsWith("|" + key) && (S0.cache[key] || !ART_PEND.has(key))) kk = c._pend;
+    if (!kk) return;
     const d = DPR(), w = c.clientWidth || 340, h = c.clientHeight || 160; if (c.width !== w * d || c.height !== h * d) { c.width = w * d; c.height = h * d; }
     const put = (cv, art) => { if (!art || !art.width) return; const ctx = cv.getContext("2d"), s = Math.max(cv.width / art.width, cv.height / art.height); ctx.drawImage(art, (cv.width - art.width * s) / 2, (cv.height - art.height * s) / 2, art.width * s, art.height * s); };
     const ready = S0 && S0.cache[key];
     if (ready) { put(c, ready); c._dk = kk; return; }
     const prev = S0 && S0.lastP && S0.lastP[p.id];
     if (prev) put(c, prev); else { const ctx = c.getContext("2d"); ctx.fillStyle = "#03070d"; ctx.fillRect(0, 0, c.width, c.height); drawPlanetBody(ctx, p, c.width / 2, c.height / 2, c.height * .38, -.7, -.5); }
-    c._pend = kk; if (S0 && S0.cache[key] === undefined && !ART_PEND.has(key)) { ART_PEND.add(key); queueArt(c, () => planetArt(p), (cv, a) => { put(cv, a); cv._dk = kk; cv._pend = null; }); }
+    c._pend = kk; if (S0 && S0.cache[key] === undefined && !ART_PEND.has(key)) { ART_PEND.add(key); queueArt(c, () => planetArt(p), (cv, a) => { put(cv, a); cv._dk = kk; cv._pend = null;
+      document.querySelectorAll("canvas[data-pc]").forEach(c2 => { if (c2 !== cv && c2._pend === kk) { put(c2, a); c2._dk = kk; c2._pend = null; } }); }); }
   });
   root.querySelectorAll("canvas[data-skin]").forEach(c => { const kk = needDraw(c); if (!kk) return;
     const [type, v, tn, at, rg, rc, px] = c.dataset.skin.split("|"), d = DPR(), w = c.clientWidth || 40; if (px && !pxReady(px)) { pxNeed(px); return; } c.width = w * d; c.height = w * d;
@@ -28651,7 +28655,7 @@ function queueArt(c, make, draw) {
   ART_Q.push([c, make, draw]); if (artBusy) return; artBusy = true;
   // v66: bakes as many as fit in a time budget each frame (much more while a battle's intro is on screen), not just one
   const step = () => { const t0 = performance.now(), live = battle && !(battle.intro > 0), budget = battle && battle.intro > 0 ? 45 : battle ? 10 : 8; if (live && t0 < (queueArt.nx || 0)) { requestAnimationFrame(step); return; } /* v1058 a running battle gets its frames first */
-    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); return; } const [cv, mk, dr] = it; if (cv.isConnected) { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
+    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); if (queueArt.lost) { queueArt.lost = 0; setTimeout(() => { try { thumbs(document); } catch (e) {} }, 0); } return; } const [cv, mk, dr] = it; if (!cv.isConnected) queueArt.lost = 1; /* v1225: a bake skipped for a replaced canvas: look again once the queue is empty */ else { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
     requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
