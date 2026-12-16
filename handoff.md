@@ -1451,3 +1451,6 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 ## Lore approved 2026-12-16
 - Owner: "Approved as long as it fits logically". Recorded in production/_canon/approved_2026-12-16.md (rulings R1–R2, proposals P1–P7, the Choir and Anima draft lines) and noted in registers 01–03. Not yet written into the game: P1's echo records and P7's timeline page are future work; P3–P6 guide new story text.
+
+## Parked: one icon font (tools/patches/parked/p1217_icons_rejected.py, not released)
+- Tried Google's monochrome Noto Emoji after the game fonts so icons look the same on every device. Rejected after before/after captures: Noto Emoji also contains 0-9, # and *, so when Barlow/Oxanium are missing (offline, still loading) numbers render in it and break up ("1 , 5 0 0", "8 : 4 0"). On the main pages only a few real colour emoji show (📜 👆 🔒); most of the audit's "1,612 emoji" are text symbols (✕ ✦ ⚔ ★) that already draw as plain glyphs. A retry would need a self-hosted @font-face limited by unicode-range to emoji code points.
