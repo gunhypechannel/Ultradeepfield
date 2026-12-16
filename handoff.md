@@ -106,7 +106,7 @@ Ultra Deep Field is a space-empire strategy game for friends and family, shipped
    * The calm-screen changes (softer flash and shake) are on top of that.
    * To confirm after release: `kind='perf'` rows with an empty `errs`.
 4. **Vaelthar "not updated":** ask the owner where the old look shows (map, fight or lab). His sculpted remaster went live in v1021–1022.
-5. **Story films: covered (checked 2026-12-15).** The Dec 5 list is done: Lost Chronicles Film 01 "The Neverending Punishment" (four editions + breakout, udf-media), the season films (Omens prologue 1–3, the Hollow Choir, the Firstborn Pantheon I–V incl. "Judgment of the Firstborn", `FM_SEA` in p1032_films.js) and the Ten Seals chapters 0–10 (ch7–10 are the super bosses Aexion, Vaelthar, Kazhurak, Medusa). Owner approved the remaining items on 2026-12-15 ("Approved all"); no film was missing.
+5. **Story films: covered (checked 2026-12-15).** The Dec 5 list is done: Lost Chronicles Film 01 "The Neverending Punishment" (four editions + breakout, udf-media), the season films (Omens prologue 1–3, the Hollow Choir, the Firstborn Pantheon I–V incl. "Judgment of the Firstborn", `FM_SEA` in p1032_films.js) and the Ten Seals chapters 0–10 (ch7–10 are the super bosses Aexion, Vaelthar, Khezaroth, Medusara). Owner approved the remaining items on 2026-12-15 ("Approved all"); no film was missing.
 6. **The 32 batch-18 Advisor lines: done** (voiced Dec 5, bundle `udf_voice_b20.bin`, installed with `tools/film/voice_b20_install.py`).
 7. **Battle choppiness** on the owner's Fold (his last word: "Choppy / stutters").
    * Candidates: a ~1.2 s freeze at battle start while `playBattle` re-runs the simulation; ships still drawn on the 2D canvas; the label overlay.
