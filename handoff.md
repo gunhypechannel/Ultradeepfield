@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1216**, service-worker cache **udf-v959**. `docs/version.json` = `{ "v": 1216, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1223**, service-worker cache **udf-v962**. `docs/version.json` = `{ "v": 1223, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1217** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1224** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1217_wire.py`, add `1217` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1224_wire.py`, add `1224` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1467,3 +1467,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 - **v1222 portfolio** (p1222_wire.py + tools/sql/xc_v10.sql applied as migration xc_v10_prices): xc_prices(jsonb keys ≤60) → {id: {av 30-day, n, last}}; udfXc.prices in docs/udf-supabase.js; My Trades › Earnings opens with "Your hold at market prices" (gear by slot/rarity/set, materials by tier). Item provenance already existed (pv records + Record button).
 - Checked and found already built (no change): world-boss finale arrivals (staged phases with voiced lines, finWatchGo camera), the shared goal (one boss HP for the galaxy). Distinct attacks per world boss were not added: the owner wants the battle simulation's look unchanged.
 - **v1223 (2026-12-16, released)** `p1223_wire.py`. The Season of Nivalor and the Season of Vorakh get painted worlds of their own instead of the v1221 stand-ins: **The Cryogenic Abyss** (`skins/nivalor.webp` + `-map`) and **The Crucible** (`skins/vorakh.webp` + `-map`), painted with ElevenLabs gpt-image-2.5-sunburst (flow VVBVpYYGy4G7kTWDn74b), cut and unwrapped like `premskin_cut.py` (circle from the bright mask, R×.97, f .85). PX_EVW rows, VP_SEASONS 27/28 point at them, and the Pantheon Forge now lists `px_niv`/`px_vor` (30 of that Titan's Essence + 2). **Voice batch 23**: 195 Advisor clips (Ten Seals years 2/3 lines, the e_7–e_9 Eclipse memories; list `tools/voice_pending/b23.json`, flow HMeJwPQwQQ6uNqTlV84N) installed: clips in udf-media, keys in `docs/voice/index.json`. Checked: index has all 195; long memory lines play full length (10.8 s, 11.6 s); both skins render on the planet sheet's 3D globe and the skin sheet ("Wearing The Crucible"). Seen while testing, not changed: swapping a planet's skin twice in a row with the planet sheet open can show the planet's own surface until the sheet is reopened (also with Ifryx's Furnace, so it predates v1223).
+
+## v1224 — the Empire Origins bridge, UDF side (p1224_wire.py; built from the Empire Origins session)
+- Empire Origins' "Continue in Ultra Deep Field" button opens `?eo=<code>` (EO1 or EO2; spec in the Empire Origins repo, BRIDGE_UDF.md). eoParse checks EO2's FNV check (`"udf-eo-bridge|" + json`, mod 36^4); the code is kept in localStorage `udfEoPend` until the account is ready, and `eo` is stripped from the address at load.
+- S.eo = { ids: {<EO id>: best values (chapters H beats C beats -, seals, age, launch, vault, invaders, raids), got, vsCr, hi}, last, sh: {<vpSeason>: shards}, cl: [ids that paid] }. Every EO1 code is one id ("eo1"); at most 3 EO empires pay out per account.
+- The Advisor greets once per EO empire (eoLines, text only, after the Academy): "In the age of empires, <empire> held N of the ten seals…", the strongest seal, and "You remembered, Founder. You took me with you." if it launched.
+- The Founder's Legacy: the Archives sheet with id `eo:legacy` (eoLegacyHTML; shArch returns it first), linked from a card at the top of the Archives list (eoCardHTML). Shows the ten chapters (EO_CH), five seals, and claim rows (ACT.eoClaim): founder welcome scaled by age (+title "Founder"), 3/6/10 seals held (10: title "The Seals Held"), Space Age, launch (title "Beyond the Stars"), 10/50/200 invaders, 1/3/10 raid giants; resources only (about 32k metal in all). The Founder's Vault pays 1 Void Shard per 10 Starshards, capped at ◆100 a season (EO_SH_CAP) across all EO empires.
+- Checked at 412×915 and 884×1030 (DPR 2.1) with a real EO2 code: address stripped, Advisor lines, page, claims once, a second visit with the same code doubles nothing, a changed check is refused; probe [].
