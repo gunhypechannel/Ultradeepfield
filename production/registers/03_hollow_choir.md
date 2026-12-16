@@ -81,3 +81,7 @@ None on this server yet.
 * What the Choir is
 * What is on the far side of the Gate
 * The Unmade (not shown, not linked)
+
+## Owner approval, 2026-12-16
+
+See `production/_canon/approved_2026-12-16.md`. Approved: G.P1 (the Builders' Silence and the Choir's handshake answer the same call) as canon P3; the draft event lines (v884, v887).

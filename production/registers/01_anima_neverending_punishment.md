@@ -164,3 +164,7 @@ Close-up detail paintings in `art/an/d/` (`se_judge`, `aw_judge`, `su_face`, `su
 * **His cry is the only sound he makes.** It is a creature sound the owner approved for his banner. Recommendation: use it once, at the True Form, never as speech.
 * The Advisor carries the emotion: existing voiced lines first; any new narration needs the owner's approval and a new ElevenLabs session.
 * The Judge is not shown as Anima, nor as his master or servant.
+
+## Owner approval, 2026-12-16
+
+See `production/_canon/approved_2026-12-16.md`. Approved: G.P1 (the chains share the Seal Strain) as canon P5; the draft lore and lines (v898). G.P2 and G.P3 were not adopted: the seventh chain and the sixth voice stay mysteries (section I).

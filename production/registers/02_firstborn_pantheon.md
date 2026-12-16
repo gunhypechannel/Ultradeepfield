@@ -94,3 +94,7 @@ These are canon, one per Titan:
 
 * What the First Seal holds
 * The verdict of the Firstborn beyond this server's outcome
+
+## Owner approval, 2026-12-16
+
+See `production/_canon/approved_2026-12-16.md`. Ruled: E1 (five woke, nine at the Judgment, two after) as R1; E2 (both made and found) as R2; the Firstborn as the court and the Judge reading the verdict as P4.
