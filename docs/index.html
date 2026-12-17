@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1227;
+const GAME_V = 1228;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -16954,6 +16954,8 @@ function eoFnv(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^
 function eoInt(v, lo, hi) { v = Math.floor(+v || 0); return Math.max(lo, Math.min(hi, v)); }
 function eoB36(v) { const n = parseInt(String(v || "0"), 36); return isFinite(n) && n > 0 ? n : 0; }
 /* -> {id, n, c, s, e, l, vs, vn, k, r, t} or null */
+/* v1228: what EO's Realm systems did (EO v155+) */
+function eoX(x) { x = x && typeof x === "object" ? x : {}; return { tf: eoInt(x.tf, 0, 1e4), ts: eoInt(x.ts, 0, 1e4), cx: eoInt(x.cx, 0, 12), lg: eoInt(x.lg, 0, 1e3), bs: eoInt(x.bs, 0, 8), sr: eoInt(x.sr, 0, 40) }; }
 function eoParse(code) { try { code = String(code || "").trim(); let m = /^EO1-([HC-]{10})-([0-9a]{5})$/.exec(code);
     if (m) return { v: 1, id: "eo1", n: "", c: m[1], s: m[2], e: -1, l: 0, vs: 0, vn: 0, k: 0, r: 0, t: 0 };
     m = /^EO2-([A-Za-z0-9_-]+)-([0-9a-z]{4})$/.exec(code); if (!m || m[1].length > 2000) return null;
@@ -16961,7 +16963,7 @@ function eoParse(code) { try { code = String(code || "").trim(); let m = /^EO1-(
     const json = decodeURIComponent(escape(atob(b))); if ((eoFnv("udf-eo-bridge|" + json) % 1679616).toString(36).padStart(4, "0") !== m[2]) return null;
     const o = JSON.parse(json); if (!o || o.v !== 2 || !/^[0-9a-z]{1,4}$/.test(String(o.id))) return null;
     const c = /^[HC-]{10}$/.test(o.c) ? o.c : "----------", sv = /^[0-9a]{5}$/.test(o.s) ? o.s : "00000";
-    return { v: 2, id: String(o.id), n: String(o.n || "").replace(/[<>&"]/g, "").slice(0, 32), c, s: sv, e: eoInt(o.e, 0, 9), l: eoB36(o.l), vs: eoInt(o.vs, 0, 1e7), vn: eoInt(o.vn, 0, 1e5), k: eoInt(o.k, 0, 1e6), r: eoInt(o.r, 0, 1e4), t: eoB36(o.t) };
+    return { v: 2, id: String(o.id), n: String(o.n || "").replace(/[<>&"]/g, "").slice(0, 32), c, s: sv, e: eoInt(o.e, 0, 9), l: eoB36(o.l), vs: eoInt(o.vs, 0, 1e7), vn: eoInt(o.vn, 0, 1e5), k: eoInt(o.k, 0, 1e6), r: eoInt(o.r, 0, 1e4), t: eoB36(o.t), x: eoX(o.x) };
   } catch (e) { return null; } }
 /* read ?eo= at load (signed in or not), keep it until the account is ready, take it out of the address */
 (() => { try { const q = new URLSearchParams(location.search), code = q.get("eo"); if (!code) return;
@@ -16971,7 +16973,7 @@ function eoS() { S.eo = S.eo || { ids: {}, last: "", sh: {} }; S.eo.ids = S.eo.i
 /* merge a code into the account: best values seen for that EO empire */
 function eoTake(o) { const E = eoS(), R = E.ids[o.id] || (E.ids[o.id] = { n: "", c: "----------", s: "00000", e: -1, l: 0, vs: 0, vn: 0, k: 0, r: 0, got: {}, vsCr: 0, at: now() });
   if (o.n) R.n = o.n; R.c = R.c.split("").map((x, i) => (x === "H" || o.c[i] === "H") ? "H" : (x === "C" || o.c[i] === "C") ? "C" : "-").join("");
-  R.s = o.s; R.e = Math.max(R.e, o.e); if (o.l) R.l = R.l || o.l; for (const k of ["vs", "vn", "k", "r"]) R[k] = Math.max(R[k] || 0, o[k] || 0); R.seen = now(); E.last = o.id; return R; }
+  R.s = o.s; R.e = Math.max(R.e, o.e); if (o.l) R.l = R.l || o.l; for (const k of ["vs", "vn", "k", "r"]) R[k] = Math.max(R[k] || 0, o[k] || 0); R.x = R.x || {}; for (const k in (o.x || {})) R.x[k] = Math.max(R.x[k] || 0, o.x[k] || 0); R.seen = now(); E.last = o.id; return R; }
 function eoHeld(R) { return R.c.split("").filter(x => x === "H").length; }
 function eoCracked(R) { return R.c.split("").filter(x => x === "C").length; }
 function eoSeals(R) { return R.s.split("").map(x => parseInt(x, 36) * 10); }
@@ -16983,6 +16985,14 @@ function eoRewards(R) { const e = Math.max(0, R.e), h = eoHeld(R), out = [];
   out.push(["launch", "Launched to the Deep Field", !!R.l, { m: 4000, c: 3000, g: 2000, ttl: "Beyond the Stars" }]);
   for (const [n, k] of [[10, "k10"], [50, "k50"], [200, "k200"]]) out.push([k, `${n} invaders beaten`, R.k >= n, { m: 25 * n + 750, c: 15 * n + 450, g: 8 * n + 220 }]);
   for (const [n, k] of [[1, "r1"], [3, "r3"], [10, "r10"]]) out.push([k, `${n} raid giant${n > 1 ? "s" : ""} fought`, R.r >= n, { m: n === 10 ? 6000 : 1500 * n, c: n === 10 ? 3600 : 900 * n, g: n === 10 ? 1800 : 450 * n }]);
+  const X = R.x || {};
+  out.push(["tf1", "Fought a titan to its fall", X.tf >= 1, { m: 1200, c: 800, g: 400 }]);
+  out.push(["ts1", "Landed a titan's killing blow", X.ts >= 1, { m: 3000, c: 2000, g: 1000, ttl: "Titanslayer" }]);
+  out.push(["cx4", "4 Catacomb relics in the Codex", X.cx >= 4, { m: 1500, c: 900, g: 450 }]);
+  out.push(["cx12", "All 12 Catacomb relics", X.cx >= 12, { m: 4000, c: 2500, g: 1200, ttl: "Keeper of the Codex" }]);
+  out.push(["lg1", "Forged a legendary", X.lg >= 1, { m: 2000, c: 1200, g: 600 }]);
+  out.push(["bs3", "Raised three beasts", X.bs >= 3, { m: 1500, c: 900, g: 450 }]);
+  out.push(["sr40", "Walked a whole Season Road", X.sr >= 40, { m: 3000, c: 2000, g: 1000 }]);
   return out; }
 function eoShSeason() { try { return String(vpSeason(now())); } catch (e) { return String(Math.floor(now() / (56 * 864e5))); } }
 function eoShDue(R) { return Math.max(0, Math.floor((R.vs - (R.vsCr || 0)) / 10)); }
@@ -17015,8 +17025,9 @@ function eoLegacyHTML() { const E = eoS(), ids = Object.keys(E.ids).sort((a, b) 
     const rw = eoRewards(R).map(([k, l, ok, w]) => { const got = R.got && R.got[k]; return `<div class="eorw${got ? " got" : ok ? " ok" : ""}"><div><b>${esc(l)}</b><small>${esc(eoRwTxt(w))}</small></div>${got ? `<em>✓</em>` : ok ? `<button class="btn" data-act="eoClaim" data-id="${esc(id)}" data-k="${k}">Claim</button>` : `<em>🔒</em>`}</div>`; }).join("");
     const due = eoShDue(R), left = eoShLeft();
     const vault = R.vs ? `<div class="eorw${due && left ? " ok" : ""}"><div><b>The Founder's Vault</b><small>${fmt(R.vs)} Starshards put in · ◆${fmt(Math.floor((R.vsCr || 0) / 10))} received · up to ◆${EO_SH_CAP} a season</small></div>${due && left ? `<button class="btn" data-act="eoClaim" data-id="${esc(id)}" data-k="vault">◆${Math.min(due, left)}</button>` : `<em>${due ? "Next season" : "✓"}</em>`}</div>` : "";
-    return `<div class="eocard"><div class="eohd"><b>${esc(R.n || "Your empire")}</b><small>${R.e >= 0 ? EO_AGE[R.e] + " Age · " : ""}${h} of 10 seals held${R.l ? " · launched to the Deep Field" : ""}${R.k ? ` · ${fmt(R.k)} invaders beaten` : ""}</small></div>
+    return `<div class="eocard"><div class="eohd"><b>${esc(R.n || "Your empire")}</b><small>${R.e >= 0 ? EO_AGE[R.e] + " Age · " : ""}${h} of 10 seals held${R.l ? " · launched to the Deep Field" : ""}${R.k ? ` · ${fmt(R.k)} invaders beaten` : ""}${eoXTxt(R)}</small></div>
       <h3 class="sec">The First Eclipse</h3><div class="eochs">${ch}</div><h3 class="sec">The five seals</h3>${seals}<h3 class="sec">Rewards</h3>${vault}${rw}</div>`; }).join(""); }
+function eoXTxt(R) { const X = R.x || {}, a = []; if (X.tf) a.push(`${fmt(X.tf)} titan${X.tf > 1 ? "s" : ""} fought`); if (X.ts) a.push(`${fmt(X.ts)} killing blow${X.ts > 1 ? "s" : ""}`); if (X.cx) a.push(`${X.cx} of 12 relics`); if (X.lg) a.push(`${fmt(X.lg)} legendar${X.lg > 1 ? "ies" : "y"}`); if (X.bs) a.push(`${X.bs} beast${X.bs > 1 ? "s" : ""} raised`); if (X.sr) a.push(`Season Road tier ${X.sr}`); return a.length ? " · " + a.join(" · ") : ""; }
 function eoCardHTML() { const E = S && S.eo; if (!E || !E.last || !E.ids[E.last]) return ""; const R = E.ids[E.last], open = eoRewards(R).filter(x => x[2] && !(R.got && R.got[x[0]])).length + (eoShDue(R) && eoShLeft() ? 1 : 0);
   return `<button class="eolink" data-act="eoLegacy"><span class="eot"><b>The Founder's Legacy</b><small>${esc(R.n || "Your empire")} · ${eoHeld(R)} of 10 seals held${open ? ` · ${open} reward${open > 1 ? "s" : ""} waiting` : ""}</small></span><i>›</i></button>`; }
 setTimeout(() => { try { Object.assign(ACT, { eoLegacy: () => openSheet({ type: "archives", id: "eo:legacy" }), eoClaim: d => eoClaim(d.id, d.k) }); } catch (e) {} }, 0);

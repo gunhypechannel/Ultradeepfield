@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1227**, service-worker cache **udf-v967**. `docs/version.json` = `{ "v": 1227, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1228**, service-worker cache **udf-v968**. `docs/version.json` = `{ "v": 1228, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1228** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1229** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1487,3 +1487,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 ## v1227 — the Advisor speaks the Empire Origins bridge lines (p1227_wire.py)
 - 7 clips (UDF Advisor v4, eleven_v4, flow HMeJwPQwQQ6uNqTlV84N list "EO bridge lines (v1224)"): the five "The Seal of <X> held strongest of all." (1hv3emx 2t58hs rsdbn lzcl8y rt02by) and the two Founder lines (1lpqc3e, x8a04o). The first eoLines line (empire name + seal counts) stays text only.
 - The owner could not approve a browser save, so the clips came over without one: in the browser pane (elevenlabsusercontent origin) each mp3 was decoded and re-recorded with MediaRecorder (webm/opus 40 kbps), returned as base64 from javascript_tool (a result over the token limit is saved to a tool-results file), decoded here, converted, and installed with voice_conv.py. Checked: speech starts/ends inside each clip (no clipped words), 32 kHz mono, all 7 keys in index.json, eoLines() lines resolve to clips in the harness.
+
+## v1228 — the Founder's Legacy reads the new Empire Origins Realm (p1228_wire.py)
+- EO v155's EO2 code adds `x: {tf, ts, cx, lg, bs, sr}` (titans fought, killing blows, Codex relics of 12, legendaries, beasts raised, best Season Road tier of 40). `eoX` clamps it, `eoTake` keeps the best per EO empire (`R.x`), old codes without `x` change nothing.
+- Seven new once-per-EO-empire rewards (same three-empire limit): titan fought 1.2k/0.8k/0.4k; killing blow 3k/2k/1k + title "Titanslayer"; 4 relics 1.5k/0.9k/0.45k; 12 relics 4k/2.5k/1.2k + title "Keeper of the Codex"; a legendary 2k/1.2k/0.6k; three beasts 1.5k/0.9k/0.45k; a whole Season Road 3k/2k/1k. The Legacy header lists the new stats.
+- EO also fixed its age index for World War empires (was sent as 0); `R.e` keeps the best value, so it corrects itself.
+- Checked at phone and Fold size (tools from /home/claude/work/udftest): code read and stripped, Advisor lines, 17 claims once each, titles added, a second visit pays nothing, a forged check is refused, EO1 still parses, no errors.
+
