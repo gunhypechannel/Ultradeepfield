@@ -11398,7 +11398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1239;
+const GAME_V = 1240;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -13655,7 +13655,7 @@ function camClear(W, P) { const V = W._ccV || (W._ccV = new TH.Vector3()), push 
 setInterval(() => { try { if (!S || !G.ready || !G3 || view !== "galaxy" || G.levIn || battle || sheet || G.cineOn || tutOn() || G.wbShow || (G3.cam && G3.cam.cine)) return; const T = now(); if (!wbOn("lev", T) || !(wbState(T).hp.lev > 0)) return;
   const cy = wbCycOf("lev", T); if (S.levInSeen === cy) return; S.levInSeen = cy; dirty(); levIntroStart(0); } catch (e) {} }, 2500); /* v695 once per Leviathan event, the first time the map is open while it is live */
 function wbMapFx(W, t, T) {
-  if (typeof BOSS3D === "undefined") return; const st = wbState(T), cp = W.camera.position; W.wbM = W.wbM || {};
+  if (typeof BOSS3D === "undefined") return; if ((W.wbF = (W.wbF || 0) + 1) < 20) return; /* v1240 not in a cold map's first frames */ const st = wbState(T), cp = W.camera.position; W.wbM = W.wbM || {};
   for (const key in WB) { const D = WB[key], alive = st.hp[key] > 0 && wbOn(key, T) && !(key === "epx" && wbSwept(T)) && !(G.wbFakeDead && G.wbFakeDead.k === key), dAt = G.wbFakeDead && G.wbFakeDead.k === key ? G.wbFakeDead.at : st.dead && st.dead[key] && stCyc(st, key) === wbCycOf(key, T) ? st.dead[key] : 0, pdie = !!dAt && T >= dAt && T - dAt < 26000, q = P3(WBO[key], T, WBQ), d = Math.hypot(q.x - cp.x, q.y - cp.y, q.z - cp.z), near = (alive || pdie) && d < 1400; let M = W.wbM[key];
     if (M && M.pd && !pdie) { try { W.scene.remove(M.b.grp); W.scene.remove(M.pd.grp); } catch (e) {} delete W.wbM[key]; continue; }
     if (!M) { if (!near || W.wbBuilt === t) continue; W.wbBuilt = t; try { BOSS3D.init(TH); BOSS3D.paint = 0; BOSS3D.lod = 1; const b = BOSS3D.prep(BOSS3D[D.m3](D.el || (key === "epx" ? wbPentAlive(T) : undefined)), wbEnv(W.renderer)); b.grp.scale.setScalar(D.sc * 1.6); if ((key === "wym" || key === "lev") && b.own) for (const o of b.own) o.visible = false; /* v391: over the real black hole */ W.scene.add(b.grp); M = W.wbM[key] = { b, next: t + 4000 + Math.random() * 6000, q: new TH.Vector3() }; } catch (e) { W.wbM[key] = M = { b: null }; } }
@@ -30979,9 +30979,10 @@ function mapPrewarm() { if (IOS) return; /* v537 one world at a time on iPhone/i
   requestAnimationFrame(step); }
 setInterval(() => { try { if (mapHost || !G.ready || view !== "base" || sheet || battle || document.hidden || advLines) { G.mpCalm = 0; return; } if (++G.mpCalm >= 3) (window.requestIdleCallback || setTimeout)(mapPrewarm, { timeout: 1500 }); } catch (e) {} }, 2000);
 /* v1238 the map's shared textures, prepared one per idle moment while you're calm on the base (iPhones included: they never prewarm the map) */
-const MTX_JOBS = [() => resKit({}), () => wbTex(), () => pydTex(), () => borgMats(false), () => borgMats(true), () => gsRayTex(), () => gsCloudTex(0), () => gsCloudTex(1), () => gsCloudTex(2), () => gsCloudTex(3)];
-setInterval(() => { try { if (!MTX_JOBS.length || !TH || !G.ready || view !== "base" || sheet || battle || document.hidden || G.cineOn || G.chr || performance.now() - (G.lastIn || 0) < 3000) return;
-    (window.requestIdleCallback || setTimeout)(() => { try { if (view !== "base" || sheet || battle) return; const j = MTX_JOBS.shift(); if (j) { const t0 = performance.now(); j(); const d = performance.now() - t0; if (d > 60) try { crumb(`map texture prepared (${Math.round(d)} ms)`); } catch (e) {} } } catch (e) {} }, { timeout: 2000 }); } catch (e) {} }, 2500);
+{ const f = gal1108CloudTex, M = {}; gal1108CloudTex = sd => M[sd] || (M[sd] = f(sd)); } /* v1240 once per session */
+const MTX_JOBS = [...[0, 1, 2, 3, 4, 5].slice(0, MOBILE ? 3 : 6).map(i => () => gal1108CloudTex(31 + i * 17)), () => resKit({}), () => wbTex(), () => pydTex(), () => borgMats(false), () => borgMats(true), () => gsRayTex(), () => gsCloudTex(0), () => gsCloudTex(1), () => gsCloudTex(2), () => gsCloudTex(3)];
+setInterval(() => { try { if (!MTX_JOBS.length || !TH || !G.ready || view !== "base" || battle || document.hidden || G.cineOn || G.chr) return; if (!G.mtxT) G.mtxT = performance.now(); if (performance.now() - G.mtxT < 2000) return; /* v1240 from two seconds after ready, whenever the base is idle */
+    (window.requestIdleCallback || setTimeout)(() => { try { if (view !== "base" || battle) return; const j = MTX_JOBS.shift(); if (j) { const t0 = performance.now(); j(); const d = performance.now() - t0; if (d > 60) try { crumb(`map texture prepared (${Math.round(d)} ms)`); } catch (e) {} } } catch (e) {} }, { timeout: 2000 }); } catch (e) {} }, 900);
 /* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */
 setInterval(() => { try { if (!ANDROID || IOS || !G.ready || document.hidden) return; const T = Date.now(); if (view === "galaxy") G.lastGal = T; if (view === "base") G.lastCol = T;
   if (battle || !G3 || !C3) return; const v = memEst() || {}; if ((v.gal || 0) + (v.col || 0) <= 250) return; const lg = G.lastGal || 0, lc = G.lastCol || 0;
