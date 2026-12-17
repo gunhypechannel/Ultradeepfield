@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1237;
+const GAME_V = 1238;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -24155,14 +24155,15 @@ function pirateObj(W, x) {
 /* resource fields, remastered: metal comes from cratered iron asteroids veined with ore, crystal from comets (an icy nucleus
    bristling with crystal, a glowing coma, a curved dust tail and a straight blue ion tail streaming away from the galactic
    core), gas from luminous nebula clouds of layered noise. Every texture and geometry is shared by all fields. */
+let RES_K0 = null; /* v1238 one resource kit per session, shared by every rebuild of the map */
 function resKit(W) {
-  if (W.resK) return W.resK;
+  if (W.resK) return W.resK; if (RES_K0) return (W.resK = RES_K0);
   const rock = (seed) => { const g = new TH.IcosahedronGeometry(1, 4), P = g.attributes.position, v = new TH.Vector3(), n = fbm2(seed), cr = rnd(seed + 1), craters = Array.from({ length: 9 }, () => [new TH.Vector3(cr() - .5, cr() - .5, cr() - .5).normalize(), .18 + cr() * .3, .08 + cr() * .12]);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let d = .78 + .4 * n((v.x + 2) * 2.2, (v.y + v.z + 4) * 2.2, 64, 4);
       for (const [c, rad, dep] of craters) { const a = v.angleTo(c); if (a < rad) d -= dep * (1 - (a / rad) ** 2); else if (a < rad * 1.25) d += dep * .35 * (1 - (a - rad) / (rad * .25)); }
       v.multiplyScalar(d); v.x *= 1.25; P.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); return g; };
-  const noiseTex = (seed, draw) => { const t = texCanvas(256, 256, (x, w, h) => { const n = fbm2(seed), img = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const v = n(xx / 32, y / 32, 8, 5), [r, g, b, a] = draw(v, xx, y); const o = (y * w + xx) * 4; img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = a == null ? 255 : a; } x.putImageData(img, 0, 0); }); t.wrapS = t.wrapT = TH.RepeatWrapping; return t; };
+  const NS = MOBILE ? 128 : 256, NK = 256 / NS; /* v1238 phones: half resolution, same periodic noise (still tiles) */ const noiseTex = (seed, draw) => { const t = texCanvas(NS, NS, (x, w, h) => { const n = fbm2(seed), img = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const v = n(xx * NK / 32, y * NK / 32, 8, 5), [r, g, b, a] = draw(v, xx * NK, y * NK); const o = (y * w + xx) * 4; img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = a == null ? 255 : a; } x.putImageData(img, 0, 0); }); t.wrapS = t.wrapT = TH.RepeatWrapping; return t; };
   /* v400 HDR remaster: dark basalt split by molten gold ore veins (emissive well past 1, so ACES rolls them into a hot glow), and
      comet ice cracked with cyan light */
   const rockC = noiseTex(4401, v => { const k = 34 + v * 92; return [k * 1.08, k * .97, k * .9]; }); rockC.encoding = TH.sRGBEncoding;
@@ -24172,7 +24173,7 @@ function resKit(W) {
   const neb = [4404, 4405, 4406].map(s => noiseTex(s, (v, x, y) => { const dx = (x - 128) / 128, dy = (y - 128) / 128, fall = Math.max(0, 1 - Math.hypot(dx, dy)); const a = Math.max(0, (v - .35) * 2.2) * fall * fall; return [255, 255, 255, Math.min(255, a * 255)]; }));
   const tailT = texCanvas(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
     const s = x.createLinearGradient(0, 0, w, 0); s.addColorStop(0, "rgba(0,0,0,1)"); s.addColorStop(.5, "rgba(0,0,0,0)"); s.addColorStop(1, "rgba(0,0,0,1)"); x.globalCompositeOperation = "destination-out"; x.fillStyle = s; x.fillRect(0, 0, w, h); });
-  return (W.resK = { rocks: [rock(91), rock(92), rock(93)], shard: new TH.OctahedronGeometry(.5, 0), nucleus: rock(94),
+  return (W.resK = RES_K0 = { rocks: [rock(91), rock(92), rock(93)], shard: new TH.OctahedronGeometry(.5, 0), nucleus: rock(94),
     mRock: new TH.MeshStandardMaterial({ map: rockC, emissiveMap: oreE, emissive: 0xffffff, emissiveIntensity: 2.4, roughness: .62, metalness: .55, envMapIntensity: .8 }),
     mOre: new TH.MeshStandardMaterial({ color: 0xffc860, emissive: 0xff9a2a, emissiveIntensity: 2.4, metalness: .9, roughness: .18, flatShading: true }),
     mIce: new TH.MeshPhysicalMaterial({ map: iceC, emissiveMap: iceE, emissive: 0xffffff, emissiveIntensity: 2.2, roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .12 }),
@@ -30976,6 +30977,10 @@ function mapPrewarm() { if (IOS) return; /* v537 one world at a time on iPhone/i
   let n = 0; const step = () => { if (!G3 || view === "galaxy" || !$("#mappark") || !$("#mappark").firstChild) return; if (sheet || battle || document.hidden || performance.now() - (G.lastIn || 0) < 2500) { setTimeout(() => requestAnimationFrame(step), 700); return; } /* v409: each step compiles shaders (a stall); never while a panel is open or the player is tapping */ try { if (n < 6 || G3.warmed === 2) draw3D(performance.now()); if (n >= 6 && G3.warmed !== 2) { G3.warmT = 0; mapWarmStep(performance.now()); } } catch (e) {} if (++n < 10 || (G3.warmed !== 2 && n < 200) || (G3.compSkip > 0 && n < 120)) setTimeout(() => requestAnimationFrame(step), n < 10 ? 300 : 120); /* v530 until every shader is ready */ else try { crumb(`map ready in the background (${Math.round(performance.now() - t0)} ms)`); } catch (e) {} };
   requestAnimationFrame(step); }
 setInterval(() => { try { if (mapHost || !G.ready || view !== "base" || sheet || battle || document.hidden || advLines) { G.mpCalm = 0; return; } if (++G.mpCalm >= 3) (window.requestIdleCallback || setTimeout)(mapPrewarm, { timeout: 1500 }); } catch (e) {} }, 2000);
+/* v1238 the map's shared textures, prepared one per idle moment while you're calm on the base (iPhones included: they never prewarm the map) */
+const MTX_JOBS = [() => resKit({}), () => wbTex(), () => pydTex(), () => borgMats(false), () => borgMats(true), () => gsRayTex(), () => gsCloudTex(0), () => gsCloudTex(1), () => gsCloudTex(2), () => gsCloudTex(3)];
+setInterval(() => { try { if (!MTX_JOBS.length || !TH || !G.ready || view !== "base" || sheet || battle || document.hidden || G.cineOn || G.chr || performance.now() - (G.lastIn || 0) < 3000) return;
+    (window.requestIdleCallback || setTimeout)(() => { try { if (view !== "base" || sheet || battle) return; const j = MTX_JOBS.shift(); if (j) { const t0 = performance.now(); j(); const d = performance.now() - t0; if (d > 60) try { crumb(`map texture prepared (${Math.round(d)} ms)`); } catch (e) {} } } catch (e) {} }, { timeout: 2000 }); } catch (e) {} }, 2500);
 /* fb-20261129 Android: map + base together closed the Fold app (~400 MB) */
 setInterval(() => { try { if (!ANDROID || IOS || !G.ready || document.hidden) return; const T = Date.now(); if (view === "galaxy") G.lastGal = T; if (view === "base") G.lastCol = T;
   if (battle || !G3 || !C3) return; const v = memEst() || {}; if ((v.gal || 0) + (v.col || 0) <= 250) return; const lg = G.lastGal || 0, lc = G.lastCol || 0;
