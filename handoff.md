@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1236**, service-worker cache **udf-v976**. `docs/version.json` = `{ "v": 1236, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1237**, service-worker cache **udf-v977**. `docs/version.json` = `{ "v": 1237, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1237** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1238** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1237_wire.py`, add `1237` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1238_wire.py`, add `1238` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1512,4 +1512,6 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 - **v1234 (released)** `p1234_wire.py`, Omens phase C. A scan of a voice omen (abyss, seal, sig, wym) draws its line to the Cube on the Board right away (`ombMap`); the Season 2 section lists the voices (traced by you, % of the galaxy via `omShare`); every season section shows marks held dark (`omHeldOf`); investigator's seals (`omx().seal[si]`, ◆20, `ombSealOk`: every omen of the season scanned and opened); title "Witness of the Count" (`ombWitTick`: all 12 read before the Count Breaks starts, `X.wit`); next action points at a claimable seal and at the free daily echo scan (`ombNext`).
 - **v1235 (released)** `p1235_wire.py`, Omens phase D (map). `ombPast(k, T)`: an omen already passed keeps its FIN_SCAR in the prologue at 35% (`ombDim`, opacity scaled after each tick), same s0 as its week so it never moves; new pseudo-scar `vox` (Season 2 start to Crossed Signals): four slow arcs from the voices toward the Cube, brighter for traced ones. FIN_SCAR.cube shows the real count (lit, held dark dimmer) instead of 1-7 cycling. Checked at Feb 3 2027 (TSKEW): lev, brd, krk, abyss, seal, sig dim at .35, wym current, vox on.
-- **v1236 (released, udf-v976)** `p1236_wire.py`, Omens phase D (finales). om2/om3 obey the motion rules (the Count Breaks' growing white flash removed; wake glow, ring, beam fixed size; no strobe; Crossed Signals' answer is a fixed red glow fading in and out, glow over the Cube steady). Watch films for the omen finales (`CHR_W.om3`, `CHR_W.om2`): om3 voices = wide galaxy / the five pillars / the red line from the side; cross = high over the Cube / orbit; answer = along the red line from behind the Cube / the whole line; quiet hands back to the map wide (the Judge's painting only shows at map distance). om2 stir = each omen as it wakes at its own place; count = orbit / high over the ring; silence = camera frozen and music off; judge hands back to the map (which lifts to his face). Titles read "The Omens" + season. Captured the om3 preview (`G.finSim` k om3, L 180) at 884×1030: stages, voices, crossing and the hand-back with the Judge in view. **Not yet filmed in the harness:** the om2 Watch end to end (built from the same pieces; preview it from the Boss Lab before Apr 21).
+- **v1236 (released, udf-v976)** `p1236_wire.py`, Omens phase D (finales). om2/om3 obey the motion rules (the Count Breaks' growing white flash removed; wake glow, ring, beam fixed size; no strobe; Crossed Signals' answer is a fixed red glow fading in and out, glow over the Cube steady). Watch films for the omen finales (`CHR_W.om3`, `CHR_W.om2`): om3 voices = wide galaxy / the five pillars / the red line from the side; cross = high over the Cube / orbit; answer = along the red line from behind the Cube / the whole line; quiet hands back to the map wide (the Judge's painting only shows at map distance). om2 stir = each omen as it wakes at its own place; count = orbit / high over the ring; silence = camera frozen and music off; judge hands back to the map (which lifts to his face). Titles read "The Omens" + season. Captured the om3 preview (`G.finSim` k om3, L 180) at 884×1030: stages, voices, crossing and the hand-back with the Judge in view. Also captured the om2 preview: omens waking at their places, the count racing seen from above, and the silence holding the camera exactly still (same position across 6 s).
+
+- **v1237 (released)** `p1237_wire.py`: the Count Breaks' silence line said "Season three, Commander. The Ten Seals begin." (from the two-season prologue); now "Season four", new clip l9nn2s (voice batch 24b, udf-media 378096f). **The Omens remaster brief is done through phase D.** Left for later: alliance recognition for traced voices (needs a server op), and the Season 1 voice framing on the map can be tuned on a real GPU.
