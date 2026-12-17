@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1230**, service-worker cache **udf-v970**. `docs/version.json` = `{ "v": 1230, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1231**, service-worker cache **udf-v971**. `docs/version.json` = `{ "v": 1231, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1231** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1232** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1231_wire.py`, add `1231` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1232_wire.py`, add `1232` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1503,3 +1503,5 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Also fixed: rebuild.sh now lists p1228 (it was released without being added; a rebuild would have dropped the Founder's Legacy change).
 
 - **v1230 (2026-12-17, released, udf-v970)** `p1230_wire.py`. A Fold report (unfolded, v1222) still showed the galaxy freezing right after it was opened from the base: 1.6 s (draw 1342 ms + textures 335 ms), then 0.9 s and 1.1 s (unattributed long tasks of ~0.8 s). The map had not been prewarmed: it was opened within ~6 s of boot, before `mapPrewarm` could run. Fixes: (1) `glPace` now counts a material's whole first draw (texture uploads, uniforms), not only program linking, toward the frame budget, and Android starts at most 3 new programs a frame (iPhones 2). (2) The warm-up's model jobs (`one` in `mapWarmJobs`) compiled a whole model with `renderer.compile(W2.scene)`, which compiles every material in the scene at once. They now compile one material at a time in a small scene with the map's lights (`W.warmWs`), at most ~24 ms a step, carrying on in the next step. Checked: the warm queue finishes (59 steps), the programs are built, the map looks the same as v1229, probe `[]`. To confirm: the next Fold perf rows should show no galaxy freezes over ~300 ms.
+
+- **v1231 (2026-12-17, released, udf-v971)** `p1231_wire.py`. The Omens remaster, phase A (owner's brief "THE OMENS: COMPLETE STORY ... MASTER REMASTER"; audit and plan in the Claude Doc "The Omens remaster: audit and plan", https://claude.ai/artifact/18JJ2jwGoRbG4ur5M3nTjh). (1) `arcCyc` mapped prologue season si to arc `100 + si`, but the arcs are keyed by content (101 = the Countdown's clock round the Void, 102 = the Signal from Nhal and Sora) and the seasons run Omens, Signal, Countdown (`PRO_COS` 10, 13, 11). Now `[100, 102, 101][si]`; the Keeper/Captain calls, Architect Logs (`q_101`, `q_102`) and Commander's Log follow. Checked: Jan 5 → 102 week 1, Mar 3 → 101 week 1, the end-of-Season-1 teaser → 102. (2) Omen Archive pages' era label is a getter from `omStart(j)` (Omen 5 said "Season 2 · week 1" during Season 1). **Waiting on the owner**: the proposed calendar (four omens a season: seal Jan 4, sig Jan 18, wym Feb 1, aex Mar 1, vae Mar 15, khz Mar 29, med Apr 12; Crossed Signals Feb 24 and the Count Breaks Apr 21 instead of Jan 27 / Mar 24, both week 8), the Judge's two-step reveal, the lore drafts (records o_9–o_12 as canon, the twelve-marks wording, Omen 12's "Eight omens" line re-record). Next: the Omen Investigation Board (phase B), before Season 2 starts Jan 4.
