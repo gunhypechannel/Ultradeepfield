@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1228**, service-worker cache **udf-v968**. `docs/version.json` = `{ "v": 1228, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1229**, service-worker cache **udf-v970**. `docs/version.json` = `{ "v": 1229, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1229** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1230** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1228_wire.py`, add `1228` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1230_wire.py`, add `1230` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1494,3 +1494,10 @@ Per-version detail is in **Recent versions** below. The big themes:
 - EO also fixed its age index for World War empires (was sent as 0); `R.e` keeps the best value, so it corrects itself.
 - Checked at phone and Fold size (tools from /home/claude/work/udftest): code read and stripped, Advisor lines, 17 claims once each, titles added, a second visit pays nothing, a forged check is refused, EO1 still parses, no errors.
 
+
+## v1229 — room to look around, no blank boxes, loadouts and compare in the open, Galactic News (p1229_wire.py)
+- Academy: the "Close this to continue" pointer waits 8 s on a non-target page (G.gdShK/G.gdShT); rewards still point at once. Tested: no pointer at 1.5 s, pointer at 9 s.
+- Exchange balance boxes: "—" when offline or failed (xcNil), "…" only while loading. Tested offline: "₵ —", "—", "—".
+- Locker: Loadouts is the 2nd Look chip (was last, off screen); Equip bar adds "⇄ Compare" (lkCompare) for unlocked pieces not worn. Tested in the chamber: chips Commander, Loadouts, Outfit…; Compare opens the side-by-side.
+- Galactic News: sheet `gnn` (gnnHTML), game menu › Galactic News (📡, after Archives). Items: this week's Advisor line (storySeasons/arcSayY) with "Read the whole season" (clog), the finale live now or next within 45 days (gnnNow over FIN_EV/finWinOf, countdown), the last 3 Galactic Record outcomes (GH rows online, ghLocal offline), Exchange rare finds + top sale (xc_pulse, loaded once on open), hot set. No new tables, no polling. Screenshots at 412×915 and 884×1030.
+- Also fixed: rebuild.sh now lists p1228 (it was released without being added; a rebuild would have dropped the Founder's Legacy change).
