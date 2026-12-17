@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1230;
+const GAME_V = 1231;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -14837,6 +14837,8 @@ Object.assign(FIN_EV, {"om1": {"ch": 0, "typ": "omen", "si": 0, "n": "The Shadow
    Ten Seals begin his hands carry the Seal Ledger: gold for a seal held, red for a seal cracked. ---------- */
 const OMEN_K = ["lev", "brd", "krk", "cube", "abyss", "seal", "sig", "wym", "aex", "vae", "khz", "med"]; /* v739 twelve weeks of omens over three slow seasons */
 const OMEN_ARC = { lev: "o_1", brd: "o_2", krk: "o_3", wym: "o_4", aex: "o_5", vae: "o_6", khz: "o_7", med: "o_8", cube: "o_9", seal: "o_10", abyss: "o_11", sig: "o_12" }, omArc = k => OMEN_ARC[k] || "o_1";
+/* v1231 an omen page's "Season N · week M" comes from the omen calendar, not a stored label */
+setTimeout(() => { try { OMEN_K.forEach((k, j) => { const E = ARCH[omArc(k)]; if (E) Object.defineProperty(E, "era", { configurable: true, enumerable: true, get() { try { const t = omStart(j), si = Math.floor((t - VP_BASE) / VP_LEN); return `Season ${si + 1} · week ${Math.floor((t - VP_BASE - si * VP_LEN) / WEEK) + 1}`; } catch (e) { return ""; } } }); }); } catch (e) {} }, 0);
 const omenWkRaw = T => Math.floor((T - ROT_SEA0) / WEEK), OMEN_W = () => SEA_W * PRO, omenWk = T => { const w = omenWkRaw(T); return w < 4 ? w : w >= OMEN_W() ? 4 * PRO + w - OMEN_W() : 4 + Math.floor((w - 4) * (4 * PRO - 4) / (OMEN_W() - 4)); }, /* v1025 the omen's index, stretched over eight-week seasons */ omenKey = T => { const w = omenWk(T); return w >= 0 && w < 4 * PRO ? OMEN_K[w] : null; }, omenWk0 = T => { const j = omenWk(T); return ROT_SEA0 + (j < 4 ? j : j >= 4 * PRO ? OMEN_W() + j - 4 * PRO : 4 + Math.ceil((j - 4) * (OMEN_W() - 4) / (4 * PRO - 4))) * WEEK; };
 /* the Archives: an omen's fragment the week it shows, its meaning when the week ends; the Judge's page after the count breaks */
 function omArchTick(T) { const wi = omenWk(T); if (wi < 0 || !ARCH.o_1 || omQuiet()) return false; /* v1070 */ const n = Math.min(wi, 4 * PRO);
@@ -45766,7 +45768,7 @@ function shBinSun() { const i = +sheet.i, D = BIN_DEF[i]; if (!D) return ""; con
    Signal) and the ten seasons of year one (cycles 0-9) each change the galaxy week by week toward their finale, slowly, with a teaser in
    the last 30 hours of the season before and the Advisor pointing out each week's change once. Nothing here changes a fight or an
    economy. Owner preview: Battle Lab, Season map arcs. ---------- */
-const arcCyc = si => si < 0 ? -1 : si < PRO ? 100 + si : seaCyc(si);
+const arcCyc = si => si < 0 ? -1 : si < PRO ? [100, 102, 101][si] : seaCyc(si); /* v1231 the arcs are keyed by story: 101 the Countdown, 102 the Signal; the seasons run Omens, Signal, Countdown */
 const ARP = st => st.w === 0 ? 0 : clamp((st.w - 1 + st.u) / SEA_W, 0, 1), ARF = st => st.w === 0 ? clamp(st.u * 2, .15, 1) : 1, ARN = n => MOBILE || WEAK ? Math.ceil(n / 2) : n;
 const ARC_NAMES = { 100: "Omens · comets and a ring of lights", 101: "The Countdown · a clock round the Void", 102: "The Signal · a pulse from Nhal and Sora", 0: "The Leviathan · the wall cracks", 1: "The Cube · the lattice", 2: "The Pentarch · five seals", 3: "The Starhive · spores and nests", 4: "The Mimic · the web", 5: "The Wyrm · the burning trail", 6: "The Aeon · rifts and echoes", 7: "The Ruin · the ring of wrecks", 8: "The Sphinx · glyphs and the eye", 9: "The Petrified Star · a stone sun", 14: "The Hollow Choir · the stars go out" };
 /* glowing line segments, coloured per vertex (additive) */
