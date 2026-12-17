@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1229;
+const GAME_V = 1230;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -42932,8 +42932,17 @@ function mapWarmJobs() { const W = G3, h = homePlanet(); if (!W || !h) return nu
   const mapDraw0 = d => { const L = J.length; mapDraw(d); return J.splice(L, 1)[0]; };
   for (const d of [14, 70, 300]) mapDraw(d); mapDraw(0); /* the last one draws the map where you left it; each repeats while there's more */
   // one of every model type the map can show, each compiled on its own frame and removed again (v1207: was all in one go, 1.1-1.5 s)
-  const one = mk => J.push(() => { const W2 = G3; if (!W2) return; const tmp = []; try { const o = mk(W2); for (const g of [].concat(o || [])) { const gg = g && g.grp ? g.grp : g; if (gg) { tmp.push(gg); if (!gg.parent) W2.scene.add(gg); } }
-      for (const g of tmp) { g.visible = true; g.position.set(W2.cam.tx, W2.cam.ty, W2.cam.tz); } W2.renderer.compile(W2.scene, W2.camera); } catch (e) {} for (const g of tmp) W2.scene.remove(g); });
+  const warmWs = W2 => { if (W2.warmWs) return W2.warmWs; const ws = new TH.Scene(); ws.fog = W2.scene.fog || null; ws.environment = W2.scene.environment || null;
+    W2.scene.traverse(o => { if (o.isLight) { try { const c = o.clone(false); ws.add(c); if (c.target) ws.add(c.target); } catch (e) {} } }); return (W2.warmWs = ws); }; /* renderer.compile compiles every material of the scene it is given, so each step gets a scene of its own */
+  /* v1230 one material at a time, ~24 ms a step at most; the rest carries on in the next step (was the whole model in one compile: 0.8 s) */
+  const one = mk => J.push(() => { const W2 = G3; if (!W2) return; const tmp = []; try { const o = mk(W2); for (const g of [].concat(o || [])) { const gg = g && g.grp ? g.grp : g; if (gg) { tmp.push(gg); if (!gg.parent) W2.scene.add(gg); } } } catch (e) {}
+      const parts = [], byM = new Map(); for (const g of tmp) { g.visible = true; g.position.set(W2.cam.tx, W2.cam.ty, W2.cam.tz); g.traverse(x => { if (x.material && (x.isMesh || x.isPoints || x.isLine || x.isSprite)) { const k = [].concat(x.material)[0]; if (!byM.has(k)) { byM.set(k, []); parts.push(k); } byM.get(k).push([x, x.visible]); x.visible = false; } }); }
+      const done = () => { for (const g of tmp) W2.scene.remove(g); };
+      const run = () => { const W3 = G3; if (W3 !== W2) { done(); return; } const t0 = performance.now();
+        const ws = warmWs(W2); while (parts.length && performance.now() - t0 < 24) { const L = byM.get(parts.shift()); if (W2.renderer.properties.get([].concat(L[0][0].material)[0]).program) continue;
+          const back = L.map(([x, v]) => { const par = x.parent; x.visible = v; ws.add(x); return [x, par]; }); try { W2.renderer.compile(ws, W2.camera); } catch (e) {} for (const [x, par] of back) { ws.remove(x); if (par) par.add(x); x.visible = false; } }
+        if (parts.length && W2.warmQ) W2.warmQ.unshift(run); else done(); };
+      run(); });
   try { for (const k of MON_K.concat(MON_K2, MON_K3)) { const x = PIRATES.find(p => p.mon === k); if (x) one(W2 => pirateObj(W2, x)); } const cb = PIRATES.find(p => p.boss), pr = PIRATES.find(p => !p.boss && !p.mon); if (cb) one(W2 => pirateObj(W2, cb)); if (pr) one(W2 => pirateObj(W2, pr));
     for (const r of ["m", "c", "g"]) { const n = NODES.find(x => x.res === r); if (n) one(W2 => nodeObj(W2, n)); } if (PYRAMIDS[0]) one(W2 => pyramidObj(W2, PYRAMIDS[0]));
     const T = Object.keys(TYPE_N); for (let a = 0; a < T.length; a += 3) { const sl = T.slice(a, a + 3); one(W2 => sl.map(ty => new TH.Mesh(W2.sph, planetMat(W2, ty, 0)))); } } catch (e) {}
@@ -43081,10 +43090,10 @@ function glNew(o, cap) { if (cap && o && o.canvas) try { glCap(o.canvas, cap); }
    paced (r.pace.scene), once this frame has spent its compile budget the remaining never-drawn materials wait for the next frame. */
 function glPace(r) { const gl = r.getContext(), lp = gl.linkProgram, rbd = r.renderBufferDirect, seen = new WeakSet(); let links = 0;
   gl.linkProgram = function (p) { links++; return lp.call(this, p); };
-  r.pace = { scene: null, ms: 30, used: 0, skips: 0, n: 0, max: IOS ? 2 : 0 }; /* fb-20261121 iOS: at most 2 new programs a frame */
+  r.pace = { scene: null, ms: 30, used: 0, skips: 0, n: 0, max: IOS ? 2 : ANDROID ? 3 : 0 }; /* v1230 Android: at most 3 */ /* fb-20261121 iOS: at most 2 new programs a frame */
   r.renderBufferDirect = function (cam, scene, geo, mat) { const B = r.pace, paced = !!B.scene && scene === B.scene;
     if (paced && mat && !seen.has(mat) && (B.used >= B.ms || (B.max && B.n >= B.max))) { B.skips++; return; }
-    const l0 = links, t0 = paced ? performance.now() : 0, res = rbd.apply(this, arguments); if (mat) seen.add(mat); if (paced && links > l0) { B.used += performance.now() - t0; B.n += links - l0; } return res; }; }
+    const l0 = links, nw = !!mat && !seen.has(mat), t0 = paced ? performance.now() : 0, res = rbd.apply(this, arguments); if (mat) seen.add(mat); if (paced && (links > l0 || nw)) B.used += performance.now() - t0; if (paced && links > l0) B.n += links - l0; return res; }; /* v1230 a first draw's texture uploads count too */ }
 function frame(t) { const c0 = performance.now(); try { frameIn(t); } finally { pfCpu(performance.now() - c0); } }
 function frameIn(t) {
   rafId = 0; { const rd = t - (frame.raw || t); hzSample(rd); pfFrame(rd); if (rd > 0 && rd < 200) frame.rawEma = (frame.rawEma || 16.7) * .94 + rd * .06; } frame.raw = t;
