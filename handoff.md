@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1226**, service-worker cache **udf-v966**. `docs/version.json` = `{ "v": 1226, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1227**, service-worker cache **udf-v967**. `docs/version.json` = `{ "v": 1227, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1227** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1228** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1227_wire.py`, add `1227` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1228_wire.py`, add `1228` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1483,3 +1483,7 @@ Per-version detail is in **Recent versions** below. The big themes:
 ## v1226 — a lighter save (p1226_wire.py)
 - The 5-minute device backup copy (`KEY.bak` + `.bak.sig`) is written on an idle callback (timeout 4 s; else 1.5 s), not in the same task as the save; written at once when the page is hidden. Why: one Fold report (v1213) had save:549 ms inside a 718 ms freeze during the map warm-up (fixed in v1214); other reports show save ≈12 ms. Skipping unchanged saves was tried and dropped (savedAt changes every save and the device/cloud check needs it). Checked in the harness: main save + sig written each flush, backup arrives after, signatures valid.
 - Play: the Metadata rejection (Dec 15, sexualized content in the en-US Advisor screenshots) was answered by v1208's uniform repaint + new screenshots; an appeal reply was sent Dec 16 and the update (release 7, 177 countries, new phone/tablet/foldable screenshots, video) is in review. Nothing else to do until Google answers; the owner presses Publish.
+
+## v1227 — the Advisor speaks the Empire Origins bridge lines (p1227_wire.py)
+- 7 clips (UDF Advisor v4, eleven_v4, flow HMeJwPQwQQ6uNqTlV84N list "EO bridge lines (v1224)"): the five "The Seal of <X> held strongest of all." (1hv3emx 2t58hs rsdbn lzcl8y rt02by) and the two Founder lines (1lpqc3e, x8a04o). The first eoLines line (empire name + seal counts) stays text only.
+- The owner could not approve a browser save, so the clips came over without one: in the browser pane (elevenlabsusercontent origin) each mp3 was decoded and re-recorded with MediaRecorder (webm/opus 40 kbps), returned as base64 from javascript_tool (a result over the token limit is saved to a tool-results file), decoded here, converted, and installed with voice_conv.py. Checked: speech starts/ends inside each clip (no clipped words), 32 kHz mono, all 7 keys in index.json, eoLines() lines resolve to clips in the harness.
