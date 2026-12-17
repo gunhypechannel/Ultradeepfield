@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1235;
+const GAME_V = 1236;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -14877,18 +14877,18 @@ function om2Set(W, t, F) { const D = FIN_EV.om2, e = F.e, E = D.st.map(s => s[0]
   const cp = X.cp, u = fseg(e, E[1], E[2]), stir = e < E[2], count = e >= E[1] && e < E[2], quiet = e >= E[2], end = 1 - fsm((e - D.set) / 50e3);
   /* every omen lights up again, one after another */
   let popA = 0; for (const Z of X.sc) { const on = stir && e >= Z.at; Z.grp.visible = on; if (on && Z.tick && (Z.nt || 0) <= t) { Z.tick(t); Z.nt = t + 33; } popA = Math.max(popA, stir ? Math.max(0, 1 - Math.abs(e - Z.at) / 5e3) : 0); }
-  X.pop.position.copy(cp); X.pop.position.y += 30; X.pop.scale.setScalar(160 + 340 * popA); X.pop.material.opacity = .5 * popA;
+  X.pop.position.copy(cp); X.pop.position.y += 30; X.pop.scale.setScalar(260); X.pop.material.opacity = .35 * popA; /* v1236 fades, never grows */
   /* the count: sixty marks round the Cube, the light running faster and faster */
   const p = count ? 60 * (u * 3 + u * u * u * 26) : 0, head = Math.floor(p), lit = fsm(e / (4 * 60e3)) * (quiet ? 0 : 1);
   for (let i = 0; i < X.NT; i++) { const a = i / X.NT * TAU - Math.PI / 2, big = i % 5 === 0, back = ((head - i) % X.NT + X.NT) % X.NT, tr = count ? Math.exp(-back / (4 + 10 * u)) : 0, b = lit * (.3 + (big ? .2 : 0) + 2.4 * tr);
     X.V.set(cp.x + Math.cos(a) * X.Rk, cp.y + 2, cp.z + Math.sin(a) * X.Rk); X.Q.setFromAxisAngle(X.A.set(0, 1, 0), -a); X.Sc.set(big ? 36 : 22, 4, big ? 8 : 5); X.M.compose(X.V, X.Q, X.Sc); X.ticks.setMatrixAt(i, X.M);
     X.tc.setRGB(b * .45, b, b * .55); X.ticks.setColorAt(i, X.tc); } X.ticks.instanceMatrix.needsUpdate = true; if (X.ticks.instanceColor) X.ticks.instanceColor.needsUpdate = true;
   if (head !== X.lp && head % 5 === 0) X.beat = t; X.lp = head; const beat = count ? Math.max(0, 1 - (t - (X.beat || 0)) / 260) : 0;
-  X.ring.position.set(cp.x, cp.y + 1, cp.z); X.ring.scale.setScalar(X.Rk * (1.06 + .02 * beat)); X.ring.material.opacity = lit * (.25 + .6 * beat) * (count ? 1 : .5);
-  X.ring2.position.set(cp.x, cp.y + 1, cp.z); X.ring2.scale.setScalar(X.Rk * (.9 - .06 * fsm(u))); X.ring2.material.opacity = count ? .35 * fsm(u * 3) * (.6 + .4 * Math.sin(t * .02 * (1 + u * 4))) : 0;
-  X.beam.position.set(cp.x, cp.y + 260, cp.z); X.beam.scale.set(70 + 40 * beat, 520 + 200 * fsm(u), 1); X.beam.material.opacity = count ? (.25 + .5 * fsm(u)) * (.7 + .3 * beat) : 0;
+  X.ring.position.set(cp.x, cp.y + 1, cp.z); X.ring.scale.setScalar(X.Rk * 1.06); X.ring.material.opacity = lit * (.25 + .6 * beat) * (count ? 1 : .5);
+  X.ring2.position.set(cp.x, cp.y + 1, cp.z); X.ring2.scale.setScalar(X.Rk * (.9 - .06 * fsm(u))); X.ring2.material.opacity = count ? .3 * fsm(u * 3) : 0;
+  X.beam.position.set(cp.x, cp.y + 260, cp.z); X.beam.scale.set(80, 520 + 200 * fsm(u), 1); X.beam.material.opacity = count ? (.25 + .5 * fsm(u)) * (.7 + .3 * beat) : 0;
   /* then everything stops at once */
-  const fl = Math.max(0, 1 - Math.abs(e - E[2]) / 5e3); X.flash.position.set(cp.x, cp.y + 30, cp.z); X.flash.scale.setScalar(300 + 1600 * fl); X.flash.material.opacity = fl;
+  const fl = Math.max(0, 1 - Math.abs(e - E[2]) / 5e3); X.flash.position.set(cp.x, cp.y + 30, cp.z); X.flash.material.opacity = 0; /* v1236 the silence is silent: no white flash */
   if (G.finFollow && performance.now() < G.finFollow) X.watched = 1; if (X.watched && e >= E[2] && !X.lift && view === "galaxy" && !sheet && G3 && G3.cam) { X.lift = 1; G.finFollow = performance.now() + 240000; const c = G3.cam; c.cineObj = null; c.follow = null; c.followFleet = null; c.goal = { tx: X.cp.x, ty: X.cp.y, tz: X.cp.z, dist: 1650, th: .7 }; } /* v577 */
   /* at the end the camera lifts toward the Judge's face, his eyes blazing */
   { const A = W.celArt, cam = W.camera, k = fsm((e - E[3]) / 25e3) * .75; X.fv.copy(cp); if (A && cam && k > 0) { X.R = X.R || new TH.Vector3(); X.U = X.U || new TH.Vector3(); X.R.setFromMatrixColumn(cam.matrixWorld, 0); X.U.setFromMatrixColumn(cam.matrixWorld, 1); X.hd.copy(A.grp.position).addScaledVector(X.R, (395 / 1100 - .5) * CEL_ART_W).addScaledVector(X.U, (.5 - 160 / 619) * CEL_ART_W * CEL_ART_AR); X.fv.lerp(X.hd, k); } }
@@ -14907,8 +14907,8 @@ function om3Set(W, t, F) { const D = FIN_EV.om3, e = F.e, E = D.st.map(s => s[0]
       P[q] = A.x + (cp.x - A.x) * u; P[q + 1] = cp.y + 10 + 220 * Math.sin(u * Math.PI) * .6; P[q + 2] = A.z + (cp.z - A.z) * u; C[q] = b * .55; C[q + 1] = b; C[q + 2] = b * .9; } } X.lines.up(); }
   { const P = X.ans.P, C = X.ans.C, NL = X.NL, A = X.src[2]; for (let i = 0; i < NL; i++) { const u = i / (NL - 1), q = i * 3, b = e >= E[2] && e < E[3] + 60e3 ? (u <= ans ? .25 + 1.6 * Math.exp(-(ans - u) * 18) : 0) * end : 0;
       P[q] = cp.x + (A.x * 2.2 - cp.x) * (1 - u); P[q + 1] = cp.y + 30 + 60 * Math.sin(u * Math.PI); P[q + 2] = cp.z + (A.z * 2.2 - cp.z) * (1 - u); C[q] = b; C[q + 1] = b * .2; C[q + 2] = b * .15; } X.ans.up(); }
-  X.glow.position.set(cp.x, cp.y + 40, cp.z); X.glow.scale.setScalar(180 + 260 * cross); X.glow.material.opacity = .35 * cross * (.8 + .2 * Math.sin(t * .006));
-  const fl = e >= E[2] ? Math.max(0, 1 - Math.abs(e - (E[2] + 40e3)) / 6e3) : 0; X.flash.position.set(cp.x, cp.y + 30, cp.z); X.flash.scale.setScalar(260 + 1200 * fl); X.flash.material.opacity = fl; }
+  X.glow.position.set(cp.x, cp.y + 40, cp.z); X.glow.scale.setScalar(320); X.glow.material.opacity = .32 * cross;
+  const fl = e >= E[2] ? Math.max(0, 1 - Math.abs(e - (E[2] + 40e3)) / 6e3) : 0; X.flash.position.set(cp.x, cp.y + 30, cp.z); X.flash.scale.setScalar(420); X.flash.material.opacity = .55 * (e >= E[2] ? fsm((e - E[2] - 34e3) / 3e3) * (1 - fsm((e - E[2] - 40e3) / 9e3)) : 0); } /* v1236 a red glow that fades in and out, never a growing burst */
 FIN_SET.om1 = om1Set; FIN_SET.om2 = om2Set; FIN_SET.om3 = om3Set;
 FIN_SAY.om3 = { voices: "Commander, every listening post just lit up at once. Four signals, four directions.", cross: "They're crossing over the Cube. It sounds like they're talking to each other.", answer: "Something answered, Commander. One red pulse, from past the charted stars.", quiet: "Static now. But whatever answered knows we were listening." }; /* v741 */
 /* ---------- the Judge: one eye opens with every omen, and the Seal Ledger shows on his hands ---------- */
@@ -48302,7 +48302,7 @@ function chrWatch(k, opt) { const C = CHR_W[k]; if (!C) return false; opt = opt 
 function chrWatchCam(W, t, O) { const C = O.F.C, k = O.F.k, D = FIN_EV[k], F = finNow(now()), X = W.fin;
   if (!F || F.k !== k) { if (O.seenF) { chrStop(false, true); return null; } return O.camNow || null; } O.seenF = 1; if (!X || X.k !== k) return O.camNow || null;
   const st = D.st[F.si][1], now0 = performance.now();
-  if (O.st !== st) { const first = O.st == null; O.st = st; O.stT = now0; O.beat = -1; chrBand(`<b>${esc(D.chap)}</b><span>${esc(D.st[F.si][2])}</span>`); const L = FIN_SAY[k] && FIN_SAY[k][st]; if (L && !first) chrSub(L); else if (first) { chrTitle(`The Ten Seals · Chapter ${D.ch}`, D.chap, D.n); try { chrFx(O.au, "rise"); } catch (e) {} if (L) setTimeout(() => { if (G.chr === O && O.st === st) chrSub(L); }, 3000); }
+  if (O.st !== st) { const first = O.st == null; O.st = st; O.stT = now0; O.beat = -1; chrBand(`<b>${esc(D.chap)}</b><span>${esc(D.st[F.si][2])}</span>`); const L = FIN_SAY[k] && FIN_SAY[k][st]; if (L && !first) chrSub(L); else if (first) { if (D.typ === "omen") chrTitle("The Omens", ["Season of Omens", "Season of the Signal", "Season of the Countdown"][D.si] || D.chap, D.n); else chrTitle(`The Ten Seals · Chapter ${D.ch}`, D.chap, D.n); try { chrFx(O.au, "rise"); } catch (e) {} if (L) setTimeout(() => { if (G.chr === O && O.st === st) chrSub(L); }, 3000); }
     setTimeout(() => { if (G.chr === O && O.st === st && !O.lineT) chrSub(""); }, 9000); if (C.stage) try { C.stage(O, st, X, W); } catch (e) {} }
   if (O.lineT && !chrTalking() && O.li < O.lines.length) chrLine();
   try { if (C.tick) C.tick(O, st, X, W, F, t); } catch (e) {}
@@ -48312,6 +48312,30 @@ function chrWatchCam(W, t, O) { const C = O.F.C, k = O.F.k, D = FIN_EV[k], F = f
   let P = B[bi](X, u, F, t, O); if (O.beatFrom) { const kk = chrE(clamp(u / .22, 0, 1)); if (kk < 1) P = { p: opnLerp(O.beatFrom.p, P.p, kk), l: opnLerp(O.beatFrom.l, P.l, kk), fov: O.beatFrom.fov + (P.fov - O.beatFrom.fov) * kk }; }
   return P; }
 const CHR_W = {};
+/* v1236 Watch for the Omen finales: the camera follows the story. Positions come from the set piece on the map (W.fin). */
+setTimeout(() => { try { const R0 = () => LAYERS[0].r1, PAL = { root: 55, pad: [220, 261.63, 329.63, 440] }, cpA = X => [X.cp.x, X.cp.y, X.cp.z];
+  /* the four voices: the whole galaxy from high (the tide past the wall, the five pillars, the red line, the halo all in view), then the five
+     pillars from inside the ring, then the red line from the side, at the scars' own coordinates */
+  const wideAll = (X, u) => ({ p: chrP(R0() * 1.15, R0() * .95, -1.9 + u * .06), l: [0, 0, 0], fov: 50 });
+  const pillars = (X, u) => { const L2 = (LAYERS[2].r0 + LAYERS[2].r1) / 2, a = .6 + TAU * .4; return { p: chrP(L2 * .35, 230 + 20 * u, a + Math.PI + .5 - u * .05), l: [Math.cos(a) * L2 * .6, 120, Math.sin(a) * L2 * .6], fov: 50 }; };
+  const redLine = (X, u) => { const A = chrP(R0() * 2.4, 0, -.7), M = [A[0] * .375, 30, A[2] * .375], b = -.7 + Math.PI / 2; return { p: [M[0] + Math.cos(b) * R0() * .75, 320 + 20 * u, M[2] + Math.sin(b) * R0() * .75], l: M, fov: 48 }; };
+  /* the Judge's painting only shows at map distance, so his moments hand the camera back to the map, wide */
+  const toMap = (O, ms) => setTimeout(() => { try { if (G.chr !== O) return; chrStop(false, true); const c = G3 && G3.cam; if (c) { c.follow = null; c.followFleet = null; c.goal = { tx: 0, ty: 0, tz: 0, dist: 1700, th: .7 }; } G.finFollow = 0; } catch (e) {} }, ms);
+  const over = (X, u) => { const c = cpA(X), a = 1 + u * .12; return { p: [c[0] + Math.cos(a) * R0() * .45, c[1] + R0() * .7, c[2] + Math.sin(a) * R0() * .45], l: [c[0], c[1] + 60, c[2]], fov: 46 }; };
+  const orbit = (X, u) => { const c = cpA(X), a = 2 + u * .35; return { p: [c[0] + Math.cos(a) * 560, c[1] + 170, c[2] + Math.sin(a) * 560], l: [c[0], c[1] + 50, c[2]], fov: 44 }; };
+  const along = (X, u) => { const c = cpA(X), s = X.src[2], a = Math.atan2(s.z, s.x); return { p: [c[0] - Math.cos(a) * (380 - 40 * u), c[1] + 120, c[2] - Math.sin(a) * (380 - 40 * u)], l: [s.x * 1.3, 40, s.z * 1.3], fov: 44 }; };
+  const line = (X, u) => { const c = cpA(X), s = X.src[2], a = Math.atan2(s.z, s.x), m = [(c[0] + s.x * 2.2) / 2, 30, (c[2] + s.z * 2.2) / 2], b = a + Math.PI / 2; return { p: [m[0] + Math.cos(b) * R0() * 1.2, R0() * .6, m[2] + Math.sin(b) * R0() * 1.2], l: m, fov: 48 }; };
+  const still = (X, u, F, t, O) => { if (!O.stillP) O.stillP = O.camNow ? { p: O.camNow.p.slice(), l: O.camNow.l.slice(), fov: O.camNow.fov } : { p: chrP(R0() * 1.3, R0() * .6, 2.6), l: [0, 0, 0], fov: 48 }; return O.stillP; };
+  const wideJ = (X, u) => ({ p: chrP(R0() * 1.35, R0() * .55, 2.6 + u * .03), l: [0, 0, 0], fov: 48 });
+  const wake = far => (X, u, F) => { const n = OMEN_K.filter((k, i) => F.e >= (i + .5) * 60e3).length, k = OMEN_K[Math.max(0, n - 1)], f = omenFocus(k, F.s0), a = Math.atan2(f[2], f[0]) || 0, d = f[3] * (far ? .62 : .42);
+    return { p: [f[0] + Math.cos(a + .6 - u * .1) * d, f[1] + d * .45, f[2] + Math.sin(a + .6 - u * .1) * d], l: [f[0], f[1], f[2]], fov: 44 }; };
+  const ring = (X, u) => { const c = cpA(X); return { p: [c[0] + 120, c[1] + 980 - 60 * u, c[2] + 320], l: c, fov: 44 }; };
+  const silence = (O, on) => { try { const A = O.au; if (!A) return; if (O.musG == null) O.musG = A.mus.gain.value; A.mus.gain.setTargetAtTime(on ? .0001 : O.musG, A.c.currentTime, on ? .2 : 2); } catch (e) {} };
+  CHR_W.om3 = { pal: PAL, beatMs: 12000, holdFight: 8000, beats: { voices: [wideAll, pillars, redLine, wideAll], cross: [over, orbit], answer: [along, line], quiet: [wideJ], def: [over] },
+    stage(O, st) { if (st === "quiet") toMap(O, 7000); try { chrFx(O.au, st === "voices" ? "rumble" : st === "answer" ? "rise" : "pulse"); } catch (e) {} } };
+  CHR_W.om2 = { pal: PAL, beatMs: 12000, holdFight: 9000, beats: { stir: [wake(0), wake(1)], count: [orbit, ring], silence: [still], judge: [wideJ], def: [over] },
+    stage(O, st) { if (st === "silence") { O.stillP = null; silence(O, 1); return; } if (st === "judge") { silence(O, 0); toMap(O, 1500); } try { chrFx(O.au, st === "stir" ? "rumble" : st === "judge" ? "boom" : "pulse"); } catch (e) {} } };
+} catch (e) {} }, 0);
 /* ---------- the shared goal: every commander adds to one bar on the server; the map shows it. Until the server table is approved, a
    preview counts on this device (and stands in for the rest of the galaxy) ---------- */
 function chrGoalOn(O, G0) { O.goal = G0; O.goalMine = 0; O.goalLast = 0; chrGoalDraw(O); }
