@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1237**, service-worker cache **udf-v977**. `docs/version.json` = `{ "v": 1237, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1238**, service-worker cache **udf-v978**. `docs/version.json` = `{ "v": 1238, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1238** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1239** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1238_wire.py`, add `1238` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1239_wire.py`, add `1239` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1515,3 +1515,5 @@ Per-version detail is in **Recent versions** below. The big themes:
 - **v1236 (released, udf-v976)** `p1236_wire.py`, Omens phase D (finales). om2/om3 obey the motion rules (the Count Breaks' growing white flash removed; wake glow, ring, beam fixed size; no strobe; Crossed Signals' answer is a fixed red glow fading in and out, glow over the Cube steady). Watch films for the omen finales (`CHR_W.om3`, `CHR_W.om2`): om3 voices = wide galaxy / the five pillars / the red line from the side; cross = high over the Cube / orbit; answer = along the red line from behind the Cube / the whole line; quiet hands back to the map wide (the Judge's painting only shows at map distance). om2 stir = each omen as it wakes at its own place; count = orbit / high over the ring; silence = camera frozen and music off; judge hands back to the map (which lifts to his face). Titles read "The Omens" + season. Captured the om3 preview (`G.finSim` k om3, L 180) at 884×1030: stages, voices, crossing and the hand-back with the Judge in view. Also captured the om2 preview: omens waking at their places, the count racing seen from above, and the silence holding the camera exactly still (same position across 6 s).
 
 - **v1237 (released)** `p1237_wire.py`: the Count Breaks' silence line said "Season three, Commander. The Ten Seals begin." (from the two-season prologue); now "Season four", new clip l9nn2s (voice batch 24b, udf-media 378096f). **The Omens remaster brief is done through phase D.** Left for later: alliance recognition for traced voices (needs a server op), and the Crossed Signals voice shots can be tuned on a real GPU (the harness renders slowly and Great Stars can sit in frame).
+
+- **v1238 (2026-12-17, released)** `p1238_wire.py`. Galaxy first open, part 2. Reports: no Fold report since v1230 yet; an iPhone report on v1230 had one 806 ms freeze on the first galaxy open (map3d 739, texture 321). iPhones never prewarm the map. Cold open measured in the harness (440×894 mobile; `worldDrop("gal")` then open; mapPrewarm stubbed with an init script): first frame 453 ms (plSync 97–123, buildGStar 54–59, tileLayer 20–24, fleets, shader links), third frame 281 ms of which resKit 189 (seven 256² fbm noise textures). Fixes: resKit noise textures at 128² on MOBILE (same periodic noise, `n(xx*NK/32, …)`, draw gets full-res coords; checked side by side, patterns identical), `RES_K0` shares the kit across map rebuilds; `MTX_JOBS` prepares resKit, wbTex, pydTex, borgMats(false/true), gsRayTex, gsCloudTex(0-3) one per idle moment on a calm base (every 2.5 s, not in panels/battles/cinematics), all platforms. After: third frame 89 ms; first frame still ~460 ms in the harness (plSync, Great Stars, shader links). Next if reports still show freezes: slice plSync's first build and defer buildGStar to later frames.
