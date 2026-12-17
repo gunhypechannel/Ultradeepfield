@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1225**, service-worker cache **udf-v965**. `docs/version.json` = `{ "v": 1225, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1226**, service-worker cache **udf-v966**. `docs/version.json` = `{ "v": 1226, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1226** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1227** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1226_wire.py`, add `1226` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1227_wire.py`, add `1227` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1215,7 +1215,7 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1118 the waking stars (p1118): gsAwake(i,T) = omenWk(T) >= i (star i wakes with Omen i+1, GS_DEF order Rim→Core). Asleep: ember (gsWakeFx scales group .32, dims rays/corona), can't be attacked unless held by your alliance (arrival + gsGo + sheet gsSleepHTML), holders keep bonus. gsWakeCheck animates newly woken stars (S.gsWoke), banner + sbSay. gsLitK() = .6 + .4 × (awake and not drained)/12 drives gal1108 twinkles and nebula opacity. The 'WebGL useProgram: program not valid' warning in the test browser predates this (seen on v1117 too).
 - v1119 Exchange 2.0 screens (p1119 + tools/sql/xc_v4.sql): search filters, saved searches, earnings, ended listings, material orders + sell-now, trade window (xc_trade, versioned confirms), merchants/storefronts/follow. Server tests in the session all pass (rolled back).
 - v1120 server inventory, CLIENT SIDE, behind a switch (p1120 + tools/sql/inv_v1.sql applied): invOn() = xcOn() && (version.json f.inv || owner's S.invTest). Owner button "Server inventory test" in the Exchange header. One-time inv_init import, mirror (invMirror), op queue S.invQ with idempotent keys, hooks on fsDrop/forge/combine/convert/dismantle/enhance/vault/lock/workshop/finds/daily roll/listing/trades/sell-now/inbox. NOT yet tested on a real account; switch is OFF for everyone.
-  TODO before turning on: inv_item needs columns for quality q (90-110), an (Anomaly), ax (trait), sm (star mark), kc/aw (relic kills/Awakened) — today toL() mirrors q from the server (always 100) so v1127/v1128 rolls would be lost in server mode.
+  DONE (was a TODO): the loot details live on the server since inv_v2 (inv_item.lt jsonb: quality, Anomaly, trait, star mark, relic kills, Awakened), with inv_v3 (relic kills, star marks) and inv_v7 (forge tuning). The switch is on (version.json f.inv 1).
 - v1121 battle screen: no opening cine zoom; fleets settle hidden then fade in (b.setl, b.stF); push axis by room (normalized by field size); FX-hi vignette now an ellipse touching corners (was half-black veil on wide screens); film grain removed; quality step-down not during intro/ART_Q, resolution climbs back (b.qs0); short-landscape HUD compact (.bh-st/.bh-ros hidden ≤600px tall); full-width Exchange tile. Release-script bug fixed (tr -d range): sw bump now via sed.
 - v1122 Cinematic Chronicle encrypted until release (fm22*): glitch posters, glyph titles (setInterval re-scramble), "Decrypts <date> · in N days", decrypts over the last 14 days (fm22K). Dates from fm22Rel (aetOpenAt, finWinOf chapter ends, omStart(OMEN_K.length)).
 - v1123 Exchange showcase: rarity frames, tap picture → #xcshow pedestal (tilt, foil for t>=7), ticker .xctick (XC.pulse), spotlight lot, purchase vault fx #xcvfx; Flagship Look header (.bshdr). v1124 superSide drawn first (fleets over bosses), dev/tyr ×1.3 brd ×1.35, sizes held after settle (no mid-fight shrink). Supabase: sec_v1 migration (no anon EXECUTE on xc_/inv_; search_path set).
@@ -1479,3 +1479,7 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Fixes the planet-page skin swap glitch noted under v1223: the page redrew while a new skin loaded, so the globe bake was queued for the canvas that had just been replaced, and the new canvas sat marked `_pend` forever. Now (1) a card still waiting on a bake that finished, or that no longer exists, is painted or queued again on the next `thumbs` pass, (2) a finished bake paints any other on-screen copy of that card, and (3) `queueArt` notes when it skipped a job for a disconnected canvas and runs `thumbs(document)` once the queue is empty.
 - Checked on top of the Empire Origins bridge build: four swaps in a row (Nivalor, Ifryx's Furnace, The Crucible, none) and another order (The Crucible, Petrified, Nivalor, none); every globe matched its skin. Before the fix the third swap failed every time.
 - Note: this was first written as p1224 at the same time another session wrote its own p1224 (the Empire Origins bridge). That one was released as v1224; this fix was renumbered to p1225. A backup of the old local branch is `backup-skinfix-1224` (local only).
+
+## v1226 — a lighter save (p1226_wire.py)
+- The 5-minute device backup copy (`KEY.bak` + `.bak.sig`) is written on an idle callback (timeout 4 s; else 1.5 s), not in the same task as the save; written at once when the page is hidden. Why: one Fold report (v1213) had save:549 ms inside a 718 ms freeze during the map warm-up (fixed in v1214); other reports show save ≈12 ms. Skipping unchanged saves was tried and dropped (savedAt changes every save and the device/cloud check needs it). Checked in the harness: main save + sig written each flush, backup arrives after, signatures valid.
+- Play: the Metadata rejection (Dec 15, sexualized content in the en-US Advisor screenshots) was answered by v1208's uniform repaint + new screenshots; an appeal reply was sent Dec 16 and the update (release 7, 177 countries, new phone/tablet/foldable screenshots, video) is in review. Nothing else to do until Google answers; the owner presses Publish.

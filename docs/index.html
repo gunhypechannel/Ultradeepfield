@@ -22161,7 +22161,9 @@ async function flush() {
   const full = JSON.stringify(S), fsig = secSig(full); let json = full, sig = fsig, reps = null; /* v293: the cloud save leaves the reports out */
   if (store.db && store.uid && store.ready) { const rj = JSON.stringify({ reports: S.reports || [], savedReps: S.savedReps || [] }); if (rj !== store.repsJ) reps = rj;
     json = JSON.stringify(Object.assign({}, S, { reports: undefined, savedReps: undefined, repsSep: 1 })); sig = secSig(json); }
-  try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig); if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } } catch (e) {}
+  try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig);
+    if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); const wb = () => { try { localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } catch (e) {} };
+      if (document.hidden) wb(); else if (window.requestIdleCallback) requestIdleCallback(wb, { timeout: 4000 }); else setTimeout(wb, 1500); } /* v1226: the backup copy a moment later, not in the same frame */ } catch (e) {}
   if (cloudOk) {
     store.writing = true;
     try { if (store.paused) { store.writing = false; return; } const seq = (store.seq || 0) + 1, z = empSize(S), shrink = !!store.shrinkOk; /* v205: seq = save order number, checked by the server */
