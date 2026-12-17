@@ -11397,7 +11397,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1225;
+const GAME_V = 1226;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -22161,7 +22161,9 @@ async function flush() {
   const full = JSON.stringify(S), fsig = secSig(full); let json = full, sig = fsig, reps = null; /* v293: the cloud save leaves the reports out */
   if (store.db && store.uid && store.ready) { const rj = JSON.stringify({ reports: S.reports || [], savedReps: S.savedReps || [] }); if (rj !== store.repsJ) reps = rj;
     json = JSON.stringify(Object.assign({}, S, { reports: undefined, savedReps: undefined, repsSep: 1 })); sig = secSig(json); }
-  try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig); if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } } catch (e) {}
+  try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig);
+    if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); const wb = () => { try { localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } catch (e) {} };
+      if (document.hidden) wb(); else if (window.requestIdleCallback) requestIdleCallback(wb, { timeout: 4000 }); else setTimeout(wb, 1500); } /* v1226: the backup copy a moment later, not in the same frame */ } catch (e) {}
   if (cloudOk) {
     store.writing = true;
     try { if (store.paused) { store.writing = false; return; } const seq = (store.seq || 0) + 1, z = empSize(S), shrink = !!store.shrinkOk; /* v205: seq = save order number, checked by the server */
