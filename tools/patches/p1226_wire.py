@@ -8,6 +8,7 @@ import re, sys
 p = sys.argv[1]; s = open(p).read()
 def rep(a, b, n=1):
     global s; c = s.count(a); assert c == n, (c, a[:80]); s = s.replace(a, b)
+s, k = re.subn(r"const GAME_V = 1\d\d\d;", "const GAME_V = 1226;", s); assert k == 1
 rep('try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig); if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } } catch (e) {}',
     'try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig);\n'
     '    if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); const wb = () => { try { localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } catch (e) {} };\n'
