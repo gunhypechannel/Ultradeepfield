@@ -11398,7 +11398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1240;
+const GAME_V = 1241;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -23729,7 +23729,7 @@ function plSync(W, T, pxK) {
     P.r[i] = p.r; P.a[i] = p.a0; for (const L of [P.halo, P.marks, P.terr]) orbSet(L, i, p.r, p.a0, p.id, W.orbT0); stat = true; }
   if (stat) { for (const L of [P.halo, P.marks, P.terr]) { orbAll(L, ORB_STATIC); L.pts.geometry.setDrawRange(0, P.n); } }
   const first = !P.ref; P.ref = G.list;
-  if (first) { P.cur = 0; do plSweep(W, T, pxK, 1e9); while (P.cur !== 0); } // first time: colour everything at once
+  if (first) { P.cur = 0; P.fs = 1; plSweep(W, T, pxK, PERF.plSlice); } // v1241 first time: one regular slice now, the per-frame sweep finishes the rest within a few frames (was everything at once)
 }
 function plSweep(W, T, pxK, CH) {
   const P = W.PL, s = P.cur, e = Math.min(P.n, s + CH), cp = W.camera.position, H = P.halo.A, M = P.marks.A, TR = P.terr.A, hive = colObj("#f0a945"), razed = colObj("#5d7383"), mineC = colObj("#55d6e8");
@@ -25933,7 +25933,7 @@ function draw3D(t) {
   W.fr = (W.fr || 0) + 1; const fpGap = G.vmode === "planet" || (W.dets && W.dets.length) || (W.cam && W.cam.cine) ? 44 : 88; /* v733 zoomed out, where an orbit moves well under a pixel, the pass over the worlds near the camera runs half as often (it was the biggest job of a galaxy frame: about 11 ms on a Fold); close up and in cinematics it stays at 44 ms */ const fullPass = !W.PL || t - (W.fpT || 0) >= fpGap || W.forceFull; if (fullPass) W.fpT = t; W.forceFull = false;
   const pxK = (W.size[1] / 2) / Math.tan(W.camera.fov * Math.PI / 360), prs = W.renderer.getPixelRatio();
   if (!W.orbT0 || T - W.orbT0 > 3.6e7) { W.orbT0 = T; if (W.PL) { W.scene.remove(W.PL.halo.pts); W.scene.remove(W.PL.marks.pts); W.scene.remove(W.PL.terr.pts); W.PL = null; } if (W.MK) { W.scene.remove(W.MK.L.pts); W.MK = null; } }
-  if (W.PL && W.PL.ref) plSweep(W, T, pxK, Math.ceil(PERF.plSlice / 3 * clamp(W.dtk || 1, .5, 2))); // v165: sized by frame time, so the work per second is the same at 120 Hz // v85: the marker sweep runs a third as big every frame (it was one big chunk every third frame: a regular hitch)
+  if (W.PL && W.PL.ref) { plSweep(W, T, pxK, W.PL.fs ? PERF.plSlice : Math.ceil(PERF.plSlice / 3 * clamp(W.dtk || 1, .5, 2))); if (W.PL.cur === 0) W.PL.fs = 0; } /* v1241 the first pass goes in full slices */ // v165: sized by frame time, so the work per second is the same at 120 Hz // v85: the marker sweep runs a third as big every frame (it was one big chunk every third frame: a regular hitch)
   if (fullPass) {
   plSync(W, T, pxK);
   const P = W.PL, seen = new Set(); W.detN = 0; W.detMade = 0; W.fleetMade = 0; W.dets = []; W.shieldList = []; // v124: per-frame build budgets
