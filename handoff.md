@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1239**, service-worker cache **udf-v979**. `docs/version.json` = `{ "v": 1239, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1240**, service-worker cache **udf-v980**. `docs/version.json` = `{ "v": 1240, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1240** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1241** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1240_wire.py`, add `1240` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1241_wire.py`, add `1241` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1518,3 +1518,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 - **v1238 (2026-12-17, released)** `p1238_wire.py`. Galaxy first open, part 2. Reports: no Fold report since v1230 yet; an iPhone report on v1230 had one 806 ms freeze on the first galaxy open (map3d 739, texture 321). iPhones never prewarm the map. Cold open measured in the harness (440×894 mobile; `worldDrop("gal")` then open; mapPrewarm stubbed with an init script): first frame 453 ms (plSync 97–123, buildGStar 54–59, tileLayer 20–24, fleets, shader links), third frame 281 ms of which resKit 189 (seven 256² fbm noise textures). Fixes: resKit noise textures at 128² on MOBILE (same periodic noise, `n(xx*NK/32, …)`, draw gets full-res coords; checked side by side, patterns identical), `RES_K0` shares the kit across map rebuilds; `MTX_JOBS` prepares resKit, wbTex, pydTex, borgMats(false/true), gsRayTex, gsCloudTex(0-3) one per idle moment on a calm base (every 2.5 s, not in panels/battles/cinematics), all platforms. After: third frame 89 ms; first frame still ~460 ms in the harness (plSync, Great Stars, shader links). Next if reports still show freezes: slice plSync's first build and defer buildGStar to later frames.
 - **v1239 (released)** `p1239_wire.py`: `gsTick` builds the twelve Great Stars one a frame (`W.gs.nb`) instead of all in a cold map's first frame. Harness cold open: first frame 462 → 376 ms; all 12 built within ~1 s at harness frame rates (8 at 0.6 s). Remaining first-frame cost: plSync (~116 ms) and shader links.
+- **v1240 (released, udf-v980)** `p1240_wire.py`: another player (Adreno 840, Android) on v1239 had one 725 ms freeze opening the galaxy 1-3 s after start (ui/mount 263-527, map3d 512-525, texture 126-146). Profiled the mount: gal1108Sky's cloud textures 60 ms, wbEnv PMREM ~40 ms. `gal1108CloudTex` memoised per seed; `MTX_JOBS` starts with the clouds, runs every 0.9 s from 2 s after ready whenever the base is idle (panels allowed); `wbMapFx` skips a map's first 20 frames. Harness cold open: mount 116 → 96 ms, first frame 376 → 255 ms; all jobs done ~6 s after ready. Checked a torn-down and rebuilt map shows the same nebulae (shared textures re-upload).
