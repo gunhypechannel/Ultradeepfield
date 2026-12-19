@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1247 service-worker cache **udf-v988**. `docs/version.json` = `{ "v": 1247, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1248 service-worker cache **udf-v989**. `docs/version.json` = `{ "v": 1248, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1248** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1249** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1248_wire.py`, add `1248` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1249_wire.py`, add `1249` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1525,3 +1525,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - `p1246_wire.py` + `p1246_ourworld.js`: whenever Nhalis is on the galaxy map (`aetMapTick`), the world where Empire Origins is played turns beside it (radius 2.3, 16 units from Nhalis, textured, slow) with a warm light for each Empire Origins ruler.
 - The count comes from the new Supabase function `public.eo_world_lights()` (security definer, anon may call it; returns `{shared, active, solo}` counts only, no names, from the `eo` schema). Fetched at most every 10 minutes with the anon key.
 - From the owner-approved Empire Origins story doc ("our world shown on UDF's galaxy map beside Nhalis, with small lights where Empire Origins players' cities are"). Built from the Empire Origins session; next UDF patch is p1247.
+- **v1248 (2026-12-19) The Complete Story + Battle Lab tabs** (`p1248_wire.py` + `p1248_story.js`; owner: "one complete story of the game with all the videos chronologically stitched together"). The Lab (shBossLab is wrapped: STY.lab0 keeps the old page) opens on Story / Calendar / Battles / Everything (S.labHub; the old Lab's own films/fights tabs still use sheet.labTab and ACT.labTab). styList() is the story order (72 films: intro, Omens prologue + om3/om2 Watch, Proto-Molecule, per chapter open/weeks/link/super boss/finale (Watch or reel)/ending, crc reel after ch1, cnt reel after ch7, Eclipse, Hollow Choir, Aetherion reel, Anima, Pantheon I-V). styPlay(i, solo) plays with a title card (#stycard), bar #stybar (Next/Note/Stop); S.styEd held|cracked picks endings; S.labSeen marks watched; notes S.labNotes + hqPush kind "labnote" -> Supabase feedback/labnote-*. Voice audit (2026-12-19): all 1,021 film lines across 85 films have clips; the silent lines were the Watch films (sbSay during a watch film now chrSub+speak). Do not assign to SH (it is the ship table).
