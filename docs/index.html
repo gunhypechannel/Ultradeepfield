@@ -11398,7 +11398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1244;
+const GAME_V = 1245;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -22183,9 +22183,11 @@ async function flush() {
   if (!store.dirty || store.writing || store.adopting || store.checking) return;
   store.dirty = false; S.savedAt = now();
   const cloudOk = store.db && store.uid && store.ready && !store.paused; if (cloudOk) S.cloudAt = S.savedAt; /* v689 a paused copy no longer marks itself in sync */ // the cloud copy this device last wrote or read
-  const full = JSON.stringify(S), fsig = secSig(full); let json = full, sig = fsig, reps = null; /* v293: the cloud save leaves the reports out */
-  if (store.db && store.uid && store.ready) { const rj = JSON.stringify({ reports: S.reports || [], savedReps: S.savedReps || [] }); if (rj !== store.repsJ) reps = rj;
-    json = JSON.stringify(Object.assign({}, S, { reports: undefined, savedReps: undefined, repsSep: 1 })); sig = secSig(json); }
+  /* v1245 each part turned into text once, the copies joined from the parts (was three full passes) */
+  const core = JSON.stringify(Object.assign({}, S, { reports: undefined, savedReps: undefined })), R = JSON.stringify(S.reports || []), SR = JSON.stringify(S.savedReps || []), whole = core.length > 2;
+  const full = whole ? core.slice(0, -1) + ',"reports":' + R + ',"savedReps":' + SR + "}" : JSON.stringify(S), fsig = secSig(full); let json = full, sig = fsig, reps = null; /* v293: the cloud save leaves the reports out */
+  if (store.db && store.uid && store.ready) { const rj = '{"reports":' + R + ',"savedReps":' + SR + "}"; if (rj !== store.repsJ) reps = rj;
+    json = whole ? core.slice(0, -1) + ',"repsSep":1}' : JSON.stringify(Object.assign({}, S, { reports: undefined, savedReps: undefined, repsSep: 1 })); sig = secSig(json); }
   try { localStorage.setItem(KEY, full); localStorage.setItem(KEY + ".sig", fsig);
     if (Date.now() - SEC.bakT > 300000 && !SEC.blocked) { SEC.bakT = Date.now(); const wb = () => { try { localStorage.setItem(KEY + ".bak", full); localStorage.setItem(KEY + ".bak.sig", fsig); } catch (e) {} };
       if (document.hidden) wb(); else if (window.requestIdleCallback) requestIdleCallback(wb, { timeout: 4000 }); else setTimeout(wb, 1500); } /* v1226: the backup copy a moment later, not in the same frame */ } catch (e) {}
@@ -42231,6 +42233,9 @@ function lvxLate(ctx, b, t, T, W, H, d, scr, vs, vtx, vty, lo) { const k = lvxAr
   if ((b.r || {}).lvxKill && b.n[i] <= 0 && b.deadAt && b.deadAt[i] != null) { if (!b.lvxKT) { b.lvxKT = t; b.slowUntil = Math.max(b.slowUntil || 0, t + 2800); lvxTone("impact"); lvxBuzz([70, 50, 140]); b.lvxKP = p ? { x: p.x * vs + vtx, y: p.y * vs + vty } : { x: W / 2, y: H / 2 }; }
     { const e2 = (t - b.lvxKT) / 3600; if (e2 < 1 && b.lvxKP) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const hot = `rgba(${lvxRgb(FIN_EV[k].col)},1)`; for (let j = 0; j < 46; j++) { const a = (hash("ks" + j) % 628) / 100, sp = (60 + hash("kv" + j) % 140) * d, x2 = b.lvxKP.x + Math.cos(a) * sp * e2, y2 = b.lvxKP.y + Math.sin(a) * sp * e2 * .7 + e2 * e2 * 40 * d, z = (2 + j % 3) * d; ctx.globalAlpha = (1 - e2) * .85; ctx.save(); ctx.translate(x2, y2); ctx.rotate(a + e2 * 3); ctx.fillStyle = j % 3 ? hot : "rgba(255,240,215,1)"; ctx.fillRect(-z * 2, -z * .6, z * 4, z * 1.2); ctx.restore(); } ctx.restore(); } }
     const e = (t - b.lvxKT) / 4200; if (e < 1) { const a = e < .15 ? e / .15 : e > .7 ? (1 - e) / .3 : 1; ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.textAlign = "center"; ctx.font = `800 ${34 * d}px Oxanium, sans-serif`; ctx.fillStyle = FIN_EV[k].col; ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 10 * d; ctx.fillText("KILLING BLOW", W / 2, H * .2); ctx.font = `600 ${15 * d}px Oxanium, sans-serif`; ctx.fillStyle = "#f2f6ff"; ctx.fillText(`${lvxBossN(k)} falls. The seal holds.`, W / 2, H * .2 + 26 * d); ctx.restore(); } } }
+const BCZ = new WeakMap();
+function bCvSz(cv) { let z = BCZ.get(cv); if (z) return z; z = [cv.clientWidth, cv.clientHeight];
+  try { new ResizeObserver(() => { z[0] = cv.clientWidth; z[1] = cv.clientHeight; }).observe(cv); BCZ.set(cv, z); } catch (e) {} return z; }
 function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for the sharp layer */
   const b = battle, cv = $("#bcv"); if (!cv) return; try { harbBattle(b); } catch (e) {} /* v718 the Harbinger's heart under the fight */
   /* v66 adaptive quality: phones start at 1.5x resolution (not 2x); if frames run long the battle steps down to 1.25x then 1x */
@@ -42242,7 +42247,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     b.fms = (b.fms || 0) + dt; /* v730 steps on a clock (0.8 s), not every 45 frames: at 10 fps that was 4.5 s a step and most of a battle */
     if (b.fc > 8 && b.fms > 800 && b.ft > 19 && !(b.intro > 0) && !(typeof ART_Q !== "undefined" && ART_Q.length) && (b.tier < 2 || (b.simT || 0) < 8)) { b.dn = 1; /* v734 steps down below ~52 fps (was 45), so a battle holds 60 */ if (b.tier < 2) b.tier++; else if (b.qs > 1) b.qs = Math.max(1, b.qs - (b.ft > 45 ? .5 : .25)); b.fc = 0; b.fms = 0; }
     else if (!b.dn && b.fms > 5000 && b.ft < 13.5) { if (b.tier > (MOBILE ? 1 : 0)) b.tier--; else if (b.qs0 && b.qs < b.qs0) b.qs = Math.min(b.qs0, b.qs + .25); /* v1121 the resolution climbs back */ /* v734 phones never climb back to tier 0: on a 120 Hz screen they earned it, then its full-screen passes made the next seconds stutter, over and over */ b.fc = 0; b.fms = 0; } }
-  const d = b.qs, cwid = Math.round(cv.clientWidth * d), chei = Math.round(cv.clientHeight * d); if (cv.width !== cwid || cv.height !== chei) { cv.width = cwid; cv.height = chei; }
+  const d = b.qs, cz = bCvSz(cv), cwid = Math.round(cz[0] * d), chei = Math.round(cz[1] * d); /* v1245 the size from a resize watcher: reading it every frame made the browser lay out the page mid-frame after each HUD update */ if (cv.width !== cwid || cv.height !== chei) { cv.width = cwid; cv.height = chei; }
   const W = cv.width, H = cv.height, mainCtx = cv.getContext("2d"); let ctx = mainCtx; if (W < 8 || H < 8) return;
   const real = b.last ? Math.min(80, t - b.last) : 16; b.last = t;
   // the intro waits (up to 2.5 s) for the unit renders to finish baking, so nothing pops from flat icons into 3D mid-fight
