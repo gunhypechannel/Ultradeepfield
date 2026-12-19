@@ -17,11 +17,16 @@ function qwStoneKit(tier) { if (qwStoneKit.K && qwStoneKit.K.tier === tier) retu
   const K = { tier }; K.s = opnSurf(N, (u, v) => { const gr = n.fbm(u, v, 6, 4), gx = Math.abs(((u * 8) % 1) - .5), gy = Math.abs(((v * 8) % 1) - .5), line = Math.max(gx, gy) > .46 ? 1 : 0, vein = Math.abs(n.fbm(u * 2 + 3, v * 2, 4, 3) - .5) < .02 ? 1 : 0;
     const g = 22 + gr * 34; return [cl(g * .9), cl(g * .92), cl(g * 1.1), .5 + gr * .4 - line * .3, cl(line ? 255 : vein ? 200 : 0), cl(line ? 196 : vein ? 150 : 0), cl(line ? 96 : vein ? 70 : 0)]; }, 4, 1);
   return qwStoneKit.K = K; }
-const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", pal: { root: 49, pad: [196, 233.08, 293.66, 392] },
+const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its own stage: nothing of the live map (Omens, events, fleets) shows; only the sky, the Void and what the film builds */ pal: { root: 49, pad: [196, 233.08, 293.66, 392] },
   build(W, O) { const g = O.g = new TH.Group(), AB = TH.AdditiveBlending; W.scene.add(g); const add = o => { g.add(o); return o; };
     let c = [0, 0, 0]; try { const q = P3(NEXUS, now()); c = [q.x, q.y, q.z]; } catch (e) {} O.C = c;
     const dl = Math.hypot(c[0], c[2]), dir = dl > 20 ? [c[0] / dl, 0, c[2] / dl] : [.8, 0, .6]; O.dir = dir; O.side = [-dir[2], 0, dir[0]];
     O.HP = [c[0] + dir[0] * 78, c[1] + 2, c[2] + dir[2] * 78]; O.at = (f, s, u) => [O.HP[0] + dir[0] * f + O.side[0] * s, O.HP[1] + u, O.HP[2] + dir[2] * f + O.side[2] * s];
+    /* the Cube, built for the film: 26 blocks of Cube stone, green lattice light in the seams, turning slowly; its top layer turns a quarter in the silence */
+    { const K0 = qwStoneKit(O.tier), cm = new TH.MeshStandardMaterial({ map: K0.s.map, normalMap: K0.s.nrm, emissiveMap: K0.s.emi, emissive: 0x6dffa8, emissiveIntensity: .75, metalness: .6, roughness: .38, color: 0x8c96b4 });
+      const cg = O.cube = add(new TH.Group()), top = O.cubeTop = new TH.Group(), bg = new TH.BoxGeometry(14, 14, 14); cg.position.set(c[0], c[1] + 14, c[2]); cg.add(top);
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { if (!x && !y && !z) continue; const m = new TH.Mesh(bg, cm); m.position.set(x * 15, y * 15, z * 15); (y === 1 ? top : cg).add(m); }
+      const glow = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("110,255,170", 1), color: 0xffffff, transparent: true, opacity: .35, blending: AB, depthWrite: false })); glow.scale.set(150, 150, 1); cg.add(glow); }
     const key = add(new TH.PointLight(0xffc880, 1.1, 400, 1.4)); key.position.set(...O.at(30, 20, 40)); const rim = add(new TH.PointLight(0x7fb8ff, .8, 400, 1.4)); rim.position.set(...O.at(-40, -18, 30));
     /* her hologram: faces the Cube (her back to us), dim from behind; uGold warms her face, uGrid straightens her scan lines into the Cube's grid */
     const hm = new TH.ShaderMaterial({ transparent: true, depthWrite: false, side: TH.DoubleSide, uniforms: { map: { value: null }, uA: { value: 0 }, uGold: { value: 0 }, uGrid: { value: 0 }, uT: { value: 0 }, uBack: { value: 0 } },
@@ -50,7 +55,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", pal: { root: 49
     const fd = document.createElement("div"); fd.id = "qwfade"; fd.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;transition:opacity 3.2s ease;pointer-events:none;z-index:9"; document.body.appendChild(fd); O.fd = fd; },
   tidy(W, O) { try { O.fd.remove(); } catch (e) {} },
   tick(W, O, t) { const s = O.F.shots[O.sh]; if (!s) return; const id = s.id, u = O.u, sec = performance.now() / 1000, E = chrE, cl = clamp, hm = O.holo.material.uniforms, h = O.holoH;
-    O.holo.scale.set(h * (O.holoAsp || .62), h, 1); hm.uT.value = sec; const cp = O.camNow ? O.camNow.p : [W.camera.position.x, W.camera.position.y, W.camera.position.z], yaw = Math.atan2(cp[0] - O.HP[0], cp[2] - O.HP[2]); O.holo.rotation.set(0, yaw, 0); /* upright, turned to the film's own camera (the map's camera is tilted until the film moves it) */ /* she always faces the lens; in the first scenes she is a dim figure against the Cube, her face comes up as we come round to her */
+    O.holo.scale.set(h * (O.holoAsp || .62), h, 1); if (O.cube) { O.cube.rotation.y = sec * .018; O.cubeTop.rotation.y = id === "brief" ? 0 : id === "silence" ? Math.PI / 2 * E(u) : Math.PI / 2; } hm.uT.value = sec; const cp = O.camNow ? O.camNow.p : [W.camera.position.x, W.camera.position.y, W.camera.position.z], yaw = Math.atan2(cp[0] - O.HP[0], cp[2] - O.HP[2]); O.holo.rotation.set(0, yaw, 0); /* upright, turned to the film's own camera (the map's camera is tilted until the film moves it) */ /* she always faces the lens; in the first scenes she is a dim figure against the Cube, her face comes up as we come round to her */
     hm.uBack.value = id === "brief" || id === "silence" ? .85 : id === "face" ? .85 * (1 - chrE(cl(u / .35, 0, 1))) : 0;
     O.mask.position.set(O.HP[0] + Math.sin(yaw) * 3.4, O.HP[1] + 26, O.HP[2] + Math.cos(yaw) * 3.4); O.mask.rotation.set(0, yaw, 0);
     /* the hologram, by scene */
