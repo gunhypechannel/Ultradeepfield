@@ -11552,7 +11552,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1248;
+const GAME_V = 1249;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -21619,7 +21619,7 @@ function pfzAdd(k, ms) { if (ms > 2) PFZ.c[k] = (PFZ.c[k] || 0) + ms; }
 function pfzTop() { const L = Object.entries(PFZ.c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ":" + Math.round(v)).join(","); PFZ.c = {}; return L; }
 { const T = (k, f) => function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { pfzAdd(k, performance.now() - t); } };
   try { pnStaDraw = T("titan3d", pnStaDraw); } catch (e) {} try { bFinalLay = T("layout", bFinalLay); } catch (e) {} try { battleSim = T("sim", battleSim); } catch (e) {} try { simulate = T("sim", simulate); } catch (e) {}
-  try { bossHd = T("bosshd", bossHd); } catch (e) {} try { bpPaint = T("backdrop", bpPaint); } catch (e) {} try { texCanvas = T("texture", texCanvas); } catch (e) {} try { drawBattle = T("bdraw", drawBattle); } catch (e) {} try { bmvDraw = T("bossmoves", bmvDraw); } catch (e) {}
+  try { bossHd = T("bosshd", bossHd); } catch (e) {} try { bpPaint = T("backdrop", bpPaint); } catch (e) {} try { texCanvas = T("texture", texCanvas); } catch (e) {} try { drawBattle = T("bdraw", drawBattle); } catch (e) {} try { drawSide = T("bside", drawSide); bglFlush = T("bglflush", bglFlush); bglBegin = T("bglbegin", bglBegin); } catch (e) {} try { bmvDraw = T("bossmoves", bmvDraw); } catch (e) {}
   try { hfxOver = T("hullfx", hfxOver); } catch (e) {} try { hfxUnder = T("hullfx", hfxUnder); } catch (e) {} try { cineDirect = T("cine", cineDirect); } catch (e) {}
   try { const g0 = glowSprite; glowSprite = function (kind) { if (GSPR[kind]) return GSPR[kind]; const t = performance.now(); try { return g0.apply(this, arguments); } finally { pfzAdd("glowbuild", performance.now() - t); } }; } catch (e) {}
   try { const s0 = shipArtSoon; shipArtSoon = function () { const t = performance.now(); try { return s0.apply(this, arguments); } finally { pfzAdd("shipart", performance.now() - t); } }; } catch (e) {} }
@@ -28815,7 +28815,7 @@ function researchArt(k, L) {
   catch (e) { console.warn("research render failed", e); return cachePut(S, key, null); }
 }
 /* bake portraits one per frame so opening a tab never stalls; each canvas fills in as its render is ready */
-const ART_Q = []; let artBusy = false, ART_PEND = new Set();
+const ART_Q = [], ART_LATER = []; let artBusy = false, ART_PEND = new Set();
 /* ship art without stalls: returns the baked image if ready, otherwise queues it (one bake per frame) and the caller draws the vector ship meanwhile */
 const ART_LIVE = new Set(); // v260 the hull pictures the open battle draws (pinned in the cache until it closes)
 function shipArtSoon(k, accent, view) {
@@ -28838,11 +28838,12 @@ function warmStudio() {
   const run = () => { const f = steps.shift(); if (!f) return; if (!document.hidden && (artBusy || G.sliding || view === "galaxy" || battle)) return setTimeout(() => idle(() => { steps.unshift(f); run(); }), 1500); /* v530 never while the map or a battle is on screen */ try { f(); } catch (e) {} idle(run); };
   setTimeout(() => idle(run), 2500);
 }
+setInterval(() => { try { if (ART_LATER.length && !(battle && !(battle.intro > 0))) { const L = ART_LATER.splice(0); for (const it of L) if (it[0].isConnected) queueArt(it[0], it[1], it[2]); } } catch (e) {} }, 1000); /* v1249 the pictures held back during a fight */
 function queueArt(c, make, draw) {
   ART_Q.push([c, make, draw]); if (artBusy) return; artBusy = true;
   // v66: bakes as many as fit in a time budget each frame (much more while a battle's intro is on screen), not just one
   const step = () => { const t0 = performance.now(), live = battle && !(battle.intro > 0), budget = battle && battle.intro > 0 ? 45 : battle ? 10 : 8; if (live && t0 < (queueArt.nx || 0)) { requestAnimationFrame(step); return; } /* v1058 a running battle gets its frames first */
-    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); if (queueArt.lost) { queueArt.lost = 0; setTimeout(() => { try { thumbs(document); } catch (e) {} }, 0); } return; } const [cv, mk, dr] = it; if (!cv.isConnected) queueArt.lost = 1; /* v1225: a bake skipped for a replaced canvas: look again once the queue is empty */ else { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
+    do { const it = ART_Q.shift(); if (!it) { artBusy = false; ART_PEND.clear(); if (queueArt.lost) { queueArt.lost = 0; setTimeout(() => { try { thumbs(document); } catch (e) {} }, 0); } return; } const [cv, mk, dr] = it; if (live && cv.isConnected && typeof cv.closest === "function" && !cv.closest("#battle")) { ART_LATER.push(it); continue; } /* v1249 not during a fight */ if (!cv.isConnected) queueArt.lost = 1; /* v1225: a bake skipped for a replaced canvas: look again once the queue is empty */ else { const tb = performance.now(), a = mk(); if (a) dr(cv, a); const dt = performance.now() - tb; try { pfzAdd("bake", dt); } catch (e) {} if (live && dt > 16) { queueArt.nx = performance.now() + Math.min(1500, dt * 4); break; } } } while (performance.now() - t0 < budget);
     requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
