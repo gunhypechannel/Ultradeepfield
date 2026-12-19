@@ -55,7 +55,7 @@ function styRun() { const Y = G.sty; if (!Y) return; const it = Y.L[Y.i], tok = 
   Y.t0 = performance.now(); Y.seen = 0; Y.idle = 0; try { labReset(); } catch (e) {}
   try { if (it.kind === "film") { const F = it.mk(); if (!F || chrPlay(F, { done }) === false) return setTimeout(() => done(true), 400); }
     else if (it.kind === "watch") { G.finSaid = {}; G.finSim = { k: it.k, t0: performance.now(), s0: Math.floor(now() / 60000) * 60000, L: 180 }; setTimeout(() => { try { if (!chrWatch(it.k, { sim: 1, done })) done(true); } catch (e) { done(true); } }, 300); }
-    else if (it.kind === "intro") { cinOpen(() => proPlay(true)); } } catch (e) { console.warn(e); setTimeout(() => done(true), 400); }
+    else if (it.kind === "intro") { if (typeof opnCan === "function" && opnCan()) { opnPlay({ replay: true }); setTimeout(() => { const b = document.querySelector("#opn [data-op=go]"); if (b) b.click(); }, 400); } else cinOpen(() => proPlay(true)); } /* v1251 the 3D opening, as a new commander sees it */ } catch (e) { console.warn(e); setTimeout(() => done(true), 400); }
   clearInterval(Y.iv); Y.iv = setInterval(() => { if (G.sty !== Y || Y.tok !== tok) return clearInterval(Y.iv); const b = styBusy(); if (b) { Y.seen = 1; Y.idle = 0; }
     else if (Y.seen || performance.now() - Y.t0 > 9000) { Y.idle += 700; if (Y.idle >= 2100) { clearInterval(Y.iv); done(false); } } }, 700);
   styBar(); }
@@ -63,8 +63,8 @@ function styDone(Y, sk) { clearInterval(Y.iv); const it = Y.L[Y.i]; if (!sk || p
   try { labReset(); } catch (e) {} try { if (battle && it.kind === "intro") battleFree(battle); } catch (e) {}
   if (Y.solo || Y.i + 1 >= Y.L.length) { styStop(); if (Y.i + 1 >= Y.L.length && !Y.solo) toast("The end of the story so far."); setTimeout(() => { try { if (!sheet) openSheet({ type: "bosslab" }); } catch (e) {} }, 600); return; }
   Y.i++; S.styLast = Y.L[Y.i].id; dirty(); styBar(); const ni = Y.i; setTimeout(() => { if (G.sty === Y && Y.i === ni) styCard(Y.L[ni], ni, Y.L.length, () => { if (G.sty === Y && Y.i === ni) styRun(); }); }, 500); }
-function styStop(quiet) { const Y = G.sty; if (!Y) return; G.sty = null; clearInterval(Y.iv); Y.tok++; try { if (G.chr) chrStop(true); } catch (e) {} try { labReset(); } catch (e) {} const b = $("#stybar"); if (b) b.remove(); const c = $("#stycard"); if (c) c.remove(); const n = $("#stynote"); if (n) n.remove(); }
-function styNext() { const Y = G.sty; if (!Y) return; const c = $("#stycard"); if (c) c.remove(); const tok = ++Y.tok; try { if (G.chr) { G.chr.opt.done = null; chrStop(true); } } catch (e) {} setTimeout(() => { if (G.sty === Y && Y.tok === tok) styDone(Y, true); }, 250); }
+function styStop(quiet) { const Y = G.sty; if (!Y) return; G.sty = null; clearInterval(Y.iv); Y.tok++; try { if (G.chr) chrStop(true); } catch (e) {} try { if (G.opn) opnSkip(); } catch (e) {} try { labReset(); } catch (e) {} const b = $("#stybar"); if (b) b.remove(); const c = $("#stycard"); if (c) c.remove(); const n = $("#stynote"); if (n) n.remove(); }
+function styNext() { const Y = G.sty; if (!Y) return; const c = $("#stycard"); if (c) c.remove(); const tok = ++Y.tok; try { if (G.chr) { G.chr.opt.done = null; chrStop(true); } } catch (e) {} try { if (G.opn) opnSkip(); } catch (e) {} setTimeout(() => { if (G.sty === Y && Y.tok === tok) styDone(Y, true); }, 250); }
 /* the title card between films: fades in from black and out again, no flash; a tap moves on */
 function styCard(it, i, n, go) { let c = $("#stycard"); if (c) c.remove(); c = document.createElement("div"); c.id = "stycard";
   c.innerHTML = `<div class="stc-in"><small>${esc(it.part)}</small><b>${esc(it.g)}</b><h3>${esc(it.t)}</h3><span>${it.gd ? `In the game · ${esc(styD(it.gd))} · ` : ""}${i + 1} of ${n}</span></div>`;
