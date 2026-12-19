@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1244 service-worker cache **udf-v984**. `docs/version.json` = `{ "v": 1244, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1245 service-worker cache **udf-v985**. `docs/version.json` = `{ "v": 1245, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1245** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1246** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1245_wire.py`, add `1245` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1246_wire.py`, add `1246` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1520,3 +1520,8 @@ Per-version detail is in **Recent versions** below. The big themes:
 - **v1239 (released)** `p1239_wire.py`: `gsTick` builds the twelve Great Stars one a frame (`W.gs.nb`) instead of all in a cold map's first frame. Harness cold open: first frame 462 → 376 ms; all 12 built within ~1 s at harness frame rates (8 at 0.6 s). Remaining first-frame cost: plSync (~116 ms) and shader links.
 - **v1240 (released, udf-v980)** `p1240_wire.py`: another player (Adreno 840, Android) on v1239 had one 725 ms freeze opening the galaxy 1-3 s after start (ui/mount 263-527, map3d 512-525, texture 126-146). Profiled the mount: gal1108Sky's cloud textures 60 ms, wbEnv PMREM ~40 ms. `gal1108CloudTex` memoised per seed; `MTX_JOBS` starts with the clouds, runs every 0.9 s from 2 s after ready whenever the base is idle (panels allowed); `wbMapFx` skips a map's first 20 frames. Harness cold open: mount 116 → 96 ms, first frame 376 → 255 ms; all jobs done ~6 s after ready. Checked a torn-down and rebuilt map shows the same nebulae (shared textures re-upload).
 - **v1241 (released, udf-v981)** `p1241_wire.py`: `plSync`'s first build colours one PERF.plSlice in the first frame (was all worlds, do/while); `P.fs` makes the per-frame sweep use full slices until the first pass wraps (29,601 worlds in 8 frames), then its usual third. Harness cold open first frame 255 → 171-191 ms (453 before v1238). Checked the map after a cold open looks normal.
+
+## v1246 Our world beside Nhalis (Empire Origins bridge, 2026-12-19)
+- `p1246_wire.py` + `p1246_ourworld.js`: whenever Nhalis is on the galaxy map (`aetMapTick`), the world where Empire Origins is played turns beside it (radius 2.3, 16 units from Nhalis, textured, slow) with a warm light for each Empire Origins ruler.
+- The count comes from the new Supabase function `public.eo_world_lights()` (security definer, anon may call it; returns `{shared, active, solo}` counts only, no names, from the `eo` schema). Fetched at most every 10 minutes with the anon key.
+- From the owner-approved Empire Origins story doc ("our world shown on UDF's galaxy map beside Nhalis, with small lights where Empire Origins players' cities are"). Built from the Empire Origins session; next UDF patch is p1247.
