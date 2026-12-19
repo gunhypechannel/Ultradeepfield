@@ -9081,6 +9081,90 @@ body.tutq #omband,body.tutq .evbar .omb{display:none!important}
 #celeb .cbseals{display:flex;justify-content:center;gap:5px}#celeb .cbseals i{width:16px;height:16px;border-radius:50%;border:1.5px solid #c9a95a;background:radial-gradient(circle at 50% 50%,rgba(255,215,120,.55) 0 30%,transparent 32%);opacity:0;animation:cbsl .5s ease forwards;animation-delay:calc(.6s + var(--i) * .12s)}@keyframes cbsl{to{opacity:1}}
 </style>`);
 
+/* ---------- v1252 THE OPENING, REMASTERED, PART 2 ----------
+   1. The whisper: the first time the pods choice appears, something under her voice says "Don't..." (a breadcrumb; sound only).
+   2. The galaxy reveal: the first time a new commander opens the Galaxy map after landing, the camera starts on their world, pulls
+      back over the whole galaxy to the Void at its heart, and comes home again while the Advisor names it. Any tap ends it.
+   3. Founder's Week: seven daily supply drops for a new commander (one claim per calendar day, earn-only rewards), from a chip on the base. */
+const GALREV_L = "This is our galaxy, Commander. The Void at its heart, the Hive at our door, and one small world that is ours.";
+const FW_L1 = "Come back each day this week, Commander. Fleet Command is sending supplies to help our new world.", FW_L7 = "Seven days, Commander. Look at what we've built.";
+const OPN_WHISPER = "Don't...";
+const FW_RW = [{ m: 5000, c: 3000, g: 1000 }, { shards: 5 }, { m: 10000, c: 6000, g: 2000 }, { shards: 8 }, { m: 15000, c: 10000, g: 4000 }, { shards: 10 }, { m: 25000, c: 15000, g: 8000, shards: 20 }];
+const fwDay = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+function fwRwTxt(r) { const a = []; if (r.m) a.push(fmt(r.m) + " metal"); if (r.c) a.push(fmt(r.c) + " crystal"); if (r.g) a.push(fmt(r.g) + " gas"); if (r.shards) a.push("◆" + r.shards); return a.join(" · "); }
+function fwCan() { const F = S && S.fw; return !!(F && F.got < 7 && F.last !== fwDay()); }
+function opnWhisper() { try { if (!AU || AU.muted || !VOICE.on || !VOICE.clips) return; const k = voiceKey(OPN_WHISPER); if (!VOICE.clips[k]) return; const a = opnWhisper.el || (opnWhisper.el = new Audio()); a.setAttribute("playsinline", "");
+    a.src = (VOICE.mem && VOICE.mem[k]) || (MEDIA + "voice/" + k + ".mp3?v=" + VOICE.clips[k]); a.volume = Math.min(1, .32 * (AU.sfxVol != null ? Math.max(.4, AU.sfxVol) : 1)); a.play().catch(() => {}); } catch (e) {} }
+/* the galaxy reveal */
+function galRevRun() { const h = homePlanet(); if (!h || !G3 || !G3.cam) return false; const C = G3.cam; S.galRev = 1; dirty(); const R = G.galRev = { t0: performance.now(), h };
+  C.followFleet = null; C.follow = h.id; C.goal = { dist: 45 };
+  const cap = document.createElement("div"); cap.id = "galrev"; cap.innerHTML = `<small>Ultra Deep Field</small><b>Your galaxy</b>`; document.body.appendChild(cap); R.cap = cap;
+  /* v1252 the camera is eased frame by frame (slow and steady): out from your world to the whole galaxy and its heart, a hold, then home */
+  const E = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), L3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const home = () => { try { const q = P3(h, now()); return [q.x, q.y, q.z]; } catch (e) { return [0, 0, 0]; } };
+  const tick = () => { if (G.galRev !== R) return; const e = performance.now() - R.t0; let tg, d;
+    if (e < 1800) { requestAnimationFrame(tick); return; }
+    if (!R.said) { R.said = 1; C.follow = null; try { advHolo(GALREV_L, true); } catch (er) {} cap.classList.add("on"); }
+    if (e < 9800) { const k = E((e - 1800) / 8000); tg = L3(home(), [0, 0, 0], E((e - 3300) / 6500)); d = 45 + 935 * Math.pow(k, 1.3); }
+    else if (e < 12600) { tg = [0, 0, 0]; d = 980; }
+    else if (e < 18600) { const k = E((e - 12600) / 6000); if (!R.back) { R.back = 1; cap.classList.remove("on"); } tg = L3([0, 0, 0], home(), k); d = 980 - 920 * Math.pow(k, .8); }
+    else return galRevEnd();
+    C.goal = { tx: tg[0], ty: tg[1], tz: tg[2], dist: d }; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  R.tap = () => { if (performance.now() - R.t0 > 1200) galRevEnd(); }; setTimeout(() => document.addEventListener("pointerdown", R.tap, true), 400); return true; }
+function galRevEnd() { const R = G.galRev; if (!R) return; G.galRev = null; try { document.removeEventListener("pointerdown", R.tap, true); } catch (e) {} if (R.cap) { R.cap.classList.remove("on"); setTimeout(() => { try { R.cap.remove(); } catch (e) {} }, 900); }
+  try { if (G3 && G3.cam && R.h) { G3.cam.follow = R.h.id; G3.cam.goal = { dist: 60 }; } } catch (e) {} }
+/* Founder's Week */
+function fwOpen() { if (!S.fw) return; const F = S.fw, can = fwCan(), first = !F.seen; F.seen = 1; dirty(); let w = $("#fwk"); if (w) w.remove(); w = document.createElement("div"); w.id = "fwk";
+  w.innerHTML = `<div class="fwbox" role="dialog" aria-label="Founder's Week"><small>Founder's Week</small><h3>Supplies for a new world</h3><p>One supply drop a day for your first seven days. Missed a day? The next drop waits for you.</p>
+    <div class="fwgrid">${FW_RW.map((r, i) => `<div class="fwd${i < F.got ? " got" : i === F.got && can ? " now" : ""}"><b>Day ${i + 1}</b><span>${fwRwTxt(r)}</span>${i < F.got ? "<em>✓ Claimed</em>" : i === F.got && can ? "<em>Ready</em>" : ""}</div>`).join("")}</div>
+    <div class="fwbar">${can ? `<button class="btn amber" data-fw="claim">Claim Day ${F.got + 1}</button>` : `<span>${F.got >= 7 ? "All seven drops claimed. Well done, Commander." : "Next drop tomorrow."}</span>`}<button class="btn ghost" data-fw="x">Close</button></div></div>`;
+  document.body.appendChild(w); w.addEventListener("click", ev => { const b = ev.target.closest("[data-fw]"); if (!b && ev.target !== w) return; if (b && b.dataset.fw === "claim") return fwClaim(); w.remove(); });
+  if (first) try { advHolo(FW_L1, true); } catch (e) {} }
+function fwClaim() { const F = S.fw; if (!fwCan()) return; const i = F.got, r = FW_RW[i]; act(() => { F.got = i + 1; F.last = fwDay(); }); grantRw(r, "Founder's Week, day " + (i + 1)); toast(`Founder's Week, day ${i + 1}: ${fwRwTxt(r)}.`, "win");
+  try { if (F.got >= 7) advHolo(FW_L7, true); } catch (e) {} saveSoon(); fwOpen(); fwChip(); }
+function fwChip() { let c = $("#fwchip"); const on = !!(S && S.fw && fwCan() && view === "base" && !G.opn && !G.chr && !sheet && !battle && !G.galRev);
+  if (!on) { if (c) c.hidden = true; return; } if (!c) { c = document.createElement("button"); c.id = "fwchip"; c.type = "button"; c.addEventListener("click", () => fwOpen()); document.body.appendChild(c); }
+  c.innerHTML = `<i>🎁</i><span><b>Founder's Week</b><small>Day ${S.fw.got + 1} supplies ready</small></span>`; c.hidden = false; }
+setTimeout(() => {
+  const pa = opnPodAsk; opnPodAsk = function (again) { const r = pa.apply(this, arguments); if (!again && !(G.opn && G.opn.whis)) { if (G.opn) G.opn.whis = 1; setTimeout(() => { if (G.opn) opnWhisper(); }, 2600); } return r; };
+}, 0);
+setInterval(() => { try { if (!S || !G) return;
+    /* Founder's Week starts for a commander who lands while the Academy is still running */
+    if (!S.fw && S.proDone && typeof tutOn === "function" && tutOn() && !G.opn) { S.fw = { t0: fwDay(), got: 0, last: null }; dirty(); }
+    fwChip();
+    if (!S.galRev && S.proDone && !G.opn && !G.chr && !G.galRev && view === "galaxy" && !sheet && !battle && G3 && G3.cam && G3.warmed && tutOn()) {
+      if ((G.galSeen = (G.galSeen || 0) + 1) > 2) galRevRun(); } else if (view !== "galaxy") G.galSeen = 0;
+  } catch (e) {} }, 1000);
+try { const st = document.createElement("style"); st.textContent = `
+#galrev{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 300px);transform:translateX(-50%);z-index:60;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.6s ease;color:#eaf3ff;text-shadow:0 2px 12px #000c}
+#galrev.on{opacity:1}#galrev small{display:block;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#9fc4ff}#galrev b{display:block;font-family:var(--f-display);font-size:24px;letter-spacing:.08em;font-weight:600}
+#fwchip{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:40;display:flex;gap:8px;align-items:center;padding:7px 12px 7px 9px;border-radius:14px;border:1px solid rgba(255,211,107,.55);background:linear-gradient(180deg,rgba(40,30,8,.92),rgba(18,14,6,.92));color:#ffe7b0;box-shadow:0 0 14px rgba(255,190,80,.28);font:inherit;cursor:pointer;max-width:min(240px,60vw)}
+#fwchip i{font-style:normal;font-size:20px}#fwchip span{display:grid;text-align:left;min-width:0}#fwchip b{font-size:12.5px}#fwchip small{font-size:10.5px;color:#d9c08a}
+#fwk{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(2,5,12,.7);padding:16px}
+#fwk .fwbox{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:linear-gradient(180deg,#0d1628,#070c18);border:1px solid rgba(255,211,107,.4);border-radius:18px;padding:16px;display:grid;gap:10px;color:#e6eefc;box-shadow:0 0 30px rgba(255,190,80,.18)}
+#fwk small{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#ffd36b}#fwk h3{margin:0;font-family:var(--f-display);font-size:19px}#fwk p{margin:0;font-size:13px;color:#b8c7e2}
+#fwk .fwgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+#fwk .fwd{border:1px solid rgba(143,176,224,.22);background:rgba(143,176,224,.06);border-radius:12px;padding:8px 10px;display:grid;gap:3px;min-width:0}#fwk .fwd b{font-size:12px}#fwk .fwd span{font-size:11px;color:#c6d4ee}#fwk .fwd em{font-style:normal;font-size:10.5px;color:#8dffb0}
+#fwk .fwd.got{opacity:.55}#fwk .fwd.now{border-color:#ffd36b;box-shadow:0 0 12px rgba(255,211,107,.35) inset}#fwk .fwd.now em{color:#ffd36b}
+#fwk .fwbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}#fwk .fwbar span{font-size:12.5px;color:#b8c7e2;margin-right:auto}`; document.head.appendChild(st); } catch (e) {}
+/* ---------- v1252 THE CUBE QUEEN, BREADCRUMBS (owner-approved, live before the expansion): small wrongnesses only a returning player will
+   read later. 1) A few of her story lines lose the same word in their subtitle: "keep" (the voice still says it). 2) When she speaks of the
+   Cube counting, her portrait catches gold for two frames. 3) The whisper under the pods choice (in p1252_open2.js). Nothing names her. ---------- */
+const QB_KEEP = new Set(["Its heart beats a moment before the Void's, Commander. Not after. Before. I keep asking myself what it's counting down to.",
+  "I always thought the wall kept something out, Commander. Now I think it was built to keep twelve lights in. Something out there wants them.",
+  "Six hearts, Commander. I keep wanting to call them parts. I can't.",
+  "They didn't build the galaxy's edge to keep us in, Commander. They built it to keep that out."]);
+const qbCut = l => l.replace(/\bkeep /, "");
+setTimeout(() => { const ah = advHolo; advHolo = function (line, force) { const r = ah.apply(this, arguments); try {
+    const w = $("#advh"), sp = w && w.querySelector(".hsay span"); if (sp && G.holoCur === line) {
+      if (QB_KEEP.has(line)) sp.textContent = qbCut(line);
+      if (/\bCube\b/.test(line) && /\bcount/i.test(line) && !G.qbGoldT) { G.qbGoldT = 1; setTimeout(() => { const im = w.querySelector(".advimg"); if (im) { im.classList.add("qbgold"); setTimeout(() => im.classList.remove("qbgold"), 70); } G.qbGoldT = 0; }, 1500); } }
+  } catch (e) {} return r; };
+  if (typeof chrSub === "function") { const cs = chrSub; chrSub = function (t) { return cs.call(this, QB_KEEP.has(t) ? qbCut(t) : t); }; }
+}, 0);
+try { const st = document.createElement("style"); st.textContent = "#advh .advimg.qbgold{filter:sepia(.7) saturate(2.4) hue-rotate(-14deg) brightness(1.04)!important}"; document.head.appendChild(st); } catch (e) {}
+
 window.__E = c => eval(c);
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
   const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
@@ -11621,7 +11705,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1251;
+const GAME_V = 1252;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -47983,10 +48067,11 @@ function bossHd(ctx, b, q) { try { if (!bossIsHd(b, q)) return ctx; if (WBHD.kfr
    Every line is one she already speaks, all voiced. The music and effects are synthesized. It plays once; Skip is there from the first
    second; Briefing > Watch the opening replays it. No WebGL, or a map that won't build, falls back to the old film. ---------- */
 const OPN_L = {
+  k0: "Four hundred colonists, asleep in the arks, crossing the Rim in search of a home.",
   v1: "At the centre of our galaxy lies the Void. A black hole. But it is not what we believed.", v2: "It is a prison.",
-  a1: "Millions of years ago, the Architects found something older than the stars. They called it the Unmade. They could not destroy it. So they built a prison around it.",
+  a1: "Millions of years ago, the Architects found something older than the stars: the Unmade. They could not destroy it, so they built it a prison.",
   a2: "They raised great pyramids across the stars, and forged the Cube to keep the count.", a3: "And they made the Wardens, to stand guard at every door. We called them monsters.",
-  c1: "The Houses rebuilt. They swore a new Concord, and they called the old stories myths.", c2: "Now the Cube has begun counting again. The seals are weakening.",
+  c1: "The Houses rebuilt, swore a new Concord, and called the old stories myths.", c2: "Now the Cube has begun counting again. The seals are weakening.",
   c3: "And somewhere beyond the dark, something has started to wake.",
   h1: "...Systems waking. Hello, Commander. Please don't be alarmed.", h2: "I've kept this pyramid for a very long time. You may call me your Advisor.",
   h3: "Your signal was very bright, Commander. I'm afraid something else heard it too.", p1: "But the arks launched their pods. Four hundred people, drifting in the open.",
@@ -48299,6 +48384,7 @@ function opnShots(O) { const C = O.C, H = O.H, din = O.din, aH = O.aH, aG = O.aG
   const at = (B, f, s, u) => [B[0] + din[0] * f + side[0] * s, B[1] + u, B[2] + din[2] * f + side[2] * s];
   O.fleetAt = () => at(H, 150, 0, 8);
   return [
+    { id: 0, min: 7600, lines: ["k0"], bl: .3, cam: u => { const k = opnE(u); return { p: opnLerp(at(H, 372, 40, 18), at(H, 318, 24, 9), k), l: opnLerp(at(H, 262, 0, 4), at(H, 250, -2, 6), k), fov: 40 }; } }, /* v1252 the cold open: the arks */
     { id: 1, min: 5200, fx: [[0, "pulse"]], cam: u => ({ p: opnLerp([70, 470, 350], [64, 430, 320], u), l: [0, -20, 0], fov: 40, roll: -.05 * u }) },
     { id: 2, min: 7000, lines: ["v1"], fx: [[300, "rise"]], bl: .05, cam: u => ({ p: opnCR([[64, 430, 320], [110, 380, 420], [80, 190, 360], [36, 60, 150]], opnE(u)), l: opnLerp([0, -20, 0], [0, 3, 0], u), fov: 40, roll: -.05 + .13 * Math.sin(u * Math.PI) }) },
     { id: 3, min: 4800, lines: ["v2"], fx: [[400, "pulse"]], bl: .1, cam: (u, e) => ({ p: opnLerp([36, 60, 150], [14, 9, 50], opnEo(u * 1.4)), l: [0, 2, 0], fov: 40 - 7 * opnEo(u * 1.4) }) },
@@ -48347,7 +48433,8 @@ function opnTalking() { const O = G.opn; if (!O.lineT) return false; const a = V
 function opnShotIn(s) { const O = G.opn, W = G3; if (!W) return; O.sw = s.id;
   if (s.id === 6) { if (O.cube) O.cube.visible = true; opnFx("pulse"); }
   if (s.id === 8) { O.duckT = performance.now(); opnPadTo([196, 246.94, 293.66, 392, 493.88]); }
-  if (s.id === 12) { opnExpBuild(W); opnLv("pg", .6, 2); opnPadTo([220, 277.18, 329.63, 415.3, 554.37]); }
+  if (s.id === 0) { opnExpBuild(W); O.exp0 = 1; } /* v1252 the arks of the cold open; rebuilt in your House's colours at 12 */
+  if (s.id === 12) { if (O.exp0 && O.expF) { try { O.expF.grp.parent.remove(O.expF.grp); O.fleets.splice(O.fleets.indexOf(O.expF), 1); } catch (e) {} O.expF = null; O.exp0 = 0; } opnExpBuild(W); opnLv("pg", .6, 2); opnPadTo([220, 277.18, 329.63, 415.3, 554.37]); }
   if (s.id === 13) { O.hive.visible = true; O.hT0 = O.T; }
   if (s.id === 16) { opnLv("pg", .4, 2); } }
 /* your fleet, in your House's colours, once you have a House */
@@ -48409,7 +48496,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
     if (O.holo.visible) { O.holo.material.uniforms.uT.value = sec; const h = O.holoH; O.holo.scale.set(h * (O.holoAsp || .6), h, 1); O.holo.position.set(O.hp[0], O.hp[1] + h * .5 - 2 + Math.sin(sec * 1.3) * .4, O.hp[2]); O.holo.quaternion.copy(W.camera.quaternion);
       if (id >= 13) { O.holo.material.uniforms.uA.value = Math.max(0, O.holo.material.uniforms.uA.value - .004); O.col.material.opacity *= .99; } } }
   /* your fleet: in from the dark to the pyramid; the ambush; the pods; the rescue; down to your world */
-  if (O.expF) { const F = O.expF, H = O.H, din = O.din, sd = [-din[2], 0, din[0]], k12 = id === 12 ? opnE(O.u) : id > 12 ? 1 : 0, ctr = [H[0] + din[0] * (260 - 120 * k12), 8, H[2] + din[2] * (260 - 120 * k12)]; O.expP = ctr; O.expF.grp.visible = id >= 12;
+  if (O.expF) { const F = O.expF, H = O.H, din = O.din, sd = [-din[2], 0, din[0]], k12 = id === 12 ? opnE(O.u) : id > 12 ? 1 : 0, ctr = [H[0] + din[0] * (260 - 120 * k12), 8, H[2] + din[2] * (260 - 120 * k12)]; O.expP = ctr; O.expF.grp.visible = id >= 12 || id === 0;
     const out = [-din[0], 0, -din[2]];
     F.items.forEach((it, i) => { if (!it) return; const o = it.o; let p = [ctr[0] + sd[0] * o[0] + out[0] * o[2], ctr[1] + o[1], ctr[2] + sd[2] * o[0] + out[2] * o[2]], dir = out;
       if (id >= 13 && it.war && it.on) { const dieAt = 2200 + i * 1500; if (O.T - O.hT0 > dieAt) { it.on = 0; opnBoom(O, new TH.Vector3(...p), it.len * 2.2); opnFx("boom", .45); opnDebris(O, p, it.len); if (!O.slowDone) { O.slowDone = 1; O.slowT = performance.now() + 1400; } } }
