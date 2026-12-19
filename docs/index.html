@@ -9197,12 +9197,12 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", pal: { root: 49
     new TH.TextureLoader().load(advArt(), t => { hm.uniforms.map.value = t; O.holoAsp = t.image ? t.image.width / t.image.height : .62; });
     const holo = O.holo = add(new TH.Mesh(new TH.PlaneGeometry(1, 1), hm)); O.holoH = 30; holo.position.set(O.HP[0], O.HP[1] + 15, O.HP[2]); holo.lookAt(c[0], O.HP[1] + 15, c[2]);
     /* the Queen: plates of Cube stone that fold out of the hologram, a crown of nested squares above */
-    const K = qwStoneKit(O.tier), sm = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc868, emissiveIntensity: 1.1, metalness: .5, roughness: .4, transparent: true, opacity: 0 });
+    const K = qwStoneKit(O.tier), sm = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc868, emissiveIntensity: 1.1, metalness: .5, roughness: .4, color: 0x9aa4c8, transparent: true, opacity: 0 });
     O.sm = sm; const Q = O.Q = add(new TH.Group()); Q.position.set(O.HP[0], O.HP[1], O.HP[2]); Q.lookAt(c[0], O.HP[1], c[2]); O.plates = [];
     const frame = (w, t) => { const f = new TH.Group(); const bx = (sx, sz, x, z) => { const m = new TH.Mesh(new TH.BoxGeometry(sx, t, sz), sm); m.position.set(x, 0, z); f.add(m); }; const b = Math.max(.3, w * .045); bx(w, b, 0, w / 2 - b / 2); bx(w, b, 0, -w / 2 + b / 2); bx(b, w - 2 * b, w / 2 - b / 2, 0); bx(b, w - 2 * b, -w / 2 + b / 2, 0); return f; };
     /* a tall figure's silhouette, low to high: the robe widening down, shoulders, the neck and the head */
     const prof = [[0, 13], [2.4, 12], [4.8, 10.8], [7.2, 9.6], [9.6, 8.6], [12, 7.8], [14.4, 7.2], [16.8, 7.4], [19.2, 9.4], [21.2, 8.2], [23, 3.6], [25, 5.4], [27, 5.6], [29, 4.4]];
-    const lv = []; for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < 2; j++) { const a = prof[i], b = prof[i + 1], k = j / 2; lv.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } lv.push(prof[prof.length - 1]);
+    const lv = []; for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < 1; j++) { const a = prof[i], b = prof[i + 1], k = j / 2; lv.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } lv.push(prof[prof.length - 1]);
     lv.forEach(([y, w], i) => { const f = frame(w, .55); f.userData = { y, sp: (i % 2 ? 1 : -1) * (.025 + (i % 3) * .01), ph: i * .7, off: [Math.sin(i * 2.1) * 12, 4 + i * .6, Math.cos(i * 1.7) * 10] }; Q.add(f); O.plates.push(f); });
     O.crown = []; for (let i = 0; i < 4; i++) { const f = frame(6 + i * 3.2, .3); f.userData = { y: 33 + i * .9, sp: (i % 2 ? 1 : -1) * (.04 + i * .015), crown: 1, off: [0, 10 + i * 3, 0] }; Q.add(f); O.crown.push(f); O.plates.push(f); }
     /* her mask: the Advisor's face drawn in light on smooth stone */
@@ -9217,9 +9217,9 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", pal: { root: 49
     const fd = document.createElement("div"); fd.id = "qwfade"; fd.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;transition:opacity 3.2s ease;pointer-events:none;z-index:9"; document.body.appendChild(fd); O.fd = fd; },
   tidy(W, O) { try { O.fd.remove(); } catch (e) {} },
   tick(W, O, t) { const s = O.F.shots[O.sh]; if (!s) return; const id = s.id, u = O.u, sec = performance.now() / 1000, E = chrE, cl = clamp, hm = O.holo.material.uniforms, h = O.holoH;
-    O.holo.scale.set(h * (O.holoAsp || .62), h, 1); hm.uT.value = sec; O.holo.quaternion.copy(W.camera.quaternion); /* she always faces the lens; in the first scenes she is a dim figure against the Cube, her face comes up as we come round to her */
+    O.holo.scale.set(h * (O.holoAsp || .62), h, 1); hm.uT.value = sec; const cp = O.camNow ? O.camNow.p : [W.camera.position.x, W.camera.position.y, W.camera.position.z], yaw = Math.atan2(cp[0] - O.HP[0], cp[2] - O.HP[2]); O.holo.rotation.set(0, yaw, 0); /* upright, turned to the film's own camera (the map's camera is tilted until the film moves it) */ /* she always faces the lens; in the first scenes she is a dim figure against the Cube, her face comes up as we come round to her */
     hm.uBack.value = id === "brief" || id === "silence" ? .85 : id === "face" ? .85 * (1 - chrE(cl(u / .35, 0, 1))) : 0;
-    { const cp = W.camera.position, v = [cp.x - O.HP[0], cp.y - O.HP[1] - 26, cp.z - O.HP[2]], vl = Math.hypot(...v) || 1; O.mask.position.set(O.HP[0] + v[0] / vl * 3.2, O.HP[1] + 26 + v[1] / vl * 3.2, O.HP[2] + v[2] / vl * 3.2); O.mask.quaternion.copy(W.camera.quaternion); }
+    O.mask.position.set(O.HP[0] + Math.sin(yaw) * 3.4, O.HP[1] + 26, O.HP[2] + Math.cos(yaw) * 3.4); O.mask.rotation.set(0, yaw, 0);
     /* the hologram, by scene */
     const A = { brief: cl(u * 3, 0, 1), silence: 1, face: 1, crown: 1 - .85 * E(cl((u - .1) / .5, 0, 1)), break: 0, mission: .15 }[id];
     let gold = { brief: 0, silence: 0, face: E(cl((u - .18) / .3, 0, 1)), crown: 1, break: 1, mission: 1 }[id], grid = { brief: 0, silence: 0, face: 0, crown: E(cl(u / .4, 0, 1)), break: 1, mission: 1 }[id], qa = { brief: 0, silence: 0, face: 0, crown: E(cl((u - .12) / .5, 0, 1)), break: 1, mission: 1 }[id];
