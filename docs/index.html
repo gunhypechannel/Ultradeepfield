@@ -11398,7 +11398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1243;
+const GAME_V = 1244;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -24403,7 +24403,7 @@ function fleetKit(W, fac) {
     if (fin) for (const nm of Object.keys(mats)) { const m = mats[nm]; if (/^f|win|eng|neon|glow|light|lamp|glass/i.test(nm) || !m || !m.isMeshStandardMaterial || m.emissiveMap) continue; const [f0, t0] = finSplit(fin), inl = finInl(f0, t0); let n2;
       if (nm === "accent") { n2 = m.clone(); n2.color.copy(inl); if (n2.emissive) n2.emissive.copy(inl); } else n2 = finMat(m, t0 && /^(dark|trim|gold)$/.test(nm) ? t0 : f0, true, { inl, glow: !!(t0 && /^(dark|trim|gold)$/.test(nm)) }); n2.envMap = m.envMap; n2.userData.mn = nm; mats[nm] = n2; }
     Object.defineProperty(mats, "fac", { value: fac, enumerable: false });
-    W.fkm[fkey] = { mats, geo: {}, acc: new Map(), engT: glowTex("255,255,255", 1) };
+    W.fkm[fkey] = { mats, geo: SGEO[fkey] || (SGEO[fkey] = {}), acc: new Map(), engT: glowTex("255,255,255", 1) };
   } catch (e) { W.fkm[fkey] = null; }
   return W.fkm[fkey];
 }
@@ -24419,6 +24419,8 @@ function mergeGeosC(list) { // like mergeGeos, with a flat vertex colour per sou
   for (const [g, c] of list) { const a = g.attributes, m = a.position.count; P.set(a.position.array.subarray(0, m * 3), o * 3); if (a.normal) N.set(a.normal.array.subarray(0, m * 3), o * 3); if (a.uv) U.set(a.uv.array.subarray(0, m * 2), o * 2); for (let i = 0; i < m; i++) C.set(c, (o + i) * 3); o += m; }
   const out = new TH.BufferGeometry(); out.setAttribute("position", new TH.BufferAttribute(P, 3)); out.setAttribute("normal", new TH.BufferAttribute(N, 3)); out.setAttribute("uv", new TH.BufferAttribute(U, 2)); out.setAttribute("color", new TH.BufferAttribute(C, 3)); out.computeBoundingSphere(); return out;
 }
+/* v1244 ship shapes are plain geometry: kept across map rebuilds, so a map built again (iPhone, Android with the base loaded) does not rebuild every hull in its first frame */
+const SGEO = {};
 function shipGeo(K, k) {
   if (K.geo[k]) return K.geo[k];
   const g = buildShip(k, K.mats); g.rotation.y = -Math.PI / 2; g.scale.multiplyScalar(MINI_SC); g.updateMatrixWorld(true); // nose turns from +x to +z, the way lookAt faces
@@ -25179,7 +25181,7 @@ function drawCubeWar(W, t, T) {
   const live = evActive(T), endAt = evStart(evWeek(T)) + EV_DUR, PH = cubePhase(T), LI = liveIntro(T), crowning = !!(PH && PH.i === 6), staging = !!(PH && PH.i === 2 && !LI);
   const on = (PH && PH.i >= 2 && !(LI && LI.rep && LI.s <= 56000)) || (LI && LI.s > 56000); let C = W.cwar; /* v591 */
   if (!on || reduced) { if (C) C.grp.visible = false; return; }
-  if (!C) C = W.cwar = cwBuild(W);
+  if (!C) { if ((W.cwF = (W.cwF || 0) + 1) < 24) return; C = W.cwar = cwBuild(W); } /* v1244 a fresh map builds the Cube war a few frames in, not in its first frame */
   const c = W.nexus.position, cd = W.camera.position.distanceTo(c); C.grp.visible = cd < 1400; if (!C.grp.visible) return;
   const pxS = (W.size[1] / 2) / Math.tan(W.camera.fov * Math.PI / 360) * W.renderer.getPixelRatio(), war = !!(PH && PH.i >= 3 && PH.i <= 5) || !!(LI && LI.s > 56000), cur = nexusNow(T), heat = PH && PH.i === 5 ? 2.2 : PH && PH.i === 4 ? 1.5 : 1, gap = x => x / heat;
   // fleets that reached the Cube (joint strikes and your own) join the battle for 12 minutes
@@ -25313,7 +25315,7 @@ function wardenWear(cur, res) { const s0 = cubeHW(res.start.d), s1 = cubeHW(res.
 /* ---------- the event's visuals on the map (all deterministic from the clock) ---------- */
 function cubeLiveFx(W, t, T) {
   const ph = cubePhase(T); let X = W.cubeX; if (!ph) { if (X) X.grp.visible = false; if (W.scene.userData.cubeSun) W.scene.userData.cubeSun.intensity = 0; return; }
-  if (!X) X = W.cubeX = cubeLiveBuild(W); X.grp.visible = true; { const L = W.scene.userData.cubeSun; if (L) { L.intensity = 2.4; L.position.set(-80, 70, 30); X.grp.localToWorld(L.position); } } const lite = FX_LITE(), c = W.nexus.position, en = ph.energy;
+  if (!X) { if ((W.cxF = (W.cxF || 0) + 1) < 34) return; X = W.cubeX = cubeLiveBuild(W); } /* v1244 likewise, ten frames after the war */ X.grp.visible = true; { const L = W.scene.userData.cubeSun; if (L) { L.intensity = 2.4; L.position.set(-80, 70, 30); X.grp.localToWorld(L.position); } } const lite = FX_LITE(), c = W.nexus.position, en = ph.energy;
   // circuit panels on the faces (the green circuitry of the reference cube), brightening as it wakes
   for (const pl of X.panels) pl.material.opacity = (ph.i === 6 ? en : Math.min(1, en * 1.4)) * (.55 + .2 * Math.sin(t * .002 + pl.userData.ph) + .15 * Math.sin(t * .011 + pl.userData.ph * 3));
   // nebula around the Cube: slow, layered, tinted by its energy
@@ -26038,8 +26040,8 @@ function draw3D(t) {
     for (const f of [W.cam && W.cam.cineObj && W.cam.cineObj.id, G.selNode]) if (f && (PB[f] || YB[f] || (f[0] === "r" && NB[f]))) M.near.add(f); /* v380 at once, not after the sweep */
     { const Gd = W.obG = obGrid(); for (const [, o] of W.planets) obAdd(Gd, o.grp.position.x, o.grp.position.y, o.grp.position.z, o.rad || .8); /* v619 */
       if (W.wbM) { const V = W._obV || (W._obV = new TH.Vector3()); for (const k in W.wbM) { const M3 = W.wbM[k]; if (k === "lev" || !M3 || !M3.b || !M3.b.grp || !M3.b.grp.visible) continue; M3.b.grp.getWorldPosition(V); obAdd(Gd, V.x, V.y, V.z, (WB_CLR[k] || 30) * .6); } } }
-    for (const id of M.near) { const isN = id[0] === "r", isY = id[0] === "y", it = isN ? NB[id] : isY ? YB[id] : PB[id]; if (!it) continue; const M2 = isN ? W.nodes : isY ? W.pyramids : W.pirates; let o = M2.get(id);
-      if (!o) { o = isN ? nodeObj(W, it) : isY ? pyramidObj(W, it) : pirateObj(W, it); M2.set(id, o); }
+    const nbT = performance.now(); let nbN = 0; for (const id of M.near) { const isN = id[0] === "r", isY = id[0] === "y", it = isN ? NB[id] : isY ? YB[id] : PB[id]; if (!it) continue; const M2 = isN ? W.nodes : isY ? W.pyramids : W.pirates; let o = M2.get(id);
+      if (!o) { if (nbN++ && id !== G.selNode && performance.now() - nbT > 8) continue; o = isN ? nodeObj(W, it) : isY ? pyramidObj(W, it) : pirateObj(W, it); M2.set(id, o); } /* v1244 new close-up objects for up to 8 ms a frame, at least one (a cold map built all in view at once: pirates ~180 ms) */
       const q = P3(it, T, PQ), dc = Math.hypot(q.x - cp.x, q.y - cp.y, q.z - cp.z), nf = fogSeen(q.x, q.z) || !!CNT_BOSS[it.id] || it.aetSg != null || !!it.hvx; o.dc = dc; o.fog = !nf; o.grp.visible = nf && !(G.vmode === "planet" && dc < 9 && !W.cam.cine) && !(it.boss && dvLive(T)) && !(((it.mon === "mimic" || MIM_BOSS[it.id]) && mimHid(it, T) || CRC_M[it.mon] && crcHid(it, T) || HC_M[it.mon] && hcHid(it, T) || PN_M[it.mon] && pnHid(it, T) || AN_M[it.mon] && anHid(it, T) || CNT_M[it.mon] && cntHid(it, T) || !!it.aetR || it.aetSg != null && aetSgHid(it, T))); /* v430 */ /* v68: in planet view, a big boss, monster or station drifting past the lens is hidden so it never blocks your world; v144: never while filming (that hid the station or monster being filmed) */ o.grp.position.set(q.x, q.y, q.z);
       if (isY) { const down = pyrDown(it) > T, hl = G.find === "y" && !down; o.ring.rotation.y = t * .0003 * MOT.map; o.grp.rotation.y = t * 4e-5 + it.a0; o.grp.position.y = q.y + Math.sin(t * .0004 + it.a0 * 5) * .35; o.setLit(!down); o.beacon.material.opacity = down ? .12 : .5; o.cap.material.color.set(down ? 0x7a6640 : 0xffd36b); o.grp.scale.setScalar(MK_K * (hl ? 1.2 : 1)); } /* v109: a steady glow, a slow turn and a gentle hover instead of swelling */
       else if (isN) { const hl = !!G.find && it.res === G.find; if (o.anim) o.anim(t, q); else o.grp.rotation.y = t * .0003 * MOT.map + it.a0; o.grp.scale.setScalar(MK_K * (hl ? 1.3 : 1)); }
@@ -43182,7 +43184,7 @@ function frameIn(t) {
   const pc = $("#planet"); if (pc && view === "base" && !battle) { drawPlanet(pc, reduced ? 0 : t); more = more || !reduced; }
   if (view === "base" && !battle && C3) { try { drawColony(t); } catch (e) { console.error(e); } more = true; }
   if (view === "galaxy" && !battle) {
-    if (G3 && G3.warmed !== 2 && (frame.n || 0) > 20) mapWarmStep(t); // v124: compile close-up shaders once, up front
+    if (G3 && G3.warmed !== 2 && (G3.gF = (G3.gF || 0) + 1) > 50) mapWarmStep(t); // v124: compile close-up shaders once, up front; v1244 after the map's own 50th frame (was the game's global count, so a cold map did it on its first frame)
     if (G3) { try { draw3D(t); } catch (e) { mapErr(e); } more = true; }
     else { const gc = $("#galaxy"); if (gc) { drawGalaxy(gc, t); more = true; } }
   }
