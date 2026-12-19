@@ -11705,7 +11705,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1252;
+const GAME_V = 1253;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -23594,7 +23594,7 @@ function worldDrop(k, why) { try {
     if (mapHost && mapHost.parentNode) mapHost.parentNode.removeChild(mapHost); mapHost = null; crumb("map released (" + why + ")"); }
   if (k === "col" && C3 && view !== "base") { const old = C3; C3 = null; glFree(old.renderer); if (colHost && colHost.parentNode) colHost.parentNode.removeChild(colHost); colHost = null; crumb("base released (" + why + ")"); }
   if (k === "stu" && STU) { const s = STU; G.stuCache = s.cache; STU = null; glFree(s.renderer); }
-  if (glw0) G.glWait = performance.now() + 1000; /* v588 the wait starts once the release is done */
+  if (glw0) { const n0 = performance.now(); let ms = 1000; if (G.bgBackT && n0 - G.bgBackT < 90000) ms = 2600; if (G.glDropT && n0 - G.glDropT < 5000) ms = Math.max(ms, 2200); G.glDropT = n0; G.glWait = n0 + ms; if (ms > 1000) try { crumb("next world waits " + (ms / 1000) + " s (iPhone memory)"); } catch (e) {} } /* v588 the wait starts once the release is done; v1253 longer after the background or a quick switch back */
   G.memEst = null; /* fb-20261121 the next heartbeat measures again instead of reporting the released world */
 } catch (e) { try { crumb("release failed: " + (e && e.message)); } catch (er) {} } }
 const MEM_DIET = IOS;
@@ -23608,7 +23608,7 @@ function bgDiet(on) { try {
     if (ANDROID && !battle) { try { worldDrop("gal", "background, not on screen"); worldDrop("col", "background, not on screen"); } catch (e) {} } /* fb-20261125 Android (app and Chrome): off-screen worlds go while hidden */
     if (MOBILE) { try { worldDrop("stu", "background"); } catch (e) {} if (!battle && G.stuCache) for (const k in G.stuCache) if (/\|side$/.test(k)) delete G.stuCache[k]; }
     try { crumb("background: " + n + " drawing buffers released"); CRUMBS.open = false; crumbSave(); } catch (e) {} } /* fb-20261112: the crumb must not reopen a session that just went to the background */
-  else if (G.bgDiet) { G.bgDiet = 0; try { crumb("back from the background (" + Math.round((Date.now() - (G.bgDietT || Date.now())) / 1000) + " s)"); } catch (e) {} /* fb-20261119 */ for (const W of [G3, C3]) if (W) W.size = [0, 0]; if (battle) try { gpuNap(true); } catch (e) {} try { startAnim(); } catch (e) {} }
+  else if (G.bgDiet) { G.bgDiet = 0; G.bgBackT = performance.now(); try { crumb("back from the background (" + Math.round((Date.now() - (G.bgDietT || Date.now())) / 1000) + " s)"); } catch (e) {} /* fb-20261119 */ for (const W of [G3, C3]) if (W) W.size = [0, 0]; if (battle) try { gpuNap(true); } catch (e) {} try { startAnim(); } catch (e) {} }
 } catch (e) {} }
 document.addEventListener("visibilitychange", () => bgDiet(document.hidden)); addEventListener("pagehide", () => bgDiet(true)); addEventListener("pageshow", () => { if (!document.hidden) bgDiet(false); });
 if (MEM_DIET) document.addEventListener("visibilitychange", () => { if (document.hidden) worldDrop("stu", "background"); }); /* v381: worlds stay built (rebuilding them froze and crashed); only the studio goes */
