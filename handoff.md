@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-15)
 | | |
 |---|---|
-| Live (`main`) | **v1250 service-worker cache **udf-v991**. `docs/version.json` = `{ "v": 1250, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1251 service-worker cache **udf-v992**. `docs/version.json` = `{ "v": 1251, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1251** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1252** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -143,7 +143,7 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 * `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
-* **To add work:** write `tools/patches/p1251_wire.py`, add `1251` to the end of that list, and rebuild.
+* **To add work:** write `tools/patches/p1252_wire.py`, add `1252` to the end of that list, and rebuild.
 
 **Test.**
 * `python3 tools/qa/probe.py` loads test2.html headless and prints `[GAME_V, …]` and then the page errors. It should print `[]`.
@@ -1526,3 +1526,5 @@ Per-version detail is in **Recent versions** below. The big themes:
 - The count comes from the new Supabase function `public.eo_world_lights()` (security definer, anon may call it; returns `{shared, active, solo}` counts only, no names, from the `eo` schema). Fetched at most every 10 minutes with the anon key.
 - From the owner-approved Empire Origins story doc ("our world shown on UDF's galaxy map beside Nhalis, with small lights where Empire Origins players' cities are"). Built from the Empire Origins session; next UDF patch is p1247.
 - **v1248 (2026-12-19) The Complete Story + Battle Lab tabs** (`p1248_wire.py` + `p1248_story.js`; owner: "one complete story of the game with all the videos chronologically stitched together"). The Lab (shBossLab is wrapped: STY.lab0 keeps the old page) opens on Story / Calendar / Battles / Everything (S.labHub; the old Lab's own films/fights tabs still use sheet.labTab and ACT.labTab). styList() is the story order (72 films: intro, Omens prologue + om3/om2 Watch, Proto-Molecule, per chapter open/weeks/link/super boss/finale (Watch or reel)/ending, crc reel after ch1, cnt reel after ch7, Eclipse, Hollow Choir, Aetherion reel, Anima, Pantheon I-V). styPlay(i, solo) plays with a title card (#stycard), bar #stybar (Next/Note/Stop); S.styEd held|cracked picks endings; S.labSeen marks watched; notes S.labNotes + hqPush kind "labnote" -> Supabase feedback/labnote-*. Voice audit (2026-12-19): all 1,021 film lines across 85 films have clips; the silent lines were the Watch films (sbSay during a watch film now chrSub+speak). Do not assign to SH (it is the ship table).
+- **v1251 (2026-12-19) Opening remaster part 1** (`p1251_wire.py` + `p1251_open.js`). IMPORTANT: the v1024 opening's functions (opnTick, opnCam...) are declared inside a block, so they re-assign themselves when that block runs and their internal calls use the block binding: wrap them inside setTimeout(...,0) and never rely on wrapping opnTick (the tap-fight rings run on their own rAF loop, opnFgLoop). Done: Cube war hidden when G.opn; .bsban/#lbchip hidden under #app.opnon; House preview (O.prevF, opnPick two-step, pk lifts the previewed fleet); tap-to-fight after "Go back for the pods" (O.fg, OPN_FG need 6 / 15 s, opnFgTap projects O.hv to screen, bolts with kill:1, opnShoot resets kill); first celebration "Hold the Ten Seals until the Eclipse"; body.tutq hides .evbar .omb and cubeBand while tutOn(); the story's intro and Briefing > Watch the opening play opnPlay({replay:true}) (House pick is skipped in replay).
+  Still open from the 12-point opening plan: cold open on the arks, tighter lore lines (needs owner-approved text + new voice), playable first fight beyond the pods, galaxy reveal, scripted first 10 minutes with rewards, return hooks, Advisor-voiced first five tasks.
