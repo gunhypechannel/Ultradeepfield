@@ -11398,7 +11398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1242;
+const GAME_V = 1243;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -41963,6 +41963,9 @@ function cdPoseOld(phi, base) { const st = Math.PI / 6, u = (phi - CD_PHI0) / st
 const BGL_OK = (() => { try { return !/[?&]gl2d\b/.test(location.search) && !!(window.CSS && CSS.supports && CSS.supports("mix-blend-mode", "plus-lighter")); } catch (e) { return false; } })();
 const BGL_VS = "attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
 const BGL_QVS = "attribute vec2 p;attribute vec2 q;attribute float a;varying vec2 v;varying float al;void main(){v=q;al=a;gl_Position=vec4(p,0.,1.);}";
+/* v1243 the battle GPU layers, one small step per idle moment outside battles and the map (about 7 steps) */
+{ let bw = 1; const iv = setInterval(() => { try { if (!bw) return clearInterval(iv); if (!G.ready || battle || view === "galaxy" || document.hidden || G.cineOn || G.chr) return;
+  (window.requestIdleCallback || setTimeout)(() => { try { if (!battle && view !== "galaxy") bw = bglWarm() ? 1 : 0; } catch (e) { bw = 0; } }, { timeout: 1500 }); } catch (e) {} }, 1300); }
 const BGL_FS = {
   copy: "precision mediump float;uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}",
   /* a 4x shrink that averages the whole 4x4 block (four bilinear taps), so thin shots don't sparkle in and out */
@@ -41979,12 +41982,26 @@ function bglCtx(c, opts) { const gl = c.getContext("webgl", Object.assign({ anti
 /* a canvas layer over or under the 2D battle canvas */
 function bglLayer(b, cv, cls, before, opts) { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); cv.parentNode.insertBefore(c, before ? cv : cv.nextSibling);
   const g = bglCtx(c, opts); if (!g) { c.remove(); return null; } c.addEventListener("webglcontextlost", e => { e.preventDefault(); g.lost = 1; if (g.freed) return; b.glFail = 1; try { crumb("battle GPU layer lost"); } catch (er) {} }, false); return g; }
-function bglInit(b, cv) {
-  const o = bglLayer(b, cv, "bgl", false, { alpha: true, premultipliedAlpha: true }), u = o && bglLayer(b, cv, "bgu", true, { alpha: false });
-  if (!o || !u) { try { o && o.c.remove(); } catch (e) {} return null; }
-  const P = {}; for (const k in BGL_FS) P[k] = o.prog(BGL_VS, BGL_FS[k], ["p"]); P.quad = o.prog(BGL_QVS, BGL_QFS, ["p", "q", "a"]); o.P = P; o.L = o.tex(); o.T = []; o.w = 0; o.h = 0; o.tx = new WeakMap(); o.batch = { l: new Map(), a: new Map() };
-  u.P = { quad: u.prog(BGL_QVS, BGL_QFS, ["p", "q", "a"]) }; u.bgT = u.tex(); u.bgSrc = null;
+function bglInit(b, cv) { /* v1243 the two layers are kept between battles (BGL_POOL) and only made once */
+  const live = g => g && !g.lost && !g.gl.isContextLost();
+  let o = live(BGL_POOL.o) ? BGL_POOL.o : null, u = live(BGL_POOL.u) ? BGL_POOL.u : null; BGL_POOL.o = BGL_POOL.u = null;
+  if (!o) o = bglMk("bgl", { alpha: true, premultipliedAlpha: true }); if (o) while (!bglPrepO(o, 1)) ;
+  if (!u) u = bglMk("bgu", { alpha: false }); if (u) bglPrepU(u);
+  if (!o || !u) { for (const g of [o, u]) if (g) { g.freed = 1; try { const x = g.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) {} } return null; }
+  cv.parentNode.insertBefore(u.c, cv); cv.parentNode.insertBefore(o.c, cv.nextSibling);
+  o.freed = u.freed = 0; o.bt = u.bt = b; u.bgSrc = null; o.batch.l.clear(); o.batch.a.clear();
   return { o, u }; }
+const BGL_POOL = { o: null, u: null };
+/* a GPU layer's canvas, not yet on the page */
+function bglMk(cls, opts) { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); c.width = c.height = 1;
+  const g = bglCtx(c, opts); if (!g) return null; c.addEventListener("webglcontextlost", e => { e.preventDefault(); g.lost = 1; if (g.freed) return; const B = g.bt; if (B) B.glFail = 1; try { crumb("battle GPU layer lost"); } catch (er) {} }, false); return g; }
+/* the over layer's shaders, one at a time when one is set (idle prewarm); true once all are made */
+function bglPrepO(o, one) { o.P = o.P || {}; for (const k of [...Object.keys(BGL_FS), "quad"]) { if (o.P[k]) continue; o.P[k] = k === "quad" ? o.prog(BGL_QVS, BGL_QFS, ["p", "q", "a"]) : o.prog(BGL_VS, BGL_FS[k], ["p"]); if (one) return false; }
+  if (!o.L) { o.L = o.tex(); o.T = []; o.w = 0; o.h = 0; o.tx = new WeakMap(); o.batch = { l: new Map(), a: new Map() }; } return true; }
+function bglPrepU(u) { if (!u.P) { u.P = { quad: u.prog(BGL_QVS, BGL_QFS, ["p", "q", "a"]) }; u.bgT = u.tex(); u.bgSrc = null; } }
+/* idle prewarm on the base, one small step per call: true when there is more to do */
+function bglWarm() { try { if (!BGL_OK || battle) return false; const P = BGL_POOL; if (!P.o) { P.o = bglMk("bgl", { alpha: true, premultipliedAlpha: true }); return !!P.o; }
+  if (!bglPrepO(P.o, 1)) return true; if (!P.u) { P.u = bglMk("bgu", { alpha: false }); if (P.u) bglPrepU(P.u); } return false; } catch (e) { BGL_POOL.o = BGL_POOL.u = null; return false; } }
 /* render targets at a quarter and a sixteenth of the battlefield (two each, for the two blur directions), and one at full size */
 function bglTargets(g, W, H) { const gl = g.gl; if (g.w === W && g.h === H) return; g.w = W; g.h = H; for (const T of g.T) { gl.deleteTexture(T[2]); gl.deleteFramebuffer(T[3]); } g.T = [];
   for (const dv of [4, 4, 16, 16, 1]) { const w = Math.max(2, Math.ceil(W / dv)), h = Math.max(2, Math.ceil(H / dv)), t = g.tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); g.T.push([w, h, t, f]); }
@@ -42052,7 +42069,13 @@ function bglFlush(b) { const G = b.gl; if (!G || !b.glOn) return;
     bglDrawBatch(g, g.batch.a); b.glComp = null;
   } catch (e) { b.glFail = 1; b.glOn = false; bglHide(b); try { errCrumb("battle GPU flush: " + (e && e.message)); } catch (er) {} } }
 function bglHide(b) { const G = b && b.gl; if (!G) return; for (const g of [G.o, G.u]) if (g && g.c && g.c.style.visibility !== "hidden") g.c.style.visibility = "hidden"; }
-function bglFree(b) { const G = b && b.gl; if (!G) return; for (const g of [G.o, G.u]) { if (!g) continue; g.freed = 1; try { const x = g.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) {} try { g.c.remove(); } catch (e) {} } b.gl = null; }
+function bglFree(b) { const G = b && b.gl; if (!G) return; b.gl = null; const live = g => g && !g.lost && !g.gl.isContextLost();
+  for (const g of [G.o, G.u]) { if (!g) continue; g.freed = 1; g.bt = null; try { g.c.remove(); } catch (e) {} }
+  if (live(G.o) && live(G.u) && !BGL_POOL.o && !BGL_POOL.u) try { /* v1243 park them small: the big buffers go, the shaders and sprite textures stay */
+    const o = G.o, u = G.u, gl = o.gl; for (const T of o.T || []) { gl.deleteTexture(T[2]); gl.deleteFramebuffer(T[3]); } o.T = []; o.w = 0; o.h = 0;
+    const tiny = (g, t) => { if (!t) return; g.gl.bindTexture(g.gl.TEXTURE_2D, t); g.gl.texImage2D(g.gl.TEXTURE_2D, 0, g.gl.RGBA, 1, 1, 0, g.gl.RGBA, g.gl.UNSIGNED_BYTE, null); };
+    tiny(o, o.L); tiny(u, u.bgT); u.bgSrc = null; o.batch.l.clear(); o.batch.a.clear(); o.c.width = o.c.height = u.c.width = u.c.height = 1; BGL_POOL.o = o; BGL_POOL.u = u; return; } catch (e) {}
+  for (const g of [G.o, G.u]) { if (!g) continue; try { const x = g.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) {} } }
 const ovlCons = r => r && r.wb === "ovl" ? (r.wbSh ? Math.max(0, Math.min(4, Math.round((r.wbSh - 1) / .75))) : 4) : 0; /* v864 the conduits standing when the fight began */
 /* v864 the battle backdrop's world (owner: "some battles dont take place at a planet but the battle simulation still shows a planet for
    every battle ... the planet in the background is so pixelated and uninteresting ... sharper or more eclipsed in the background").
