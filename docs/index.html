@@ -8943,7 +8943,7 @@ function styRun() { const Y = G.sty; if (!Y) return; const it = Y.L[Y.i], tok = 
   Y.t0 = performance.now(); Y.seen = 0; Y.idle = 0; try { labReset(); } catch (e) {}
   try { if (it.kind === "film") { const F = it.mk(); if (!F || chrPlay(F, { done }) === false) return setTimeout(() => done(true), 400); }
     else if (it.kind === "watch") { G.finSaid = {}; G.finSim = { k: it.k, t0: performance.now(), s0: Math.floor(now() / 60000) * 60000, L: 180 }; setTimeout(() => { try { if (!chrWatch(it.k, { sim: 1, done })) done(true); } catch (e) { done(true); } }, 300); }
-    else if (it.kind === "intro") { cinOpen(() => proPlay(true)); } } catch (e) { console.warn(e); setTimeout(() => done(true), 400); }
+    else if (it.kind === "intro") { if (typeof opnCan === "function" && opnCan()) { opnPlay({ replay: true }); setTimeout(() => { const b = document.querySelector("#opn [data-op=go]"); if (b) b.click(); }, 400); } else cinOpen(() => proPlay(true)); } /* v1251 the 3D opening, as a new commander sees it */ } catch (e) { console.warn(e); setTimeout(() => done(true), 400); }
   clearInterval(Y.iv); Y.iv = setInterval(() => { if (G.sty !== Y || Y.tok !== tok) return clearInterval(Y.iv); const b = styBusy(); if (b) { Y.seen = 1; Y.idle = 0; }
     else if (Y.seen || performance.now() - Y.t0 > 9000) { Y.idle += 700; if (Y.idle >= 2100) { clearInterval(Y.iv); done(false); } } }, 700);
   styBar(); }
@@ -8951,8 +8951,8 @@ function styDone(Y, sk) { clearInterval(Y.iv); const it = Y.L[Y.i]; if (!sk || p
   try { labReset(); } catch (e) {} try { if (battle && it.kind === "intro") battleFree(battle); } catch (e) {}
   if (Y.solo || Y.i + 1 >= Y.L.length) { styStop(); if (Y.i + 1 >= Y.L.length && !Y.solo) toast("The end of the story so far."); setTimeout(() => { try { if (!sheet) openSheet({ type: "bosslab" }); } catch (e) {} }, 600); return; }
   Y.i++; S.styLast = Y.L[Y.i].id; dirty(); styBar(); const ni = Y.i; setTimeout(() => { if (G.sty === Y && Y.i === ni) styCard(Y.L[ni], ni, Y.L.length, () => { if (G.sty === Y && Y.i === ni) styRun(); }); }, 500); }
-function styStop(quiet) { const Y = G.sty; if (!Y) return; G.sty = null; clearInterval(Y.iv); Y.tok++; try { if (G.chr) chrStop(true); } catch (e) {} try { labReset(); } catch (e) {} const b = $("#stybar"); if (b) b.remove(); const c = $("#stycard"); if (c) c.remove(); const n = $("#stynote"); if (n) n.remove(); }
-function styNext() { const Y = G.sty; if (!Y) return; const c = $("#stycard"); if (c) c.remove(); const tok = ++Y.tok; try { if (G.chr) { G.chr.opt.done = null; chrStop(true); } } catch (e) {} setTimeout(() => { if (G.sty === Y && Y.tok === tok) styDone(Y, true); }, 250); }
+function styStop(quiet) { const Y = G.sty; if (!Y) return; G.sty = null; clearInterval(Y.iv); Y.tok++; try { if (G.chr) chrStop(true); } catch (e) {} try { if (G.opn) opnSkip(); } catch (e) {} try { labReset(); } catch (e) {} const b = $("#stybar"); if (b) b.remove(); const c = $("#stycard"); if (c) c.remove(); const n = $("#stynote"); if (n) n.remove(); }
+function styNext() { const Y = G.sty; if (!Y) return; const c = $("#stycard"); if (c) c.remove(); const tok = ++Y.tok; try { if (G.chr) { G.chr.opt.done = null; chrStop(true); } } catch (e) {} try { if (G.opn) opnSkip(); } catch (e) {} setTimeout(() => { if (G.sty === Y && Y.tok === tok) styDone(Y, true); }, 250); }
 /* the title card between films: fades in from black and out again, no flash; a tap moves on */
 function styCard(it, i, n, go) { let c = $("#stycard"); if (c) c.remove(); c = document.createElement("div"); c.id = "stycard";
   c.innerHTML = `<div class="stc-in"><small>${esc(it.part)}</small><b>${esc(it.g)}</b><h3>${esc(it.t)}</h3><span>${it.gd ? `In the game · ${esc(styD(it.gd))} · ` : ""}${i + 1} of ${n}</span></div>`;
@@ -9011,6 +9011,74 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 #stybar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}#stybar button{flex:0 0 auto;width:30px;height:30px;border-radius:15px;border:0;background:#13243a;color:#e9f2ff;font-size:14px}
 #stynote{position:fixed;z-index:100003;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 48px);width:min(92vw,420px);background:#0b1320;border:1px solid #33506f;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;color:#e9f2ff}
 #stynote textarea{width:100%;box-sizing:border-box;background:#060c14;color:#e9f2ff;border:1px solid #23364d;border-radius:8px;padding:8px;font:14px inherit;resize:vertical}#stynote div{display:flex;gap:8px;justify-content:flex-end}
+</style>`);
+
+/* ---------- v1251 THE OPENING, REMASTERED (owner: "remaster and revise the game opening to be better explained and better executed ...
+   more visually engaging and addictive", then "build it all, i want a AAA game"). On top of the v1024 film, keeping its one camera journey:
+   - nothing from the game shows through the film: the Cube war's fleet, the Great Star banners and the live-battle tag are hidden for its length;
+   - choosing a House: a tap shows that House's fleet lifting out of the line, its colours and its creed; a second tap (Lead them) confirms;
+   - the pods are saved by the player: after "Go back for the pods" the swarm has to be shot off them, a tap on a drone fires the nearest
+     warship at it (rings mark the drones in reach); six down, or fifteen seconds, and the rescue goes on as before;
+   - the first celebration gives the goal of the whole game: hold the Ten Seals until the Eclipse, ten seals drawn in a row;
+   - a new commander's base stays quiet while the tutorial runs (no Omen band, no Cube banner). ---------- */
+const OPN_FG = { need: 6, ms: 15000 };
+function opnFgUi() { const O = G.opn, w = $("#opn"); if (!O || !w) return; let r = w.querySelector(".opfg"); if (!r) { r = document.createElement("div"); r.className = "opfg"; r.innerHTML = Array.from({ length: 5 }, () => `<i></i>`).join("") + `<div class="opfgx"></div>`; w.appendChild(r); }
+  $("#opn .opsub").innerHTML = `<p class="ask">Tap the swarm to shoot it off the pods <b>${O.fg.k} / ${OPN_FG.need}</b></p>`; }
+function opnFgEnd() { const O = G.opn; if (!O || !O.fg || O.fg.done) return; O.fg.done = 1; const r = $("#opn .opfg"); if (r) r.remove(); opnSub(""); O.podDone = 1; opnFx("whoosh"); if (!O.o.replay) { S.proPod = "back"; dirty(); } }
+function opnFgKill() { const O = G.opn; if (!O || !O.fg || O.fg.done) return; O.fg.k++; try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} opnFgUi(); if (O.fg.k >= OPN_FG.need) setTimeout(opnFgEnd, 700); }
+/* drones in reach, as screen points */
+function opnFgPts() { const O = G.opn, W = G3; if (!O || !O.hv || !W || !W.camera) return []; const cv = W.renderer && W.renderer.domElement, R = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, V = O._fgV || (O._fgV = new TH.Vector3()), he = O.T - O.hT0, out = [];
+  for (const h of O.hv) { if (!h.p || h.dead || he < h.d + 1200) continue; V.set(h.p[0], h.p[1], h.p[2]).project(W.camera); if (V.z > 1 || Math.abs(V.x) > 1 || Math.abs(V.y) > 1) continue; out.push({ h, x: R.left + (V.x + 1) / 2 * R.width, y: R.top + (1 - V.y) / 2 * R.height }); } return out; }
+function opnFgTap(e) { const O = G.opn; if (!O || !O.fg || O.fg.done || e.target.closest("button")) return; const x = e.clientX, y = e.clientY, P = opnFgPts(); let best = null, bd = 1e9;
+  for (const p of P) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+  const fx = $("#opn .opfgx"); if (fx) { const s = document.createElement("span"); s.style.left = x + "px"; s.style.top = y + "px"; fx.appendChild(s); setTimeout(() => s.remove(), 600); }
+  if (!best || bd > Math.max(70, innerWidth * .14)) return; const F = O.expF, ships = F.items.filter(s => s && s.on), war = ships.filter(s => s.war), from = (war.length ? war : ships);
+  if (!from.length) return; const h = best.h, s2 = from.slice().sort((a, b) => Math.hypot(a.pos.x - h.p[0], a.pos.z - h.p[2]) - Math.hypot(b.pos.x - h.p[0], b.pos.z - h.p[2]))[0];
+  opnShoot(O, s2.pos, h.p, 0xffd27a, 420, { h, mz: 3, kill: 1 }); try { opnFx("zap", .1); } catch (er) {} }
+/* each frame while the fight is on: the rings over the drones in reach, and the clock (its own loop: the film's tick is out of reach) */
+function opnFgLoop() { requestAnimationFrame(opnFgLoop); let O; try { O = G.opn; } catch (e) { return; } if (!O || !O.fg || O.fg.done) return; if (performance.now() - O.fg.t0 > OPN_FG.ms) return opnFgEnd();
+  const rs = document.querySelectorAll("#opn .opfg > i"); if (!rs.length) return; const P = opnFgPts(), cx = innerWidth / 2, cy = innerHeight / 2;
+  P.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)); rs.forEach((el, i) => { const p = P[i]; if (!p) { el.style.opacity = 0; return; } el.style.opacity = 1; el.style.transform = `translate(${p.x - 22}px,${p.y - 22}px)`; }); }
+setTimeout(() => requestAnimationFrame(opnFgLoop), 0);
+/* the Cube war never in the opening; a new commander's base stays quiet while the tutorial runs */
+setInterval(() => { try { const q = !!(typeof tutOn === "function" && tutOn()); document.body.classList.toggle("tutq", q); } catch (e) {} }, 1000);
+/* v1251 installed once the whole script has run: the opening's own functions are declared inside a block and re-assign themselves when it runs */
+setTimeout(() => { try {
+/* the House: preview first, then confirm */
+opnPick = function () { const O = G.opn; if (!O) return; const sub = { terran: "Survival through strength", solar: "Master the Architects' machines", nyx: "Study the dark", verdant: "Guard the guardians" };
+  const show = () => { const items = OPN_FAC.map(f => [FACTIONS[f].n, f, sub[f], FACTIONS[f].acc]); opnChoice("fac", items, v => {
+      if (v.endsWith(":ok")) { const f = v.slice(0, -3); O.prevF = null; O.picked = 1; O.pickF = f; O.pickT = performance.now();
+        if (!O.o.replay) { S.faction = f; dirty(); try { store.lastPlayer = ""; syncPlayer(); } catch (e) {} if (C3) C3.fac = null; }
+        try { SFX.rune({ terran: "water", solar: "fire", nyx: "spirit", verdant: "earth" }[f], true); } catch (e) {} try { navigator.vibrate && navigator.vibrate([20, 40, 30]); } catch (e) {}
+        opnSub(`You lead the ${FACTIONS[f].n}.`); O.subClr = performance.now() + 1800; return; }
+      O.prevF = v; try { SFX.click(); } catch (e) {} try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} show(); });
+    const el = $("#opn .opch"); if (O.prevF && el) { el.querySelectorAll(".opbt").forEach(b => b.classList.toggle("sel", b.dataset.v === O.prevF));
+      const F = FACTIONS[O.prevF]; el.insertAdjacentHTML("beforeend", `<div class="opfac" style="--c:${F.acc}"><p>${esc(F.creed || "")}</p><p class="look">${esc(F.d || "")}</p><button class="opbt go" data-op="fac" data-v="${O.prevF}:ok"><b>Lead the ${esc(F.n)}</b></button></div>`); }
+    $("#opn .opsub").innerHTML = O.prevF ? "" : `<p class="ask">Choose your House</p>`; };
+  show(); };
+/* the pods: after "go back", the player shoots the swarm off them */
+{ const ask0 = opnPodAsk; opnPodAsk = function (again) { ask0(again); const O = G.opn; if (!O || !O.wait || O.wait.k !== "pod") return; const fn = O.wait.fn;
+    O.wait.fn = v => { if (v === "back" && !O.fg && O.hv && O.expF) { O.fg = { t0: performance.now(), k: 0 }; opnFgUi(); return; } fn(v); }; }; }
+/* each frame while the fight is on: the rings over the drones in reach, and the clock */
+/* the goal of the whole game, on the first celebration */
+{ const s0 = showCeleb; showCeleb = function (c) { const r = s0.apply(this, arguments); try { if (c && c.t === "This World Is Ours") { const box = $("#celeb .cbbox"), at = box && (box.querySelector(".cbrw") || box.querySelector(".cbs"));
+      if (at) at.insertAdjacentHTML("afterend", `<div class="cbgoal"><small>Your mission</small><b>Hold the Ten Seals until the Eclipse</b><div class="cbseals">${Array.from({ length: 10 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div></div>`); } } catch (e) {} return r; }; }
+{ const cb0 = typeof cubeBand === "function" ? cubeBand : null; if (cb0) cubeBand = function () { try { if (tutOn()) return ""; } catch (e) {} return cb0.apply(this, arguments); }; }
+} catch (e) { console.warn("v1251 opening", e); } }, 0);
+document.addEventListener("pointerdown", e => { try { if (G.opn && G.opn.fg && e.target.closest && e.target.closest("#opn")) opnFgTap(e); } catch (er) {} }, true);
+document.head.insertAdjacentHTML("beforeend", `<style>
+body:has(#app.opnon) .bsban,#app.opnon #lbchip{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.tutq #omband,body.tutq .evbar .omb{display:none!important}
+#opn .opbt.fac.sel{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset;background:rgba(10,18,28,.92)}
+#opn .opfac{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:10px 12px;border-radius:12px;background:rgba(6,12,20,.78);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+#opn .opfac p{margin:0;color:#dfe9f5;font-size:13.5px;line-height:1.35}#opn .opfac p.look{color:#9fb3c8;font-size:12.5px}#opn .opfac .opbt.go{width:100%;max-width:320px;border-color:var(--c);color:#fff}
+#opn .opfg{position:absolute;inset:0;pointer-events:none;z-index:3}#opn .opfg>i{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,214,122,.85);box-shadow:0 0 10px rgba(255,190,90,.35);opacity:0;transition:opacity .25s ease}
+#opn .opfg>i::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ffd27a}
+#opn .opfgx span{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%;border:1px solid rgba(255,230,170,.7);animation:opfgr .6s ease-out forwards}@keyframes opfgr{from{opacity:.9}to{opacity:0}}
+#opn .opsub .ask b{color:#ffd27a;margin-left:6px}
+#celeb .cbgoal{margin:8px auto 4px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,211,107,.35);background:rgba(20,16,8,.5);max-width:320px;text-align:center}
+#celeb .cbgoal small{display:block;letter-spacing:.18em;text-transform:uppercase;color:#c9a95a;font-size:10.5px}#celeb .cbgoal b{display:block;color:#ffe7a8;font-size:14.5px;margin:2px 0 6px}
+#celeb .cbseals{display:flex;justify-content:center;gap:5px}#celeb .cbseals i{width:16px;height:16px;border-radius:50%;border:1.5px solid #c9a95a;background:radial-gradient(circle at 50% 50%,rgba(255,215,120,.55) 0 30%,transparent 32%);opacity:0;animation:cbsl .5s ease forwards;animation-delay:calc(.6s + var(--i) * .12s)}@keyframes cbsl{to{opacity:1}}
 </style>`);
 
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
@@ -11552,7 +11620,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1250;
+const GAME_V = 1251;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -25336,7 +25404,7 @@ function drawCubeWar(W, t, T) {
   // Escalation and Finale), and withdraw during the Aftermath while the winner is crowned
   const live = evActive(T), endAt = evStart(evWeek(T)) + EV_DUR, PH = cubePhase(T), LI = liveIntro(T), crowning = !!(PH && PH.i === 6), staging = !!(PH && PH.i === 2 && !LI);
   const on = (PH && PH.i >= 2 && !(LI && LI.rep && LI.s <= 56000)) || (LI && LI.s > 56000); let C = W.cwar; /* v591 */
-  if (!on || reduced || G.chr) { if (C) C.grp.visible = false; return; } /* v1250 never in a film */
+  if (!on || reduced || G.chr || G.opn) { if (C) C.grp.visible = false; return; } /* v1250 never in a film; v1251 nor the opening */
   if (!C) { if ((W.cwF = (W.cwF || 0) + 1) < 24) return; C = W.cwar = cwBuild(W); } /* v1244 a fresh map builds the Cube war a few frames in, not in its first frame */
   const c = W.nexus.position, cd = W.camera.position.distanceTo(c); C.grp.visible = cd < 1400; if (!C.grp.visible) return;
   const pxS = (W.size[1] / 2) / Math.tan(W.camera.fov * Math.PI / 360) * W.renderer.getPixelRatio(), war = !!(PH && PH.i >= 3 && PH.i <= 5) || !!(LI && LI.s > 56000), cur = nexusNow(T), heat = PH && PH.i === 5 ? 2.2 : PH && PH.i === 4 ? 1.5 : 1, gap = x => x / heat;
@@ -45523,7 +45591,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
     const lp = G.mode === "offline" ? { "home-local": S.lp["home-local"] } : {}, hn = S.homeName;
     store.shrinkOk = true; S = newState(); FOG = null; S.lp = lp; S.homeName = hn; S.savedAt = now(); closeSheet(); closeMenu(); view = "base"; rebuild(); dirty(); flush(); render(); intro();
   },
-  replayIntro: () => { closeSheet(); closeMenu(); cinOpen(() => proPlay(true)); }, /* v612 the opening and the prologue */
+  replayIntro: () => { closeSheet(); closeMenu(); if (typeof opnCan === "function" && opnCan()) return opnPlay({ replay: true }); cinOpen(() => proPlay(true)); }, /* v612 the opening and the prologue */
   advNext: () => advNext(), advSkip: () => advSkip(), advhX: () => advhHide() /* v604 */
 };
 /* drag a sheet by its handle or header: down to dismiss, up to expand */
@@ -48222,7 +48290,7 @@ function opnCount(O, n) { if (O.cntN === n) return; O.cntN = n; const x = O.cntC
   x.strokeStyle = "rgba(150,255,190,.5)"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 190, 0, TAU); x.stroke(); x.restore(); O.cntTx.needsUpdate = true; }
 function opnFlash(O, p, sz, col) { const f = O.fl[O.flI++ % O.fl.length]; f.s.position.set(p.x != null ? p.x : p[0], p.y != null ? p.y : p[1], p.z != null ? p.z : p[2]); f.t0 = O.T; f.sz = sz || 3; f.s.material.color.setHex(col || 0xd8ecff); f.s.visible = true; }
 function opnShoot(O, a, b, col, spd, o) { const B = col === 0x9dff4a ? O.boltH : col === 0xffd27a ? O.boltG : O.boltF; if (!B) return null; const k = B.i++ % B.n, x = B.L[k], A = new TH.Vector3(a.x != null ? a.x : a[0], a.y != null ? a.y : a[1], a.z != null ? a.z : a[2]), Bp = new TH.Vector3(b.x != null ? b.x : b[0], b.y != null ? b.y : b[1], b.z != null ? b.z : b[2]);
-  Object.assign(x, { on: 1, a: A, b: Bp, t0: O.T, d: Math.max(140, A.distanceTo(Bp) / spd * 1000), len: Math.min(6, A.distanceTo(Bp) * .12), cut: 1, h: null, ark: null, pod: 0 }, o || {}); opnFlash(O, A, o && o.mz || 2.4, col); return x; }
+  Object.assign(x, { on: 1, a: A, b: Bp, t0: O.T, d: Math.max(140, A.distanceTo(Bp) / spd * 1000), len: Math.min(6, A.distanceTo(Bp) * .12), cut: 1, kill: 0, h: null, ark: null, pod: 0 }, o || {}); opnFlash(O, A, o && o.mz || 2.4, col); return x; }
 function opnDebris(O, p, len) { const D = O.deb; if (!D) return; for (let i = 0; i < 9; i++) { const x = D.L[D.i++ % D.n], v = new TH.Vector3(Math.random() - .5, (Math.random() - .3) * .7, Math.random() - .5).normalize().multiplyScalar(.012 + Math.random() * .03); Object.assign(x, { on: 1, p: new TH.Vector3(p[0], p[1], p[2]), v, ax: new TH.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), w: .002 + Math.random() * .006, s: (len || 6) * (.035 + Math.random() * .06), t0: O.T, tr: 0 }); } }
 function opnBoom(O, p, sz) { if ((sz || 12) >= 14) O.kick = performance.now(); const e = O.ex[O.exI++ % O.ex.length]; e.s.position.set(p.x, p.y, p.z); e.t0 = O.T; e.sz = sz || 12; e.s.visible = true; }
 /* ---------- the shots: each starts from wherever the camera is and blends into its own move ---------- */
@@ -48331,7 +48399,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
       it.pos.set(p[0] + off[0] * .7, p[1] + off[1], p[2] - off[0] * .7); it.dir.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(); }); O.flSync(O.lanes); } }
   /* the four Houses, waiting to be chosen */
   { const on = id >= 8 && id <= 10; O.houses.grp.visible = on; if (on) { const F = O.F9, toC = [-F[0], 0, -F[2]], dl = Math.hypot(toC[0], toC[2]), dir = [toC[0] / dl, 0, toC[2] / dl], sd = [-dir[2], 0, dir[0]];
-    O.houses.items.forEach(it => { if (!it) return; const hx = (it.h % 2 ? 1 : -1) * 17, hz = (it.h < 2 ? 1 : -1) * 30, bob = Math.sin(sec * .8 + it.h * 1.3) * .8, adv = id === 10 ? opnE(O.u) * 90 : 0, pk = O.picked && O.pickF === OPN_FAC[it.h] ? 1 : 0;
+    O.houses.items.forEach(it => { if (!it) return; const hx = (it.h % 2 ? 1 : -1) * 17, hz = (it.h < 2 ? 1 : -1) * 30, bob = Math.sin(sec * .8 + it.h * 1.3) * .8, adv = id === 10 ? opnE(O.u) * 90 : 0, pk = (O.picked ? O.pickF : O.prevF) === OPN_FAC[it.h] ? 1 : 0;
       it.pos.set(F[0] + sd[0] * (hx + it.o[0]) + dir[0] * (hz + it.o[2] + adv), F[1] + it.o[1] + bob + pk * 2, F[2] + sd[2] * (hx + it.o[0]) + dir[2] * (hz + it.o[2] + adv)); it.dir.set(dir[0], 0, dir[2]); it.on = !(O.picked && !pk && id === 10 && O.u > .6) ? 1 : 0; }); O.flSync(O.houses); } }
   /* the Rim pyramid wakes: its seams brighten, its beam fires, she forms out of the light */
   { const H = O.H; if (id === 11) { const k = O.u; O.seam.material.opacity = .25 + .7 * k; O.apex.material.opacity = .3 + .7 * k; O.beam.material.opacity = .42 * opnE(clamp((k - .35) * 2.5, 0, 1)); if (!O.sigFx && k > .25) { O.sigFx = 1; opnFx("signal"); } }
@@ -48380,7 +48448,7 @@ function opnAnim(W, t, s, e) { const O = G.opn, id = s.id, sec = (performance.no
     B.L.forEach((x, i) => { if (!x.on) { if (x.was) { x.was = 0; M.makeScale(.0001, .0001, .0001); B.m.setMatrixAt(i, M); dirty = 1; } return; } x.was = 1; dirty = 1; const k = (O.T - x.t0) / x.d;
       if (k >= x.cut || id > 15) { x.on = 0; M.makeScale(.0001, .0001, .0001); B.m.setMatrixAt(i, M); if (id > 15) return; V.copy(x.a).lerp(x.b, Math.min(1, x.cut));
         if (x.cut < 1 || x.icp) { opnFlash(O, V, 5, 0xfff0c0); if (O.T > (O.zK || 0)) { O.zK = O.T + 200; opnFx("flak", .1); } }
-        else { opnFlash(O, V, x.h ? 4 : 3, x.h ? 0xffe0a0 : 0xd8ffc0); if (x.h && !x.h.dead && Math.random() < .4) { x.h.dead = 1; opnBoom(O, new TH.Vector3(...x.h.p), 6); if (O.T > (O.zB || 0)) { O.zB = O.T + 300; opnFx("boom", .14); } } if (x.ark) { O.shd.visible = true; O.shd.position.copy(x.ark.pos); O.shd.t0 = O.T; O.shd.sz = (x.ark.len || 10) * 2.6; } }
+        else { opnFlash(O, V, x.h ? 4 : 3, x.h ? 0xffe0a0 : 0xd8ffc0); if (x.h && !x.h.dead && (x.kill || Math.random() < .4)) { x.h.dead = 1; if (x.kill) try { opnFgKill(); } catch (e) {} opnBoom(O, new TH.Vector3(...x.h.p), 6); if (O.T > (O.zB || 0)) { O.zB = O.T + 300; opnFx("boom", .14); } } if (x.ark) { O.shd.visible = true; O.shd.position.copy(x.ark.pos); O.shd.t0 = O.T; O.shd.sz = (x.ark.len || 10) * 2.6; } }
         return; }
       V.copy(x.a).lerp(x.b, k); Mq.lookAt(x.b, x.a, up); Q.setFromRotationMatrix(Mq); Sv.set(1, 1, x.len); M.compose(V, Q, Sv); B.m.setMatrixAt(i, M); });
     if (dirty) B.m.instanceMatrix.needsUpdate = true; }
