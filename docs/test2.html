@@ -8799,6 +8799,25 @@ PN_DEF.push(
         { n: "Reactor Overload", P: 7 * PN_H, D: 40 * 6e4, o: 3 * PN_H, eff: { atk: 1.3, ysh: .8 }, d: "His reactor spins past its limit; arcs tear your shields." },
         { n: "Core Exposure", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.clive === 0, d: "Every foundry silent: the reactor is open." }],
       mech: ["Titan Breaker", "Reactor Overload", "Doomsday Barrage", "Weapon Foundries", "Core Exposure", "World Engine: Omega Annihilation"] }] });
+/* v1260 the Cube Queen: the twelfth Titan, after the first Eclipse (her fight was drafted in q2_fight.js; this is that entry, placed) */
+function pnCqOn(T) { try { if (S && S.pnPrev && S.pnPrev.on && S.pnPrev.cq && typeof ownerFree === "function" && ownerFree()) return true; return typeof eclDone === "function" && eclDone(T || now()) >= 1; } catch (e) { return false; } }
+PN_DEF.push({ k: "cq", n: "The Cube Queen", t: "The Betrayer of the Advisor", cls: "Doomsday Goddess", ang: 2.95, rf: .22, y: 22, ch: "The Betrayal", zone: "The Cube", hp: 60, tr: .5, rg: 0, key: "Queen's Lattice Key",
+  mat: ["Lattice Shard", "✦", "#ffc864"], col: "#ffc864", rgb: "255,200,100", el: "spirit",
+  lore: "The second echo the Architects made: the one set to count. At the last Eclipse she took the Advisor's place, and she has been counting ever since.",
+  forms: [{ m: "pn_cq", n: "The Cube Queen, the Betrayer", art: "cq", d: "A colossal empress of Cube stone with the Advisor's face, crowned in turning cubes. Five anchors hold her lattice to the galaxy.", col: "#ffc864", rgb: "255,200,100",
+      st: { atk: 9000, sh: 30000, hull: 900000, val: 1600000 }, esc: { pnward: 12 },
+      comp: { m: "pnc_cq", n: "Lattice Anchor", nm: ["Anchor of the First Name", "Anchor of the Second Name", "Anchor of the Third Name", "Anchor of the Fourth Name", "Anchor of the Fifth Name"], c: 5, hp: 3, role: "conductor", k: .12, ch: 8 * PN_H,
+        d: "One of the five anchors that tie her lattice to the galaxy. Win here and you break it for 8 hours: every broken anchor loosens her hold, and with three broken the Keeper's Light opens her." },
+      tel: [{ n: "The Count", P: 5 * PN_H, D: 40 * 6e4, o: 0, eff: { atk: 1.45 }, d: "She counts the dead aloud, and every name she counts hits harder." },
+        { n: "The Keeper's Light", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.charged >= 3, d: "Three anchors broken: the real Advisor breaks through inside her, and the Queen is open." }],
+      mech: ["The Count", "Lattice Lightning", "Crown of Cubes", "Stair of Ruin", "Doomsday Halo", "The Keeper's Light"] },
+    { m: "pn_cqf", n: "The Cube Queen Unbound", art: "cq", d: "Her crown has broken open and her halo burns red-gold. Every anchor not broken now feeds the Last Count.", col: "#ff9a4a", rgb: "255,154,74",
+      st: { atk: 10500, sh: 26000, hull: 850000, val: 1600000 }, esc: { pnward: 10, pnspire: 6 },
+      comp: { m: "pnc_cq", n: "Lattice Anchor", nm: ["Anchor of the First Name", "Anchor of the Second Name", "Anchor of the Third Name", "Anchor of the Fourth Name", "Anchor of the Fifth Name"], c: 5, hp: 4, role: "conductor", k: .12, ch: 6 * PN_H, crimson: 1,
+        d: "She has taken the anchors back: each one not broken drives the Last Count. Break four to open the Keeper's Last Light." },
+      tel: [{ n: "The Last Count", P: 6 * PN_H, D: 45 * 6e4, o: 0, eff: { atk: 1.35, yatk: .85 }, d: "She counts down the galaxy itself. Your ships feel every number." },
+        { n: "The Keeper's Last Light", P: 1, D: 1, o: 0, eff: { dmg: 2 }, cond: s => s.charged >= 4, d: "Four anchors broken: the real Advisor breaks through inside her, and the Queen is open." }],
+      mech: ["The Last Count", "Lattice Storm", "Crown Unbound", "Cube Collapse", "Eclipse Halo", "The Keeper's Last Light"] }] });
 const PN_XSEA = ["Season of Nivalor", "Season of Vorakh"]; /* the two seasons after the Judgment */
 const PN_BY = Object.fromEntries(PN_DEF.map((D, i) => [D.k, Object.assign(D, { i })]));
 const PN_M = {}; /* every Pantheon monster key -> its Titan */
@@ -8838,7 +8857,7 @@ const pnCDown = (c, D, T) => !!c.dead && (!D.rg || T < c.dead + D.rg);
 let PNL = {};
 function pnState(T) { T = T || now(); const sec = Math.floor(T / 1000), src = pnRaw(); if (PNL.sec === sec && PNL.src === src && PNL.d === pnDoc()) return PNL.v;
   const on = pnOn(T), E = pnClock(T).e, st = pnNorm(src ? jcopy(src) : null), v = { on, E, st, t: {} };
-  for (const D of PN_DEF) { const aw = on && pnAct(D, T, E) /* v906 */, t = pnTi(st, D.k, T), F = D.forms[t.f || 0], C = F.comp;
+  for (const D of PN_DEF) { const aw = (on || D.k === "cq") && pnAct(D, T, E) /* v906 */, t = pnTi(st, D.k, T), F = D.forms[t.f || 0], C = F.comp;
     const cs = C ? Array.from({ length: C.c }, (_, j) => { const c = pnCi(t, D, j), down = C.role === "conductor" ? false : pnCDown(c, D, T), chg = C.role === "conductor" && c.ch && T < c.ch + C.ch; return { hp: down ? 0 : (c.dead ? C.hp : c.hp), live: aw && !t.dead && !down, down, chg, dead: c.dead, ch: c.ch }; }) : [];
     const clive = cs.filter(c => c.live).length, cdown = cs.length - clive, charged = cs.filter(c => c.chg).length;
     let hp = t.hp; if (aw && !t.dead && t.rt && T - t.rt > 36e5) hp = Math.min(D.hp, hp + Math.floor((T - t.rt - 36e5) / 36e5)); /* v974 it recovers when left alone */ if (aw && !t.dead && C && (C.role === "regen" || C.role === "drain") && clive) hp = Math.min(D.hp, hp + Math.floor((T - (t.rt || T)) * clive / C.k)); /* Neural Regeneration, the collectors' repairs */
@@ -9532,10 +9551,25 @@ setInterval(() => { try {
 } catch (e) {} }, 5000);
 setTimeout(() => { try {
   const lab0 = pnLabHTML; pnLabHTML = function (row, b) { const h = lab0.apply(this, arguments); try {
-    return h + row("👑", "The Cube Queen", `Wakes for players after the first Eclipse (${qwAwake() ? "awake now" : "asleep"}). Her films play here for you only; her two fights are in the stress tests.`,
-      b("qwLab", "1", "Reveal") + b("qwLab", "2", "Unbound") + b("qwLab", "3", "The Fall") + b("qwLab", "4", "Light")); } catch (e) { return h; } };
+    return h + row("👑", "The Cube Queen", `Wakes for players after the first Eclipse (${qwAwake() ? "awake now" : "asleep"}). Her films play here for you only; her two fights are in the stress tests; "On map" shows her at her station on the preview record.`,
+      b("qwLab", "1", "Reveal") + b("qwLab", "2", "Unbound") + b("qwLab", "3", "The Fall") + b("qwLab", "4", "Light") + b("qwLab", "5", S.pnPrev && S.pnPrev.cq ? "Map off" : "On map")); } catch (e) { return h; } };
   ACT.qwLab = d => { if (!ownerFree() && !duelOwner()) return; const v = +(d.v != null ? d.v : d.k); closeSheet();
-    setTimeout(() => { if (v === 1) qwPlay(); else if (v === 2) qwUbPlay(); else if (v === 3) qwFallPlay(); else qwCutIn(); }, 300); };
+    setTimeout(() => { if (v === 1) qwPlay(); else if (v === 2) qwUbPlay(); else if (v === 3) qwFallPlay(); else if (v === 5) { S.pnPrev = S.pnPrev && S.pnPrev.cq ? null : { on: 1, d: .5, at: now(), cq: 1 }; PNL = {}; dirty(); toast(S.pnPrev ? "The Cube Queen on your map (preview record, this device only)." : "Queen preview off."); render(); } else qwCutIn(); }, 300); };
+} catch (e) {} }, 0);
+
+
+/* ---------- v1260 THE CUBE QUEEN ON THE MAP (owner: "build all of the rest"): after the first Eclipse she holds station near the heart of
+   the galaxy as the twelfth Titan, the endgame of the Pantheon, ringed by her five Lattice Anchors (the anchor hunt: break three, the
+   Keeper's Light opens her). Her map model is the coded goddess of the reveal. She fights in two forms; her loot is her own Lattice Shards,
+   Firstborn Essence and Pantheon points (all earned, nothing sold). The owner previews her on the map from the Battle Lab ("On map"),
+   on the preview record only, so the live record stays untouched until she wakes. ---------- */
+setTimeout(() => { try {
+  if (typeof PN_SAY !== "undefined") { PN_SAY.aw_cq = QW_L.q3; PN_SAY.tr_cq = QW_L.q2; }
+  const b0 = pnBuild; pnBuild = function (k) { if (k !== "pn_cq" && k !== "pn_cqf") return b0.apply(this, arguments);
+    try { const g = new TH.Group(), o = qwGoddess({ tier: MOBILE ? 2 : 1 }, TH.AdditiveBlending), P = o.userData.P; g.userData.eng = []; g.userData.engCol = [0xffffff, pnColN(k === "pn_cqf" ? "#ff9a4a" : "#ffc864")]; g.userData.keepGeo = 1;
+      try { P.emb.uniforms.uA.value = 0; } catch (e) {} o.scale.setScalar(.06); o.position.y = -2.1; o.rotation.y = Math.PI; g.add(o); g.userData.qw = o;
+      try { qwGoddessPose(o, 0, { spread: k === "pn_cqf" ? .7 : .3, storm: k === "pn_cqf" ? 1 : .5, look: 0 }); } catch (e) {}
+      const h = pnGlowSp(k === "pn_cqf" ? "#ff9a4a" : "#ffc864", 9, .22); h.userData.fx = 1; g.add(h); return g; } catch (e) { return b0.apply(this, arguments); } };
 } catch (e) {} }, 0);
 
 window.__E = c => eval(c);
@@ -12078,7 +12112,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1259;
+const GAME_V = 1260;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -47050,7 +47084,7 @@ setTimeout(() => { try { const st = document.createElement("style"); st.textCont
 const PN_ONE = ["sol", "ves", "nex", "xer", "tha"], PN_TWO = ["aur", "shv", "qtz", "ifx"], PN_SEA = 56 * PN_D, PN_WK = 7 * PN_D;
 function pnHuntK(E) { if (E < PN_SEA) return null; const w = Math.floor((E - PN_SEA) / PN_WK), off = (E - PN_SEA) % PN_WK; return off >= 4.75 * PN_D && off < 6.75 * PN_D ? PN_ONE[w % 5] : null; }
 function pnHuntNext(E) { const base = Math.max(0, E - PN_SEA), w = Math.floor(base / PN_WK), off = base % PN_WK; const n = E < PN_SEA ? 0 : off < 4.75 * PN_D ? w : w + 1; return { k: PN_ONE[n % 5], at: PN_SEA + n * PN_WK + 4.75 * PN_D }; }
-function pnAct(D, T, E) { if (E < 0) return false; const i1 = PN_ONE.indexOf(D.k); if (i1 >= 0) return E < PN_SEA ? E >= i1 * 5 * PN_D : pnHuntK(E) === D.k;
+function pnAct(D, T, E) { if (D.k === "cq") return pnCqOn(T); if (E < 0) return false; const i1 = PN_ONE.indexOf(D.k); if (i1 >= 0) return E < PN_SEA ? E >= i1 * 5 * PN_D : pnHuntK(E) === D.k;
   const i2 = PN_TWO.indexOf(D.k), s0 = (i2 + 1) * PN_SEA; return E >= s0 && E < s0 + PN_SEA; }
 const pnWake = D => { const i1 = PN_ONE.indexOf(D.k); return i1 >= 0 ? i1 * 11 * PN_D : (PN_TWO.indexOf(D.k) + 1) * PN_SEA; };
 /* the Ascensions */
@@ -47074,9 +47108,9 @@ function pnBand(T) { try { if (!pnOn(T)) return ""; try { pnAscTick(T); } catch 
   return ""; } catch (e) { return ""; } }
 /* the Pantheon Forge */
 const PN_FORGE = [].concat(
-  PN_DEF.map(D => ["px_" + D.k, `${{ niv: "The Cryogenic Abyss", vor: "The Crucible", sol: "Solarion's Forge", ves: "Vespera's Veil", nex: "Nexaris' Root", xer: "Xerathis' Bloom", aur: "Aurelion's Bastion", shv: "Shivara's Ivory", qtz: "Quetzalcoatl's Storm", tha: "Thalassor's Deep", ifx: "Ifryx's Furnace" }[D.k]} planet skin`, `A world in ${D.n}'s image.`, { [D.k]: 30, ess: 2 }, "px", { niv: "nivalor", vor: "vorakh", sol: "solarion", ves: "vespera", nex: "nexaris", xer: "xerathis", aur: "aurelion", shv: "shivara", qtz: "quetzal", tha: "thalassor", ifx: "ifryx" }[D.k]]),
+  PN_DEF.filter(D => D.k !== "cq").map(D => ["px_" + D.k, `${{ niv: "The Cryogenic Abyss", vor: "The Crucible", sol: "Solarion's Forge", ves: "Vespera's Veil", nex: "Nexaris' Root", xer: "Xerathis' Bloom", aur: "Aurelion's Bastion", shv: "Shivara's Ivory", qtz: "Quetzalcoatl's Storm", tha: "Thalassor's Deep", ifx: "Ifryx's Furnace" }[D.k]} planet skin`, `A world in ${D.n}'s image.`, { [D.k]: 30, ess: 2 }, "px", { niv: "nivalor", vor: "vorakh", sol: "solarion", ves: "vespera", nex: "nexaris", xer: "xerathis", aur: "aurelion", shv: "shivara", qtz: "quetzal", tha: "thalassor", ifx: "ifryx" }[D.k]]),
   [["px_aurs", "Aurelion Celestial planet skin", "The Bastion's second form.", { aur: 40, ess: 3 }, "px", "aurs"], ["px_shvf", "Shivara Eclipse planet skin", "The Arbiter in eclipse.", { shv: 40, ess: 3 }, "px", "shvf"], ["px_qtzf", "Quetzalcoatl Fallen planet skin", "The serpent fallen.", { qtz: 40, ess: 3 }, "px", "qtzf"]],
-  PN_DEF.map(D => ["av_" + D.k, `${D.n} portrait`, `Lead as ${D.n}, ${D.t}.`, { [D.k]: 20, ess: 1 }, "av", "pn_" + D.k]),
+  PN_DEF.filter(D => D.k !== "cq").map(D => ["av_" + D.k, `${D.n} portrait`, `Lead as ${D.n}, ${D.t}.`, { [D.k]: 20, ess: 1 }, "av", "pn_" + D.k]),
   [22, 23, 24, 25, 26].flatMap(i => [["banner" + i, `${VP_SEASONS[i][0]} banner`, "The season's banner.", { ess: 3 }, "cos", "banner" + i], ["frame" + i, `${VP_SEASONS[i][0]} frame`, "The season's portrait frame.", { ess: 5 }, "cos", "frame" + i]]),
   [["tcore", "Titan Core ⬢", "Pressed out of Firstborn Essence.", { ess: 4 }, "tcore"], ["sh", "Void Shards ◆25", "Firstborn Essence sells high.", { ess: 2 }, "sh"]]);
 const pnOwnF = f => f[4] === "px" ? !!(S.pxOwn || {})[f[5]] : f[4] === "av" ? !!(S.avOwn || {})[f[5]] : f[4] === "cos" ? !!((S.cos || {}).own || {})[f[5]] : false;
@@ -47115,7 +47149,7 @@ function shPn() { const T = now(), E = pnClock(T).e, A = pnAsc(T), on = pnOn(T),
     body = `<div class="pnhero" style="--pc:${focus.col}"><img src="art/pn/${art}_w.webp" alt=""><div><small>${esc(focus.t)}</small><b>${esc(focus.n)}</b><span>${esc(pnStatus(focus, T)[0])}</span></div></div>
       ${asc}${hk ? `<div class="pnhunt on"><b>⚔ Titan Hunt: ${esc(PN_BY[hk].n)}</b><span>Until Sunday 18:00 UTC. Shared by the whole galaxy.</span></div>` : hn ? `<div class="pnhunt"><b>Next Titan Hunt: ${esc(PN_BY[hn.k].n)}</b><span>In ${ftime(hn.at - E)} · Friday 18:00 to Sunday 18:00 UTC, the five one-form Titans in turn</span></div>` : ""}
       ${live.length ? `<div class="annext"><small>Your next move</small><b>Strike ${esc(live[0].n)}</b><p>${esc(pnStatus(live[0], T)[0])}. ${A && A.on ? "Every fight counts double now." : "Its components first: they leave it open."}</p><button class="btn pri" data-act="hcGo" data-id="pn_${live[0].k}">Go to ${esc(live[0].n)}</button></div>` : ""}
-      <h3>The eleven</h3><div class="pngrid">${PN_DEF.map(D => { const [txt, c] = pnStatus(D, T), s = st.t[D.k], a = (s && s.F && s.F.art) || D.forms[0].art; return `<button class="pnc9 ${c}" style="--pc:${D.col}" data-act="hcGo" data-id="pn_${D.k}"><img src="art/pn/${a}_t.webp" alt="" loading="lazy"><b>${esc(D.n)}</b><small>${esc(txt)}</small><em>${PN_ONE.includes(D.k) ? "Rotation" : "Own season"}</em></button>`; }).join("")}</div>`; }
+      <h3>The eleven</h3><div class="pngrid">${PN_DEF.filter(D => D.k !== "cq" || pnCqOn()).map(D => { const [txt, c] = pnStatus(D, T), s = st.t[D.k], a = (s && s.F && s.F.art) || D.forms[0].art; return `<button class="pnc9 ${c}" style="--pc:${D.col}" data-act="hcGo" data-id="pn_${D.k}"><img src="art/pn/${a}_t.webp" alt="" loading="lazy"><b>${esc(D.n)}</b><small>${esc(txt)}</small><em>${PN_ONE.includes(D.k) ? "Rotation" : "Own season"}</em></button>`; }).join("")}</div>`; }
   else if (PN_TAB === "forge") body = `<h3>The Pantheon Forge</h3><p class="note">Each Titan's material, and Firstborn Essence, from every fight and claim.</p><div class="mimforge pnforge">${PN_FORGE.map(f => { const own = pnOwnF(f), ok = !own && pnHaveC(f[3]); return `<div class="mimfr anfr${own ? " done" : ""}"><div><b>${esc(f[1])}</b><small>${esc(f[2])}</small><em>${pnCostT(f[3])}</em></div><button class="btn${ok ? " pri" : ""}" data-act="pnForge" data-k="${f[0]}"${ok ? "" : " disabled"}>${own ? "Owned" : "Forge"}</button></div>`; }).join("")}</div>`;
   else body = `<h3>The Chronicle</h3>${pnChronHTML(T)}`;
   const ow = own ? `<div class="mimown"><small>Owner preview of the Pantheon (this device only).</small><div>${[["Wake", 0], ["Hunt", 32.8], ["Aurelion", 57], ["Shivara", 113], ["Quetzalcoatl", 169], ["Ifryx", 225], ["Nivalor", 281], ["Vorakh", 337]].map(([l, d]) => `<button class="btn" data-act="pnPrevD" data-d="${d}">${l}</button>`).join("")}${PN_TWO.map((k, i) => `<button class="btn" data-act="pnPrevD" data-d="${(pnAscE(i) - 20e3) / PN_D}">${PN_BY[k].n}: Ascension</button>`).join("")}<button class="btn" data-act="pnPrevD" data-d="-1">Off</button></div></div>` : "";
@@ -52582,7 +52616,7 @@ function nbHeart() { S.bpc = S.bpc || {}; S.bpU = S.bpU || {}; if (S.bpU.nullbre
    scan, the koi swim a loop, the Mimic Pup turns into your other companions). Forms: Ascended (bond 5) adds a turning rune ring,
    Exalted (bond 10) a golden halo, in the Chamber and in battle. Moods in the Chamber after a win, a loss, or a long time away (never a
    voice). The Companion card: its forms, bond, battles together and its story. */
-const CP_TIT = PN_DEF.map(D => [D.k, D.n, D.col || "#9fd4ff"]);
+const CP_TIT = PN_DEF.filter(D => D.k !== "cq").map(D => [D.k, D.n, D.col || "#9fd4ff"]);
 const CP_NEW = [
   ...CP_TIT.map(([k, n, c]) => ["h_" + k, `${n} Hatchling`, c, "hatch_" + k, "legendary", { tit: k }]),
   ["mimpup", "Mimic Pup", "#9cf6ff", "mimic", "epic", { cpn: 6 }],
