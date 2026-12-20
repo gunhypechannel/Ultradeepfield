@@ -4,5 +4,5 @@ import sys, os
 p = sys.argv[1]; s = open(p).read(); D = os.path.dirname(os.path.abspath(__file__))
 def rep(a, b, n=1):
     global s; c = s.count(a); assert c == n, (c, a[:80]); s = s.replace(a, b)
-rep('function pnFight(x, f) {', open(D + "/q1_witness.js").read() + open(D + "/q2_fight.js").read() + '\nfunction pnFight(x, f) {')
+rep('function pnFight(x, f) {', open(D + "/q1_witness.js").read() + open(D + "/q2_fight.js").read() + open(D + "/q3_more.js").read() + '\nfunction pnFight(x, f) {')
 open(p, "w").write(s); print("pq1 ok")
