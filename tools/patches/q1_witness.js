@@ -54,7 +54,7 @@ function qwGoddess(O, AB) { const K = qwQueenKit(O.tier), Q = new TH.Group(), P 
     kn.add(M(cyl(4.3, 3, 29), armour, 0, -14.5, 0)); const gr = M(new TH.TorusGeometry(3.1, .4, 6, 20), gold, 0, -26, 0); gr.rotation.x = Math.PI / 2; kn.add(gr); const an = G(0, -29, 0); kn.add(an);
     an.add(M(new TH.BoxGeometry(6, 4, 13), armour, 0, -2, 3.4)); const toe = M(new TH.ConeGeometry(2.8, 7, 4), gold, 0, -2.4, 12.4); toe.rotation.x = Math.PI / 2; an.add(toe); return { hj, kn, an, l1: 31, l2: 29 }; });
   /* spine and torso */
-  const s1 = G(0, 10, 0); hips.add(s1); P.s1 = s1; const torso = M(lathe([[0, 0], [8, 0], [11, 8], [13, 16], [13.6, 22], [12, 27], [6, 31], [0, 32]], 28), stone); torso.scale.z = .64; s1.add(torso);
+  const s1 = G(0, 10, 0); hips.add(s1); P.s1 = s1; const torso = M(lathe([[0, 0], [8, 0], [11.4, 8], [14, 16], [15.4, 22], [14.2, 27], [7, 31], [0, 32]], 28), stone); torso.scale.z = .62; s1.add(torso);
   const s2 = G(0, 12, 0); s1.add(s2); P.s2 = s2;
   const bp = plate([[-10, 14], [10, 14], [11.5, 6], [0, -8], [-11.5, 6]], 2, armour); bp.position.set(0, 0, 7.2); bp.rotation.x = -.08; s2.add(bp);
   const bp2 = plate([[-5, 12], [5, 12], [6, 6], [0, -2], [-6, 6]], 1.4, gold); bp2.position.set(0, 0, 9); bp2.rotation.x = -.08; s2.add(bp2);
@@ -63,7 +63,7 @@ function qwGoddess(O, AB) { const K = qwQueenKit(O.tier), Q = new TH.Group(), P 
   /* back blades: six long blades fanned like wings */
   const wg = G(0, 14, -7); s2.add(wg); P.wings = []; for (let i = 0; i < 6; i++) { const sd = i < 3 ? -1 : 1, k = i % 3, w = G(sd * 3, 0, 0); wg.add(w); const b = M(new TH.ConeGeometry(1.8, 50 - k * 8, 4), k === 1 ? gold : armour, 0, (50 - k * 8) / 2, 0); b.scale.z = .3; w.add(b); w.userData = { sd, k }; P.wings.push(w); }
   /* arms */
-  const arm = sd => { const sh = G(sd * 13.5, 16, 0); s2.add(sh); for (let i = 0; i < 3; i++) { const pl = M(new TH.SphereGeometry(6.4 - i * 1.1, 18, 10, 0, TAU, 0, Math.PI * .5), i === 1 ? gold : armour, sd * i * 1.4, 1 - i * 2.4, 0); pl.scale.set(1.15, .55, 1); pl.rotation.z = -sd * (.38 + i * .16); sh.add(pl); }
+  const arm = sd => { const sh = G(sd * 15.6, 16, 0); s2.add(sh); for (let i = 0; i < 3; i++) { const pl = M(new TH.SphereGeometry(6.4 - i * 1.1, 18, 10, 0, TAU, 0, Math.PI * .5), i === 1 ? gold : armour, sd * i * 1.4, 1 - i * 2.4, 0); pl.scale.set(1.15, .55, 1); pl.rotation.z = -sd * (.38 + i * .16); sh.add(pl); }
     sh.add(M(cyl(3.6, 3, 24), stone, 0, -12, 0)); const el = G(0, -24, 0); sh.add(el); el.add(M(new TH.SphereGeometry(3.3, 14, 10), armour)); el.add(M(cyl(3.3, 2.6, 21, 14), armour, 0, -10.5, 0));
     const rim = M(new TH.TorusGeometry(2.9, .4, 6, 20), gold, 0, -20.5, 0); rim.rotation.x = Math.PI / 2; el.add(rim); for (let i = 0; i < 3; i++) { const sp = M(new TH.ConeGeometry(.6, 6, 4), gold, sd * 2.9, -4 - i * 5.5, -1.4); sp.rotation.z = -sd * 1.25; el.add(sp); }
     const wr = G(0, -21, 0); el.add(wr); wr.add(M(new TH.BoxGeometry(5.4, 6, 2), armour, 0, -3.2, 0)); const fing = [];
@@ -111,13 +111,13 @@ function qwLegIK(L, t) { const d0 = [t[0] - L.hj.position.x, t[1] - L.hj.positio
 function qwGoddessPose(Q, sec, A) { const P = Q.userData.P, s = Math.sin, reach = A.reach || 0, spread = A.spread || 0, walk = A.walk || 0, st = A.storm || 0;
   P.U.uT.value = sec; P.U.uBY.value = Q.position.y;
   /* breathing and the walk's weight shift are rotations only (no size change) */
-  P.hips.rotation.set(0, s(A.ph || 0) * .06 * walk, s(A.ph || 0) * .035 * walk); P.s1.rotation.set(.03 + s(sec * .55) * .01, -s(A.ph || 0) * .05 * walk, 0); P.s2.rotation.set(-.05 + s(sec * .55 + .4) * .012 - spread * .08, 0, 0);
+  P.hips.rotation.set(0, s(A.ph || 0) * .06 * walk, s(A.ph || 0) * .035 * walk + (1 - walk) * (.035 + s(sec * .3) * .012)); P.s1.rotation.set(.03 + s(sec * .55) * .01, -s(A.ph || 0) * .05 * walk, 0); P.s2.rotation.set(-.05 + s(sec * .55 + .4) * .012 - spread * .08, 0, 0);
   P.neck.rotation.x = .06 + (A.down || 0) * .2 + walk * .08; P.head.rotation.set(0, s(sec * .23) * .08 + (A.look || 0), s(sec * .17) * .02);
   if (!A.feet) P.legs.forEach((L, i) => { L.hj.rotation.set(-.1 + spread * .05 * (i ? 1 : -1), 0, (i ? -1 : 1) * (.04 + spread * .06)); L.kn.rotation.set(.18, 0, 0); L.an.rotation.set(-.08, 0, 0); });
   else A.feet.forEach((t, i) => qwLegIK(P.legs[i], t));
   /* arms: at rest beside her as she walks; right reaches for the camera; both spread in the roar */
-  const sw = s(A.ph || 0) * .22 * walk; P.R.sh.rotation.set(-.15 + sw - 1.25 * reach - .25 * spread, 0, -.18 - 1.05 * spread); P.R.el.rotation.set(-.35 - .3 * (1 - reach), 0, 0); P.R.wr.rotation.set(-.2 + .5 * reach, 0, 0);
-  P.L.sh.rotation.set(-.15 - sw - .25 * spread, 0, .18 + 1.05 * spread); P.L.el.rotation.set(-.4 + .2 * spread, 0, 0); P.L.wr.rotation.set(-.2, 0, .2);
+  const sw = s(A.ph || 0) * .22 * walk; P.R.sh.rotation.set(-.15 + sw - 1.25 * reach - .25 * spread, 0, -.3 - .95 * spread - Math.sin(sec * .4) * .03); P.R.el.rotation.set(-.35 - .3 * (1 - reach), 0, 0); P.R.wr.rotation.set(-.2 + .5 * reach, 0, 0);
+  P.L.sh.rotation.set(-.15 - sw - .25 * spread, 0, .3 + .95 * spread + Math.sin(sec * .4 + 1) * .03); P.L.el.rotation.set(-.4 + .2 * spread, 0, 0); P.L.wr.rotation.set(-.2, 0, .2);
   const curl = .35 + .25 * s(sec * .6) + (A.clench || 0) * .55; [P.R, P.L].forEach(H => H.fing.forEach(([a, b, c], i) => { a.rotation.x = curl * (.6 + i * .08); b.rotation.x = curl * .9; c.rotation.x = curl * .7; }));
   P.panels.forEach((ch, i) => ch.forEach((j, k) => { j.rotation.x = .1 + walk * .12 + s(sec * .7 - k * .8 + i) * (.025 + walk * .05) * (k + 1) * .5 + spread * .04 * k; }));
   P.tail.forEach((j, i) => { j.rotation.x = .14 + s(sec * .5 - i * .6) * .05; j.rotation.z = s(sec * .37 - i * .5) * .05 + s(A.ph || 0) * .03 * walk; });
@@ -158,7 +158,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     O.atC = (f, s, u) => [c[0] + dir[0] * f + O.side[0] * s, c[1] + u, c[2] + dir[2] * f + O.side[2] * s]; O.th0 = Math.atan2(dir[2], dir[0]) - Math.PI * .9;
     add(new TH.AmbientLight(0x6a7090, .7)); add(new TH.HemisphereLight(0xffe2b8, 0x283048, .85)); const key = add(new TH.PointLight(0xffc880, 2.2, 1100, 1)); key.position.set(...O.atC(220, 90, 200)); const rim = add(new TH.PointLight(0x7fb8ff, 1, 900, 1.1)); rim.position.set(...O.atC(-160, -120, 140));
     /* the Cube, in her stone (green lattice light in the seams), opening like a lock */
-    const K0 = qwQueenKit(O.tier), cm = new TH.MeshStandardMaterial({ map: K0.s.map, normalMap: K0.s.nrm, emissiveMap: K0.s.emi, emissive: 0x6dffa8, emissiveIntensity: 1.1, metalness: .55, roughness: .34, color: 0x8c96b4 });
+    const K0 = qwQueenKit(O.tier), cm = qwRimMat(new TH.MeshStandardMaterial({ map: K0.s.map, normalMap: K0.s.nrm, emissiveMap: K0.s.emi, emissive: 0x6dffa8, emissiveIntensity: 1.5, metalness: .3, roughness: .32, color: 0x9aa2b8 }), { uT: { value: 0 }, uRim: { value: .3 }, uBY: { value: 0 } });
     const cg = O.cube = add(new TH.Group()), bg = new TH.BoxGeometry(21, 21, 21); cg.position.set(c[0], c[1], c[2]); O.blocks = [];
     for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { if (!x && !y && !z) continue; const m = new TH.Mesh(bg, cm), h = [x * 22, y * 22, z * 22]; m.position.set(...h); cg.add(m); O.blocks.push({ m, h, d: [x, y, z], r: Math.sin(x * 3.1 + y * 5.7 + z * 2.3) }); }
     const core = O.core = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,196,100", 1), color: 0xffffff, transparent: true, opacity: 0, blending: AB, depthWrite: false })); core.scale.set(140, 140, 1); cg.add(core); O.coreL = add(new TH.PointLight(0xffc070, 0, 500, 1.2)); O.coreL.position.set(c[0], c[1] + 10, c[2]);
