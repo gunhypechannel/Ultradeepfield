@@ -35,7 +35,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     new TH.TextureLoader().load(advArt(), t => { hm.uniforms.map.value = t; O.holoAsp = t.image ? t.image.width / t.image.height : .62; });
     const holo = O.holo = add(new TH.Mesh(new TH.PlaneGeometry(1, 1), hm)); O.holoH = 30; holo.position.set(O.HP[0], O.HP[1] + 15, O.HP[2]); holo.lookAt(c[0], O.HP[1] + 15, c[2]);
     /* the Queen: plates of Cube stone that fold out of the hologram, a crown of nested squares above */
-    const K = qwStoneKit(O.tier), sm = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc868, emissiveIntensity: 1.1, metalness: .5, roughness: .4, color: 0x9aa4c8, transparent: true, opacity: 0 });
+    const K = qwStoneKit(O.tier), sm = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc868, emissiveIntensity: 1.7, metalness: .45, roughness: .36, color: 0xc4cce6, transparent: true, opacity: 0 });
     O.sm = sm; const Q = O.Q = add(new TH.Group()); Q.position.set(O.HP[0], O.HP[1], O.HP[2]); Q.lookAt(c[0], O.HP[1], c[2]); O.plates = [];
     const frame = (w, t) => { const f = new TH.Group(); const bx = (sx, sz, x, z) => { const m = new TH.Mesh(new TH.BoxGeometry(sx, t, sz), sm); m.position.set(x, 0, z); f.add(m); }; const b = Math.max(.3, w * .045); bx(w, b, 0, w / 2 - b / 2); bx(w, b, 0, -w / 2 + b / 2); bx(b, w - 2 * b, w / 2 - b / 2, 0); bx(b, w - 2 * b, -w / 2 + b / 2, 0); return f; };
     /* a tall figure's silhouette, low to high: the robe widening down, shoulders, the neck and the head */
@@ -43,6 +43,9 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     const lv = []; for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < 1; j++) { const a = prof[i], b = prof[i + 1], k = j / 2; lv.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } lv.push(prof[prof.length - 1]);
     lv.forEach(([y, w], i) => { const f = frame(w, .55); f.userData = { y, sp: (i % 2 ? 1 : -1) * (.025 + (i % 3) * .01), ph: i * .7, off: [Math.sin(i * 2.1) * 12, 4 + i * .6, Math.cos(i * 1.7) * 10] }; Q.add(f); O.plates.push(f); });
     O.crown = []; for (let i = 0; i < 4; i++) { const f = frame(6 + i * 3.2, .3); f.userData = { y: 33 + i * .9, sp: (i % 2 ? 1 : -1) * (.04 + i * .015), crown: 1, off: [0, 10 + i * 3, 0] }; Q.add(f); O.crown.push(f); O.plates.push(f); }
+    /* v2 art pass: a gold light behind her that draws her silhouette, and a warm key light on her as she forms */
+    { const qg = O.qglow = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,190,96", 1), color: 0xffffff, transparent: true, opacity: 0, blending: AB, depthWrite: false })); qg.scale.set(44, 72, 1); qg.position.set(0, 17, -5); Q.add(qg);
+      const ql = O.qlight = add(new TH.PointLight(0xffc070, 0, 220, 1.2)); ql.position.set(...O.at(-34, 36, 30)); const qr = O.qrim = add(new TH.PointLight(0x9fd0ff, 0, 200, 1.2)); qr.position.set(...O.at(24, -30, 34)); }
     /* her mask: the Advisor's face drawn in light on smooth stone */
     const mm = new TH.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: hm.uniforms.map, uA: { value: 0 } }, vertexShader: hm.vertexShader,
       fragmentShader: "uniform sampler2D map; uniform float uA; varying vec2 vUv; void main(){ vec2 uv = vec2(.36 + vUv.x * .28, .7 + vUv.y * .2); vec4 c = texture2D(map, uv); float l = dot(c.rgb, vec3(.3, .59, .11)); vec3 st = vec3(.1, .1, .13) + vec3(1.0, .74, .32) * smoothstep(.35, .8, l); float e = smoothstep(.0, .2, vUv.x) * smoothstep(1.0, .8, vUv.x) * smoothstep(.0, .2, vUv.y) * smoothstep(1.0, .8, vUv.y); gl_FragColor = vec4(st, uA * e); }" });
@@ -65,7 +68,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     if (id === "break") { /* she breaks through: the plates thin, the hologram comes back warm and frightened, then closes again (slow, no flash) */
       const inn = E(cl(u / .12, 0, 1)), out = E(cl((u - .82) / .14, 0, 1)), k = inn * (1 - out); ha = .15 + .85 * k; gold = 1 - k; grid = 1 - k; qa = 1 - .75 * k; O.stut = k; }
     hm.uA.value = ha; hm.uGold.value = gold; hm.uGrid.value = grid; O.sm.opacity = qa; O.mask.material.uniforms.uA.value = qa * (id === "crown" ? E(cl((u - .45) / .3, 0, 1)) : 1);
-    O.Q.visible = qa > .01;
+    O.Q.visible = qa > .01; O.qglow.material.opacity = qa * .5 * (1 - .6 * (O.stut || 0)); O.qlight.intensity = qa * 2.6; O.qrim.intensity = qa * 1.6;
     O.plates.forEach(f => { const d = f.userData, fold = id === "crown" ? E(cl((u - .08 - (d.crown ? .25 : d.y * .006)) / .45, 0, 1)) : (qa > 0 ? 1 : 0), st = 1 - .7 * (O.stut || 0);
       f.position.set(d.off[0] * (1 - fold), d.y + d.off[1] * (1 - fold), d.off[2] * (1 - fold)); f.rotation.y = (d.ph || 0) * (1 - fold) + sec * d.sp * st; });
     /* the lattice: dim, then region by region as she names the Cubes you broke, bright in the end */
@@ -79,6 +82,6 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     { id: "crown", min: 30000, bl: .2, enter: (O) => { try { chrFx(O.au, "rumble"); } catch (e) {} setTimeout(() => { if (G.chr === O) { chrTitle("The Ten Seals · Chapter 5", "The Cube Queen", "The Betrayal of the Advisor"); } }, 9000); }, lines: [QW_L.q2],
       cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.at(-26, 46, 21), O.at(-34, 76, 25), k), l: opnLerp(O.at(0, 0, 20), O.at(0, 0, 19), k), fov: 40 }; } },
     { id: "break", min: 19000, bl: .25, lines: [QW_L.k0, QW_L.k1], cam: (u, e, O) => ({ p: O.at(-26, 42 - u * 4, 24), l: O.at(0, 0, 23), fov: 36 }) },
-    { id: "mission", min: 17000, bl: .3, lines: [QW_L.q3], cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.at(-28, 46, 24), [O.C[0] + O.dir[0] * 900, 760, O.C[2] + O.dir[2] * 900], Math.pow(k, 1.6)), l: opnLerp(O.at(0, 0, 22), [0, 0, 0], k), fov: 42 }; } }
+    { id: "mission", min: 17000, bl: .3, lines: [QW_L.q3], cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.at(-34, 58, 22), [O.C[0] + O.dir[0] * 900, 760, O.C[2] + O.dir[2] * 900], Math.pow(k, 1.6)), l: opnLerp(O.at(0, 0, 18), [0, 0, 0], k), fov: 44 }; } }
   ] };
 function qwPlay(done) { return chrPlay(QW_FILM, { done }); }
