@@ -21,56 +21,65 @@ function qwStoneKit(tier) { if (qwStoneKit.K && qwStoneKit.K.tier === tier) retu
    colossal stone empress with the Advisor's face, more menacing). Code-built and jointed like the other super bosses: dark Cube stone with
    gold lattice seams, bladed shoulders, clawed gauntlets, a stone ponytail, a crown of spikes with orbiting cubes, gold lattice rings and a
    storm of cube fragments. Her face is the painted stone mask (art/queen/face.webp). Motion is slow and anatomical: no size pulsing. ---------- */
-function qwQueenKit(tier) { if (qwQueenKit.K && qwQueenKit.K.tier === tier) return qwQueenKit.K; const N = tier === 2 ? 128 : 256, n = opnNoise(7313), cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
-  const K = { tier }; K.s = opnSurf(N, (u, v) => { const gr = n.fbm(u * 2, v * 2, 6, 4), cr = Math.abs(n.fbm(u * 3 + 7, v * 3 + 1, 5, 3) - .5), seam = cr < .012 ? 1 : cr < .022 ? .45 : 0, g = 30 + gr * 42;
-    return [cl(g), cl(g * .98), cl(g * 1.04), .55 + gr * .35 - seam * .35, cl(255 * seam), cl(178 * seam), cl(70 * seam)]; }, 3, 1); return qwQueenKit.K = K; }
+function qwQueenKit(tier) { if (qwQueenKit.K && qwQueenKit.K.tier === tier) return qwQueenKit.K; const N = tier === 2 ? 256 : 512, n = opnNoise(7313), cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+  /* polished dark stone with hair-thin gold seams, like her painted face (no lava) */
+  const K = { tier }; K.s = opnSurf(N, (u, v) => { const gr = n.fbm(u * 3, v * 3, 6, 4), fine = n.fbm(u * 14, v * 14, 3, 2), cr = Math.abs(n.fbm(u * 2.2 + 7, v * 2.2 + 1, 5, 3) - .5), seam = cr < .006 ? 1 : cr < .011 ? .35 : 0, g = 46 + gr * 40 + fine * 14;
+    return [cl(g), cl(g * .99), cl(g * 1.03), .6 + gr * .25 + fine * .1 - seam * .25, cl(255 * seam), cl(190 * seam), cl(96 * seam)]; }, 2, 1); return qwQueenKit.K = K; }
 function qwQueen(O, AB) { const K = qwQueenKit(O.tier), Q = new TH.Group(), P = {};
-  const stone = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffb848, emissiveIntensity: 1.6, metalness: .3, roughness: .42, color: 0x9a9eae });
-  const armour = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffbf5a, emissiveIntensity: 1.3, metalness: .75, roughness: .3, color: 0x5a5e6c });
-  const gold = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffb040, emissiveIntensity: 1.4, metalness: .95, roughness: .22, color: 0xb08a48 });
+  const stone = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc060, emissiveIntensity: 1.25, metalness: .22, roughness: .3, color: 0xb4b8c4 });
+  const armour = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissiveMap: K.s.emi, emissive: 0xffc060, emissiveIntensity: .9, metalness: .78, roughness: .26, color: 0x50545f });
+  const gold = new TH.MeshStandardMaterial({ map: K.s.map, normalMap: K.s.nrm, emissive: 0xa06a20, emissiveIntensity: .5, metalness: 1, roughness: .2, color: 0xd8a85a });
   const M = (g, m, x, y, z) => { const o = new TH.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); return o; }, G = (x, y, z) => { const g = new TH.Group(); g.position.set(x || 0, y || 0, z || 0); return g; };
-  const lathe = (pts, seg) => new TH.LatheGeometry(pts.map(p => new TH.Vector2(p[0], p[1])), seg);
-  /* robe and body: faceted like cut stone */
-  const robe = M(lathe([[0, -70], [34, -70], [28, -30], [20, 0], [12, 20]], 8), stone); robe.scale.z = .72; Q.add(robe);
+  const lathe = (pts, seg, fold) => { const g = new TH.LatheGeometry(pts.map(p => new TH.Vector2(p[0], p[1])), seg); if (fold) { const a = g.attributes.position, y0 = pts[0][1], y1 = pts[pts.length - 1][1];
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), an = Math.atan2(z, x), k = 1 + fold * Math.sin(an * 13) * Math.pow((y1 - y) / (y1 - y0), 1.4); a.setX(i, x * k); a.setZ(i, z * k); } g.computeVertexNormals(); } return g; };
+  const plate = (pts, depth, m) => { const sh = new TH.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); const g = new TH.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: .5, bevelSize: .45, bevelSegments: 2 }); g.translate(0, 0, -depth / 2); return new TH.Mesh(g, m); };
+  /* the robe: draped stone, folds deepening to the hem */
+  const robe = M(lathe([[0, -74], [36, -74], [31, -40], [24, -10], [17, 10], [11, 22]], 48, .07), stone); robe.scale.z = .78; Q.add(robe);
   const body = G(0, 20, 0); Q.add(body); P.body = body;
-  const torso = M(lathe([[0, 0], [10, 0], [14, 14], [17, 28], [19, 38], [8, 46], [0, 47]], 6), armour); torso.scale.z = .66; body.add(torso);
-  const gem = M(new TH.OctahedronGeometry(3.4, 0), gold, 0, 30, 11); gem.scale.set(.8, 1.4, .5); body.add(gem);
-  for (let i = 0; i < 4; i++) { const st = M(new TH.BoxGeometry(22 - i * 3, 1.1, 1.2), gold, 0, 10 + i * 6, 9.6 - i * .4); body.add(st); }
-  /* shoulders: three blades a side, gold edged */
-  [-1, 1].forEach(sd => { for (let i = 0; i < 3; i++) { const b = M(new TH.ConeGeometry(3.4 - i * .6, 26 - i * 5, 4), i === 0 ? armour : gold); b.position.set(sd * (17 + i * 3), 44 + i * 3, -2 - i * 2); b.rotation.z = -sd * (.55 + i * .28); b.rotation.x = -.2; body.add(b); } });
-  /* arms: shoulder, elbow, wrist joints; four clawed fingers of two segments each */
-  const arm = sd => { const sh = G(sd * 19, 40, 0); body.add(sh); const up = M(new TH.CylinderGeometry(4.4, 3.6, 26, 6), armour, 0, -13, 0); sh.add(up);
-    const pad = M(new TH.DodecahedronGeometry(6.4, 0), armour, 0, -1, 0); pad.scale.set(1.15, .8, 1); sh.add(pad);
-    const el = G(0, -26, 0); sh.add(el); const fo = M(new TH.CylinderGeometry(3.6, 3, 24, 6), stone, 0, -12, 0); el.add(fo);
-    for (let i = 0; i < 3; i++) { const sp = M(new TH.ConeGeometry(1, 7, 4), gold, sd * 3.2, -6 - i * 6, -1.5); sp.rotation.z = -sd * 1.2; el.add(sp); }
-    const wr = G(0, -24, 0); el.add(wr); const palm = M(new TH.BoxGeometry(7, 7.5, 2.6), armour, 0, -4, 0); wr.add(palm); const fing = [];
-    for (let f = 0; f < 4; f++) { const k1 = G(-2.6 + f * 1.75, -7.5, 0); wr.add(k1); const s1 = M(new TH.CylinderGeometry(.75, .6, 5, 5), stone, 0, -2.5, 0); k1.add(s1);
-      const k2 = G(0, -5, 0); k1.add(k2); const cl = M(new TH.ConeGeometry(.62, 6.5, 5), gold, 0, -3.2, 0); k2.add(cl); fing.push([k1, k2]); }
-    const th = G(sd * -3.8, -3, 1); wr.add(th); const tc = M(new TH.ConeGeometry(.8, 6, 5), gold, 0, -3, 0); th.add(tc); th.rotation.z = sd * .9;
-    return { sh, el, wr, fing }; };
+  const torso = M(lathe([[0, -2], [10.5, -2], [9, 6], [12.5, 18], [15.5, 30], [17.5, 38], [9, 46], [0, 47]], 28), stone); torso.scale.z = .64; body.add(torso);
+  /* armour: breastplate in two layers, a gorget, a belt, faulds over the hips */
+  const bp = plate([[-12, 36], [12, 36], [14, 24], [0, 6], [-14, 24]], 2.2, armour); bp.position.set(0, 0, 7.4); bp.rotation.x = -.08; body.add(bp);
+  const bp2 = plate([[-6, 33], [6, 33], [7, 25], [0, 15], [-7, 25]], 1.6, gold); bp2.position.set(0, 0, 9.4); bp2.rotation.x = -.08; body.add(bp2);
+  const gem = M(new TH.OctahedronGeometry(2.4, 0), gold, 0, 27, 11); gem.scale.set(.8, 1.5, .5); body.add(gem);
+  const gor = M(new TH.TorusGeometry(7.4, 1.8, 10, 28, Math.PI * 1.25), armour, 0, 44, 0); gor.rotation.set(Math.PI / 2, 0, -Math.PI * .125 - Math.PI / 2); body.add(gor);
+  const belt = M(new TH.TorusGeometry(10.6, .9, 8, 40), gold, 0, 2, 0); belt.rotation.x = Math.PI / 2; belt.scale.y = .66; body.add(belt);
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * .42, f = plate([[-3.6, 0], [3.6, 0], [3, -13], [0, -16], [-3, -13]], .9, i % 2 ? armour : stone); f.position.set(Math.sin(a) * 11.6, 0, Math.cos(a) * 8); f.rotation.set(-.32, a, 0); body.add(f); }
+  /* shoulders: layered pauldrons, swept-back blades */
+  [-1, 1].forEach(sd => { const pg = G(sd * 18, 41, -.5); body.add(pg); for (let i = 0; i < 3; i++) { const pl = M(new TH.SphereGeometry(7.6 - i * 1.3, 18, 10, 0, TAU, 0, Math.PI * .5), i === 1 ? gold : armour, sd * i * 1.6, -i * 2.8, 0); pl.scale.set(1.15, .55, 1); pl.rotation.z = -sd * (.38 + i * .16); pg.add(pl); }
+    for (let i = 0; i < 3; i++) { const b = M(new TH.ConeGeometry(1.6 - i * .3, 30 - i * 6, 4), i === 1 ? gold : armour); b.position.set(sd * (3 + i * 2.6), 6 + i * 2, -4 - i * 2.4); b.rotation.set(-.42, 0, -sd * (.38 + i * .22)); b.scale.z = .35; pg.add(b); } });
+  /* arms: smooth limbs, armoured forearms, clawed hands */
+  const arm = sd => { const sh = G(sd * 19.5, 38.5, 0); body.add(sh); sh.add(M(new TH.CylinderGeometry(4.1, 3.3, 26, 16), stone, 0, -13, 0));
+    const el = G(0, -26, 0); sh.add(el); el.add(M(new TH.SphereGeometry(3.9, 14, 10), armour)); el.add(M(new TH.CylinderGeometry(3.7, 3, 22, 14), armour, 0, -11.5, 0));
+    const rim = M(new TH.TorusGeometry(3.35, .45, 6, 20), gold, 0, -21.5, 0); rim.rotation.x = Math.PI / 2; el.add(rim);
+    for (let i = 0; i < 3; i++) { const sp = M(new TH.ConeGeometry(.7, 7, 4), gold, sd * 3.3, -5 - i * 6, -1.6); sp.rotation.z = -sd * 1.25; el.add(sp); }
+    const wr = G(0, -23, 0); el.add(wr); const palm = M(new TH.BoxGeometry(6.6, 7, 2.4), armour, 0, -3.8, 0); wr.add(palm); const fing = [];
+    for (let f = 0; f < 4; f++) { const k1 = G(-2.4 + f * 1.6, -7.2, 0); wr.add(k1); k1.add(M(new TH.CylinderGeometry(.68, .58, 5, 8), stone, 0, -2.5, 0));
+      const k2 = G(0, -5, 0); k1.add(k2); k2.add(M(new TH.ConeGeometry(.6, 7, 8), gold, 0, -3.5, 0)); fing.push([k1, k2]); }
+    const th = G(sd * -3.6, -2.6, 1); wr.add(th); th.add(M(new TH.ConeGeometry(.78, 6.4, 8), gold, 0, -3.2, 0)); th.rotation.z = sd * .9; return { sh, el, wr, fing }; };
   P.R = arm(-1); P.L = arm(1);
-  /* head: stone skull, the painted face as her mask, a ponytail of stone segments, a crown of spikes and orbiting cubes */
-  const neck = G(0, 47, 0); body.add(neck); P.neck = neck; neck.add(M(new TH.CylinderGeometry(4.2, 5, 9, 8), stone, 0, 3, 0));
+  /* head: the painted stone face on a stone skull; a ponytail of tapering stone; the crown */
+  const neck = G(0, 46, 0); body.add(neck); P.neck = neck; neck.add(M(new TH.CylinderGeometry(4, 4.8, 9, 16), stone, 0, 3, 0));
   const head = G(0, 8, 0); head.scale.setScalar(1.45); neck.add(head); P.head = head;
-  const skull = M(new TH.SphereGeometry(8.2, 14, 12), stone, 0, 6, -1.2); skull.scale.set(.9, 1.12, .95); head.add(skull);
-  const fm = new TH.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffffff, opacity: 1 }); fm.color.setRGB(1.7, 1.6, 1.5); new TH.TextureLoader().load("art/queen/face.webp", t => { fm.map = t; fm.needsUpdate = true; });
-  const face = M(new TH.CylinderGeometry(9.6, 9.6, 23, 24, 1, true, -.95, 1.9), fm, 0, 5.5, -1.6); head.add(face); P.face = face; P.fm = fm;
+  const skull = M(new TH.SphereGeometry(8.2, 24, 18), stone, 0, 6, -1.2); skull.scale.set(.9, 1.12, .95); head.add(skull);
+  /* her face: the stone mask; uK turns her gold to the Advisor's blue when the real Advisor breaks through (same face, so nothing pops) */
+  const fm = new TH.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: null }, uA: { value: 1 }, uK: { value: 0 }, uT: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D map; uniform float uA, uK, uT; varying vec2 vUv; void main(){ float j = uK * .004 * sin(floor(vUv.y * 40.0) * 7.0 + uT * 3.0); vec4 c = texture2D(map, vUv + vec2(j, 0.0)); vec3 col = c.rgb * 1.55;\n float l = dot(c.rgb, vec3(.3, .59, .11)), warm = smoothstep(.06, .22, c.r - c.b) * smoothstep(.22, .5, l);\n vec3 keep = vec3(l * .55, l * 1.0, l * 1.6) * 1.5 + vec3(.04, .1, .18) * warm; col = mix(col, mix(col * vec3(.82, .9, 1.04), keep, warm), uK);\n col *= 1.0 - uK * .06 * (.5 + .5 * sin(vUv.y * 300.0 + uT * 2.0)); gl_FragColor = vec4(col, c.a * uA); }" });
+  new TH.TextureLoader().load("art/queen/face.webp", t => { fm.uniforms.map.value = t; });
+  const face = M(new TH.CylinderGeometry(9.6, 9.6, 23, 32, 1, true, -.95, 1.9), fm, 0, 5.5, -1.6); head.add(face); P.face = face; P.fm = fm;
   const tail = [], tg = G(0, 10, -7); head.add(tg); let par = tg;
-  for (let i = 0; i < 6; i++) { const s = M(new TH.BoxGeometry(5.2 - i * .6, 6, 3.4 - i * .3), stone, 0, -3, -1); const j = G(0, i ? -5.6 : 0, i ? -.6 : 0); par.add(j); j.add(s); tail.push(j); par = j; } P.tail = tail; tg.rotation.x = .5;
-  const crown = G(0, 16, -.5); head.add(crown); P.crown = crown; const band = M(new TH.TorusGeometry(8.6, .9, 6, 18), gold); band.rotation.x = Math.PI / 2; crown.add(band);
-  for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU, h = i === 0 ? 22 : 8 + ((i * 7) % 5) * 2.6, sp = M(new TH.ConeGeometry(1.3, h, 4), i % 2 ? armour : gold); sp.position.set(Math.sin(a) * 8.6, h / 2, Math.cos(a) * 8.6); sp.rotation.set(Math.cos(a) * .25, 0, -Math.sin(a) * .25); crown.add(sp); }
+  for (let i = 0; i < 7; i++) { const r0 = 2.8 - i * .32, s = M(new TH.CylinderGeometry(r0, r0 - .3, 5.6, 10), stone, 0, -2.8, -.6); const j = G(0, i ? -5.2 : 0, i ? -.5 : 0); par.add(j); j.add(s); tail.push(j); par = j; } P.tail = tail; tg.rotation.x = .5;
+  const crown = G(0, 16, -.5); head.add(crown); P.crown = crown; const band = M(new TH.TorusGeometry(8.6, .8, 8, 32), gold); band.rotation.x = Math.PI / 2; crown.add(band);
+  for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU, h = i === 0 ? 22 : 8 + ((i * 7) % 5) * 2.6, sp = M(new TH.ConeGeometry(1.2, h, 4), i % 2 ? armour : gold); sp.position.set(Math.sin(a) * 8.6, h / 2, Math.cos(a) * 8.6); sp.rotation.set(Math.cos(a) * .25, 0, -Math.sin(a) * .25); crown.add(sp); }
   P.orb = []; for (let i = 0; i < 7; i++) { const c = M(new TH.BoxGeometry(3, 3, 3), i % 2 ? gold : armour); crown.add(c); P.orb.push(c); }
-  /* gold eyes: a soft light over the painted eyes */
-  P.eyes = [-1, 1].map(sd => { const e = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,200,90", 1), color: 0xffffff, transparent: true, opacity: .8, blending: AB, depthWrite: false })); e.scale.set(4.2, 3, 1); e.position.set(sd * 3.3, 7.6, 8.4); head.add(e); return e; });
-  /* the lattice rings and their square glyphs */
-  P.rings = [[78, .35, .2], [104, .28, -.32]].map(([r, tb, tilt], k) => { const g = G(0, 40, 0); Q.add(g); const ring = M(new TH.TorusGeometry(r, tb, 6, 96), gold); ring.rotation.x = Math.PI / 2; g.add(ring);
-    for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + k, fr = new TH.Group(); [[0, 3.2], [0, -3.2], [3.2, 0], [-3.2, 0]].forEach(([x, z]) => { const b = M(new TH.BoxGeometry(x ? .7 : 7, .7, z ? .7 : 7), gold, x, 0, z); fr.add(b); }); fr.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); fr.rotation.set(Math.PI / 4, a, 0); g.add(fr); }
+  P.eyes = [-1, 1].map(sd => { const e = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,200,90", 1), color: 0xffffff, transparent: true, opacity: .8, blending: AB, depthWrite: false })); e.scale.set(3.6, 2.6, 1); e.position.set(sd * 3.3, 7.6, 8.4); head.add(e); return e; });
+  P.rings = [[78, .3, .2], [104, .24, -.32]].map(([r, tb, tilt], k) => { const g = G(0, 40, 0); Q.add(g); const ring = M(new TH.TorusGeometry(r, tb, 6, 128), gold); ring.rotation.x = Math.PI / 2; g.add(ring);
+    for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + k, fr = new TH.Group(); [[0, 3.2], [0, -3.2], [3.2, 0], [-3.2, 0]].forEach(([x, z]) => { fr.add(M(new TH.BoxGeometry(x ? .6 : 7, .6, z ? .6 : 7), gold, x, 0, z)); }); fr.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); fr.rotation.set(Math.PI / 4, a, 0); g.add(fr); }
     g.rotation.z = tilt; return g; });
-  /* the storm of cube fragments */
   const N = O.tier === 2 ? 90 : 170, im = new TH.InstancedMesh(new TH.BoxGeometry(1, 1, 1), armour, N), r = rnd(9191); P.frag = []; P.fim = im;
   for (let i = 0; i < N; i++) P.frag.push({ a: r() * TAU, rr: 52 + r() * 80, y: -40 + r() * 150, s: 1.2 + r() * 3.6, w: (.02 + r() * .05) * (r() < .5 ? -1 : 1), sp: r() * TAU });
   Q.add(im); P.m4 = new TH.Matrix4(); P.q4 = new TH.Quaternion(); P.e4 = new TH.Euler(); P.v4 = new TH.Vector3(); P.s4 = new TH.Vector3();
-  const back = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,186,90", 1), color: 0xffffff, transparent: true, opacity: .55, blending: AB, depthWrite: false })); back.scale.set(190, 230, 1); back.position.set(0, 30, -40); Q.add(back); P.back = back;
+  const back = new TH.Sprite(new TH.SpriteMaterial({ map: glowTex("255,186,90", 1), color: 0xffffff, transparent: true, opacity: .5, blending: AB, depthWrite: false })); back.scale.set(190, 230, 1); back.position.set(0, 30, -40); Q.add(back); P.back = back;
   Q.userData.P = P; return Q; }
 function qwQueenPose(Q, sec, A) { const P = Q.userData.P, s = Math.sin, E = chrE, reach = A.reach || 0, spread = A.spread || 0;
   /* breathing as a slow rise and fall of the chest (rotation only), the head turning a little, the ponytail swaying */
@@ -104,9 +113,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     O.holo = add(new TH.Mesh(new TH.PlaneGeometry(1, 1), hm)); O.holoH = 30; O.holo.position.set(O.HP[0], O.HP[1] + 15, O.HP[2]);
     /* the Queen, rising out of the Cube; facing the side we watch from */
     const Q = O.Q = qwQueen(O, AB); Q.position.set(c[0], c[1] - 150, c[2]); Q.rotation.y = Math.atan2(dir[0], dir[2]); Q.scale.setScalar(1.25); Q.visible = false; add(Q);
-    O.qface = O.qfaceAdv = null; /* the Advisor's face over hers in the breakthrough */
-    const am = new TH.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, color: 0xffffff }); new TH.TextureLoader().load(advArt(), t => { t.repeat.set(.5, .17); t.offset.set(.42, .78); am.map = t; am.needsUpdate = true; });
-    const af = O.advFace = new TH.Mesh(new TH.CylinderGeometry(9.7, 9.7, 23, 24, 1, true, -.95, 1.9), am); af.position.set(0, 5.5, -1.5); Q.userData.P.head.add(af);
+
     /* the lattice: threads from the Cube out across the galaxy */
     const r = rnd(7707), N = 48, pos = new Float32Array(N * 6), col = new Float32Array(N * 6); O.thr = [];
     for (let i = 0; i < N; i++) { const a = r() * TAU, d = 220 + r() * 620, p = [c[0] + Math.cos(a) * d, c[1] + (r() - .5) * 60, c[2] + Math.sin(a) * d]; pos.set([c[0], c[1], c[2], p[0], p[1], p[2]], i * 6); O.thr.push({ t: r() }); }
@@ -126,7 +133,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     /* the Queen rises */
     const Q = O.Q, rise = id === "rise" ? E(cl((u - .05) / .75, 0, 1)) : id === "break" || id === "roar" ? 1 : 0; Q.visible = rise > 0; Q.position.y = c[1] - 150 + 150 * rise - 30;
     if (Q.visible) qwQueenPose(Q, sec, { reach: id === "break" ? .2 : id === "roar" ? 0 : .8 * E(cl((u - .45) / .4, 0, 1)), spread: id === "roar" ? E(cl(u / .5, 0, 1)) : 0, storm: id === "roar" ? 1 : rise * .4, down: id === "break" ? .5 : 0, clench: id === "roar" ? E(cl((u - .6) / .3, 0, 1)) : 0 });
-    const ab = id === "break" ? E(cl((u - .1) / .12, 0, 1)) * (1 - E(cl((u - .78) / .14, 0, 1))) : 0; O.advFace.material.opacity = ab * .92; Q.userData.P.fm.opacity = 1 - ab * .85; Q.userData.P.eyes.forEach(e => { e.material.opacity *= 1 - ab; });
+    const ab = id === "break" ? E(cl((u - .1) / .12, 0, 1)) * (1 - E(cl((u - .78) / .14, 0, 1))) : 0; { const P = Q.userData.P; P.fm.uniforms.uK.value = ab; P.fm.uniforms.uT.value = sec; P.eyes.forEach(e => { e.material.color.setRGB(1 - .6 * ab, 1 - .05 * ab, 1 + .9 * ab); }); } /* the real Advisor breaks through inside her own face: the gold turns her blue, then floods back */
     /* the lattice */
     const lit = { brief: .12, turn: .3, crack: .55, rise: 1, break: .5, roar: 1 }[id], C = O.lcol, bl = id === "roar" ? 1.4 : 1;
     O.thr.forEach((x, i) => { const on = x.t < lit ? 1 : .1, w = Math.min(1.4, (.55 + .45 * Math.sin(sec * .6 + i)) * on * bl); C.set([1 * w, .72 * w, .3 * w, .5 * w, .35 * w, .12 * w], i * 6); }); O.lg.attributes.color.needsUpdate = true;
@@ -137,7 +144,7 @@ const QW_FILM = { n: "The Witness", col: "#e8b860", cls: "open", iso: 1, /* its 
     { id: "crack", min: 13000, bl: .3, enter: (O) => { try { chrFx(O.au, "rumble"); } catch (e) {} }, lines: [QW_L.q2], cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.atC(150, 60, 30), O.atC(200, 80, 10), k), l: opnLerp(O.at(0, 0, 18), [O.C[0], O.C[1] + 10, O.C[2]], k), fov: 44 }; } },
     { id: "rise", min: 16000, bl: .3, enter: (O) => { G.qwBoss = 1; try { bossTheme(); } catch (e) {} try { chrFx(O.au, "rumble"); } catch (e) {} setTimeout(() => { if (G.chr === O) chrTitle("The Ten Seals · Chapter 5", "The Cube Queen", "The Betrayal of the Advisor"); }, 9500); },
       cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.atC(170, 40, -10), O.atC(240, 70, 0), k), l: opnLerp([O.C[0], O.C[1] + 20, O.C[2]], [O.C[0], O.C[1] + 62, O.C[2]], k), fov: 50 }; } },
-    { id: "break", min: 10000, bl: .3, lines: [QW_L.k1], cam: (u, e, O) => ({ p: O.atC(112 - u * 6, 10, 78), l: O.atC(14, 0, 76), fov: 30 }) },
+    { id: "break", min: 10000, bl: .3, lines: [QW_L.k1], cam: (u, e, O) => ({ p: O.atC(124 - u * 18, 12 - u * 4, 79), l: O.atC(14, 0, 76), fov: 30 }) },
     { id: "roar", min: 13000, bl: .3, lines: [QW_L.q3], enter: (O) => { setTimeout(() => { if (G.chr === O) { qwRoar(O.au); chrTitle("Battle for the Cube", "Face the Cube Queen", "Rally your alliance"); } }, 7600); },
       cam: (u, e, O) => { const k = chrE(u); return { p: opnLerp(O.atC(140, 18, 66), O.atC(250, -36, 80), k), l: opnLerp(O.atC(10, 0, 78), O.atC(0, 0, 60), k), fov: 46 }; } }
   ] };
