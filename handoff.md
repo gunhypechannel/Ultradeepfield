@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1257** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1258** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1536,3 +1536,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - **Cube Queen (branch `wip-cube-queen`, NOT released; 2026-12-20)**: `tools/patches/q1_witness.js` + `q2_fight.js`, wired by `pq1_wire.py` (listed as `q1` in that branch's rebuild.sh only). Owner-approved direction "Two Echoes"; owner chose the alt form from concept art (ElevenLabs flow TumT1RnPLik1UQ1syuxq; concept A; face close-up at docs/art/queen/face.webp). `qwGoddess` is a code-sculpted doomsday goddess (skeleton, two-bone leg IK `qwLegIK`, rim-aura materials `qwRimMat`, halo, embers, lightning, smoke); `QW_FILM` / `qwPlay()` is The Witness (~94 s: briefing, turn, the Cube cracks, she rises to the boss theme, descends a spiral of stair cubes `qwStair`, the Advisor breaks through inside her stone face (uK), roar `qwRoar` + footsteps `qwStep`, the call to fight). Her fight: WIP-only Titan unit `pn_cq` (PN_BY.cq / PN_ANIM.cq / CPROF / AL clones of qtz, not in PN_DEF so never on the map), drawn as a live puppet via a pnPupLive hook; Lab stress test "Titan · The Cube Queen". Clips for her lines are on udf-media branch `wip-cube-queen`. Preview renders: tools/film/cap3.py with FILMJS="qwPlay()" (load only QW_L voices or it stalls ~10 min).
 
 - v1256 (Cube Queen breadcrumbs, last three from section 8, live): lattice silhouette around the Cube for ~7 s every 47 min during a Battle for the Cube (qlSil, child of W.nexus); two-frame geometric flicker of the Advisor portrait during Cube Devastation (once per 20 min); "An older copy of this record" under The Last Eclipse (a_2) from day 7 together, text only.
+- v1257 fix: Twin Suns aura card rendered a solid orange square on iPhone (rotateX ring + shared spin animation); its tilted ring is now a flat ellipse with no 3D transform.
