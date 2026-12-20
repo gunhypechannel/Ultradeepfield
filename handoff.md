@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1258** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1260** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1537,3 +1537,5 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 - v1256 (Cube Queen breadcrumbs, last three from section 8, live): lattice silhouette around the Cube for ~7 s every 47 min during a Battle for the Cube (qlSil, child of W.nexus); two-frame geometric flicker of the Advisor portrait during Cube Devastation (once per 20 min); "An older copy of this record" under The Last Eclipse (a_2) from day 7 together, text only.
 - v1257 fix: Twin Suns aura card rendered a solid orange square on iPhone (rotateX ring + shared spin animation); its tilted ring is now a flat ellipse with no 3D transform.
+- v1258 THE CUBE QUEEN RELEASED (owner: "release it all"): q1_witness/q2_fight/q3_more/q4_release.js wired by p1258_wire.py; art docs/art/queen; voices merged to udf-media main (ff from wip-cube-queen). Players: she wakes after the first Eclipse (eclDone() >= 1, Nov 2028), when The Witness plays once (S.qwSeen). Owner: Battle Lab row "The Cube Queen" (Reveal / Unbound / The Fall / Light) + stress tests for both forms. Still to build before the Eclipse: her place on the map (PN_DEF hookup touches the Titan lists, cosmetics and chronicle, so it needs its own gated pass) and the Choice endings (new lines need recording).
+- v1259 Locker flicker on Android: corona cards no longer animate box-shadow/filter (static glow), the overlay turns without mix-blend-mode, cards are contain:paint, and the map's shader warm-up waits while cosmetic previews are on screen.
