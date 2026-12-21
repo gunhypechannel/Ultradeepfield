@@ -12141,7 +12141,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1261;
+const GAME_V = 1262;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -27022,9 +27022,9 @@ function cubeCrestOverlay(W, T) {
   const p = W.nexus.userData.core.getWorldPosition(V3); p.y += 2.2 * W.nexus.scale.y; const dist = W.camera.position.distanceTo(p); p.project(W.camera); // just above the Cube's top
   if (p.z >= 1 || Math.abs(p.x) > 1.15 || Math.abs(p.y) > 1.15) { el.style.display = "none"; el.dataset.why = "off"; return; }
   const cv = $("#galaxy3d"), w = cv.clientWidth, h = cv.clientHeight, k = (h / 2) / Math.tan(W.camera.fov * Math.PI / 360), want = k * 3 * W.nexus.scale.x / dist;
-  const css = want < 72 ? 60 : want < 100 ? 84 : want < 132 ? 116 : 148, n = crestNo(hid), bmp = crestBitmap(n, css); if (!bmp) { el.style.display = "none"; el.dataset.why = "loading"; return; }
+  const css = 46, fadeK = clamp((want - 70) / 70, 0, 1), n = crestNo(hid), bmp = crestBitmap(n, css); if (fadeK <= 0) { el.style.display = "none"; el.dataset.why = "far"; return; } if (!bmp) { el.style.display = "none"; el.dataset.why = "loading"; return; }
   if (el._k !== n + "|" + bmp.width) { el._k = n + "|" + bmp.width; el.width = bmp.width; el.height = bmp.height; el.getContext("2d").drawImage(bmp, 0, 0); el.style.width = el.style.height = css + "px"; }
-  el.style.display = ""; el.dataset.why = ""; el.style.transform = `translate(${Math.round((p.x * .5 + .5) * w - css / 2)}px,${Math.round((-p.y * .5 + .5) * h - css / 2)}px)`; } // whole pixels: no sub-pixel blur
+  el.style.display = ""; el.dataset.why = ""; el.style.opacity = (.25 + .75 * fadeK).toFixed(2); el.style.transform = `translate(${Math.round((p.x * .5 + .5) * w - css / 2)}px,${Math.round((-p.y * .5 + .5) * h - css / 2)}px)`; } // whole pixels: no sub-pixel blur
 function overlay3D(W, fx, w, h, dpr, t, T) {
   const ctx = fx.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (W.cam.cine || W.cam.live) { W.hits = []; G3.moves = []; return; } // v93 cinematic (and v98 live event): a clean shot, no labels or markers
@@ -38663,6 +38663,7 @@ function cineDirect(b, t, T, W, H) { const P = b.lastP; if (!P || !P.length || !
   if (b.done) return;
   if (b.ending || T >= b.end - .05) { if (C.fin) return; C.fin = 1; shot(ctr((b.res && b.res.winner) || "a") || [W / 2, H / 2], 1.3, 6000, "fin"); return; } /* act three: the winner */
   if (b.focus && t < b.focus.until) return;
+  if (b.fmS) { b.focus = { s: 1, x: .5, y: .5, until: t + 4000, cine: "wide" }; return; } /* v1262 a joint strike in formation stays on the wide shot: no cuts in and out */
   if (b.intro > 0) return; /* v1121 no opening zoom on each fleet */ /* act one: each fleet */
   if (C.n % 3 === 2) { b.focus = { s: 1, x: .5, y: .5, until: t + 2000, cine: "wide" }; C.n++; return; }
   for (const m of b.bmA || []) { const u = (T - m.t0) / BMV_DUR[m.a]; if (u > -.4 && u < .4) { b.focus = { s: 1, x: .5, y: .5, until: t + (m.sig ? 4200 : 2600), cine: "boss" }; C.n++; return; } } /* v681 */
@@ -43067,19 +43068,38 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   /* v60 depth: every squadron flies on its own depth plane. Far ones are smaller and sit behind a layer of haze, near ones are
      bigger and brighter, so a crowded 10 vs 10 fight opens out in depth instead of piling into one strip */
   if (!b.z) b.z = Q.map((q, i) => q.k === "worldbreaker" || (CRC_U[q.k] && bHero(q.k)) || (PN_FX[q.k] && !PN_FX[q.k][5]) /* v928 */ ? .98 : q.role === "station" || q.role === "turret" ? .78 : ((hash(q.k + "|" + i + "|" + q.side) % 1000) / 1000) * .9 + .05);
-  let alive = 0; Q.forEach((q, i) => { if (b.n[i] > 0 && !(pos[i].fl & 6)) alive++; });
+  let alive = 0, all0 = 0; Q.forEach((q, i) => { if (b.n[i] > 0 && !(pos[i].fl & 6)) alive++; if ((b.n[i] > 0 || (pos[i].fl & 4)) && !(pos[i].fl & 2)) all0++; }); /* v1262 the whole force, allies on their way included */
   /* v738 wide screens (a computer): ships and their effects are sized from the field's height, not its width, so a landscape window no longer blows every hull up (a Cube Destroyer filled the whole field) */
   const wdk = b.wdk = clamp(H * .8 / W, .4, 1);
-  if (b.al0 == null && alive) b.al0 = alive; const alive0 = b.al0 || alive; /* v1039 sized from the forces at the start */ const crowd = clamp(Math.sqrt(22 / Math.max(22, alive0)), .46, .92), fitOf = sd => (b.fitS && b.fitS[sd]) || b.fit || crowd, zy = (bot - top) * (alive0 > 30 ? .27 : .14), busy = alive0 > 30; // v75: the fit scale (below) sizes every ship to the free space
+  if (b.al0 == null && alive) b.al0 = Math.max(alive, all0); const alive0 = b.al0 || alive; /* v1039 sized from the forces at the start */ const crowd = clamp(Math.sqrt(22 / Math.max(22, alive0)), .46, .92), fitOf = sd => (b.fitS && b.fitS[sd]) || b.fit || crowd, zy = (bot - top) * (alive0 > 30 ? .27 : .14), busy = alive0 > 30; // v75: the fit scale (below) sizes every ship to the free space
   // squadrons of the same type from different commanders share a position in the simulation: fan them apart on screen
   if (!b.jx) { b.jx = Q.map((q, i) => (hash("jx" + i + q.own) % 1000) / 1000 - .5); b.jy = Q.map((q, i) => (hash("jy" + i + q.own) % 1000) / 1000 - .5); b.jitA = 0; }
   b.jitA += (clamp(((b.al0 || alive) - 16) / 24, 0, 1) - b.jitA) * Math.min(1, real / 1500);
   const scr = pos.map((p, i) => ({ x: X(p.x + b.jx[i] * (11 + 5 * b.jitA) * Math.max(.35, b.jitA)), y: Y(p.y + b.jy[i] * (7 + 3 * b.jitA) * Math.max(.35, b.jitA)) + Math.sin(t * .0016 + i * 1.7) * 1.4 * d + (b.z[i] - .5) * zy, s: fitOf(Q[i].side) * (.66 + .54 * (Q[i].k === "worldbreaker" || BOSSK[Q[i].k] ? ((b.zL || (b.zL = {}))[i] != null ? b.zL[i] : (b.zL[i] = b.z[i])) : b.z[i])) * wdk * (Q[i].k === "worldbreaker" && W > H * 1.4 ? 1.35 : 1) })); /* v1142 a giant keeps its size; the Cube Destroyer stands larger on a wide screen */
+  /* v1262 formations against a boss (owner: "no sense of formations, things sliding back and forth"): the side fighting a boss holds a
+     neat formation on its own half, small hulls in the front rank facing the boss and capital ships behind, one slot per squadron given
+     once for the whole force (allies still to come included), so arrivals never reshuffle it. Each formation keeps a slow drift; the
+     simulation's lunges no longer slide it back and forth. The Cube Destroyer, stations and giants keep their own places. */
+  try { const bossSd = b.superSide || (Q.some(q => q.side === "d" && BOSSK[q.k]) ? "d" : Q.some(q => q.side === "a" && BOSSK[q.k]) ? "a" : null);
+    if (bossSd && !b.fmOff) { const me = bossSd === "a" ? "d" : "a";
+      if (!b.fmS) { const L = Q.map((q, i) => i).filter(i => Q[i].side === me && !(pos[i].fl & 2) && Q[i].k !== "worldbreaker" && Q[i].role !== "station" && Q[i].role !== "turret" && !BOSSK[Q[i].k] && !TITAN_LEN[Q[i].k] && !(MON[Q[i].k]));
+        if (L.length < 6 || new Set(Q.filter(q => q.side === me).map(q => q.own)).size < 2) b.fmOff = 1; else { /* only joint strikes: a commander's own fights keep their look */ const E = Q.map((q, i) => i).filter(i => Q[i].side === bossSd), mx = a => a.reduce((s, i) => s + scr[i].x, 0) / a.length, my = a => a.reduce((s, i) => s + scr[i].y, 0) / a.length;
+          const dx = mx(L) - mx(E), dy = my(L) - my(E), vert = Math.abs(dy) >= Math.abs(dx) * .8 || H > W * 1.1, n = L.length;
+          L.sort((i, j) => bLen(Q[i].k) - bLen(Q[j].k) || i - j);
+          const cols = vert ? (n > 8 ? 4 : 3) : Math.ceil(Math.sqrt(n * 1.4)), rows = Math.ceil(n / cols), slot = {};
+          L.forEach((i, k) => { const r = Math.floor(k / cols), c = k % cols, inRow = Math.min(cols, n - r * cols), off = (cols - inRow) / 2 + (r % 2 ? .25 : -.25) * (inRow === cols ? 1 : 0);
+            slot[i] = [(c + .5 + off) / cols, rows > 1 ? r / (rows - 1) : .5]; });
+          if (b.fitS && b.fitS[me]) b.fitS[me] *= .82; /* the ranks fit their slots */ b.fmS = { me, slot, vert, front: vert ? (dy > 0 ? 1 : -1) : (dx > 0 ? 1 : -1), W, top, bot }; } }
+      const F = b.fmS; if (F) { const top = F.top, bot = F.bot, W = F.W, fh = bot - top; /* held from the first frame: the field may tighten later, the formation does not move */
+        for (const i in F.slot) { const [u, v] = F.slot[i], ii = +i, dr = Math.sin(t * .00035 + ii * 1.9) * W * .006, dz = Math.cos(t * .0003 + ii * 1.3) * fh * .004; let sx, sy;
+          if (F.vert) { const y0 = F.front > 0 ? top + fh * .47 : top + fh * .04, y1 = F.front > 0 ? bot - fh * .035 : top + fh * .53; sx = W * .07 + u * W * .86; sy = F.front > 0 ? y0 + v * (y1 - y0) : y1 - v * (y1 - y0); }
+          else { const x0 = F.front > 0 ? W * .56 : W * .04, x1 = F.front > 0 ? W * .96 : W * .44; sy = top + fh * .1 + u * fh * .8; sx = F.front > 0 ? x0 + v * (x1 - x0) : x1 - v * (x1 - x0); }
+          scr[ii].x = sx + dr; scr[ii].y = sy + dz; } } } } catch (e) {}
   if (!b.ord) { const bk = i => { const q = Q[i]; return (b.superSide && q.side === b.superSide) /* v1124 the boss side first */ || BOSSK[q.k] || q.role === "station" || q.k === "worldbreaker" || (MON[q.k] && bBig(q.k)) ? 1 : 0; }; b.ord = Q.map((q, i) => i).sort((i, j) => (bk(j) - bk(i)) || (b.z[i] - b.z[j])); } /* v1039 bosses behind the fleets */
   if (!lo) { b.dustL = b.dustL || dustLayer(W, H, d); const dr = reduced ? 0 : Math.sin(t * .00009) * W * .02; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .55; ctx.drawImage(b.dustL, -W * .05 + dr, -H * .04 + dr * .3, W * 1.1, H * 1.08); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
   // big fights: same-type squadrons of one side flying in the same patch of sky are drawn as one formation with their combined count
-  const grp = new Map(), tot = [], rep = [], giant = k => k === "worldbreaker" || !!TITAN_LEN[k]; { const cell = W * (W < H ? .3 : .21); for (let o = b.ord.length - 1; o >= 0; o--) { const i = b.ord[o], q = Q[i]; if (b.n[i] <= 0 || (pos[i].fl & 6)) continue; if (!busy && !giant(q.k)) continue; /* v660 a side's giants are always one ship */
-      const key = q.side + q.k + (giant(q.k) ? "" : "|" + Math.round(scr[i].x / cell) + "|" + Math.round(scr[i].y / cell)), g = grp.get(key); if (g != null) { tot[g] += b.n[i]; tot[i] = -1; rep[i] = g; } else { grp.set(key, i); tot[i] = b.n[i]; } } }
+  const grp = new Map(), tot = [], rep = [], giant = k => k === "worldbreaker" || !!TITAN_LEN[k]; { const cell = W * (W < H ? .3 : .21); for (let o = b.ord.length - 1; o >= 0; o--) { const i = b.ord[o], q = Q[i]; if (b.n[i] <= 0 || (pos[i].fl & 6)) continue; if (!busy && !b.fmS && !giant(q.k)) continue; /* v660 a side's giants are always one ship */
+      const key = q.side + q.k + (giant(q.k) || b.fmS ? "" : "|" + Math.round(scr[i].x / cell) + "|" + Math.round(scr[i].y / cell)), g = grp.get(key); if (g != null) { tot[g] += b.n[i]; tot[i] = -1; rep[i] = g; } else { grp.set(key, i); tot[i] = b.n[i]; } } }
   /* v75 layout (art only, the simulation is untouched): every visible formation gets an on-screen footprint, a fit scale grows all
      ships until the formations fill about a third of the field, then overlapping footprints are pushed apart. The push is eased
      over time so formations glide apart instead of jittering, and merged squadrons follow their formation (shots still land on it) */
@@ -43087,10 +43107,11 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
     const n = tot[i] > 0 ? tot[i] : Math.max(1, b.n[i]), vc = MON[q.k] || giant(q.k) ? 1 : bVc(q, n, 3), L = bFitL(q.k, Math.max(8 * d, clamp(W * .1 * bLen(q.k), 11 * d, W * bCapW(q.k)) * zs * bVsK(b, q)), W);
     const fk = FOOTK(q.k); return [L * fk * (.62 + .32 * Math.min(vc - 1, 3)), L * fk * (.36 + .26 * Math.min(vc - 1, 2)) + 9 * d, 1]; }; /* v86: giants claim the room they are drawn at */
   { const reps = b.ord.filter(i => !(pos[i].fl & 6) && (b.n[i] > 0 || (b.deadAt[i] != null && T - b.deadAt[i] < .5)) && !(tot[i] === -1));
-    let A0 = 0; for (const i of reps) { const [rx, ry] = fpOf(i); A0 += rx * ry * 4; }
+    const szs = b.fitLk ? reps : (() => { const seen = new Set(reps.map(i => Q[i].side + Q[i].k)), o = reps.slice(); Q.forEach((q, i) => { if ((pos[i].fl & 4) && !(pos[i].fl & 2) && !seen.has(q.side + q.k)) { seen.add(q.side + q.k); o.push(i); } }); return o; })(); /* v1262 sized for the allies still to come */
+    let A0 = 0; for (const i of szs) { const [rx, ry] = fpOf(i); A0 += rx * ry * 4; }
     const fitT = A0 ? clamp(crowd * Math.sqrt((W * .88 * (bot - top)) * (b.wideF ? (busy ? .46 : .44) : (busy ? .6 : .58) * (W > H * 1.6 ? 1.45 : 1)) / A0), .4, 2.3) : crowd; /* v1039 */
     if (!b.fitLk) { b.fit = fitT; if (reps.length) b.fitLk = 1; } /* v1087 settled on the first frame, then held: no swelling while the fleets warp in */ /* v1039 then held */
-    { /* v659 each side fitted to its own half; both share the smaller, a boss side may be up to 2.2x bigger */ const Ar = { a: 0, d: 0 }; for (const i of reps) { const [rx, ry] = fpOf(i); Ar[Q[i].side] += rx * ry * 4; }
+    { /* v659 each side fitted to its own half; both share the smaller, a boss side may be up to 2.2x bigger */ const Ar = { a: 0, d: 0 }; for (const i of szs) { const [rx, ry] = fpOf(i); Ar[Q[i].side] += rx * ry * 4; }
       const half = W * .88 * (bot - top) * .5 * (busy ? .68 : .66) * (W > H * 1.6 ? 1.45 : 1) /* v1121 wide screens: bigger ships, spread across the width */, fs = sd => Ar[sd] ? clamp(fitOf(sd) * Math.sqrt(half / Ar[sd]), .35, 2.8) : null, ta = fs("a"), td = fs("d"), com = Math.min(ta || td || crowd, td || ta || crowd);
       const boss = sd => reps.some(i => Q[i].side === sd && (BOSSK[Q[i].k] || Q[i].k === "sphere" || Q[i].k === "cdrone")), tgt = { a: boss("a") ? Math.min((ta || com) * 1.35, com * 3.2) : com, d: boss("d") ? Math.min((td || com) * 1.35, com * 3.2) : com }; /* v1039 */
       const F0 = b.fitS || (b.fitS = { a: tgt.a, d: tgt.d }), ek = 1; if (!b.fitLk) { F0.a += (tgt.a - F0.a) * ek; F0.d += (tgt.d - F0.d) * ek; } }
@@ -43229,9 +43250,9 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       /* v75 unit badge: a glass pill with the side's colour bar, the unit's name and its live count. It tries below, above, then
          beside its formation and only gives up if every spot would cover another badge. v78: text stays the same size at any camera zoom */
       const dS = d / vs;
-      const fp = scr[i].fp, ry = fp ? fp.ry : 20 * dS, rx = fp ? fp.rx : 30 * dS, fs = (busy ? 8.5 : 10.5) * dS, nm = bUnitName(q.k, busy ? 9 : 13), cnt = "×" + n.toLocaleString("en-US");
+      const fp = scr[i].fp, ry = fp ? fp.ry : 20 * dS, rx = fp ? fp.rx : 30 * dS, fs = (busy || b.fmS ? 8.5 : 10.5) * dS, nm = bUnitName(q.k, busy || b.fmS ? 9 : 13), cnt = "×" + n.toLocaleString("en-US");
       const w1 = textW(ctx, `700 ${fs}px Oxanium, sans-serif`, nm), w2 = textW(ctx, `800 ${fs * 1.12}px Oxanium, sans-serif`, cnt); /* v83: cached text widths */
-      const lw = w1 + w2 + 17 * dS, lh = fs * 1.75, bars = p.sh < .995 || p.wd > .005, th = lh + (bars ? 7 * dS : 0) + (allyIn && !busy ? 13 * dS : 0);
+      const lw = w1 + w2 + 17 * dS, lh = fs * 1.75, bars = p.sh < .995 || p.wd > .005, th = lh + (bars ? 7 * dS : 0) + (allyIn && !(busy || b.fmS) ? 13 * dS : 0);
       const spots = [[cx, cy + ry * .8 + lh * .5], [cx, cy - ry * .9 - lh * .5], [cx + rx + lw * .5, cy], [cx - rx - lw * .5, cy], [cx, cy + ry * .8 + lh * 1.7]];
       const hit = (x, y) => x - lw / 2 < 2 * dS || x + lw / 2 > W - 2 * dS || b.lblR.some(r => Math.abs(r[0] - x) < (r[2] + lw) / 2 + 3 * dS && Math.abs(r[1] - y) < (r[3] + th) / 2 + 2 * dS);
       const sp = spots.find(([x, y]) => !hit(x, y)); if (!sp) return false; const [lx, ly0] = sp; b.lblR.push([lx, ly0 + (th - lh) / 2, lw, th]);
@@ -43240,7 +43261,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
       ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = `700 ${fs}px Oxanium, sans-serif`; ctx.fillStyle = "rgba(225,236,246,.86)"; ctx.fillText(nm, bx0 + 8 * dS, ly0 + .5 * dS);
       ctx.font = `800 ${fs * 1.12}px Oxanium, sans-serif`; ctx.fillStyle = q.side === "a" ? "#bfeeff" : "#ffd2bd"; ctx.fillText(cnt, bx0 + 12 * dS + w1, ly0 + .5 * dS); ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
       const ly = ly0 + lh / 2 - 2 * dS; ctx.lineWidth = 3 * dS; ctx.strokeStyle = "rgba(0,0,0,.85)";
-      if (allyIn && !busy && !b.tagged.has(q.own)) { b.tagged.add(q.own); ctx.font = `700 ${9 * dS}px Oxanium, sans-serif`; const tg = (typeof nameOf === "function" ? nameOf(q.own) : "Ally").slice(0, 18); const ty = ly + (bars ? 17 : 11) * dS; ctx.strokeText(tg, lx, ty); ctx.fillStyle = "#8affb4"; ctx.fillText(tg, lx, ty); }
+      if (allyIn && !(busy || b.fmS) && !b.tagged.has(q.own)) { b.tagged.add(q.own); ctx.font = `700 ${9 * dS}px Oxanium, sans-serif`; const tg = (typeof nameOf === "function" ? nameOf(q.own) : "Ally").slice(0, 18); const ty = ly + (bars ? 17 : 11) * dS; ctx.strokeText(tg, lx, ty); ctx.fillStyle = "#8affb4"; ctx.fillText(tg, lx, ty); }
       if (bars) { const bw = Math.max(34 * dS, lw - 14 * dS), bx = lx - bw / 2, by = ly + 4 * dS; ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(bx - d, by - d, bw + 2 * dS, 7 * dS);
         ctx.fillStyle = "#5fd0ff"; ctx.fillRect(bx, by, bw * p.sh, 2.4 * dS); const hf = 1 - p.wd; ctx.fillStyle = hf > .6 ? "#5fe08a" : hf > .3 ? "#f0c35a" : "#ff5a4a"; ctx.fillRect(bx, by + 3 * dS, bw * hf, 2.4 * dS); }
       if (p.fl & 1) { ctx.font = `700 ${9.5 * dS}px Oxanium, sans-serif`; ctx.fillStyle = "#ffc76a"; ctx.strokeText(q.side === "a" ? "WITHDRAWING" : "FALLING BACK", lx, by0 - 4 * dS); ctx.fillText(q.side === "a" ? "WITHDRAWING" : "FALLING BACK", lx, by0 - 4 * dS); } }]);
