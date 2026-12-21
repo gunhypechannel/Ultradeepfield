@@ -529,6 +529,11 @@
     cosGift: function (cid, to) { return need().then(function () { return run(sb.rpc("cos_gift", { p_cid: cid, p_to: to })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
+    shPost: function (n, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_sh", { p_n: Math.round(n), p_price: Math.round(price), p_hours: hours, p_key: key })); }); },
+    shView: function () { return need().then(function () { return run(sb.rpc("sh_view")); }); },
+    shImport: function (n) { return need().then(function () { return run(sb.rpc("sh_import", { p_local: Math.max(0, Math.round(n || 0)) })); }); },
+    shEarn: function (n, why, key) { return need().then(function () { return run(sb.rpc("sh_earn", { p_n: Math.round(n), p_why: why || "earn", p_key: key })); }); },
+    shSpend: function (n, why, key) { return need().then(function () { return run(sb.rpc("sh_spend", { p_n: Math.round(n), p_why: why || "spend", p_key: key })); }); },
     cosLkClaim: function (defs) { return need().then(function () { return run(sb.rpc("cos_lk_claim", { p_defs: defs })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
   };
