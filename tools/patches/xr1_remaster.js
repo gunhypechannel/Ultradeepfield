@@ -62,7 +62,7 @@ setTimeout(() => { if (typeof gnnHTML !== "function") return; const g0 = gnnHTML
       const mast = `<div class="xrmast"><b>GNN</b><span>${new Date(T).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span><span>${esc((vpInfo() || [])[0] || "")}</span></div>`;
       h = h.replace('<div class="gnnl">', `${mast}<div class="gnnl xrmag"${sk ? ` style="--cov:url(${PX_DIR}${sk}.webp)"` : ""}>`); } catch (e) {} return h; }; }, 0);
 (() => { const st = document.createElement("style"); st.textContent = `
-.sheet:has(#xcfloor){position:relative}.sheet:has(#xcfloor)>.hd{position:relative;z-index:1;min-height:150px;align-items:flex-start}.sheet:has(#xcfloor)>.hd .note{display:none}
+.sheet:has(#xcfloor)>.hd{position:relative;z-index:1;min-height:150px;align-items:flex-start}.sheet:has(#xcfloor)>.hd .note{display:none}
 #xcfloor{position:absolute!important;left:0;right:0;top:46px;width:100%!important;height:190px!important;z-index:0;opacity:.95;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;border:0!important;border-radius:0!important;margin:0!important}
 .sheet:has(#xcfloor) .xcbal{position:relative;z-index:1;margin-top:-30px;gap:6px}.sheet:has(#xcfloor) .xcbal>div{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(6,14,26,.55);padding:6px 8px}
 .sheet:has(#xcfloor) .xchd2{position:relative;z-index:1}
