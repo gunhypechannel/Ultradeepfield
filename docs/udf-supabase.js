@@ -529,6 +529,7 @@
     cosGift: function (cid, to) { return need().then(function () { return run(sb.rpc("cos_gift", { p_cid: cid, p_to: to })); }); },
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
+    cosLkClaim: function (defs) { return need().then(function () { return run(sb.rpc("cos_lk_claim", { p_defs: defs })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
   };
   /* v1148 the Exchange calls added since v1132 were written into this object, but the game calls them on udfXc (they failed there): give
