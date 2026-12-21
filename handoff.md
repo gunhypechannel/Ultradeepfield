@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1272** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1273** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1551,3 +1551,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1269 Starhive Nest and Kraken Egg Clutch drawn as large as a Mimic Hive in battle (MIM_STA.snest .6, kegg .52); the nest gets code-built chitin thorns, a spine crown and amber larva pods (sn1_nest.js, buildMonster wrapper for swasp/nest).
 - v1270 Void Shards on the server, DARK until xc_cfg sh_on=1 (sh1_wallet.js + Supabase sh_wallet/sh_log, sh_view/sh_import/sh_earn/sh_spend, ack_grant/ack_revoke credit the wallet once migrated, xc_post_sh + sh_inbox_move trigger for shard listings; cfg sh_earn_day 3000, sh_earn_one 1000, sh_px_min 50, sh_px_max 5000 per shard, sh_sell_day 2000, sh_age_days 3). Client: S.shards becomes an accessor onto the wallet; changes queue in localStorage udf_shq_v1 and flush; pkApply muted (server credits grants); vpPrem spends with why vp_prem:<season> (server records the pass). Sell tab Void Shards section. Not yet: Locker premium claim tied to the server pass record.
 - v1271 Locker Void Pass pieces (lk_prem_si) are minted bound unless sh_wallet.pass has c<set> (lk_pass_ok; owner's two accounts exempt for testing); sh_spend 'vp_prem:<season>:<cosSet>' records s<season>+c<set> and unbinds that set's locker items. Sell tab notes how many are bound.
+- v1272 Vanity store (vs1_vanity.js): cosmetics as a category grid (VS_CATS Flagship/Homeworld/Commander/Advisor/Wheel) in the Sell tab (replaces lkSellHTML) and the Market when the category is Cosmetics; tap → #vsp preview with a small three.js stage (vs3: aura/skinx on a planet with the home skin, trail behind the flagship, laser bolts, banner cloth; freed on close) or the flat preview; Equip / Sell (cosPost) or the price. The Locker stage turns auras, skins, trails and lasers in 3D. tp1_debris.js: teleport toast says the debris field came along (debris was already a property of the planet, so it moves and stays recyclable by anyone).
