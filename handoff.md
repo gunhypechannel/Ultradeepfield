@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1268** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1270** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1548,3 +1548,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1266 battles anchored: every side with 2+ ship types holds a fixed formation (one slot per type, small hulls front, capitals rear, given once incl. reinforcements), the v1109 stretch-to-fill is off for anchored fights (it moved formations whenever a squadron died), ships shrink during the intro until each fits its slot then hold, the Cube Destroyer sits in its own side's rear corner, the camera holds the wide shot, and every render a fight needs (motion frames, late allies) is requested before the intro so it bakes during the intro's wait. Measured drift in test replays: 2-7 px.
 - v1267 the Keeper's ending lines voiced (17jvqd4, 1lm8gmo).
 - v1268 Locker cosmetics on the Exchange (lk1_locker.js + Supabase): 623 cos_def rows "lk:<id>" (slot lk_<kind>), cos_lk_claim(text[]) mints one copy per account per def (cos_lk_claim table; skips if already held), 3-day trade hold for src 'locker', craft/salvage/black-market refuse lk. Client keeps lk items in S.lkI (not S.ia), S.lkC = claimed ids; server is the record for claimed ids (sold leaves the Locker, bought arrives). Sell tab has a Cosmetics section (Locker + Armory).
+- v1269 Starhive Nest and Kraken Egg Clutch drawn as large as a Mimic Hive in battle (MIM_STA.snest .6, kegg .52); the nest gets code-built chitin thorns, a spine crown and amber larva pods (sn1_nest.js, buildMonster wrapper for swasp/nest).
