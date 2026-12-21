@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1264** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1265** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1543,3 +1543,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1261 The Cube Queen ending, owner's choice Free the Keeper (no vote): q6_keeper.js via p1261_wire.py. First fall of the Queen on the server (record t.cq dead, or r >= 2) plays The Fall then #qkfree (the freed Advisor, two new lines QK_L, keys 17jvqd4 / 1lm8gmo), sets S.qwKeep: html.qwkeep blue portrait glow, QB_KEEP cleared, gold catch off; pnCqOn false after her rest (she does not return). Owner: Lab 'Ending'.
 - v1262 joint-strike replays (owner video): fight size and big-fight mode decided from the whole force incl. allies still warping in; the side facing a boss in a joint strike (2+ commanders) holds a fixed formation grid (small hulls front, capitals rear, slots given once, field dims held), same types merged into one formation, compact labels, and the cinematic director stays on the wide shot (no zoom cuts). Solo fights unchanged. Also the alliance crest above the Cube on the map: fixed 46 px, hidden when zoomed out, fades in as you zoom in.
 - v1263 Prospecting (mn1_mining.js): weekly Rich/Pristine/Void-touched veins (x2/x3/x4, 2 bonus loads per day each, glint on the map), loot rolls per load (materials, silver/gold boosts), danger zones L4-6 (+15/25/35%) with pirate ambushes (escort halves the chance), Cube-holder alliance +15%, Prospector mastery (10 levels, +3% each), cargo-crew perk +20%, three daily contracts. Field sheet shows a PROSPECTING card.
+- v1264 Mimics remastered: surface detail in mimSculptMat (noise colour, bumped normals, varying roughness, veined translucent egg sacs), a 2D bloom on Mimic battle portraits, Mimic ships drawn 1.6x larger, the Hive station .58W and kept inside the field. Root cause of the Hive's 'soft smooth' look: a portrait baked from the stand-in before the sculpt arrived was thrown away by the swap but stayed in ART_PEND, so it was never baked again and the flat stand-in ring showed all fight. Fixed for every sculpt kind (mim/cnt/crc/hc/mon/wb swaps clear ART_PEND; stale pending re-asked after 8 s); stations and bosses bake first.
