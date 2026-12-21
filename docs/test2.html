@@ -10269,6 +10269,18 @@ document.addEventListener("change", e => { const el = e.target; if (!el || !el.c
 .pkpre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}.pkpc{display:inline-flex;border-radius:999px;border:1px solid rgba(255,199,106,.45);background:linear-gradient(135deg,rgba(60,40,10,.6),rgba(10,14,22,.85));overflow:hidden}.pkpc button{border:0;background:none;color:#ffe2a8;font:600 13px var(--f-display,system-ui);padding:7px 10px}.pkpc button.x{padding:7px 9px 7px 2px;color:#c9a870;opacity:.8}.pkps{display:flex;gap:6px;flex:1 1 100%}.pkps .minput{flex:1;min-width:0}
 .pkrange.big{height:30px}.pkrange.big::-webkit-slider-runnable-track{height:8px}.pkrange.big::-webkit-slider-thumb{width:26px;height:26px;margin-top:-9px}`; document.head.appendChild(st); })();
 
+
+/* v1279 the Transfer screen's sliders, typed amounts and saved formations */
+function lgSl(t, k, val, max) { if (!(max > 0)) return ""; const p = Math.round(val / max * 100); return `<div class="lgsl"><input class="pkrange" type="range" min="0" max="${max}" step="1" value="${val}" data-lg="${t}:${k}" style="--p:${p}%" aria-label="Amount"><input class="minput lgnum" type="number" inputmode="numeric" min="0" max="${max}" value="${val}" data-lgn="${t}:${k}" aria-label="Exact amount"></div>`; }
+function lgPreHTML(av) { const L = (typeof pkPre === "function" ? pkPre() : []); if (!L.length) return ""; return `<div class="pkpre"><small class="note" style="width:100%">Your formations</small>${L.map((f, i) => `<span class="pkpc"><button data-act="lgPreUse" data-i="${i}">${esc(f.n)}</button></span>`).join("")}</div>`; }
+function lgSet(t, k, v) { const st = logiSt(); if (t === "s") { st.lsn = st.lsn || {}; st.lsn[k] = Math.max(0, Math.floor(+v || 0)); } else { st.lrn = st.lrn || {}; st.lrn[k] = Math.max(0, Math.floor(+v || 0)); } }
+document.addEventListener("input", e => { const el = e.target; if (!el || !el.dataset) return; const a = el.dataset.lg || el.dataset.lgn; if (!a) return; const [t, k] = a.split(":"); lgSet(t, k, el.value);
+  if (el.dataset.lg) { pkSlStyle(el); const n = el.parentElement && el.parentElement.querySelector(".lgnum"); if (n) n.value = el.value; const b = el.closest(".lres") && el.closest(".lres").querySelector(".ci b"); if (b) b.textContent = fmt(+el.value); el.closest(".lres") && el.closest(".lres").querySelectorAll(".seg button.on").forEach(x => x.classList.remove("on")); }
+  else { clearTimeout(lgSet._t); lgSet._t = setTimeout(() => { logiRedraw(); const n = document.querySelector(`[data-lgn="${a}"]`); if (n) { n.focus(); try { const L = n.value.length; n.setSelectionRange(L, L); } catch (x) {} } }, 600); } });
+document.addEventListener("change", e => { const el = e.target; if (el && el.dataset && el.dataset.lg) logiRedraw(); });
+setTimeout(() => Object.assign(ACT, { lgPreUse: d => { const f = pkPre()[+d.i]; if (!f) return; const st = logiSt(); st.lmode = "pick"; st.lsn = {}; st.ls = {}; for (const k in f.s) st.lsn[k] = f.s[k]; logiRedraw(); toast(`“${f.n}” picked (as many as are here).`, "info"); } }), 0);
+(() => { const st = document.createElement("style"); st.textContent = `.lres{flex-wrap:wrap}.lres .lgsl{flex:1 0 100%;display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;margin:2px 0 6px}.lres .lgnum{width:100%;text-align:right;padding:6px 8px}`; document.head.appendChild(st); })();
+
 window.__E = c => eval(c);
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
   const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
@@ -12809,7 +12821,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1278;
+const GAME_V = 1279;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -32715,10 +32727,10 @@ function logiPlan(mine, st) { st = st || logiSt();
   const from = ids.includes(st.lf) ? st.lf : ids[0], to = ids.includes(st.lt) && st.lt !== from ? st.lt : ids.find(x => x !== from); st.lf = from; st.lt = to;
   const fp = byI(from), tp = byI(to), src = fp.kind === "home" ? S.res : colStock(fp), avail = fp.kind === "home" ? homeShipsAvail() : cleanShips(fp.garrison);
   const pct = st.lr || (st.lr = { m: 0, c: 0, g: 0 }), mode = ["all", "pick"].includes(st.lmode) ? st.lmode : "cargo", spct = st.ls || (st.ls = {}), mult = 1 + .15 * (S.r.logistics || 0);
-  const want = { m: Math.floor(src.m * pct.m / 100), c: Math.floor(src.c * pct.c / 100), g: Math.floor(src.g * pct.g / 100) };
+  const lrn = st.lrn || {}, wq = r => lrn[r] != null ? Math.max(0, Math.min(Math.floor(src[r]), lrn[r])) : Math.floor(src[r] * pct[r] / 100), want = { m: wq("m"), c: wq("c"), g: wq("g") }; /* v1279 an exact amount wins */
   let n = {};
   if (mode === "all") n = Object.assign({}, avail);
-  else if (mode === "pick") { for (const k in avail) { const v = Math.floor(avail[k] * (spct[k] || 0) / 100); if (v > 0) n[k] = v; } } /* v222: choose ships by type; they stay */
+  else if (mode === "pick") { const lsn = st.lsn || {}; for (const k in avail) { const v = lsn[k] != null ? Math.max(0, Math.min(avail[k], lsn[k])) : Math.floor(avail[k] * (spct[k] || 0) / 100); if (v > 0) n[k] = v; } } /* v222: choose ships by type; they stay */
   else { let need = total(want); for (const k of Object.keys(avail).filter(k => SH[k] && SH[k].cargo >= 1000 && k !== "ark").sort((a, b) => SH[b].cargo - SH[a].cargo)) { if (need <= 0) break; const per = SH[k].cargo * mult, take = Math.min(avail[k], Math.ceil(need / per)); if (take > 0) { n[k] = take; need -= take * per; } } }
   const fuel = Object.keys(n).length ? fuelFor(fp, tp, n, 100) : 0; want.g = Math.max(0, Math.min(want.g, Math.floor(src.g - fuel)));
   const cap = cargoOf(n), tt = Object.keys(n).length ? travelMs(fp, tp, n, S.r, 100) : 0, ships = Object.values(n).reduce((a, b) => a + b, 0);
@@ -32736,9 +32748,9 @@ function logiBody(mine, fromRow) {
   const ids = mine.map(p => [p.kind === "home" ? "home" : p.id, p]);
   return `${fromRow != null ? fromRow : `<div class="lrow"><span class="lk">From</span><div class="segc">${ids.map(([id, p]) => chip(id, p, "logiFrom", id === L.from)).join("")}</div></div>`}
     <div class="lrow"><span class="lk">To</span><div class="segc">${ids.filter(([id]) => id !== L.from).map(([id, p]) => chip(id, p, "logiTo", id === L.to)).join("")}</div><button class="btn ghost sm" data-act="logiSwap" aria-label="Swap from and to">⇅</button></div>
-    ${["m", "c", "g"].map(r => `<div class="lres"><span class="ci r-${r}">${RI[r]}<b>${fmt(L.want[r])}</b><small>/ ${fmt(L.src[r])}</small></span><div class="seg">${[0, 25, 50, 100].map(v => `<button class="${L.pct[r] === v ? "on" : ""}" data-act="logiPct" data-r="${r}" data-p="${v}">${v}%</button>`).join("")}</div></div>`).join("")}
+    ${["m", "c", "g"].map(r => `<div class="lres"><span class="ci r-${r}">${RI[r]}<b>${fmt(L.want[r])}</b><small>/ ${fmt(L.src[r])}</small></span><div class="seg">${[0, 25, 50, 100].map(v => `<button class="${L.pct[r] === v && (logiSt().lrn || {})[r] == null ? "on" : ""}" data-act="logiPct" data-r="${r}" data-p="${v}">${v}%</button>`).join("")}</div>${lgSl("r", r, L.want[r], Math.floor(L.src[r]))}</div>`).join("")}
     <div class="segc" style="margin-top:6px"><button class="${L.mode === "cargo" ? "on" : ""}" data-act="logiMode" data-v="cargo">Cargo ships · fly back</button><button class="${L.mode === "pick" ? "on" : ""}" data-act="logiMode" data-v="pick">Choose ships · stay</button><button class="${L.mode === "all" ? "on" : ""}" data-act="logiMode" data-v="all">All ships · stay</button></div>
-    ${L.mode === "pick" ? `<div class="lships">${Object.entries(L.avail).filter(([, v]) => v > 0).map(([k, v]) => { const pc = (L.spct || {})[k] || 0; return `<div class="lres"><span class="ci"><b>${fmt(Math.floor(v * pc / 100))}</b>&nbsp;${esc(unitName(k))}<small>/ ${fmt(v)}</small></span><div class="seg">${[0, 25, 50, 100].map(x => `<button class="${pc === x ? "on" : ""}" data-act="logiShip" data-k="${k}" data-p="${x}">${x}%</button>`).join("")}</div></div>`; }).join("") || '<p class="note">No ships here.</p>'}</div>` : ""}
+    ${L.mode === "pick" ? `<div class="lships">${Object.entries(L.avail).filter(([, v]) => v > 0).map(([k, v]) => { const pc = (L.spct || {})[k] || 0, ex = (logiSt().lsn || {})[k] != null; return `<div class="lres"><span class="ci"><b>${fmt((L.n || {})[k] || 0)}</b>&nbsp;${esc(unitName(k))}<small>/ ${fmt(v)}</small></span><div class="seg">${[0, 25, 50, 100].map(x => `<button class="${pc === x && !ex ? "on" : ""}" data-act="logiShip" data-k="${k}" data-p="${x}">${x}%</button>`).join("")}</div>${lgSl("s", k, (L.n || {})[k] || 0, v)}</div>`; }).join("") || '<p class="note">No ships here.</p>'}</div>${lgPreHTML(L.avail)}` : ""}
     <dl class="kv"><dt>Ships</dt><dd>${L.ships ? Object.entries(L.n).map(([k, v]) => `${fmt(v)} ${SH[k].n}`).join(", ") : "–"}</dd><dt>Cargo</dt><dd>${fmt(total(L.want))} / ${fmt(L.cap)}</dd><dt>Flight</dt><dd>${L.tt ? ftime(L.tt) + (L.mode === "cargo" ? " each way" : "") : "–"}</dd><dt>Fuel</dt><dd>${fmt(L.fuel)} gas</dd></dl>
     ${L.msg ? `<p class="note" style="color:var(--amber)">${esc(L.msg)}</p>` : L.capped ? `<p class="note" style="color:var(--amber)">Limited to the cargo space of the ships at ${esc(L.fp.name)}. Build more cargo ships to move more at once.</p>` : ""}
     <button class="btn wide" data-act="logiSend" ${L.ok && canPlay() ? "" : "disabled"}>Send to ${esc(L.tp.name)}</button>`;
@@ -46178,9 +46190,9 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   logiFrom: d => { const s = logiSt(); if (s.lf !== d.id) s.ls = {}; s.lf = d.id; if (s.lt === d.id) s.lt = null; logiRedraw(); },
   logiTo: d => { const s = logiSt(); s.lt = d.id; logiRedraw(); },
   logiSwap: () => { const s = logiSt(), a = s.lf; s.lf = s.lt; s.lt = a; s.ls = {}; logiRedraw(); },
-  logiPct: d => { const s = logiSt(); s.lr = s.lr || { m: 0, c: 0, g: 0 }; s.lr[d.r] = +d.p || 0; logiRedraw(); },
+  logiPct: d => { const s = logiSt(); s.lr = s.lr || { m: 0, c: 0, g: 0 }; s.lr[d.r] = +d.p || 0; if (s.lrn) delete s.lrn[d.r]; logiRedraw(); },
   logiMode: d => { const s = logiSt(); s.lmode = ["all", "pick"].includes(d.v) ? d.v : "cargo"; logiRedraw(); },
-  logiShip: d => { const s = logiSt(); s.ls = s.ls || {}; s.ls[d.k] = +d.p || 0; logiRedraw(); },
+  logiShip: d => { const s = logiSt(); s.ls = s.ls || {}; s.ls[d.k] = +d.p || 0; if (s.lsn) delete s.lsn[d.k]; logiRedraw(); },
   foOpen: d => { const st = sub.fo || (sub.fo = { mode: "dep", ships: {}, res: {} }); st.mode = d.v === "xfer" ? "xfer" : "dep"; openSheet({ type: "fo" }); },
   foSpd: d => { foBlur(); const st = sub.fo || (sub.fo = { mode: "dep", ships: {}, res: {} }); st.spd = +d.v || 100; foRedraw(); },
   foMode: d => { foBlur(); const st = sub.fo || (sub.fo = { mode: "dep", ships: {}, res: {} }); st.mode = d.v === "xfer" ? "xfer" : "dep"; foRedraw(); },
