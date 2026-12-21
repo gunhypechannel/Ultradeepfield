@@ -530,6 +530,7 @@
     cosSalvage: function (cid) { return need().then(function () { return run(sb.rpc("cos_salvage", { p_cid: cid })); }); },
     cosCraft: function (def, key) { return need().then(function () { return run(sb.rpc("cos_craft", { p_def: def, p_key: key })); }); },
     shPost: function (n, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_sh", { p_n: Math.round(n), p_price: Math.round(price), p_hours: hours, p_key: key })); }); },
+    cosCache: function (tier, key) { return need().then(function () { return run(sb.rpc("cos_cache", { p_tier: tier, p_key: key })); }); },
     shView: function () { return need().then(function () { return run(sb.rpc("sh_view")); }); },
     shImport: function (n) { return need().then(function () { return run(sb.rpc("sh_import", { p_local: Math.max(0, Math.round(n || 0)) })); }); },
     shEarn: function (n, why, key) { return need().then(function () { return run(sb.rpc("sh_earn", { p_n: Math.round(n), p_why: why || "earn", p_key: key })); }); },
