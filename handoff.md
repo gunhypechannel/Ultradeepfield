@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1278** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1279** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1557,3 +1557,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1275 Game Menu drawer as illustrated tiles (gm1_menu.js; was released as v1274 by this session at the same time another session released its own v1274 crash fix, so it was renumbered). Also fixes v1273's `.sheet:has(#xcfloor){position:relative}`, which pushed the Exchange sheet below the window on short PC screens (owner: cut off on PC).
 - v1276 more screens remastered (rm2_screens.js): Exchange working tabs drop the floor banner/ticker (marker <i class=xrtab data-t>), Listings/Sell as card grids, History as a timeline with a 14-day sales chart (rmHistHTML), Premium tiers as a gem track (.prprog), Archives cards first with Seal Strain as a slim tap-to-read banner (CSS order), Achievements as a trophy wall (.achl grid), first-day goals as tiles (.card.d1 .vpm). Depot, Bag, Profile, Rankings podium and Mastery were already picture-based and were left as they are.
 - v1277 the Cube Destroyer always anchors bottom-left (p1277_wire.py: both CD placements, a larger keep-clear zone, and formations of the bottom side start right of it when a Cube is in the fight; on wide screens the left side's rows stay above it).
+- v1278 ship picker sliders and saved formations (sl1_slider.js, picker wrapper): a range slider per ship row, a Fleet slider (share of every type, probes excluded), and up to 6 named formations in S.pkPre (tap to pick, capped to what's here; ✕ forgets).
