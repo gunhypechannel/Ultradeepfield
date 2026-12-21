@@ -10072,6 +10072,88 @@ setTimeout(() => { const r0 = renderSheet; renderSheet = function () { const r =
 setTimeout(() => { const t0 = ACT.teleport; if (!t0) return; ACT.teleport = function (d) { const p = d && G.byId[d.id], tid0 = p && p.tid, r = t0.apply(this, arguments);
   try { if (p && p.tid !== tid0 && p.debris && (p.debris.m || 0) + (p.debris.c || 0) > 0) setTimeout(() => toast(`Its debris field came with it: ${fmt(p.debris.m || 0)} metal and ${fmt(p.debris.c || 0)} crystal. Send Recyclers before other commanders find it.`, "info"), 1200); } catch (e) {} return r; }; }, 0);
 
+/* v1273 THE EXCHANGE AND THE NEWS REMASTERED (owner: "remaster and revise the consignment shop to be more visually engaging and not like
+   a bunch of menus, same with galactic news ... build it all and build all the rest", "approved all").
+   Exchange: a compact hero header (the trading floor behind the title, balances as glass chips), the four main areas as large icon
+   tiles, Showroom cards that show the real cosmetic, low serials (#1-#10) marked as prestige pieces, a wishlist with price alerts,
+   try-on for listed cosmetics, recent prices in every preview, Vanity Caches (numbered cosmetics for Void Shards, odds shown), and a
+   salvage claim: a wiped world's owner has 6 hours to recover its debris before anyone else can.
+   News: a magazine front page: a masthead, a cover story over the season's planet art, and the rest as cards in a grid. */
+/* ---------- the Exchange's header and tabs ---------- */
+const XR_ICON = { shop: "🛒", aucs: "🔨", sells: "💱", mine: "📦" };
+setTimeout(() => { if (typeof xcTabsHTML !== "function") return; xcTabsHTML = function (tab) { const M = xcMainOf(tab);
+  return `<div class="xcmain xrmain">${XC_MAIN.map(m => `<button class="${m === M ? "on" : ""}" data-act="xcTab" data-v="${m[2][0][0]}"><i>${XR_ICON[m[0]] || "✦"}</i><span>${m[1]}</span></button>`).join("")}</div>${M[2].length > 1 ? `<div class="xcsub">${M[2].map(([k, n]) => `<button class="${tab === k ? "on" : ""}" data-act="xcTab" data-v="${k}">${n}</button>`).join("")}</div>` : ""}`; }; }, 0);
+/* ---------- the Showroom's cards show the real piece; a View opens the preview ---------- */
+function xrVsItem(r) { const it = r.item || {}; return { k: "l" + r.id, lid: r.id, def: it.def, name: it.name || r.name, rar: r.rar || it.t || 4, serial: it.serial, minted: it.minted, price: r.price, seller: r.seller, mine: !!r.mine }; }
+setTimeout(() => { if (typeof xsHero !== "function") return; const h0 = xsHero; xsHero = function () { let h = h0.apply(this, arguments); try { for (const r of XSH.rare || []) { const it = r.item || {}; if (it.kind !== "cos" || !lkIs(it.def)) continue; const d = cosDef(lkIdOf(it.def)); if (!d) continue;
+      h = h.replace(`<button class="btn amber sm" data-act="xsOpen" data-id="${r.id}">View</button>`, `<button class="btn amber sm" data-act="xrView" data-id="${r.id}">View</button>`);
+      const i = h.indexOf(`data-act="xrView" data-id="${r.id}"`), j = h.lastIndexOf('<span class="xrhi">', i); if (j >= 0) { const e = h.indexOf("</span>", h.indexOf("</span>", j) + 7) ; const e2 = h.indexOf('<span class="xshl">', j); if (e2 > j) h = h.slice(0, j) + `<span class="xrhi xrcos" style="--c1:${d.col};--c2:${d.col2}">${lkSw(it.def)}</span>` + h.slice(e2); } } } catch (e) {} return h; }; }, 0);
+/* ---------- prestige serials ---------- */
+setTimeout(() => { if (typeof vsTile !== "function") return; const t0 = vsTile; vsTile = function (x) { let h = t0.apply(this, arguments); if (x && x.serial && x.serial <= 10) h = h.replace('class="vstile', 'class="vstile lowsn').replace(`#${x.serial}`, `★ #${x.serial}`); return h; };
+  const c0 = xcCard; xcCard = function (item) { let h = c0.apply(this, arguments); try { if (item && item.kind === "cos" && item.serial && item.serial <= 10) h = h.replace('class="xcard', 'class="xcard lowsn'); } catch (e) {} return h; }; }, 0);
+/* ---------- wishlist and price alerts ---------- */
+const XRW = { wAt: 0, busy: 0 };
+function xrWish() { if (!S) return {}; if (!S.xcWish || typeof S.xcWish !== "object") S.xcWish = {}; return S.xcWish; }
+async function xrWishCheck(force) { if (!xcOn() || XRW.busy || !S) return; if (!force && now() - XRW.wAt < 300000) return; const W = xrWish(), keys = Object.keys(W).slice(0, 8); if (!keys.length) return; XRW.busy = 1; XRW.wAt = now(); S.xcWishHit = S.xcWishHit || {};
+  try { for (const def of keys) { const w = W[def], q = String(w.n || "").replace(/ #\d+$/, "").slice(0, 40); let r = null; try { r = await window.udfXc.search({ q, cat: "cos", sort: "price_asc", lim: 10 }); } catch (e) {} const rows = ((r && r.rows) || []).filter(x => x.item && x.item.def === def && !x.mine && x.price <= w.max);
+      w.low = rows.length ? rows[0].price : null; for (const x of rows) if (!S.xcWishHit[x.id]) { S.xcWishHit[x.id] = now(); note(`Wishlist: ${x.item.name} is listed for ₵${fmt(x.price)} (your limit ₵${fmt(w.max)}).`, "win"); toast(`Wishlist: ${x.item.name} for ₵${fmt(x.price)}. Open the Exchange to buy it.`, "win"); } }
+    const ks = Object.keys(S.xcWishHit); if (ks.length > 200) for (const k of ks.slice(0, ks.length - 200)) delete S.xcWishHit[k]; dirty(); } finally { XRW.busy = 0; } }
+setInterval(() => { try { xrWishCheck(false); } catch (e) {} }, 60000);
+function xrWishHTML() { const W = xrWish(), L = Object.entries(W); if (!L.length) return ""; return `<h2 class="sec">Your wishlist</h2><div class="xrwish">${L.map(([def, w]) => `<div class="xrwi"><span class="vsic">${vsIcon(def)}</span><div><b>${esc(String(w.n || "").replace(/ #\d+$/, ""))}</b><small>Alert at ₵${fmt(w.max)}${w.low != null ? ` · lowest now ₵${fmt(w.low)}` : ""}</small></div><button class="btn ghost sm" data-act="xrWishFind" data-def="${esc(def)}">Find</button><button class="btn ghost sm" data-act="xrWishDel" data-def="${esc(def)}">✕</button></div>`).join("")}</div>`; }
+/* ---------- the preview gains: wishlist, try-on for listings, recent prices ---------- */
+setTimeout(() => { if (typeof vsOpen !== "function") return; const o0 = vsOpen; vsOpen = function (k) { o0.apply(this, arguments); try { const x = VS.cur, box = document.querySelector("#vsp .vsacts"); if (!x || !box) return; const d = vsLkD(x.def), W = xrWish(), inW = !!W[x.def];
+    if (!x.id) { box.insertAdjacentHTML("beforeend", `<button class="btn ghost sm" data-act="xrWishAdd">${inW ? "★ On your wishlist" : "☆ Wishlist"}</button>${d && /^(aura|skinx|trail|laser|banner|frame)$/.test(d.k) ? `<button class="btn ghost sm" data-act="xrTry">Try on for a minute</button>` : ""}`); }
+    else if (!inW) box.insertAdjacentHTML("beforeend", "");
+    const info = document.querySelector("#vsp .vsinfo"); if (info && xcOn()) { const rar = x.rar || 4; info.insertAdjacentHTML("beforeend", `<div class="xrph" data-rar="${rar}"><small class="note">Recent sales of ${esc(iaRar(rar)[0])} cosmetics</small>${xcPhHTML("cos", rar, "")}</div>`); xcPhLoad("cos", rar, "").then(() => { const el = document.querySelector("#vsp .xrph"); if (el && VS.cur === x) el.innerHTML = `<small class="note">Recent sales of ${esc(iaRar(rar)[0])} cosmetics</small>${xcPhHTML("cos", rar, "")}`; }).catch(() => {}); } } catch (e) {} }; }, 0);
+/* try-on: worn for a minute and put back; the old look comes back even if the game reloads meanwhile */
+function xrTryEnd() { try { const t = S && S.tryOn; if (!t) return; const C = cosOf(); if (t.prev) C.eq[t.k] = t.prev; else delete C.eq[t.k]; delete S.tryOn; try { syncPlayer(); } catch (e) {} render(true); } catch (e) {} }
+setInterval(() => { try { if (S && S.tryOn && now() > S.tryOn.until) { xrTryEnd(); toast("Try-on over: your own look is back.", "info"); } } catch (e) {} }, 2000);
+/* ---------- Vanity Caches: numbered cosmetics for Void Shards (only where the shard wallet is on) ---------- */
+const XR_CACHE = [["void", "Void Cache", 120, "#9f7bff", "Epic 70% · Legendary 27% · Mythic 3%"], ["astral", "Astral Cache", 400, "#ffd36b", "Legendary 73% · Mythic 26% · Exotic 1%"]];
+function xrCacheHTML() { if (typeof SHW === "undefined" || !SHW.on) return ""; return `<h2 class="sec">Vanity Caches</h2><div class="xrcache">${XR_CACHE.map(([k, n, c, col, odds]) => `<div class="xrcc" style="--cc:${col}"><div class="xrcb"><i>◆</i></div><div><b>${n}</b><small>${odds}</small><small>One numbered Locker cosmetic. Sellable on the Exchange.</small></div><button class="btn amber sm" data-act="xrCache" data-k="${k}" ${SHW.bal >= c ? "" : "disabled"}>◆${c}</button></div>`).join("")}</div><p class="note">Up to 20 caches a day. You hold ◆${fmt(SHW.bal)}.</p>`; }
+/* ---------- the Showroom and Browse gain the wishlist and the caches ---------- */
+setTimeout(() => { const h0 = shXc; shXc = function () { let h = h0.apply(this, arguments); try { if (xcOn() && sheet.tab === "show") { const extra = xrWishHTML() + xrCacheHTML(); if (extra) { const a = h.indexOf('<div class="xshero'); if (a >= 0) { const b = h.indexOf('<div class="xsbm', a); const at = b > a ? b : -1; if (at > 0) h = h.slice(0, at) + extra + h.slice(at); else h += extra; } else h += extra; } }
+      if (xcOn() && sheet.tab === "market") { const w = xrWishHTML(); if (w) { const a = h.indexOf('<div class="xcflt">'); if (a >= 0) h = h.slice(0, a) + w + h.slice(a); } } } catch (e) {} return h; }; }, 0);
+setTimeout(() => Object.assign(ACT, {
+  xrView: d => { const r = (XSH.rare || []).concat(XSH.fresh || [], XSH.end || []).find(x => String(x.id) === String(d.id)); if (!r) return; const x = xrVsItem(r); VS.list = [x]; vsOpen(x.k); },
+  xrWishAdd: () => { const x = VS.cur; if (!x) return; const W = xrWish(); if (W[x.def]) { delete W[x.def]; dirty(); toast("Taken off your wishlist.", "info"); vsOpen(x.k); return; }
+    const box = document.querySelector("#vsp .vssell"); if (!box) return; box.innerHTML = `<label>Tell me when one is listed at or below (₵) <input class="minput" id="xrwmax" type="number" min="10" value="${x.price || ""}"></label><button class="btn amber wide" data-act="xrWishSave">Add to wishlist</button>`; },
+  xrWishSave: () => { const x = VS.cur; if (!x) return; const mx = Math.round(+((document.getElementById("xrwmax") || {}).value || 0)); if (!(mx >= 10)) { toast("Set a price of at least ₵10.", "warn"); return; } xrWish()[x.def] = { n: x.name, max: mx, at: now() }; dirty(); toast(`On your wishlist: you'll hear when one is listed for ₵${fmt(mx)} or less.`, "win"); vsOpen(x.k); setTimeout(() => xrWishCheck(true), 500); },
+  xrWishDel: d => { delete xrWish()[d.def]; dirty(); renderSheet(); },
+  xrWishFind: d => { const w = xrWish()[d.def]; XC.f = Object.assign({}, XC.f || {}, { q: String((w && w.n) || "").replace(/ #\d+$/, ""), cat: "cos", sort: "price_asc" }); sheet.tab = "market"; try { xcLoad("market"); } catch (e) {} renderSheet(); },
+  xrTry: () => { const x = VS.cur, d = x && vsLkD(x.def); if (!d) return; if (S.tryOn) xrTryEnd(); const C = cosOf(); S.tryOn = { k: d.k, prev: C.eq[d.k] || null, until: now() + 60000 }; C.eq[d.k] = d.id; render(true); toast(`Trying on ${d.n} for a minute: look at your ${d.k === "aura" || d.k === "skinx" ? "homeworld on the map" : d.k === "trail" ? "fleets on the map" : d.k === "laser" ? "next battle" : "profile"}.`, "win"); vsClose(); },
+  xrCache: async d => { const C0 = XR_CACHE.find(c => c[0] === d.k); if (!C0 || !window.udfXc.cosCache) return; if (!buyArmed("xrc" + d.k)) { toast(`Tap again to open a ${C0[1]} for ◆${C0[2]}.`, "info"); renderSheet(); return; }
+    try { if (shQ().length) await shFlush(); const r = await window.udfXc.cosCache(d.k, xcKey()); if (r && r.ok && r.got) { if (r.sv) shTake(r.sv); if (r.v) iaSet(r.v); const g = r.got, x = { k: "c" + g.id, id: g.id, def: g.def, name: `${g.name} #${g.serial}`, rar: g.rar, serial: g.serial, minted: g.minted, src: "lk" }; VS.list = [x]; vsOpen(x.k); toast(`${C0[1]}: ${g.name} #${g.serial}!`, "win"); try { SFX.fanfare(g.rar >= 6); } catch (e) {} }
+      else toast(`The cache didn't open (${r && r.err === "funds" ? "not enough Void Shards" : r && r.err === "cap" ? "today's 20 caches are used" : xcErr(r && r.err)}).`, "warn"); } catch (e) { toast("Couldn't reach the Exchange. Please try again.", "warn"); } renderSheet(); } }), 0);
+/* ---------- salvage claim: a wiped world's owner gets 6 hours of first claim on its debris ---------- */
+const XR_CLAIM = 6 * 3600e3;
+{ const b0 = battleDebris; battleDebris = function (p, rep) { const had = p && p.debris ? (p.debris.m || 0) + (p.debris.c || 0) : 0; b0.apply(this, arguments);
+    try { if (p && rep && p.owner && p.owner !== G.me && rep.winner === "a" && p.debris && (p.debris.m || 0) + (p.debris.c || 0) > had && p.kind !== "pirate") { p.debris.u = p.owner; p.debris.t = now() + XR_CLAIM; putPlanet(p); } } catch (e) {} }; }
+const xrClaimed = p => !!(p && p.debris && p.debris.u && p.debris.u !== G.me && +p.debris.t > now());
+setTimeout(() => { const r0 = recycleGo; recycleGo = function (tg) { if (xrClaimed(tg)) return toast(`Salvage claim: the owner of ${tg.name} has first claim on this field for ${ftime(tg.debris.t - now())}.`, "warn"); return r0.apply(this, arguments); }; }, 0);
+/* ---------- Galactic News as a magazine ---------- */
+setTimeout(() => { if (typeof gnnHTML !== "function") return; const g0 = gnnHTML; gnnHTML = function () { let h = g0.apply(this, arguments); try { const T = now(); let sk = null; try { const cx = cosSx(); sk = VP_SEASONS[cx] && VP_SEASONS[cx][2]; } catch (e) {}
+      const mast = `<div class="xrmast"><b>GNN</b><span>${new Date(T).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span><span>${esc((vpInfo() || [])[0] || "")}</span></div>`;
+      h = h.replace('<div class="gnnl">', `${mast}<div class="gnnl xrmag"${sk ? ` style="--cov:url(${PX_DIR}${sk}.webp)"` : ""}>`); } catch (e) {} return h; }; }, 0);
+(() => { const st = document.createElement("style"); st.textContent = `
+.sheet:has(#xcfloor){position:relative}.sheet:has(#xcfloor)>.hd{position:relative;z-index:1;min-height:150px;align-items:flex-start}.sheet:has(#xcfloor)>.hd .note{display:none}
+#xcfloor{position:absolute!important;left:0;right:0;top:46px;width:100%!important;height:190px!important;z-index:0;opacity:.95;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;border:0!important;border-radius:0!important;margin:0!important}
+.sheet:has(#xcfloor) .xcbal{position:relative;z-index:1;margin-top:-30px;gap:6px}.sheet:has(#xcfloor) .xcbal>div{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(6,14,26,.55);padding:6px 8px}
+.sheet:has(#xcfloor) .xchd2{position:relative;z-index:1}
+.xrmain{grid-template-columns:repeat(4,1fr)!important}.xrmain button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px 9px!important;border-radius:16px!important}.xrmain button i{font-style:normal;font-size:24px;line-height:1;filter:drop-shadow(0 0 6px rgba(95,240,255,.35))}.xrmain button span{font-size:12px}
+.xrmain button.on{background:radial-gradient(circle at 50% 0%,rgba(95,240,255,.35),rgba(95,240,255,.05) 70%)!important}
+.xrcos{display:flex!important;align-items:center;justify-content:center;width:100%;height:100%;background:radial-gradient(circle,color-mix(in srgb,var(--c1) 30%,transparent),transparent 70%)}.xrcos .lksw{width:62%;max-width:150px;aspect-ratio:1;height:auto;font-size:44px;border-radius:22px;box-shadow:0 0 30px color-mix(in srgb,var(--c1) 45%,transparent)}
+.vstile.lowsn,.xcard.lowsn{border-color:#ffd36b!important;box-shadow:0 0 0 1px rgba(255,211,107,.5),0 0 18px rgba(255,211,107,.35)!important}.vstile.lowsn small{color:#ffd36b;opacity:1}
+.xrwish{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.xrwi{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px;border-radius:12px;border:1px solid rgba(255,211,107,.3);background:rgba(20,16,6,.5)}.xrwi .vsic{width:40px;height:40px;display:block}.xrwi .vsic>*{width:100%;height:100%}.xrwi b{display:block;font-size:13px;color:#ffe7a8}.xrwi small{font-size:11px;opacity:.75}
+.xrcache{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:6px}.xrcc{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:16px;border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);background:radial-gradient(circle at 0% 50%,color-mix(in srgb,var(--cc) 22%,transparent),rgba(8,12,22,.92) 65%)}
+.xrcb{width:54px;height:54px;border-radius:12px;display:grid;place-items:center;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 7px),linear-gradient(135deg,color-mix(in srgb,var(--cc) 70%,#000),#120a24);box-shadow:inset 0 0 12px rgba(0,0,0,.6),0 0 14px color-mix(in srgb,var(--cc) 35%,transparent)}.xrcb i{font-style:normal;font-size:26px;color:#fff;text-shadow:0 0 10px var(--cc)}.xrcc b{display:block;color:#fff}.xrcc small{display:block;font-size:11px;opacity:.75}
+.xrph{margin-top:8px}
+.xrmast{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 2px 8px;border-bottom:2px solid rgba(127,214,255,.4);margin:4px 0 10px}.xrmast b{font:800 22px var(--f-display,system-ui);letter-spacing:.2em;color:#7fd6ff}.xrmast span{font-size:12px;opacity:.75}
+.xrmag{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.xrmag>.gnnit{grid-template-columns:1fr!important;min-height:120px;background:radial-gradient(circle at 100% 0%,color-mix(in srgb,var(--gc) 25%,transparent),rgba(8,12,22,.94) 60%)!important;border-left:0!important;border-top:3px solid var(--gc)}
+.xrmag>.gnnit>i{font-size:26px;line-height:1;text-align:left}.xrmag>.gnnit:first-child{grid-column:1/-1;min-height:220px;align-content:end;background:linear-gradient(180deg,rgba(4,8,16,.1),rgba(4,8,16,.92) 70%),var(--cov,none) center 30%/cover,radial-gradient(circle,#1a2a44,#060a14)!important;border-top:0;border-radius:16px}
+.xrmag>.gnnit:first-child b{font-size:1.25rem}.xrmag>.gnnit:first-child p{font-size:.95rem;color:#e6eef8}
+@media (max-width:380px){.xrmag{grid-template-columns:1fr}}`; document.head.appendChild(st); })();
+
 window.__E = c => eval(c);
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
   const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
@@ -12612,7 +12694,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1272;
+const GAME_V = 1273;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -13436,7 +13518,7 @@ const hasRing = p => p.rg === 1 || (p.rg !== 2 && p.type === "gas"); // rg: 0 au
 function cleanDoc(d) {
   if (!d || typeof d !== "object" || typeof d.id !== "string") return null;
   const o = { id: d.id, owner: typeof d.owner === "string" ? d.owner : null, garrison: cleanShips(d.garrison), b: cleanB(d.b), cq: cleanCq(d.cq), st: cleanSt(d.st), sq: cleanSq(d.sq), hiveDown: +d.hiveDown || 0, shieldUntil: +d.shieldUntil || 0, occUntil: +d.occUntil || 0, capturedAt: +d.capturedAt || 0,
-    w: +d.w || 0, moon: d.moon && d.moon.lvl >= 1 ? { lvl: Math.min(MOON_MAX, Math.floor(d.moon.lvl)) } : null, debris: d.debris && (d.debris.m > 0 || d.debris.c > 0) ? { m: okInt(d.debris.m), c: okInt(d.debris.c) } : null,
+    w: +d.w || 0, moon: d.moon && d.moon.lvl >= 1 ? { lvl: Math.min(MOON_MAX, Math.floor(d.moon.lvl)) } : null, debris: d.debris && (d.debris.m > 0 || d.debris.c > 0) ? Object.assign({ m: okInt(d.debris.m), c: okInt(d.debris.c) }, typeof d.debris.u === "string" && +d.debris.t > 0 ? { u: d.debris.u, t: +d.debris.t } : {}) : null,
     tr: d.tr >= 10 && d.tr <= MAP_R ? +d.tr : 0, ta: Number.isFinite(+d.ta) ? +d.ta : 0, tid: typeof d.tid === "string" && EB[d.tid] ? d.tid : null,
     nm: typeof d.nm === "string" && d.nm.trim() ? d.nm.slice(0, 20) : null, sk: TYPES.includes(d.sk) ? d.sk : null, sv: d.sv != null && d.sv >= 0 && d.sv <= 4 ? Math.floor(d.sv) : null, tn: okInt(d.tn) % TINTS.length, at: okInt(d.at) % ATMOS.length, rg: okInt(d.rg) % 3, rc: okInt(d.rc) % RINGC.length, px: typeof d.px === "string" && PXS[d.px] ? d.px : null, ag: cleanAg(d.ag) };
   if (d.kind === "home") {
@@ -17278,8 +17360,9 @@ function arrive(f) {
   if (f.mission === "recycle") { // collect the debris field: metal and crystal up to the fleet's cargo space
     // recyclers salvage at full efficiency; other cargo holds only manage half
     const rc = (f.n.recycler || 0), recN = rc ? { recycler: rc } : {}, othN = Object.assign({}, f.n); delete othN.recycler;
+    if (p.debris && p.debris.u && p.debris.u !== G.me && +p.debris.t > now()) { note(`Salvage claim at ${p.name}: its owner has first claim on the debris for ${ftime(p.debris.t - now())}. Recyclers returning.`, "warn"); return; } /* v1273 */
     const d = p.debris || { m: 0, c: 0 }, cap = cargoOf(recN) + cargoOf(othN) * .5, tot = d.m + d.c, k = tot ? Math.min(1, cap / tot) : 0, got = { m: Math.floor(d.m * k), c: Math.floor(d.c * k), g: 0 };
-    p.debris = { m: d.m - got.m, c: d.c - got.c }; if (p.debris.m + p.debris.c < 50) p.debris = null; putPlanet(p); f.loot = got; bump("recycled"); fsLootSalvage(got.m + got.c); S.stats.rcRes = (S.stats.rcRes || 0) + Math.floor(got.m + got.c);
+    p.debris = Object.assign({ m: d.m - got.m, c: d.c - got.c }, d.u && +d.t > now() ? { u: d.u, t: d.t } : {}); if (p.debris.m + p.debris.c < 50) p.debris = null; putPlanet(p); f.loot = got; bump("recycled"); fsLootSalvage(got.m + got.c); S.stats.rcRes = (S.stats.rcRes || 0) + Math.floor(got.m + got.c);
     note(total(got) ? `Recyclers collected ${fmt(got.m)} metal and ${fmt(got.c)} crystal at ${p.name}.` : `The debris at ${p.name} was already gone.`, total(got) ? "win" : "warn"); return; }
   if (f.mission === "reinforce" || st === "mine") {
     if (st === "mine") { const g = Object.assign({}, p.garrison); for (const k in f.n) g[k] = (g[k] || 0) + f.n[k]; p.garrison = g; putPlanet(p); S.fleets = S.fleets.filter(x => x !== f); note(`Fleet landed on ${p.name} and joined its garrison.`); }
