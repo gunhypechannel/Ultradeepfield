@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1280** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1281** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1559,3 +1559,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1277 the Cube Destroyer always anchors bottom-left (p1277_wire.py: both CD placements, a larger keep-clear zone, and formations of the bottom side start right of it when a Cube is in the fight; on wide screens the left side's rows stay above it).
 - v1278 ship picker sliders and saved formations (sl1_slider.js, picker wrapper): a range slider per ship row, a Fleet slider (share of every type, probes excluded), and up to 6 named formations in S.pkPre (tap to pick, capped to what's here; ✕ forgets).
 - v1279 Transfer screen (Your planets → Move resources & ships, logiBody): slider + typed exact amount on every resource and ship row (st.lrn / st.lsn override the % buttons until one is pressed), saved formations usable there. v1278's sliders were on the attack picker, which the owner wasn't looking at.
+- v1280 Transfer screen rebuilt to fit one screen (tr1_transfer.js: logiBody/logisticsPanel replaced, shPlanets shows worlds as a sideways strip when there are 2+; From/To selects, 3 resource tiles, ship tile grid, ONE pinned editor bar (slider, exact number, None/¼/½/All) for the tapped tile plus summary and Send pinned above the Back bar). Uses the same logiPlan/logiSend; exact amounts in st.lsn/st.lrn (v1279).
