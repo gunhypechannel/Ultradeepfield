@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1274** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1275** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1553,3 +1553,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1271 Locker Void Pass pieces (lk_prem_si) are minted bound unless sh_wallet.pass has c<set> (lk_pass_ok; owner's two accounts exempt for testing); sh_spend 'vp_prem:<season>:<cosSet>' records s<season>+c<set> and unbinds that set's locker items. Sell tab notes how many are bound.
 - v1272 Vanity store (vs1_vanity.js): cosmetics as a category grid (VS_CATS Flagship/Homeworld/Commander/Advisor/Wheel) in the Sell tab (replaces lkSellHTML) and the Market when the category is Cosmetics; tap → #vsp preview with a small three.js stage (vs3: aura/skinx on a planet with the home skin, trail behind the flagship, laser bolts, banner cloth; freed on close) or the flat preview; Equip / Sell (cosPost) or the price. The Locker stage turns auras, skins, trails and lasers in 3D. tp1_debris.js: teleport toast says the debris field came along (debris was already a property of the planet, so it moves and stays recyclable by anyone).
 - v1273 Exchange + News remaster (xr1_remaster.js): hero header (CSS :has(#xcfloor)), icon main tabs (xcTabsHTML), Showroom cosmetic art + xrView → vs preview, low serial ≤10 prestige glow, wishlist S.xcWish + alerts every 5 min (xrWishCheck), try-on S.tryOn 60 s with revert, recent prices in previews (xcPhHTML cos/rar), Vanity Caches (Supabase cos_cache void ◆120 / astral ◆400, 20/day, sh_live only), salvage claim on debris (debris.u/t, 6 h, battleDebris wrapper; loader + recycle arrival patched in p1273_wire.py), News magazine (gnnHTML wrapper: masthead + cover over the season skin).
+- v1274 A crash in the first minute after an update is noticed again (p1274_wire.py, from fb-20261221-0629, owner: "release it"): the udf.upd note is used once, by the first launch after the Update tap; before, a kill of the new version within 60 s gave no crash row and no safe start. Does not address the iPhone kills themselves (Dec 21, v1263/v1266/v1267: not reproduced, no leak in base/map/Depths/Caches cycles).
