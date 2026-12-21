@@ -9851,10 +9851,10 @@ setTimeout(() => { const c0 = xcCard; xcCard = function (item, extra, rar) { try
   const x0 = xsIcon; xsIcon = function (it) { try { if (it && it.kind === "cos" && lkIs(it.def)) return lkSw(it.def); } catch (e) {} return x0.apply(this, arguments); }; }, 0);
 setTimeout(() => { const cf = ACT.xcConf; if (cf) ACT.xcConf = d => { try { const r = (XC.rows || []).find(x => String(x.id) === String(d.id)); if (r && r.item && lkIs(r.item.def) && cosDef(lkIdOf(r.item.def))) { const save = IA_TH[r.item.def]; IA_TH[r.item.def] = IA_TH[r.item.def] || { n: r.item.name, rar: 0 }; try { return cf(d); } finally { if (!save) delete IA_TH[r.item.def]; } } } catch (e) {} return cf(d); }; }, 0);
 /* the Sell tab: every cosmetic you hold, Locker and Armory alike */
-function lkSellHTML() { const ar = iaState().items.filter(x => x.status === "owned" && !x.bound), lk = lkItems().filter(x => x.status === "owned" && !x.bound), all = [...lk, ...ar], pend = lkPending().length;
+function lkSellHTML() { const ar = iaState().items.filter(x => x.status === "owned" && !x.bound), lk = lkItems().filter(x => x.status === "owned" && !x.bound), all = [...lk, ...ar], pend = lkPending().length, nb = lkItems().filter(x => x.status === "owned" && x.bound).length;
   const row = it => { const held = lkHeld(it), item = { kind: "cos", def: it.def, serial: it.serial, minted: it.minted, name: iaName(it), t: it.rar };
     return `<div class="lkrow">${xcCard(item, "", it.rar)}<div class="xcbuy">${held ? `<small class="note">Tradable in ${ftime(held)}</small>` : `<button class="btn sm" data-act="iaSellOpen" data-id="${it.id}">Sell</button>`}</div>${sheet.iaSell === it.id ? iaSellHTML(it) : ""}</div>`; };
-  return `<h2 class="sec">Cosmetics</h2>${pend ? `<p class="note">Numbering ${pend} Locker piece${pend > 1 ? "s" : ""} with the Exchange…</p>` : ""}<div class="xclist lklist">${all.map(row).join("") || '<p class="note">No cosmetics to sell yet. Locker pieces you own appear here once the Exchange has numbered them.</p>'}</div>`; }
+  return `<h2 class="sec">Cosmetics</h2>${pend ? `<p class="note">Numbering ${pend} Locker piece${pend > 1 ? "s" : ""} with the Exchange…</p>` : ""}${nb ? `<p class="note">${nb} Void Pass piece${nb > 1 ? "s" : ""} can be traded once that season's Void Pass is bought with Void Shards on this account.</p>` : ""}<div class="xclist lklist">${all.map(row).join("") || '<p class="note">No cosmetics to sell yet. Locker pieces you own appear here once the Exchange has numbered them.</p>'}</div>`; }
 { const h0 = shXc; shXc = function () { let h = h0.apply(this, arguments); try { if (sheet.tab === "sell" && xcOn() && !XC.bunOn && !XC.pick) { if (lkPending().length && !LK.busy && now() - LK.at > 15000) setTimeout(lkClaim, 50); else if (now() - IA.at > 20000) setTimeout(() => iaSync(true, true), 50);
       const a = '<h2 class="sec">Materials</h2>'; if (h.includes(a)) h = h.replace(a, lkSellHTML() + a); } } catch (e) {} return h; }; }
 document.addEventListener("input", e => { const el = e.target; if (!el || (el.id !== "iaprice" && el.id !== "iahrs") || !sheet || sheet.type !== "xc") return; sheet.iaPr = (document.getElementById("iaprice") || {}).value || ""; sheet.iaHr = +((document.getElementById("iahrs") || {}).value || 72);
@@ -9926,7 +9926,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
 /* pack grants: the server credits them when they are collected, so the save's copy changes without a call */
 { const p0 = pkApply; pkApply = function (c, sign) { if (!SHW.on) return p0.apply(this, arguments); SHW.mute++; try { return p0.apply(this, arguments); } finally { SHW.mute--; setTimeout(() => { try { shRefresh(true); } catch (e) {} }, 2500); } }; }
 /* buying the Void Pass Premium is recorded by the server for this season */
-setTimeout(() => { const v0 = ACT.vpPrem; if (v0) ACT.vpPrem = function () { SHW.why = "vp_prem:" + vpSeason(); try { return v0.apply(this, arguments); } finally { SHW.why = ""; } }; }, 0);
+setTimeout(() => { const v0 = ACT.vpPrem; if (v0) ACT.vpPrem = function () { SHW.why = "vp_prem:" + vpSeason() + ":" + cosSx(); try { return v0.apply(this, arguments); } finally { SHW.why = ""; } }; }, 0);
 /* ---------- shard listings on the Exchange (xc_post_sh): the shards are held by the Exchange until they sell, are cancelled or end ---------- */
 setTimeout(() => Object.assign(XC_ERR, { shprice: "that price per shard is outside the Exchange's limits", shday: "you've reached today's limit for selling Void Shards", young: "accounts can sell Void Shards from their fourth day", off: "shard trading isn't open yet", import: "your Void Shards are still being moved to the server", n: "list between ◆10 and ◆5,000" }), 0);
 function shSellHTML() { if (!SHW.on) return ""; const n = Math.round(+(sheet.shN || 0)), pr = Math.round(+(sheet.shPr || 0)), b = XC.bal, fee = b ? b.fee : 5, hr = +(sheet.shHr || 72), per = n > 0 && pr > 0 ? Math.round(pr / n) : 0;
@@ -12489,7 +12489,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1270;
+const GAME_V = 1271;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;

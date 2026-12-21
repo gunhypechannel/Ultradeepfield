@@ -36,7 +36,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
 /* pack grants: the server credits them when they are collected, so the save's copy changes without a call */
 { const p0 = pkApply; pkApply = function (c, sign) { if (!SHW.on) return p0.apply(this, arguments); SHW.mute++; try { return p0.apply(this, arguments); } finally { SHW.mute--; setTimeout(() => { try { shRefresh(true); } catch (e) {} }, 2500); } }; }
 /* buying the Void Pass Premium is recorded by the server for this season */
-setTimeout(() => { const v0 = ACT.vpPrem; if (v0) ACT.vpPrem = function () { SHW.why = "vp_prem:" + vpSeason(); try { return v0.apply(this, arguments); } finally { SHW.why = ""; } }; }, 0);
+setTimeout(() => { const v0 = ACT.vpPrem; if (v0) ACT.vpPrem = function () { SHW.why = "vp_prem:" + vpSeason() + ":" + cosSx(); try { return v0.apply(this, arguments); } finally { SHW.why = ""; } }; }, 0);
 /* ---------- shard listings on the Exchange (xc_post_sh): the shards are held by the Exchange until they sell, are cancelled or end ---------- */
 setTimeout(() => Object.assign(XC_ERR, { shprice: "that price per shard is outside the Exchange's limits", shday: "you've reached today's limit for selling Void Shards", young: "accounts can sell Void Shards from their fourth day", off: "shard trading isn't open yet", import: "your Void Shards are still being moved to the server", n: "list between ◆10 and ◆5,000" }), 0);
 function shSellHTML() { if (!SHW.on) return ""; const n = Math.round(+(sheet.shN || 0)), pr = Math.round(+(sheet.shPr || 0)), b = XC.bal, fee = b ? b.fee : 5, hr = +(sheet.shHr || 72), per = n > 0 && pr > 0 ? Math.round(pr / n) : 0;
