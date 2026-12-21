@@ -25,7 +25,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 |---|---|
 | Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1261** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1262** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
 | Google Play | Store-listing update in review (section 3) |
 
@@ -1540,3 +1540,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1258 THE CUBE QUEEN RELEASED (owner: "release it all"): q1_witness/q2_fight/q3_more/q4_release.js wired by p1258_wire.py; art docs/art/queen; voices merged to udf-media main (ff from wip-cube-queen). Players: she wakes after the first Eclipse (eclDone() >= 1, Nov 2028), when The Witness plays once (S.qwSeen). Owner: Battle Lab row "The Cube Queen" (Reveal / Unbound / The Fall / Light) + stress tests for both forms. Still to build before the Eclipse: her place on the map (PN_DEF hookup touches the Titan lists, cosmetics and chronicle, so it needs its own gated pass) and the Choice endings (new lines need recording).
 - v1259 Locker flicker on Android: corona cards no longer animate box-shadow/filter (static glow), the overlay turns without mix-blend-mode, cards are contain:paint, and the map's shader warm-up waits while cosmetic previews are on screen.
 - v1260 The Cube Queen on the map: twelfth Titan PN_DEF entry 'cq' (static, in p1260_wire.py; ang 2.95, rf .22), awake only after the first Eclipse (pnCqOn: eclDone>=1, or the owner's Lab 'On map' preview on the _prev record), 5 Lattice Anchors (conductor role), loot = her Lattice Shards + Essence + points; kept out of PN_FORGE, CP_TIT and the Pantheon grid until awake; map model = coded goddess via pnBuild hook (q5_map.js; merged static by the map); art/pn/cq*.webp rendered from the film. Choice endings not built: their lines need owner approval first (drafted in the Queen doc).
+- v1261 The Cube Queen ending, owner's choice Free the Keeper (no vote): q6_keeper.js via p1261_wire.py. First fall of the Queen on the server (record t.cq dead, or r >= 2) plays The Fall then #qkfree (the freed Advisor, two new lines QK_L, keys 17jvqd4 / 1lm8gmo), sets S.qwKeep: html.qwkeep blue portrait glow, QB_KEEP cleared, gold catch off; pnCqOn false after her rest (she does not return). Owner: Lab 'Ending'.
