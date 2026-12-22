@@ -1,6 +1,6 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-16, 00:55 America/Phoenix.** The overhaul audit and plan (owner's "Ultimate creative and production overhaul" brief) is the Claude Doc https://claude.ai/artifact/9y331UNujerGK8reNaTu8a: findings, decisions taken, the prioritized plan. Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
+**Updated 2026-12-21, 19:45 America/Phoenix.** Start every new chat by reading sections 1–5 (especially the working rules at the end of section 4). The overhaul audit and plan (owner's "Ultimate creative and production overhaul" brief) is the Claude Doc https://claude.ai/artifact/9y331UNujerGK8reNaTu8a: findings, decisions taken, the prioritized plan. Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
 
 ## 1. What the game is
 Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends and family first and now heading to Google Play.
@@ -20,67 +20,41 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
   * He keeps his files in `-UDF-Files` on his PC desktop.
 * **Master copy.** This repo is the master copy. Never overwrite `docs/index.html` with an older copy, and never hand-edit it (section 5).
 
-## 2. Where things stand (2026-12-15)
+## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1255 service-worker cache **udf-v996**. `docs/version.json` = `{ "v": 1255, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
-| Work branch | `wip-v884-harvest`, everything on it is released; the working tree is clean |
-| Next patch number | **p1282** (p1210 was never used; 1203b sits between 1203 and 1204) |
-| Backend | Supabase project `slubtpfnimxtrfcozvhk`, one table `docs` |
-| Google Play | Store-listing update in review (section 3) |
+| Live (`main`) | **v1281**, service-worker cache **udf-v1022** (v1282 built on wip, release pending the owner's OK). `docs/version.json` = `{ "v": 1281, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
+| Next patch number | **p1283** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
+| Google Play | Production release 7 (1.0.2) for 177 countries + store listing still **In review** (checked 2026-12-21 19:45). Managed publishing is on: the **owner** presses Publish |
+| Apple App Store | **Not started.** Needs the owner to enrol in the Apple Developer Program ($99/yr) first. Then: iOS wrapper built on GitHub's Mac runners, Apple in-app purchases verified by the server, in-app account deletion (Apple requires it; the game has none yet), store listing, review |
 
-**Last few releases (details in the history at the end):**
-* **v1206 Locker remaster.**
-  * Deed pieces for every cosmetic slot, earned only from stats.
-  * Mastery on worn pieces.
-  * Rarity looks on the cards.
-* **v1207 stall fixes from the owner's freeze reports.**
-  * Map warm-up split into small jobs.
-  * The boss WebGL context is kept between fights.
-  * The Cube Destroyer's poses are baked ahead of time.
-* **v1208 Advisor repainted in a full uniform** (51 images). Google Play had rejected the listing for "sexualized content".
-* **v1211 commander profile reorganised.**
-  * Hero card, 2×2 tiles, one tabbed stats card.
-  * New "Titles" and "Edit profile" sheets.
-* **v1212 commander art made modest.**
-  * The android commander and three Mystic outfits were repainted (35 images).
-  * The Chamber no longer shows two search boxes.
-* **v1213 shorter start.**
-  * Commanders stuck at "Choose your commander name" skip both naming steps and still get those steps' rewards.
-  * The Academy opens at "Build a Metal Extractor".
-  * After the Metal Extractor and Solar Array are built, the Advisor tells them to tap their portrait to choose a name.
+**What was built 2026-12-16 → 2026-12-21 (v1256–v1281; details in the history at the end):**
+* **Cube Queen arc released (v1256–v1261, v1267).** She wakes after the first Eclipse (Nov 2028), stands on the map as the twelfth Titan with 5 Lattice Anchors, ending "Free the Keeper" (owner's choice, no vote) with two voiced Keeper lines. Battle Lab row "The Cube Queen" (Reveal / Unbound / The Fall / Light / On map / Ending).
+* **Battles (v1262, v1266, v1277).** Anchored formations in every battle (one slot per ship type, no sliding or resizing; fit settles during the intro). The Cube Destroyer always sits in the **bottom-left corner**; ships keep clear of it (v1277, owner's latest instruction).
+* **Smaller crest above the Cube on the map** (v1262). **Mimics** remastered and bigger (v1264). **Starhive Nest and Kraken Egg Clutch** drawn as big as a Mimic Hive in battle; the nest has chitin thorns and larva pods (v1269).
+* **Mining made strategic (v1263):** rich veins, loot from gathering, danger zones, Prospector mastery, contracts.
+* **Galactic Consignment Dock on the map (v1265)** opening the Exchange.
+* **Locker cosmetics are server items (v1268, v1271):** 623 `cos_def` rows `lk:<id>`; owned ones are claimed once per account (`cos_lk_claim`), 3-day trade hold, Void Pass pieces tradeable only once that season's pass is bought with shards on the server (`lk_pass_ok`; owner's two accounts exempt for testing).
+* **Void Shards on the server (v1270), Pocket Legends model, owner chose every recommended option:** server wallet (`sh_wallet`, `sh_log`), earn cap 3,000/day, shard listings on the Exchange for Credits (price ₵50–₵5,000 per shard, 2,000/day, accounts 3+ days old), pack grants credited by the server. **Switched on only for the owner's two accounts** (`sh_live`); the global switch `xc_cfg.sh_on` is 0. Plan doc: https://claude.ai/code/artifact/cc9af973-534d-4e32-b71b-93f33f950190
+* **Vanity store (v1272):** cosmetics as a category grid (Flagship / Homeworld / Commander / Advisor / Wheel) in Sell and Market; tap for a preview with 3D stages (auras and skins on the homeworld, trails behind the flagship, lasers firing, banners as cloth).
+* **Exchange and News remaster (v1273, v1276):** hero header, icon tabs, wishlist + price alerts, try-on for a minute, prestige serials #1–#10, recent prices in previews, **Vanity Caches** (Void ◆120 / Astral ◆400, odds shown, 20/day, owner's accounts only), salvage claim (a wiped world's owner has 6 h first claim on its debris; debris already moves with a teleported world), Galactic News as a magazine page; working tabs without the banner, History timeline with a 14-day chart, Premium gem track, Archives cards first, Achievements trophy wall, first-day goals as tiles.
+* **Game Menu as illustrated tiles (v1275)** — not requested, but the owner said keep it for now.
+* **Ship choosing:** attack picker sliders + Fleet slider + saved formations (v1278); **Transfer screen rebuilt to fit one screen (v1280)** with a world strip, From ⇄ To, resource tiles, ship tiles, one pinned editor bar (slider, exact number, None/¼/½/All) and pinned Send; v1281 fixed To leaving out the homeworld.
 
 ## 3. Open items, most urgent first
-1. **Google Play: listing update, submission 7.**
-   * **Background.** Submissions up to 6 were rejected under the Metadata policy. Google's evidence was the old Advisor screenshot, and it said the problem also covers the "previous version available on Google Play".
-   * **What was sent.** On 2026-12-15 the owner chose to do both:
-     * submission 7, sent at 2:10 PM, with the new Advisor screenshots in all four slots;
-     * an appeal ("I believe I have fixed this issue"), which takes 5–8 days.
-   * **Status.** At the last check (21:31 UTC) submission 7 was "In review" and had passed the quick checks.
-   * **Next.** Managed publishing is on, so when Google approves, the **owner** presses Publish. Do not press it without him, and do not submit the pending translations unless he asks.
-   * **Copies of the new store images:**
-     * the owner's PC: `C:\Users\Feare\Desktop\-UDF-Files\PlayStore-advisor-v2\`;
-     * the repo branch `store-shots`, which can be removed once Play approves.
-2. **Did the shorter start work? (v1213)** No brand-new commander has signed up since about v812. When one does, read their save and see where they stop:
-   * the row is `docs` at path `data/users/<uid>/save`;
-   * the fields are in `(data->>'json')::jsonb`: `intro`, `faction`, `tut.i`, `tut.open`, `nm1213`.
-3. **Battle and map stalls.** Read the owner's newest perf reports before changing anything.
-   * The rows are `docs` with path `feedback/perf-*`; freeze tags come from v1198 and v1201.
-   * At the last check none were newer than v1202.
-   * v1207 fixed the three stalls the earlier reports showed.
-   * The map-open stall and the desktop battle stalls (main thread busy for about 1 s) still need fresh data.
-4. **iPhone crashes.** v1204 freed memory on iPhone. Watch for new `feedback/crash-*` rows. The Dec 15 iPhone kills were never reproduced, and nothing is confirmed on a real iPhone yet. Android WebView (UDFApp) restarts also show up as crash rows.
-5. **Son's iPad** (account AzRobloxBoy). It had been stuck on an offline copy since late November. Since v1198 it shows an "Offline · playing your saved copy" bar. The owner was going to check it.
-6. **Animated companion loops: blocked.** The proxy blocks downloads from elevenlabsusercontent.com. The workaround for audio is the browser-pane bundle (section 8); there isn't one for video yet.
-7. **Still unverified on real devices or accounts:**
-   * the alliance call-to-arms and SOS (needs two real accounts);
-   * a tap lost while two devices play at once;
-   * `settle_fight` phase 3;
-   * Google sign-in, which is off (`google: false`).
-8. **Already done, so don't redo them:**
-   * **Story films.** Lost Chronicles Film 01 "The Neverending Punishment" (four editions plus the breakout cut).
-   * **Season films** (`FM_SEA` in `p1032_films.js`): the Omens prologue 1–3, the Hollow Choir, and the Firstborn Pantheon I–V, including "Judgment of the Firstborn".
-   * **Ten Seals chapters 0–10.** Chapters 7–10 are the super bosses Aexion, Vaelthar, Khezaroth and Medusara.
+1. **Owner's real two-account test of shard trading**, then his go-ahead to set `xc_cfg.sh_on = 1` for everyone (Exchange brief: not complete until real multiplayer trades are tested). Also not yet seen with real players: wishlist alerts, salvage claim, Exchange price history.
+2. **Google Play:** wait for the review of release 7 / the appeal (filed 2026-12-15, 5–8 days). Owner presses Publish. Store image copies: owner's PC `-UDF-Files\PlayStore-advisor-v2\` and branch `store-shots`.
+3. **Apple App Store:** waiting on the owner to enrol. Account deletion inside the game is needed for Apple (and helps Google).
+4. **Transfer screen (v1280/1281) and attack picker (v1278):** the owner tested the transfer on his phone and found the homeworld bug (fixed). Watch for more feedback; he wants it simple and on one screen. He has not said whether the attack-screen sliders should stay.
+5. **Did the shorter start work? (v1213)** When a brand-new commander signs up, read their save (`docs` path `data/users/<uid>/save`, fields `intro`, `faction`, `tut.i`, `tut.open`, `nm1213`).
+6. **Stalls and crashes:** read new `feedback/perf-*` and `feedback/crash-*` rows before changing anything; iPhone memory kills never reproduced.
+7. **Son's iPad** (AzRobloxBoy) offline-copy bar since v1198: owner was going to check.
+8. **Animated companion loops** blocked (proxy blocks elevenlabsusercontent.com video).
+9. **Still unverified:** alliance call-to-arms/SOS with two real accounts, a tap lost while two devices play, `settle_fight` phase 3, Google sign-in (off).
+10. **Remaster requests the owner skipped** (2026-12-21): Research & Buildings, Shipyard & Defense, Control Center / Planets, Finder / Targets, Alliance, Friends, Chat, Settings, VIP. Don't touch them unless he asks.
+11. **Already done, don't redo:** story films (Lost Chronicles Film 01), season films (`FM_SEA`), Ten Seals chapters 0–10, the Cube Queen arc.
 
 ## 4. Rules the owner set (keep them)
 **Secrets**
@@ -109,12 +83,13 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 * Leave the Meshy files alone. The Elementals use only the code-built models, everywhere.
 
 **Battles**
-* Don't change how the battle simulation has always looked: sides, layout and movement.
-* The Cube Destroyer stays in the corner.
+* Battles use anchored formations (one slot per ship type, no sliding or resizing); this is the owner's "hallmark of the game".
+* The Cube Destroyer is always anchored in the **bottom-left corner** (v1277), with other ships kept clear of it.
 * All boss and Titan fights play the Aexion dreadnought fight's song (remix B).
 
 **Economy**
-* Hull colours are top-premium only.
+* Hull colours are top-premium only and not tradeable.
+* Everything else should be sellable on the Exchange (Pocket Legends model): Void Shards trade for Galactic Credits so free players can reach the Void Pass and caches by playing.
 * Cosmetics stay tradeable after they are equipped.
 * Wheel bets use Galactic Credits only.
 * Kids play, so rewards are earn-only and paid items (◆) are convenience only.
@@ -133,6 +108,13 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 ```
+
+### Working rules learned the hard way (2026-12-21, after several avoidable mistakes)
+- Change only the screen or feature the owner points to. When a request comes with a screenshot, find that exact screen in the code (search its visible text) before building. If it is unclear which screen is meant, ask first. Never restyle other screens "while you're there".
+- Before calling anything done, test the real flow the owner will use on that screen, end to end (e.g. send ships from a colony TO the homeworld, not just one direction), with realistic data (several worlds, many ship types, big numbers).
+- Test at phone size (412x915) AND short PC size (VW=1700 VH=560 MOB=0). CSS added to a sheet must never change `.sheet` positioning (v1273 pushed the Exchange off PC screens).
+- A redesign must keep every capability the old screen had (list what the old one could do before replacing it).
+- Only one Claude session should build and release at a time: two sessions released different v1274s on the same day. Run `git fetch` and check origin/main docs/version.json right before releasing.
 
 ## 5. How changes are made and released
 **Patches, never hand edits.**
@@ -1561,3 +1543,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1279 Transfer screen (Your planets → Move resources & ships, logiBody): slider + typed exact amount on every resource and ship row (st.lrn / st.lsn override the % buttons until one is pressed), saved formations usable there. v1278's sliders were on the attack picker, which the owner wasn't looking at.
 - v1280 Transfer screen rebuilt to fit one screen (tr1_transfer.js: logiBody/logisticsPanel replaced, shPlanets shows worlds as a sideways strip when there are 2+; From/To selects, 3 resource tiles, ship tile grid, ONE pinned editor bar (slider, exact number, None/¼/½/All) for the tapped tile plus summary and Send pinned above the Back bar). Uses the same logiPlan/logiSend; exact amounts in st.lsn/st.lrn (v1279).
 - v1281 Transfer: To lists every world incl. the homeworld (picking the From world swaps them) and From starts at the world being viewed (sub.base). Owner couldn't send to the homeworld because To hid the From world, which defaulted to the homeworld.
+- v1282 Vanity Caches open (p1282_wire.py; owner: "Where do void caches and astral caches go? They should open right away"). xrCache only checked buyArmed() and never set G.buyArm, so every tap said "Tap again" and nothing was ever bought (server had 0 cache items). Now tap 1 arms (button reads "Open ◆N", disarms after 8 s), tap 2 calls cos_cache and shows the cosmetic at once in the #vsp preview (Equip / Sell). Tested phone 412x915 and PC 1700x560 with a stubbed reply, and cos_cache for the owner in a rolled-back transaction.
