@@ -23,7 +23,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1282**, service-worker cache **udf-v1023**. `docs/version.json` = `{ "v": 1282, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1281**, service-worker cache **udf-v1022** (v1282 built on wip, release pending the owner's OK). `docs/version.json` = `{ "v": 1281, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
 | Next patch number | **p1283** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
