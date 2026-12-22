@@ -13270,7 +13270,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1290;
+const GAME_V = 1292;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -32268,11 +32268,17 @@ function bindColony(el) {
    tap skips it. It plays whenever a level completes while you're looking at the base (timers, instant finishes, speed-ups). */
 const HOLO_WIRE = () => upStart.hw || (upStart.hw = new TH.MeshBasicMaterial({ color: 0x7fe8ff, wireframe: true, transparent: true, opacity: .55, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false }));
 function holoOf(m) { const h = m.clone(true); h.traverse(o => { if (o.isMesh) { o.material = HOLO_WIRE(); o.castShadow = false; o.receiveShadow = false; } }); h.userData.anim = []; return h; }
+const UP_GLOW = () => upStart.gt || (upStart.gt = texCanvas(256, 256, (x, w, h) => { const c = w / 2; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  let g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, "rgba(120,210,235,.55)"); g.addColorStop(.35, "rgba(60,160,210,.3)"); g.addColorStop(.7, "rgba(40,90,170,.1)"); g.addColorStop(1, "rgba(30,60,140,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = "lighter"; for (let i = 0; i < 46; i++) { const a = r() * Math.PI * 2, l = c * (.35 + r() * .55); x.strokeStyle = `rgba(${90 + (r() * 60) | 0},${170 + (r() * 50) | 0},230,${.05 + r() * .07})`; x.lineWidth = .6 + r() * 1.6; x.beginPath(); x.moveTo(c, c);
+    x.quadraticCurveTo(c + Math.cos(a + .35) * l * .5, c + Math.sin(a + .35) * l * .5, c + Math.cos(a) * l, c + Math.sin(a) * l); x.stroke(); }
+  x.globalCompositeOperation = "destination-out"; for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${r() * .35})`; x.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+  x.globalCompositeOperation = "destination-in"; g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, "#000"); g.addColorStop(.8, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); })); /* v1291 */
 function upStart(W, k, old, m, L, t) {
   W.upFx = W.upFx || {}; if (W.upFx[k]) upFinish(W, k);
   const hol = holoOf(m); hol.position.copy(m.position); hol.rotation.copy(m.rotation); hol.scale.set(1, .02, 1); W.scene.add(hol);
   const mk = (geo, col, op) => new TH.Mesh(geo, new TH.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: TH.AdditiveBlending, side: TH.DoubleSide, toneMapped: false }));
-  const scan = mk(new TH.RingGeometry(2.6, 2.85, 48).rotateX(-Math.PI / 2), 0x7fe8ff, .8), surge = mk(new TH.RingGeometry(.9, 1.15, 48).rotateX(-Math.PI / 2), 0xffffff, 0), flash = new TH.Sprite(new TH.SpriteMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, depthWrite: false, blending: TH.AdditiveBlending }));
+  const scan = mk(new TH.RingGeometry(2.6, 2.85, 48).rotateX(-Math.PI / 2), 0x7fe8ff, .8), surge = mk(new TH.RingGeometry(.9, 1.15, 48).rotateX(-Math.PI / 2), 0x5fc8e8, 0), flash = new TH.Sprite(new TH.SpriteMaterial({ map: UP_GLOW(), color: 0x8fd8f0, transparent: true, opacity: 0, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false })); flash.scale.setScalar(6.5); /* v1291 a textured coloured glow, fixed size */
   for (const o of [scan, surge, flash]) { o.position.copy(m.position); W.scene.add(o); } flash.position.y = m.position.y + 2;
   const drones = [0, 1, 2, 3].map(i => { const d = new TH.Group(); d.add(new TH.Mesh(new TH.BoxGeometry(.32, .1, .32), colMats().light)); const l = new TH.Mesh(new TH.SphereGeometry(.06, 6, 4), colMats().amber); l.position.y = -.08; d.add(l); W.scene.add(d); return d; });
   const sg = new TH.BufferGeometry(); sg.setAttribute("position", new TH.BufferAttribute(new Float32Array(40 * 3), 3)); const sparks = new TH.Points(sg, new TH.PointsMaterial({ color: 0xffc070, size: .26, map: glowTex("255,255,255", 1), transparent: true, depthWrite: false, blending: TH.AdditiveBlending })); sparks.frustumCulled = false; W.scene.add(sparks);
@@ -32289,8 +32295,8 @@ function upStep(W, t) {
     if (u < .46) { const a = u / .46, e = 1 - Math.pow(1 - a, 3); F.hol.scale.set(1, Math.max(.02, e), 1); F.scan.position.y = p.y + e * 4.2; F.scan.material.opacity = .8 * (1 - a * .4); /* the blueprint builds upward; v177: this comment used to be a // one and swallowed the drones' flight */ F.drones.forEach((d, i) => { const ang = t * .003 + i * Math.PI / 2; d.position.set(p.x + Math.cos(ang) * 2.4, p.y + 2.2 + Math.sin(t * .006 + i) * .5, p.z + Math.sin(ang) * 2.4); d.rotation.y = -ang; });
       const S2 = F.sparks.geometry.attributes.position.array; for (let i = 0; i < 40; i++) { const d = F.drones[i % 4].position, s = Math.random(); S2[i * 3] = d.x + (p.x - d.x) * s + (Math.random() - .5) * .3; S2[i * 3 + 1] = d.y - s * 1.6 - Math.random() * .3; S2[i * 3 + 2] = d.z + (p.z - d.z) * s + (Math.random() - .5) * .3; }
       F.sparks.geometry.attributes.position.needsUpdate = true; F.sparks.material.opacity = .6 + Math.random() * .4; }
-    else { upSwap(W, k); const b2 = (u - .46) / .54; F.m.scale.setScalar(.86 + .14 * Math.min(1, b2 / .4) + Math.sin(Math.min(1, b2 / .4) * Math.PI) * .05); // reveal with a little overshoot
-      F.surge.scale.setScalar(1 + b2 * 3.6); F.surge.material.opacity = .9 * (1 - b2); F.flash.material.opacity = Math.max(0, .9 - b2 * 2.2); F.flash.scale.setScalar(3 + b2 * 6); F.scan.material.opacity = 0; F.sparks.material.opacity = 0;
+    else { upSwap(W, k); const b2 = (u - .46) / .54; F.m.scale.setScalar(1); /* v1292 no swell: the new building appears at its own size */
+      F.surge.scale.setScalar(1 + b2 * 3.6); F.surge.material.opacity = .45 * (1 - b2); { const g = Math.sin(Math.PI * b2); F.flash.material.opacity = .5 * g * g; F.flash.material.rotation = b2 * .35; } /* v1291 a slow fade in and out, no white-out, no growth */ F.scan.material.opacity = 0; F.sparks.material.opacity = 0;
       F.drones.forEach((d, i) => { d.position.y += .05; d.position.x += Math.cos(i * 1.57) * .04; d.position.z += Math.sin(i * 1.57) * .04; }); } }
 }
 /* v101 next-era preview: a hologram of what the building becomes at its next era, shown over it for a few seconds */
