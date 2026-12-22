@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1290**, service-worker cache **udf-v1025**. `docs/version.json` = `{ "v": 1290, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1292**, service-worker cache **udf-v1026**. `docs/version.json` = `{ "v": 1292, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
-| Next patch number | **p1291** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1293** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
 | Google Play | Production release 7 (1.0.2) for 177 countries + store listing still **In review** (checked 2026-12-21 19:45). Managed publishing is on: the **owner** presses Publish |
 | Apple App Store | **Not started.** Needs the owner to enrol in the Apple Developer Program ($99/yr) first. Then: iOS wrapper built on GitHub's Mac runners, Apple in-app purchases verified by the server, in-app account deletion (Apple requires it; the game has none yet), store listing, review |
@@ -1555,3 +1555,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 
 - 2026-12-22 RELEASED v1286-v1290 together (sw udf-v1025; owner: "build it all and then release it all"); tools/sql/ss_v1.sql APPLIED first as migration v1288_star_invasion_sets. Google Play: rejected again 2026-12-22 (Metadata, sexualized content) for an OLD square Advisor screenshot APP_SCREENSHOT-8066 still attached somewhere in the listing; a scheduled task 'Fix Google Play rejection (old Advisor screenshot)' (trig_01TVsS25hC4S2fQ6DgGCh76Y) was created to fix it in Play Console on the owner's PC, but it only reaches the PC once the owner turns on 'Require this computer' for it in the desktop app. This session (started by a scheduled task) is cloud-only: no browser, no PC.
 - v1291 upgrade cinematic without the white-out, built, not yet released (p1291_wire.py). The v101 cinematic (upStart/upStep) revealed the new building under a near-white untextured additive sprite (0xbff4ff, opacity .9, growing 3->9 units: a solid white square) plus a pure white surge ring. Now the flash is a textured cyan-teal glow (UP_GLOW canvas texture: soft core, filaments, grain) at a fixed 6.5 size that fades in and out with sin^2 over the reveal (peak opacity .5, slow .35 rad turn), and the surge ring is cyan at half opacity; timing, blueprint, drones, sparks, swap and tap-to-skip unchanged. Test 412x915, building core mean luminance: idle 118, before peak 171 (31.5% near-white pixels), after peak 133 (6% near-white, the unchanged blueprint phase); zero page errors. Still open: the reveal's small +5% scale overshoot in upStep (owner rule: no swelling) was left as it was.
+- v1292 upgrade cinematic: the new building appears at its own size (no .86 grow + 5% overshoot), owner's no-swelling rule (p1292_wire.py). Released together with v1291 (no white-out flash).
