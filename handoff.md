@@ -134,6 +134,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 ```
 
+### Working rules learned the hard way (2026-12-21, after several avoidable mistakes)
+- Change only the screen or feature the owner points to. When a request comes with a screenshot, find that exact screen in the code (search its visible text) before building. If it is unclear which screen is meant, ask first. Never restyle other screens "while you're there".
+- Before calling anything done, test the real flow the owner will use on that screen, end to end (e.g. send ships from a colony TO the homeworld, not just one direction), with realistic data (several worlds, many ship types, big numbers).
+- Test at phone size (412x915) AND short PC size (VW=1700 VH=560 MOB=0). CSS added to a sheet must never change `.sheet` positioning (v1273 pushed the Exchange off PC screens).
+- A redesign must keep every capability the old screen had (list what the old one could do before replacing it).
+- Only one Claude session should build and release at a time: two sessions released different v1274s on the same day. Run `git fetch` and check origin/main docs/version.json right before releasing.
+
 ## 5. How changes are made and released
 **Patches, never hand edits.**
 * Every change is a patch script, `tools/patches/pNNNN_wire.py`, often with a `.js` beside it.
