@@ -10288,9 +10288,10 @@ setTimeout(() => Object.assign(ACT, { lgPreUse: d => { const f = pkPre()[+d.i]; 
 const TR_SEL = () => (logiSt().lgSel || null);
 function trShipName(k) { try { return unitName(k); } catch (e) { return SH[k] ? SH[k].n : k; } }
 logiBody = function (mine, fromRow) {
-  const st = logiSt(), L = logiPlan(mine, st), ids = mine.map(p => [p.kind === "home" ? "home" : p.id, p]);
+  const st = logiSt(); if (!st.lf && typeof sub !== "undefined" && sub.base) st.lf = sub.base; /* v1281 start from the world you are looking at */
+  const L = logiPlan(mine, st), ids = mine.map(p => [p.kind === "home" ? "home" : p.id, p]);
   const opt = (sel, skip) => ids.filter(([id]) => id !== skip).map(([id, p]) => `<option value="${esc(id)}"${id === sel ? " selected" : ""}>${esc(p.name)}${p.kind === "home" ? " ⌂" : ""}</option>`).join("");
-  const route = fromRow != null ? `<div class="trroute">${fromRow}</div>` : `<div class="trroute"><label><small>From</small><select class="minput" data-trsel="from">${opt(L.from)}</select></label><button class="trswap" data-act="logiSwap" aria-label="Swap from and to">⇄</button><label><small>To</small><select class="minput" data-trsel="to">${opt(L.to, L.from)}</select></label></div>`;
+  const route = fromRow != null ? `<div class="trroute">${fromRow}</div>` : `<div class="trroute"><label><small>From</small><select class="minput" data-trsel="from">${opt(L.from)}</select></label><button class="trswap" data-act="logiSwap" aria-label="Swap from and to">⇄</button><label><small>To</small><select class="minput" data-trsel="to">${opt(L.to)}</select></label></div>`;
   let sel = st.lgSel; if (!sel || (sel.t === "s" && !(L.avail[sel.k] > 0))) sel = st.lgSel = { t: "r", k: "m" };
   const res = ["m", "c", "g"].map(r => { const on = sel.t === "r" && sel.k === r, p = L.src[r] ? Math.round(L.want[r] / L.src[r] * 100) : 0; return `<button class="trtile trres r-${r}${on ? " on" : ""}${L.want[r] ? " has" : ""}" data-act="trFocus" data-t="r" data-k="${r}" style="--f:${p}%"><span class="tric">${RI[r]}</span><b>${fmt(L.want[r])}</b><small>of ${fmt(L.src[r])}</small></button>`; }).join("");
   const modes = [["cargo", "Cargo ships", "fly back"], ["pick", "Choose ships", "they stay"], ["all", "All ships", "they stay"]].map(([v, t, s]) => `<button class="${L.mode === v ? "on" : ""}" data-act="logiMode" data-v="${v}"><b>${t}</b><small>${s}</small></button>`).join("");
@@ -10315,8 +10316,9 @@ logisticsPanel = function (mine) { return `<div class="card logi trcard"><b clas
       return `<button class="trw${here ? " here" : ""}" data-act="baseSel" data-id="${id}" style="--pc:${sk ? sk.glow : "#5fd8ff"}"><canvas data-p="${p.id}"></canvas><b>${esc(p.name)}${hm ? " ⌂" : ""}</b><small>${fmt(s.m)} · ${fmt(s.c)} · ${fmt(s.g)}</small><i>${here ? "Here" : "Go"}</i></button>`; }).join("")}<button class="trw trskin" data-act="skin" data-id="${cur === "home" ? (homePlanet() || {}).id || "" : cur}"><span>◆</span><b>Skin</b><small>this planet</small></button></div>
     ${logisticsPanel(mine)}`; }; }
 setTimeout(() => { const f0 = ACT.logiFrom, w0 = ACT.logiSwap; Object.assign(ACT, {
-  logiFrom: d => { const s = logiSt(); if (s.lf !== d.id) { s.lsn = {}; s.lrn = {}; s.lgSel = null; } f0(d); },
+  logiFrom: d => { const s = logiSt(); if (s.lf !== d.id) { s.lsn = {}; s.lrn = {}; s.lgSel = null; } if (d.id === s.lt) s.lt = s.lf; f0(d); },
   logiSwap: () => { const s = logiSt(); s.lsn = {}; s.lrn = {}; s.lgSel = null; w0(); },
+  logiTo: d => { const s = logiSt(); if (d.id === s.lf) { s.lf = s.lt; s.lt = d.id; s.lsn = {}; s.lrn = {}; s.lgSel = null; logiRedraw(); return; } s.lt = d.id; logiRedraw(); }, /* v1281 every world is in To; picking the From world swaps them */
   trFocus: d => { const s = logiSt(); s.lgSel = { t: d.t, k: d.k }; logiRedraw(); },
   trQ: d => { const s = logiSt(), sel = s.lgSel || { t: "r", k: "m" }, p = +d.p || 0; if (sel.t === "r") { ACT.logiPct({ r: sel.k, p }); return; } if (s.lmode !== "pick") { const L = logiPlan(myPlanets(), s); s.lsn = Object.assign({}, L.n || {}); s.ls = {}; s.lmode = "pick"; } ACT.logiShip({ k: sel.k, p }); } }); }, 0);
 document.addEventListener("change", e => { const el = e.target; if (!el || !el.dataset || !el.dataset.trsel) return; if (el.dataset.trsel === "from") ACT.logiFrom({ id: el.value }); else ACT.logiTo({ id: el.value }); });
@@ -12887,7 +12889,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1280;
+const GAME_V = 1281;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
