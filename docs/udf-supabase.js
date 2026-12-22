@@ -505,6 +505,7 @@
     cosLook: function (uid) { return need().then(function () { return run(sb.rpc("cos_look", { p_uid: uid })); }); },
     cosEquip: function (slot, cid) { return need().then(function () { return run(sb.rpc("cos_equip", { p_slot: slot, p_cid: cid == null ? null : cid })); }); },
     cosRoll: function (src, key) { return need().then(function () { return run(sb.rpc("cos_roll", { p_src: src, p_key: key })); }); },
+    cosSig: function (wb, kill, el, key) { return need().then(function () { return run(sb.rpc("cos_sig", { p_wb: wb, p_kill: !!kill, p_el: !!el, p_key: key })); }); }, /* v1285 signature weapon colours */
     find2: function (kind, set, s, t, src, key) { return need().then(function () { return run(sb.rpc("inv_find2", { p_kind: kind, p_set: set, p_s: s, p_t: t, p_src: src || null, p_key: key })); }); },
     tune: function (ops, key) { return need().then(function () { return run(sb.rpc("inv_tune", { p_ops: ops, p_key: key })); }); },
     resync: function (items, mats, key) { return need().then(function () { return run(sb.rpc("inv_resync", { p_items: items || [], p_mats: mats || {}, p_key: key })); }); },
