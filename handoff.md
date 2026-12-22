@@ -116,6 +116,16 @@ Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
 - A redesign must keep every capability the old screen had (list what the old one could do before replacing it).
 - Only one Claude session should build and release at a time: two sessions released different v1274s on the same day. Run `git fetch` and check origin/main docs/version.json right before releasing.
 
+### Tools and access a working session needs (check all of these at the start)
+A session that lacks any of these cannot do everything; say which one is missing instead of working around it.
+* **The owner's computer, linked.** Device "ironman" (Windows, Claude desktop app). Connected folders: `C:\Users\Feare\Desktop\-UDF-Files`, `C:\Users\Feare\UDF-github`, `C:\Users\Feare\Downloads`, `C:\Users\Feare\Artcraft`, `C:\Program Files\ArtCraft`. Needed for: the built-in browser (Play Console, ElevenLabs downloads, Supabase dashboard), files the owner saves to Downloads (voice clips via the browser-pane bundle, section 8), the -UDF-Files folder. A session started in the cloud only does NOT have this: start it from the desktop app with the computer selected, or as a scheduled task that requires the computer.
+* **Built-in browser** (preferred browser), already signed in: Play Console as es5564es@gmail.com at `/console/u/1/` (developer 5750425118094926512, app 4974899212283398012, package com.udf.ultradeepfield); ElevenLabs; GitHub. Never type passwords; if a sign-in is needed, ask the owner.
+* **GitHub repos:** `gunhypechannel/Ultradeepfield` (branch `wip-v884-harvest`, releases to `main` via `tools/qa/release.sh N`) and `gunhypechannel/udf-media` (main), both attached with push access (`add_repo` with access "push").
+* **Connectors:** Supabase (project `slubtpfnimxtrfcozvhk`; avoid the words drop/delete in SQL), ElevenLabs (Advisor voice `qD93M30fErYjfbdUrDiS`, model eleven_v4, one take each; every generation round needs the owner's go-ahead), Claude Docs (plan docs), Claude Code Remote (scheduled tasks).
+* **Memory** is shared across chats automatically (the owner's preferences are there too).
+* **Test harness in the cloud workspace:** `bash tools/film/rebuild.sh` (must end "scripts ok 8"), `python3 tools/qa/probe.py` (must print `[]`), `tools/qa/hulltest2.py` with STEPS/VW/VH/MOB/DPR/FULL env vars for screenshots (section 8). Playwright + Chromium are preinstalled.
+* **Plan docs:** Void Shards plan https://claude.ai/code/artifact/cc9af973-534d-4e32-b71b-93f33f950190 ; overhaul audit https://claude.ai/artifact/9y331UNujerGK8reNaTu8a ; Cube Queen doc 0922557c-8e23-4698-b175-1b569a8e431d.
+
 ## 5. How changes are made and released
 **Patches, never hand edits.**
 * Every change is a patch script, `tools/patches/pNNNN_wire.py`, often with a `.js` beside it.
