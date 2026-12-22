@@ -31,7 +31,7 @@ const W={W},H={H},iw={j['iw']},ih={j['ih']},crop={json.dumps(crop or [0,0])};
 const T0=document.querySelector('.top').getBoundingClientRect().bottom+H*{0.03 if not land else 0.035}, bot=H*{0.03 if not land else 0.045};
 const availH=H-T0-bot, availW=W*{0.86 if not land else 0.9}; const ah=ih*(1-crop[0]-crop[1]); const r=iw/ah;
 let h=availH, w=h*r; if(w>availW){{w=availW;h=w/r}}
-const f=document.getElementById('fr'); f.style.width=w+'px'; f.style.height=h+'px';
+const f=document.getElementById('fr'); f.style.width=w+'px'; f.style.height=h+'px'; f.style.bottom='auto'; f.style.top=(T0+(availH-h)/2)+'px';
 const im=f.querySelector('img'); im.style.height=(h/(1-crop[0]-crop[1]))+'px'; im.style.objectFit='fill'; im.style.marginTop=(-crop[0]*h/(1-crop[0]-crop[1]))+'px';
 }});
 </script></body></html>'''
