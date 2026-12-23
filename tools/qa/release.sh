@@ -13,4 +13,4 @@ sed -i "s/\"v\": [0-9]*/\"v\": $1/" docs/version.json; cat docs/version.json
 git add -A docs tools && git commit -qm "Release v$1
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo" && git push -q origin HEAD:main && echo "RELEASED v$1 sw udf-v$n"
+Claude-Session: https://claude.ai/code/session_01BFRotgLTeWeKPhnvxqki6L" && git push -q origin HEAD:main && echo "RELEASED v$1 sw udf-v$n"
