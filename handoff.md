@@ -23,7 +23,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1317**, service-worker cache **udf-v1033**. `docs/version.json` = `{ "v": 1317, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1318**, service-worker cache **udf-v1034**. `docs/version.json` = `{ "v": 1318, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
 | Next patch number | **p1319** (p1316 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
@@ -1612,4 +1612,4 @@ Per-version detail is in **Recent versions** below. The big themes:
   - p1317 mp1_mapfx.js: 3D set effects on the galaxy map (GPU Points, shared atlas, per-frame budget by device; replaces st1 sfxMapAdd). Never wire the old mp-1313 st3_mapfx.js with it.
 - 2026-12-24 RELEASED v1309-v1317 (sw udf-v1033).
 - 2026-12-24 owner "Approved all" after v1317 release: p1312 Titan/world-boss move names, fleet card design A, boss-set rarity (Rare-Epic, Depth-forged Legendary+) all approved as built.
-- v1318 BUILT (not released, rt_v1.sql NOT applied): boss sets roll Rare..Celestial by stage 1-8 (inv_stage), bonus x1.0..x1.6 by stage, commander-level gates Lv5..60 (b/t/xcube gated too), full-set-first bonus split (2/4 halved, 8 big), awakening reveal. Owner: "every boss set should have a legendary and celestial version...", "Fully assembled sets should be the goal and some sets should only work for commander levels 5,10,15,20". Apply tools/sql/rt_v1.sql together with the release.
+- v1318 BUILT (RELEASED 2026-12-24 sw udf-v1034; rt_v1.sql APPLIED as v1318_rt_boss_set_tiers_level_gates): boss sets roll Rare..Celestial by stage 1-8 (inv_stage), bonus x1.0..x1.6 by stage, commander-level gates Lv5..60 (b/t/xcube gated too), full-set-first bonus split (2/4 halved, 8 big), awakening reveal. Owner: "every boss set should have a legendary and celestial version...", "Fully assembled sets should be the goal and some sets should only work for commander levels 5,10,15,20". Apply tools/sql/rt_v1.sql together with the release.
