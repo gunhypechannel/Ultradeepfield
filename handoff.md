@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1308**, service-worker cache **udf-v1032**. `docs/version.json` = `{ "v": 1308, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1317**, service-worker cache **udf-v1033**. `docs/version.json` = `{ "v": 1317, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
-| Next patch number | **p1318** (p1316 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1319** (p1316 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
 | Google Play | Submission 8 sent for review 2026-12-22 (~20:40 UTC): release 7 (1.0.2), 177 countries, new v1292 store screenshots (phone, foldable, 7" and 10" tablet, 8 each) + video. Rejection of submission 7 (old square Advisor screenshot) is answered by it. Managed publishing is on: the **owner** presses Publish |
 | Apple App Store | **Not started.** Needs the owner to enrol in the Apple Developer Program ($99/yr) first. Then: iOS wrapper built on GitHub's Mac runners, Apple in-app purchases verified by the server, in-app account deletion (Apple requires it; the game has none yet), store listing, review |
@@ -1610,3 +1610,6 @@ Per-version detail is in **Recent versions** below. The big themes:
   - p1314 fl1_card.js: Fleets-tab fleet card remaster ("flight hero": route strip with planets and gliding ship, progress ring, stat tiles, uniform action grid). While fleet cards show, the Advisor pill/avatar and FEEDBACK move into a strip above the dock (side margins on PC). Mock-ups b/c not built.
   - p1315 ib1_sets.js + ib2_look.js + tools/sql/ib_v1.sql (APPLIED as v1315_ib_invasion_boss_sets): 33 more boss sets (Alpha Sovereigns I-IV, Central Neural Nexus, 4 Arks, 8 Continuum commanders, Anima's manifestations etc., Aetherion Central Nexus, super bosses Vaelthar/Aexion/Khezaroth/Medusara, 5 Elementals), src m:*<id> kind s, 8 new motifs; Red Claw Marshal (cmarsh) and Eternal Commander (neterm) already had sets. Gallery of all 123 sets: scratchpad ib/gallery (not durable).
   - p1317 mp1_mapfx.js: 3D set effects on the galaxy map (GPU Points, shared atlas, per-frame budget by device; replaces st1 sfxMapAdd). Never wire the old mp-1313 st3_mapfx.js with it.
+- 2026-12-24 RELEASED v1309-v1317 (sw udf-v1033).
+- 2026-12-24 owner "Approved all" after v1317 release: p1312 Titan/world-boss move names, fleet card design A, boss-set rarity (Rare-Epic, Depth-forged Legendary+) all approved as built.
+- v1318 BUILT (not released, rt_v1.sql NOT applied): boss sets roll Rare..Celestial by stage 1-8 (inv_stage), bonus x1.0..x1.6 by stage, commander-level gates Lv5..60 (b/t/xcube gated too), full-set-first bonus split (2/4 halved, 8 big), awakening reveal. Owner: "every boss set should have a legendary and celestial version...", "Fully assembled sets should be the goal and some sets should only work for commander levels 5,10,15,20". Apply tools/sql/rt_v1.sql together with the release.
