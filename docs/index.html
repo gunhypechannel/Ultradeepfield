@@ -13366,7 +13366,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1304;
+const GAME_V = 1308;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -24194,7 +24194,7 @@ function syncPlayer() {
   if (S && S.cname) G.myName = S.cname;
   if (G.mode !== "online" || !G.db || !G.me || !G.myHome) return;
   const d = { joined: G.joinedAt, last: Math.floor(now() / 600000) * 600000, score: score(), wins: S.wins, planets: myPlanets().length, home: G.myHome, ally: S.ally || null,
-    tech: { weapons: S.r.weapons, shields: S.r.shields, armor: S.r.armor, esp: S.r.espionage || 0, fsa: Math.round(fsB("atk")), fss: Math.round(fsB("shd")), fsh: Math.round(fsB("hul")), fl: fsBuilt() ? (acadFlag() ? 2 : 1) : 0, fsl: fsBuilt() ? ascPub(0) : "", fsx: fsBuilt() ? ascPub(1) : "" }, pvp: (S.pvp || {}).pts || 0, rec: S.rec || { w: 0, l: 0, d: 0 }, xs: xsPub(), /* v725 */ bio: (S.bio || "").slice(0, 160), nm: S.cname || "", fac: facOf(), lvl: myCmdLv(), ast: S.r.astro || 0, av: S.avatar || null, mv: myMoves(), iv: myIntel(), cf: secFlag(), hf: hullPubOf(), sh: hash(G.me) % SHARDS, gw: S.gw && S.gw.i === gwIdx(now()) ? { i: S.gw.i, p: S.gw.pts } : null, ev: evPub(), cm: S.cm ? cmPub() : null, cos: cosPubOf(), hon: lvxHonPub(), fsg: bsGearPub(), lk: lkPubOf() };
+    tech: { weapons: S.r.weapons, shields: S.r.shields, armor: S.r.armor, esp: S.r.espionage || 0, fsa: Math.round(fsB("atk")), fss: Math.round(fsB("shd")), fsh: Math.round(fsB("hul")), fl: fsBuilt() ? (acadFlag() ? 2 : 1) : 0, fsl: fsBuilt() ? ascPub(0) : "", fsx: fsBuilt() ? ascPub(1) : "", stx: fsBuilt() ? stmPubX() : "", stb: stmPubB() }, pvp: (S.pvp || {}).pts || 0, rec: S.rec || { w: 0, l: 0, d: 0 }, xs: xsPub(), /* v725 */ bio: (S.bio || "").slice(0, 160), nm: S.cname || "", fac: facOf(), lvl: myCmdLv(), ast: S.r.astro || 0, av: S.avatar || null, mv: myMoves(), iv: myIntel(), cf: secFlag(), hf: hullPubOf(), sh: hash(G.me) % SHARDS, gw: S.gw && S.gw.i === gwIdx(now()) ? { i: S.gw.i, p: S.gw.pts } : null, ev: evPub(), cm: S.cm ? cmPub() : null, cos: cosPubOf(), hon: lvxHonPub(), fsg: bsGearPub(), lk: lkPubOf() };
   const j = JSON.stringify(d); if (j === store.lastPlayer) return;
   const fast = JSON.stringify(Object.assign({}, d, { last: 0, score: 0, wins: 0, rec: 0, pvp: 0, lvl: 0, tech: 0, gw: 0, ev: 0 })); // v324+: what other players must see at once
   if (fast === store.lastFast && now() - (store.lastPW || 0) < 120000) return; // only the stats moved: they ride along within 2 minutes
@@ -24401,7 +24401,7 @@ async function connectCloud() {
       db.collection(coll).limit(1000).onSnapshot(s => { parts[SHARDS] = s; took(s); merge(); }, () => {});
       for (let k = 0; k < SHARDS; k++) db.collection(coll).where("sh", "==", k).limit(1000).onSnapshot(s => { parts[k] = s; took(s); merge(); }, () => {}); };
     shardSub("players", snaps => {
-      const o = {}; for (const snap of snaps) for (const d of snap.docs) { if (o[d.id]) continue; const v = d.data(); if (v && typeof v === "object") o[d.id] = { score: okInt(v.score), wins: okInt(v.wins), planets: okInt(v.planets), last: +v.last || 0, joined: +v.joined || 0, home: typeof v.home === "string" ? v.home : null, ally: typeof v.ally === "string" ? v.ally : null, tech: { weapons: okInt((v.tech || {}).weapons), shields: okInt((v.tech || {}).shields), armor: okInt((v.tech || {}).armor), esp: okInt((v.tech || {}).esp), fsa: clamp(okInt((v.tech || {}).fsa), 0, FS_CAP.atk), fss: clamp(okInt((v.tech || {}).fss), 0, FS_CAP.shd), fsh: clamp(okInt((v.tech || {}).fsh), 0, FS_CAP.hul), fl: (v.tech || {}).fl == null ? null : okInt((v.tech || {}).fl), fsl: typeof (v.tech || {}).fsl === "string" ? v.tech.fsl.slice(0, 12) : "", fsx: typeof (v.tech || {}).fsx === "string" ? v.tech.fsx.replace(/[^a-z0-9.\-]/g, "").slice(0, 60) : "" },
+      const o = {}; for (const snap of snaps) for (const d of snap.docs) { if (o[d.id]) continue; const v = d.data(); if (v && typeof v === "object") o[d.id] = { score: okInt(v.score), wins: okInt(v.wins), planets: okInt(v.planets), last: +v.last || 0, joined: +v.joined || 0, home: typeof v.home === "string" ? v.home : null, ally: typeof v.ally === "string" ? v.ally : null, tech: { weapons: okInt((v.tech || {}).weapons), shields: okInt((v.tech || {}).shields), armor: okInt((v.tech || {}).armor), esp: okInt((v.tech || {}).esp), fsa: clamp(okInt((v.tech || {}).fsa), 0, FS_CAP.atk), fss: clamp(okInt((v.tech || {}).fss), 0, FS_CAP.shd), fsh: clamp(okInt((v.tech || {}).fsh), 0, FS_CAP.hul), fl: (v.tech || {}).fl == null ? null : okInt((v.tech || {}).fl), fsl: typeof (v.tech || {}).fsl === "string" ? v.tech.fsl.slice(0, 12) : "", fsx: typeof (v.tech || {}).fsx === "string" ? v.tech.fsx.replace(/[^a-z0-9.\-]/g, "").slice(0, 60) : "", stx: typeof (v.tech || {}).stx === "string" ? v.tech.stx.replace(/[^a-z0-9.]/g, "").slice(0, 60) : "", stb: typeof (v.tech || {}).stb === "string" ? v.tech.stb.replace(/[^a-z0-9.]/g, "").slice(0, 240) : "" },
         pvp: okInt(v.pvp), rec: { w: okInt((v.rec || {}).w), l: okInt((v.rec || {}).l), d: okInt((v.rec || {}).d) }, bio: typeof v.bio === "string" ? v.bio.slice(0, 160) : "", xs: xsPubClean(v.xs), nm: typeof v.nm === "string" ? v.nm.replace(/[\u0000-\u001f<>]/g, "").slice(0, 20) : "", fac: FACTIONS[v.fac] ? v.fac : "terran", hf: cleanHF(v.hf), lvl: okInt(v.lvl), ast: v.ast == null ? 18 : okInt(v.ast), av: typeof v.av === "string" && (v.av === "photo" || AV_IDS.includes(v.av) || CM_PORT.includes(v.av) || /^[fmac][0-3]$/.test(v.av)) ? v.av : null, cm: cmClean(v.cm), cos: cosPubClean(v.cos), hon: lvxHonClean(v.hon), fsg: bsGearClean(v.fsg), lk: v.lk && typeof v.lk === "object" && !Array.isArray(v.lk) ? v.lk : null, mv: cleanMv(v.mv), iv: cleanIv(v.iv), gw: v.gw && Number.isInteger(v.gw.i) ? { i: v.gw.i, p: okInt(v.gw.p) } : null }; }
       G.players = o; gotP = true; if (gotPl) maybeJoin(); refreshNames(); softRender();
     });
@@ -26572,7 +26572,7 @@ function fleet3D(W, n, col, hostile, big, cube, flag, look) { const arm = typeof
     const ea = eng.geometry.attributes; pts.forEach((P0, i) => { let [s, x, y, z, sz, a, pc, slow, mv] = P0; if (mv) [x, y, z, sz, a] = mv(t); /* v1105 */ const fl = slow ? .82 + .18 * Math.sin(t * .0026 + i * .9) : .85 + .15 * Math.sin(t * .03 + i), c = Math.cos(s.ry), sn = Math.sin(s.ry), C1 = pc || ec, fk = s.k === "flagship" ? (grp.userData.fz || 1) * FLAG_K : 1, x1 = x * fk, z1 = z * fk; ea.position.setXYZ(i, s.px + x1 * c + z1 * sn, s.py + y * fk, s.pz - x1 * sn + z1 * c); ea.aCol.setXYZW(i, C1.r, C1.g, C1.b, s.dead ? 0 : a); ea.aSize.setX(i, sz * fl * fk); });
     ea.position.needsUpdate = ea.aCol.needsUpdate = ea.aSize.needsUpdate = true; eng.geometry.setDrawRange(0, pts.length); };
   pose(0, true); grp.traverse(c => { if (c !== grp) { c.matrixAutoUpdate = false; c.updateMatrix(); } }); // the parts never move inside their group: fixed local transforms
-  if (flag && look && look.A) try { ascMapAdd(grp, eng, slots, shipGeo(K, "flagship"), look); } catch (e) { console.warn("asc map", e); } /* v1289 */
+  if (flag && look && look.A) try { ascMapAdd(grp, eng, slots, shipGeo(K, "flagship"), look); } catch (e) { console.warn("asc map", e); } /* v1289 */ if (flag && look) try { sfxMapAdd(grp, eng, slots, shipGeo(K, "flagship"), look, flag); } catch (e) { console.warn("sfx map", e); } /* v1307 */
   grp.userData.anim = pose; grp.userData.eng = eng; grp.userData.detailed = true; grp.userData.slots = slots;
   // v150 bounds for fleetLod: the whole formation (with room for its motion) and the longest hull
   Object.assign(grp.userData, { span: 2 * Math.max(...slots.map(s => Math.hypot(s.x, s.z))) + Math.max(...geos.map((g, i) => g.len * (ships[i] === "flagship" ? FLAG_K : 1))), groups, orphan: 0, sp, flagship: flag, R:Math.max(...slots.map(s => Math.hypot(s.x, s.y, s.z))) + Math.max(sp * 2.5, F0 ? F0.len * .7 : 0) });
@@ -57061,6 +57061,576 @@ async function tlRoll(rep) { if (!tlOn()) return; const L = tlLinesOf(rep); if (
 setTimeout(() => { try { const c0 = xcCard; xcCard = function (item, extra, rar) { try { const yr = item && /^ts_/.test(item.def || "") && Array.isArray(item.pv) && item.pv[0] && item.pv[0].yr; if (yr && !String(item.name || "").includes(" · " + yr)) item = Object.assign({}, item, { name: `${item.name} · ${yr}` }); } catch (e) {} const h = c0.call(this, item, extra, rar); try { if (item && /^ts_ech_/.test(item.def || "")) return h.replace(/ cosmetic(?=[ <·])/, " echo escort"); } catch (e) {} return h; }; } catch (e) {} }, 50);
 /* theme pieces are found, never crafted: the Workshop keeps only salvage for them */
 setTimeout(() => { try { const w0 = iaWorkHTML; iaWorkHTML = function (def) { const h = w0.apply(this, arguments); if (!/^ts_/.test(def || "")) return h; return h.replace(/<button class="btn ghost sm" data-act="iaCraft"[^>]*>[^<]*<\/button>/, `<small class="note">Found only in play: ${esc((IA_TH[def] && IA_TH[def].src) || "theme events")}</small>`); }; } catch (e) {} }, 60);
+
+/* v1305 THE LOOT ECONOMY (owner approved: "so rare loot means something and display loot stays cheap"). Server rules: tools/sql/ec_v1.sql.
+   - Each source finds its own tier (the server decides; the hunt boards now show the new odds): pirates and patrols Common to Rare,
+     monsters Rare and Epic, the Pyramid Depths Legendary and Mythic with a Depth-forged mark on monster-set pieces, Cubes, world bosses
+     and Titans Legendary to Celestial (their find chance halved so their Mythic-and-up finds per fight stay the same).
+   - Price bands: display-only cosmetics (banners, frames, wheel themes, clip frames, Advisor outfits) have a low ceiling, hull effects and
+     set pieces a high floor. The Sell forms show the allowed range and grey out List outside it; the server refuses it anyway.
+   - The Exchange fee grows with rarity (Epic +1 to Celestial +5 points); every Sell form shows the fee for that piece.
+   - Trade once: Mythic and above are bound to their owner after one Exchange sale or trade ("Bound" on the tile).
+   - Fusion (Locker > Hold > Fusion): five spare display cosmetics of one rarity make one random display cosmetic of the next rarity.
+   Everything waits for the server's rules (udfEc.rules); without them (offline, or before ec_v1.sql is applied) the screens are as before. */
+const EC = { r: null, at: 0, busy: 0, fz: null, fzBusy: 0 };
+const EC_FZ_IN = ["lk_banner", "lk_frame", "lk_wheel", "lk_clip", "lk_adv", "tl_banner", "tl_frame"], EC_FZ_R = [2, 4, 5, 6, 7];
+const ecOn = () => !!(EC.r && EC.r.v);
+async function ecLoad(force) { if (EC.busy || !window.udfEc || !window.udfEc.rules) return; if (!force && EC.r && now() - EC.at < 300000) return; try { if (!xcOn()) return; } catch (e) { return; }
+  EC.busy = 1; try { const r = await window.udfEc.rules(); if (r && r.v) { const was = !!EC.r; EC.r = r; if (!was && sheet && /^(xc|armory|lk2|sets|events|pirate|wboss|omega|gstar)$/.test(sheet.type)) renderSheet(); } } catch (e) {} finally { EC.busy = 0; EC.at = now(); } }
+setInterval(() => { try { if (S && G.ready) ecLoad(); } catch (e) {} }, 60000); setTimeout(() => { try { if (S && G.ready) ecLoad(true); } catch (e) {} }, 9000);
+
+/* ---------- bands and fees ---------- */
+function ecSlotOf(it) { if (!it) return ""; if (it.slot) return it.slot; try { if (lkIs(it.def)) { const d = cosDef(lkIdOf(it.def)); return d ? "lk_" + d.k : ""; } } catch (e) {} return "cos"; }
+function ecBand(kind, slot, rar, set) { const R = EC.r; if (!R) return null; const r = clamp(rar | 0, 1, 8); let k = "";
+  if (kind === "cos") k = (R.disp || EC_FZ_IN).includes(slot) ? "show" : "hull"; else if (kind === "gear" && set) k = "hull";
+  return k === "show" ? { k, lo: +R.min || 10, hi: +R.show[r - 1] } : k === "hull" ? { k, lo: +R.hull[r - 1], hi: +R.max || 5e7 } : { k: "", lo: +R.min || 10, hi: +R.max || 5e7 }; }
+function ecFee(rar, kind) { const b = XC.bal, base = b && b.fee != null ? +b.fee : 5; return !ecOn() || kind === "mat" ? base : base + (+(EC.r.fa || [])[clamp(rar | 0, 1, 8) - 1] || 0); }
+function ecRow(B, rar, fee) { const T = FS_TIER[clamp(rar | 0, 1, 8)], k = B.k;
+  return `<div class="ecband k-${k || "any"}" style="--rc:${T[1]}"><span class="ecbk">${k === "show" ? "Display piece" : k === "hull" ? "Hull effect" : "Any price"}<small>${esc(T[0])}</small></span><span class="ecbr"><small>${k === "show" ? "Price ceiling" : k === "hull" ? "Price floor" : "Allowed"}</small><b>${k === "show" ? `up to ₵${fmt(B.hi)}` : k === "hull" ? `₵${fmt(B.lo)}+` : `₵${fmt(B.lo)}+`}</b></span><span class="ecbr"><small>Fee</small><b>${fee}%</b></span></div>`; }
+function ecNote(B, fee, pr, tail) { const bad = pr >= 10 && B && (pr < B.lo || pr > B.hi);
+  return bad ? `<span class="ecbad">${pr < B.lo ? `This piece sells for at least ₵${fmt(B.lo)}.` : `Display pieces of this rarity sell for at most ₵${fmt(B.hi)}.`}</span>${tail || ""}`
+    : `${pr >= 10 ? `Fee ${fee}%: you receive <b>₵${fmt(pr - Math.ceil(pr * fee / 100))}</b> if it sells.` : `Set a price ${B && B.k === "hull" ? `of at least ₵${fmt(B.lo)}` : B && B.k === "show" ? `from ₵${fmt(B.lo)} to ₵${fmt(B.hi)}` : "of at least ₵10"}.`}${tail || ""}`; }
+/* what the open Sell form is selling: kind, rarity, set, slot */
+function ecCosById(id) { const s = String(id); return iaState().items.find(x => String(x.id) === s) || lkItems().find(x => String(x.id) === s) || null; }
+function ecFix() { if (!ecOn()) return; try {
+    const xp = document.getElementById("xcprice"), pk = XC.pick || "";
+    if (xp && pk) { const f = fsOf(), g = pk[0] === "g" ? f.inv.find(x => x.id === pk.slice(2)) : null, mat = pk[0] === "m", rar = g ? g.t : mat ? +pk.slice(-1) : 1;
+      if (g || mat) ecPut(xp.closest("label"), "xcfee", '[data-act="xcPost"]', mat ? { k: "", lo: 10, hi: 5e7 } : ecBand("gear", g.s, g.t, g.set), rar, ecFee(rar, mat ? "mat" : "gear"), +xp.value || 0, " The item is held safely by the Exchange until it sells, you cancel it, or it ends."); }
+    const ap = document.getElementById("xcastart"); if (ap && pk[0] === "g") { const g = fsOf().inv.find(x => x.id === pk.slice(2)); if (g) { const B = ecBand("gear", g.s, g.t, g.set), fee = ecFee(g.t, "gear");
+      ecRowAt(ap.closest("label"), B, g.t, fee); const n = [...(ap.closest(".xcsell") || document).querySelectorAll("p.note")].find(p => /Up to three auctions/.test(p.textContent)); if (n) n.innerHTML = n.innerHTML.replace(/minus the \d+% fee/, `minus the ${fee}% fee`);
+      const pr = +ap.value || 0, btn = document.querySelector('[data-act="xcAucPost"]'); if (btn) btn.disabled = pr >= 10 && (pr < B.lo || pr > B.hi); } }
+    const ip = document.getElementById("iaprice"), il = document.querySelector('[data-act="iaList"]');
+    if (ip && il) { const it = ecCosById(il.dataset.id); if (it) { const rar = it.rar || 4; ecPut(ip.closest("label"), "iafee", '[data-act="iaList"]', ecBand("cos", ecSlotOf(it), rar, null), rar, ecFee(rar, "cos"), +ip.value || 0, " The Exchange holds it until it sells, you cancel, or it ends."); } }
+    const vp = document.getElementById("vspr"); if (vp && VS.cur) { const x = VS.cur, it = (x.id && ecCosById(x.id)) || x, rar = x.rar || it.rar || 4;
+      ecPut(vp.closest("label"), "vsfee", '[data-act="vsList"]', ecBand("cos", ecSlotOf(it), rar, null), rar, ecFee(rar, "cos"), +vp.value || 0, ""); }
+  } catch (e) { console.warn("ec sell", e); } }
+function ecRowAt(after, B, rar, fee) { if (!after || !B) return; let row = after.parentNode.querySelector(":scope > .ecband"); const h = ecRow(B, rar, fee);
+  if (!row) { after.insertAdjacentHTML("beforebegin", h); } else if (row.outerHTML !== h) row.outerHTML = h; }
+function ecPut(label, noteId, btnSel, B, rar, fee, pr, tail) { if (!B) return; ecRowAt(label, B, rar, fee); const n = document.getElementById(noteId); if (n) n.innerHTML = ecNote(B, fee, pr, tail);
+  const btn = document.querySelector(btnSel); if (btn && pr >= 10 && (pr < B.lo || pr > B.hi)) btn.disabled = true; }
+document.addEventListener("input", e => { const id = e.target && e.target.id; if (id === "xcprice" || id === "xcqty" || id === "iaprice" || id === "iahrs" || id === "vspr" || id === "xcastart") ecFix(); });
+{ const x0 = shXc; shXc = function () { const h = x0.apply(this, arguments); if (ecOn() && sheet.tab === "sell") setTimeout(ecFix, 0); return h; }; }
+{ const a0 = shArmory; shArmory = function () { let h = a0.apply(this, arguments); try { if (ecOn() && sheet.iaSell) setTimeout(ecFix, 0);
+    h = h.replace(/(data-act="iaPick" data-id="(\d+)">#\d+)/g, (m, a, id) => { const it = ecCosById(id); return it && it.tb ? a + " · bound" : a; }); } catch (e) {} return h; }; }
+{ const v0 = vsSellForm; vsSellForm = function () { const r = v0.apply(this, arguments); setTimeout(ecFix, 0); return r; }; }
+setTimeout(() => { Object.assign(XC_ERR, { band: "that price is outside this piece's range (shown above the price)", top: "that rarity is already the highest", last: "keep one copy of each look", rarity: "all five need the same rarity", count: "pick five spare pieces", cap: "ten fusions a day; more tomorrow", equipped: "unequip it first" });
+  try { IA_SRC.fuse = "Fusion"; } catch (e) {} }, 0);
+
+/* ---------- Bound and Depth-forged on gear ---------- */
+function ecMark(v) { if (!v || !Array.isArray(v.items)) return; const by = {}; for (const x of v.items) if (x && (x.bind || x.df)) by[x.id] = x; if (!Object.keys(by).length) return;
+  let all = []; try { all = fsOf().inv.concat(xcVault().items || []); } catch (e) {} for (const it of all) { const x = by[it.sid]; if (x) { if (x.bind) it.bind = String(x.bind); if (x.df) it.df = 1; } } }
+{ const m0 = invMirror; invMirror = function (v) { const r = m0.apply(this, arguments); try { ecMark(v); } catch (e) {} return r; }; }
+{ const i0 = xcItemOf; xcItemOf = function (it) { const o = i0.apply(this, arguments); try { if (it && it.df) o.df = 1; } catch (e) {} return o; }; }
+{ const b0 = lootBadge; lootBadge = function (it) { let h = b0.apply(this, arguments); try { if (it && (it.df || it.bind === "sold")) { const x = `${it.df ? `<i class="ecdf" title="Forged in the Pyramid Depths: only the Depths make these">⟁ Depth-forged</i>` : ""}${it.bind === "sold" ? `<i class="ecbd" title="Mythic and above trade once: this one is bound to its owner">Bound</i>` : ""}`;
+    h = h ? h.replace(/<\/span>\s*$/, x + "</span>") : `<span class="lootb">${x}</span>`; } } catch (e) {} return h; }; }
+try { if (typeof LT !== "undefined" && Array.isArray(LT.card)) LT.card.push(it => it && it.df ? `<p class="ecdfc">Forged only in the Pyramid Depths</p>` : ""); } catch (e) {}
+/* the cosmetics grid (Sell tab, Locker): a piece bound by its one trade says Bound, not Pass */
+{ const m0 = vsMine; vsMine = function () { const L = m0.apply(this, arguments); try { for (const x of L) { const it = ecCosById(x.id); if (it && it.tb) x.tb = 1; } } catch (e) {} return L; }; }
+{ const t0 = vsTile; vsTile = function (x) { const h = t0.apply(this, arguments); return x && x.tb ? h.replace('<em class="vsb lock">Pass</em>', '<em class="vsb lock ecvb">Bound</em>') : h; }; }
+{ const o0 = vsOpen; vsOpen = function () { const r = o0.apply(this, arguments); try { const x = VS.cur, el = document.getElementById("vsp"); if (x && x.tb && el) { const n = [...el.querySelectorAll(".vsinfo p.note")].find(p => /Void Pass/.test(p.textContent)); if (n) n.textContent = "Bound to you: Mythic and above trade only once."; } } catch (e) {} return r; }; }
+
+/* ---------- the hunt boards: the new rarity by source ---------- */
+{ const t0 = ltTierOdds; ltTierOdds = function (k, kill) { if (!ecOn()) return t0.apply(this, arguments); const kd = MS_KIND[k] || "";
+    if (/^b/.test(k) || kd === "t" || k === "xcube") return kill ? { 5: .9, 6: .076, 7: .02, 8: .004 } : { 5: .96, 6: .032, 7: .007, 8: .001 };
+    if (kd === "f") return { 1: .3, 2: .4, 3: .3 }; return kill ? { 3: .5, 4: .5 } : { 3: .6, 4: .4 }; }; }
+{ const o0 = ltOdds; ltOdds = function (k, key) { const o = o0.apply(this, arguments); if (!ecOn()) return o; try { const kd = MS_KIND[k], hot = k === bsHot() ? 2 : 1, rp = ltResP(k, ltResN(k)) / 100;
+    if (!kd || /^b/.test(k)) { o.p = Math.min(.95, .3 * hot + rp); o.txt = `Each fight 5%, +1.5% for every segment you break, +25% for the killing blow (at most 42%)${hot > 1 ? ", doubled this week" : ""}. Every piece is Legendary or better`; }
+    else if (kd === "t") { o.p = Math.min(.95, msChance(k, true, false, false, key || "") * .5 * hot + rp); o.txt = "11% a win (3% in a Pantheon trial). Every piece is Legendary or better"; }
+    else if (kd === "f" && k === "xcube") o.txt += ". Every piece is Legendary or better"; } catch (e) {} return o; }; }
+
+{ const b0 = ltBoard; ltBoard = function (k) { const h = b0.apply(this, arguments); if (!h || !ecOn()) return h; try { const kd = MS_KIND[k] || "";
+    const t = /^b/.test(k) || kd === "t" || k === "xcube" ? "" : kd === "f" ? "Pirates and patrols carry Common to Rare pieces; the rarer tiers come from Cubes, world bosses and Titans." : "Legendary and Mythic pieces of this set are forged only in the Pyramid Depths, marked Depth-forged.";
+    return t ? h.replace('<p class="lthbf">', `<p class="lthbf ecdeep">${t}</p><p class="lthbf">`) : h; } catch (e) { return h; } }; }
+
+/* ---------- Fusion: a page in the Locker's Hold ---------- */
+function ecSpares() { const all = lkItems(), out = {}; const by = {};
+  for (const x of all) if (x.status === "owned" && !x.bound && EC_FZ_IN.includes(x.slot) && EC_FZ_R.includes(x.rar | 0)) (by[x.def] = by[x.def] || []).push(x);
+  for (const d in by) { const tot = all.filter(x => x.def === d && (x.status === "owned" || x.status === "escrow")).length, a = by[d].sort((p, q) => (p.serial | 0) - (q.serial | 0)), n = Math.min(a.length, tot - 1);
+    if (n > 0) for (const x of a.slice(a.length - n)) (out[x.rar] = out[x.rar] || []).push(x); }
+  return out; }
+const ecNext = r => EC_FZ_R.find(x => x > r) || 0;
+function ecFzArt(def) { try { return lkSw(def); } catch (e) { return "<b>◇</b>"; } }
+function ecFuseHTML() { const sp = ecSpares(), on = ecOn() && !!(window.udfEc && window.udfEc.fuse) && iaOnline(), F = (EC.r && EC.r.fuse) || { cap: 10, today: 0 }, left = Math.max(0, (F.cap | 0) - (F.today | 0)), G0 = EC.fz;
+  const card = r => { const L = sp[r] || [], nx = ecNext(r), T = FS_TIER[r], TN = FS_TIER[nx] || T, n = L.length, ok = on && n >= 5 && nx && left > 0 && !EC.fzBusy;
+    return `<div class="ecfz" style="--rc:${T[1]};--nc:${TN[1]}"><div class="ecfzh"><span class="ecfzt"><b style="color:${T[1]}">${esc(T[0])}</b><i>→</i><b style="color:${TN[1]}">${esc(TN[0])}</b></span><small>${n} spare${n === 1 ? "" : "s"}</small></div>
+      <div class="ecfzs">${Array.from({ length: 5 }, (_, i) => { const x = L[i]; return `<span class="ecfzp${x ? " on" : ""}" title="${x ? esc((cosDef(lkIdOf(x.def)) || {}).n || x.name || "") + " #" + x.serial : "Empty"}">${x ? ecFzArt(x.def) : ""}</span>`; }).join("")}<span class="ecfzo" aria-hidden="true">${nx ? "✦" : ""}</span></div>
+      <button class="btn ${ok ? "amber" : "ghost"} sm" data-act="ecFuse" data-r="${r}" ${ok ? "" : "disabled"}>${!nx ? "Highest rarity" : n >= 5 ? `Fuse 5 into one ${esc(TN[0])}` : `${5 - Math.min(5, n)} more to fuse`}</button></div>`; };
+  const got = G0 ? (() => { const T = FS_TIER[G0.rar] || FS_TIER[4], d = cosDef(lkIdOf(G0.def)); return `<div class="ecfzg" style="--rc:${T[1]}"><span class="ecfza">${ecFzArt(G0.def)}</span><div><small>Fused</small><b style="color:${T[1]}">${esc((d && d.n) || G0.name || "A new piece")} #${G0.serial}</b><em>${esc(T[0])} ${d && COS_K[d.k] ? esc(COS_K[d.k][0].toLowerCase()) : "display piece"} · in your Locker</em></div></div>`; })() : "";
+  return `<div class="lk3hp ecfzw"><div class="lk3hph"><button class="lk3bk" data-act="lk3Hp" data-h="">‹ Hold</button><b>Fusion</b></div><div class="lk3hpb">
+    <p class="ecfzi">Five spare display pieces of one rarity (a second copy of a banner, portrait frame, wheel theme, clip frame or Advisor outfit) fuse into one random display piece of the next rarity. You always keep one copy of every look. Free, ${on ? `${left} of ${F.cap | 0} left today` : "online only"}.</p>
+    ${got}<div class="ecfzl">${[2, 4, 5, 6].map(card).join("")}</div></div></div>`; }
+{ const h0 = lk2HoldHTML; lk2HoldHTML = function () { const st = lk2St(); if (st.hp === "fuse") { try { return ecFuseHTML(); } catch (e) { console.warn("ec fuse", e); st.hp = ""; } }
+    const h = h0.apply(this, arguments); if (st.hp || !ecOn()) return h; try { const sp = ecSpares(), n = Object.values(sp).reduce((a, L) => a + L.length, 0), ready = Object.keys(sp).some(r => sp[r].length >= 5 && ecNext(+r));
+      const t = `<button class="lk2h ecfzh2" style="--c:#ff9a5a" data-act="lk2Hold" data-h="fuse"><span class="lk2hi">⚛</span><b>Fusion</b><small>${n ? `${n} spare${n > 1 ? "s" : ""}` : "Five spares, one rarer"}</small>${ready ? `<em class="lk2dot"></em>` : ""}</button>`;
+      return h.replace(/<\/div>\s*$/, t + "</div>"); } catch (e) { return h; } }; }
+setTimeout(() => { const h1 = ACT.lk2Hold; Object.assign(ACT, {
+  lk2Hold: d => { if (d && d.h === "fuse") { const st = lk2St(); st.tab = "hold"; st.hp = "fuse"; EC.fz = null; lk2R(); ecLoad(true); try { const b = document.querySelector("#sheetwrap .lk2hb"); if (b) b.scrollTop = 0; } catch (e) {} return; } return h1(d); },
+  ecFuse: async d => { const r = +d.r, L = (ecSpares()[r] || []).slice(0, 5); if (L.length < 5 || EC.fzBusy || !window.udfEc || !window.udfEc.fuse) return; EC.fzBusy = 1; lk2R();
+    try { const res = await window.udfEc.fuse(L.map(x => +x.id), xcKey()); if (res && res.v) iaSet(res.v);
+      if (res && res.ok && res.got) { EC.fz = res.got; if (EC.r && EC.r.fuse) EC.r.fuse.today = (EC.r.fuse.today | 0) + 1; const T = FS_TIER[res.got.rar] || FS_TIER[4]; toast(`Fused: ${res.got.name || "a new piece"} #${res.got.serial} (${T[0]}) is in your Locker.`, "win"); try { SFX.fanfare(res.got.rar >= 6); } catch (e) {} }
+      else toast(`Fusion didn't happen: ${xcErr(res && res.err)}.`, "warn"); } catch (e) { toast("The Exchange can't be reached right now.", "warn"); } finally { EC.fzBusy = 0; lk2R(); } } }); }, 900);
+
+(() => { const st = document.createElement("style"); st.textContent = `
+.ecband{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr);gap:6px;margin:6px 0 4px;padding:7px 9px;border-radius:11px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 11%,rgba(9,13,24,.94)),rgba(6,9,16,.94)),repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 6px);background-blend-mode:normal;border:1px solid color-mix(in srgb,var(--rc) 34%,transparent)}
+.ecband>span{display:flex;flex-direction:column;gap:1px;min-width:0;margin:0}.ecband>span>small{display:block;margin:0;font:600 9.5px Oxanium,sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase;color:#8fa6b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecband>span>b{display:block;margin:0;font:700 13px Oxanium,sans-serif!important;letter-spacing:0!important;text-transform:none;color:#e8f2fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ecband>.ecbk{font:700 12.5px Oxanium,sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--rc);white-space:nowrap}.ecband>.ecbk>small{color:color-mix(in srgb,var(--rc) 70%,#9fb4c4)}
+.ecband.k-show>.ecbr:nth-child(2)>b{color:#ffd27a}.ecband.k-hull>.ecbr:nth-child(2)>b{color:#7af4ff}
+.ecbad{color:#ff9a8a;font-weight:600}.lthbf.ecdeep{color:#d9b48a}.vsb.ecvb{color:#d8e4ff;background:rgba(40,48,90,.85);border-color:rgba(160,180,255,.5)}
+.lootb .ecdf,.lootb .ecbd{font-style:normal;display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:999px;font:700 10px Oxanium,sans-serif;letter-spacing:.06em;white-space:nowrap}
+.lootb .ecdf{color:#ffd9a8;background:linear-gradient(90deg,rgba(160,70,20,.55),rgba(90,40,10,.55)),repeating-linear-gradient(60deg,rgba(255,200,140,.12) 0 2px,transparent 2px 5px);border:1px solid rgba(255,170,90,.55);text-shadow:0 0 6px rgba(255,140,60,.6)}
+.lootb .ecbd{color:#d8e4ff;background:linear-gradient(90deg,rgba(60,70,120,.55),rgba(30,36,70,.55));border:1px solid rgba(160,180,255,.45)}
+:is(.xcard,.fgcard,.fsi):has(.ecdf) .fsimg{filter:drop-shadow(0 0 5px rgba(255,140,60,.55)) saturate(1.15) contrast(1.06)}.fsi:has(.ecdf){box-shadow:inset 0 0 22px rgba(255,130,50,.10)}
+#ltcer .ecdfc{margin:6px 0 0;font-size:11.5px;color:#ffd9a8}#ltcer .ecdfc b{font:700 11px Oxanium,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffb070;margin-right:6px}
+.ecfzw .ecfzi{margin:0;font-size:12px;line-height:1.45;color:#b9aedb}
+.ecfz{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(165deg,color-mix(in srgb,var(--rc) 10%,#120f22),#0b0918 75%),repeating-linear-gradient(120deg,rgba(255,255,255,.022) 0 1px,transparent 1px 7px);border:1px solid color-mix(in srgb,var(--rc) 30%,transparent)}
+.ecfzh{display:flex;align-items:center;gap:8px}.ecfzt{flex:1;display:flex;align-items:center;gap:7px;font:700 13px Oxanium,sans-serif}.ecfzt i{font-style:normal;color:#8a80a8}.ecfzh small{font-size:11.5px;color:#9d93bd}
+.ecfzl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}.ecfzs{display:grid;grid-template-columns:repeat(5,minmax(0,58px)) 30px;justify-content:space-between;gap:6px;align-items:center}.ecfzp{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.35);border:1px dashed rgba(201,166,255,.2)}
+.ecfzp.on{border:1px solid color-mix(in srgb,var(--rc) 55%,transparent)}.ecfzp .lksw{border-radius:9px;font-size:16px}
+.ecfzo{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--nc);font-size:14px;background:radial-gradient(circle,color-mix(in srgb,var(--nc) 22%,transparent),transparent 70%),repeating-conic-gradient(color-mix(in srgb,var(--nc) 30%,transparent) 0 6deg,transparent 6deg 30deg);border:1px solid color-mix(in srgb,var(--nc) 45%,transparent)}
+.ecfz .btn{justify-self:stretch}
+.ecfzg{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:radial-gradient(120% 120% at 0% 50%,color-mix(in srgb,var(--rc) 18%,transparent),transparent 60%),linear-gradient(160deg,#16122a,#0b0918);border:1px solid color-mix(in srgb,var(--rc) 50%,transparent)}
+.ecfza{width:54px;height:54px;flex:none;border-radius:12px;overflow:hidden;display:grid}.ecfzg>div{display:flex;flex-direction:column;min-width:0}.ecfzg small{font:600 10px Oxanium,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9d93bd}.ecfzg b{font:700 14px Oxanium,sans-serif}.ecfzg em{font-style:normal;font-size:11.5px;color:#b9aedb}`;
+  document.head.appendChild(st); })();
+
+/* v1306 HUNT OF THE WEEK (owner approved). Server: tools/sql/ec_v2.sql. Each UTC week three monster or Titan sets are chosen by the server
+   (the same for everyone); their foes find a piece 50% more often. Shown as a card on the Events page, a badge on those sets' hunt boards
+   (with the boosted odds) and on their Set Book cards. Hidden when the server's rules are not there (offline, or before ec_v2.sql). */
+const ecHunt = () => { try { return ecOn() && Array.isArray(EC.r.hunt) ? EC.r.hunt.filter(k => BSET[k]) : []; } catch (e) { return []; } };
+const ecHuntOn = k => ecHunt().includes(k);
+const ecBoost = () => (EC.r && +EC.r.boost) || 1.5;
+const ecHuntPct = () => Math.round((ecBoost() - 1) * 100);
+function ecHuntCard() { const L = ecHunt(); if (!L.length) return ""; const end = +EC.r.ends || 0, T = now();
+  return `<div class="echc"><div class="echch"><span><small>Hunt of the week</small><b>Three sets drop ${ecHuntPct()}% more often</b></span>${end > T ? `<em>Ends in <b data-end="${end}">${ftime(end - T)}</b></em>` : ""}</div>
+    <div class="echcs">${L.map(k => { const by = (() => { try { return bsOwned(k); } catch (e) { return {}; } })(), n = Object.keys(by).length;
+      return `<button class="echs" style="--sc:${ltCol(k)}" data-act="bsBook" data-k="${k}"><b>${esc(ltSetN(k))}</b><small>${n}/8 found · +${ecHuntPct()}%</small><i>${Array.from({ length: 8 }, (_, i) => `<u class="${i < n ? "on" : ""}"></u>`).join("")}</i></button>`; }).join("")}</div></div>`; }
+const ecHuntBadge = () => `<em class="echb">Hunt of the week · +${ecHuntPct()}%</em>`;
+/* the Events page: the card above the tabs */
+{ const e0 = shEvents; shEvents = function () { const h = e0.apply(this, arguments); try { const c = ecHuntCard(); if (c && typeof h === "string" && h.includes('<div class="evtabs evx-tabs')) return h.replace('<div class="evtabs evx-tabs', c + '<div class="evtabs evx-tabs'); } catch (e) {} return h; }; }
+/* hunt boards: the badge and the boosted chance */
+{ const o0 = ltOdds; ltOdds = function (k) { const o = o0.apply(this, arguments); try { if (ecHuntOn(k)) { const rp = ltResP(k, ltResN(k)) / 100; o.p = Math.min(.95, (o.p - rp) * ecBoost() + rp); o.txt += ` · +${ecHuntPct()}% this week (Hunt of the week)`; } } catch (e) {} return o; }; }
+{ const b0 = ltBoard; ltBoard = function (k) { const h = b0.apply(this, arguments); try { if (h && ecHuntOn(k)) return h.replace(/(<div class="lthbh"><div><small>Hunt board<\/small><b>[^<]*<\/b>)/, `$1${ecHuntBadge()}`).replace('<section class="lthb"', '<section class="lthb echunt"'); } catch (e) {} return h; }; }
+/* the Set Book cards */
+{ const s0 = shSets; shSets = function () { let h = s0.apply(this, arguments); try { if (typeof h !== "string") return h; for (const k of ecHunt()) h = h.replace(new RegExp(`(<div class="bscard[^"]*)("[^>]*id="bs-${k}"[^>]*><div class="bsch">[\\s\\S]*?</div>)`), `$1 echunt$2${ecHuntBadge()}`); } catch (e) {} return h; }; }
+
+(() => { const st = document.createElement("style"); st.textContent = `
+.echc{margin:8px 0 10px;padding:10px 12px;border-radius:14px;background:radial-gradient(120% 140% at 100% 0%,rgba(255,150,70,.14),transparent 55%),linear-gradient(165deg,rgba(26,18,14,.96),rgba(8,10,18,.96)),repeating-linear-gradient(125deg,rgba(255,210,160,.03) 0 1px,transparent 1px 6px);border:1px solid rgba(255,170,100,.38)}
+.echch{display:flex;align-items:flex-end;gap:10px;margin-bottom:8px}.echch>span{flex:1;min-width:0;display:flex;flex-direction:column}.echch small{font:600 10.5px Oxanium,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ffb070}
+.echch>span>b{font:700 14.5px Oxanium,sans-serif;color:#f3e6d8}.echch em{font-style:normal;font-size:11.5px;color:#b8a898;white-space:nowrap}.echch em b{color:#ffd9a8;font-weight:600}
+.echcs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.echs{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;padding:7px 9px;border-radius:11px;background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 12%,rgba(10,12,22,.92)),rgba(7,9,16,.92));border:1px solid color-mix(in srgb,var(--sc) 40%,transparent)}
+.echs b{font:700 12.5px Oxanium,sans-serif;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.echs small{font-size:11px;color:#a9b8c6}
+.echs i{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.echs u{height:4px;border-radius:1px;background:rgba(255,255,255,.1)}.echs u.on{background:var(--sc)}
+.echb{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:999px;font:700 10px Oxanium,sans-serif;letter-spacing:.08em;font-style:normal;color:#ffd9a8;white-space:nowrap;background:linear-gradient(90deg,rgba(150,70,20,.5),rgba(80,36,12,.5)),repeating-linear-gradient(60deg,rgba(255,200,140,.1) 0 2px,transparent 2px 5px);border:1px solid rgba(255,170,90,.5)}
+.lthbh .echb{display:block;width:max-content}.bscard>.echb{margin:2px 0 4px}
+.lthb.echunt{border-color:rgba(255,170,90,.5)}.bscard.echunt{border-color:color-mix(in srgb,#ffaa5a 55%,transparent)}
+@media (max-width:520px){.echcs{grid-template-columns:1fr;gap:5px}.echs{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;padding:6px 10px}.echs i{grid-column:1/-1}}`;
+  document.head.appendChild(st); })();
+
+/* ---------- v1307 SET HULL EFFECTS (owner: "Really want to focus on sets and set bonuses, each should give unique hull effects like flames,
+   sparks, ice, magma, sandstorm, holo glyph glow effects, all should be highly unique to each them and everyone should want to grind for
+   each set", "want all the effects to be high visual effects", "Build it all and release it").
+   Every set builds its own look piece by piece on the flagship:
+   - 2 pieces: the hull takes the set's tint (textured, never flat) and motes in the set's colours drift slowly round it;
+   - 4 pieces: the element on the hull itself, drawn on the GPU (a three.js ShaderMaterial with animated noise): flames licking up from the
+     seams, frost creeping over the plates, glowing magma veins, sand swirling round the ship, holographic glyphs under a scanning bar,
+     sparks crawling the seams, void smoke, bio-light, caustic tide, crystal facets, a gold lattice, a gravity lens or star-dust;
+   - 6 pieces: the flagship's shots and their hits carry the element;
+   - 8 pieces: the full Ascension (v1289), a battle entrance of its own (the element sweeps over the hull, with the set's sound) and a trail
+     of the element behind the flagship on the galaxy map.
+   No two sets alike: each set's family (SFX_FAMK) is drawn with the set's own colours and its own scale, speed, lean, variant and sprite,
+   all derived from the set key. Wearing 4 pieces of two sets blends them: fire + ice = steam, magma + sand = obsidian glass, sparks + sea or
+   sand = thunderstorm, frost + glyphs, dust or lens = aurora; any other pair mixes the two along a slow drifting seam.
+   Set mastery (wins while wearing 4+ of a set, S.stMas) makes the effect brighter and more detailed.
+   Where it shows: battle (the flagship), the galaxy map fleet, the Locker's 3D flagship, the Flagship tab's hero and the Set Book preview.
+   Cost: one shader program (2D) plus one (3D) in the studio renderer that bakes ship art anyway, no new WebGL context; phones render it at
+   about 60% size; weak devices, low effects and memory-tier 2+ phones keep the tint and motes only. ---------- */
+const SFX_FAMS = ["flame", "frost", "magma", "sand", "holo", "arc", "smoke", "spore", "tide", "shard", "lattice", "lens", "dust", "steam", "obsidian", "storm", "aurora"];
+const SFX_FAMN = { flame: "Flames", frost: "Frost", magma: "Magma veins", sand: "Sandstorm", holo: "Holo glyphs", arc: "Sparks", smoke: "Void smoke", spore: "Bio-light", tide: "Caustic tide",
+  shard: "Crystal facets", lattice: "Light lattice", lens: "Gravity lens", dust: "Star-dust", steam: "Steam", obsidian: "Obsidian glass", storm: "Thunderstorm", aurora: "Aurora" };
+/* the owner's named looks: sets moved off their Ascension family onto magma, sandstorm, holo glyphs, sparks, flames */
+const SFX_FAMK = { tifx: "magma", gscald: "magma", gscrown: "magma", ecolos: "magma", hrock: "sand", tvor: "sand", qark: "sand", ckorvax: "sand", qcantor: "sand",
+  bpen: "holo", mnexus: "holo", eintel: "holo", ncmd: "holo", eaeth: "holo", xcube: "holo", btyr: "arc" };
+const SFX_FROMASC = { ember: "flame", frost: "frost", arc: "arc", smoke: "smoke", spore: "spore", tide: "tide", shard: "shard", lattice: "lattice", lens: "lens", dust: "dust" };
+/* deep and hot targets each family's colours lean toward */
+const SFX_PAL = { flame: ["#ff3a10", "#ffe2a0"], frost: ["#2a6aff", "#e8f8ff"], magma: ["#ff2a08", "#ffc060"], sand: ["#a06a30", "#ffe8b8"], holo: ["#2060ff", "#c8fff8"], arc: ["#4a6aff", "#e8f4ff"],
+  smoke: ["#301060", "#c8a0ff"], spore: ["#106a30", "#e0ffb0"], tide: ["#0a4a80", "#c8faff"], shard: ["#3a2a90", "#f0e8ff"], lattice: ["#8a5a10", "#fff0c0"], lens: ["#20104a", "#d8e8ff"], dust: ["#4a3a80", "#fff4d8"] };
+/* the textured sprites (as1_asc's ascSpr kinds) a family's motes may take; each set picks one by its key */
+const SFX_SPR = { flame: [0, 2], frost: [1], magma: [0, 6], sand: [10, 3], holo: [8, 7], arc: [2], smoke: [3], spore: [4], tide: [5], shard: [6], lattice: [7, 9], lens: [10, 2], dust: [8, 10] };
+/* the blends: two families worn 4 + 4 */
+const SFX_HYB = { "flame+frost": "steam", "frost+magma": "steam", "flame+tide": "steam", "magma+tide": "steam", "magma+sand": "obsidian", "magma+shard": "obsidian", "flame+sand": "obsidian",
+  "arc+tide": "storm", "arc+sand": "storm", "arc+smoke": "storm", "frost+holo": "aurora", "dust+frost": "aurora", "frost+lens": "aurora", "holo+lens": "aurora" };
+const SFX_MAS = [5, 15, 40, 90, 180]; /* wins while wearing 4+ pieces for mastery 1..5 */
+const STFX = { set: new Map(), feat: new Map(), tint: new Map(), mat2: null, mat3: null, sc2: null, cam2: null, quad: null, off: false, stat: { ms: 0, n: 0, prog: 0 }, mine: null, mineK: "", force: null, snd: {} };
+const sfxV3 = hex => { const c = ascRGB(hex); return [c[0] / 255, c[1] / 255, c[2] / 255]; };
+function sfxFamOf(k) { return SFX_FAMK[k] || SFX_FROMASC[(typeof ASC_FAM !== "undefined" && ASC_FAM[k]) || "dust"] || "dust"; }
+/* one set's look: family, three colours and its own parameters, all from its key */
+function sfxSet(k) { if (!k || typeof BSET === "undefined" || !BSET[k]) return null; let o = STFX.set.get(k); if (o) return o; const B = BSET[k], fam = sfxFamOf(k), h = ascHash("sfx:" + k), r = i => ascR(i, 17, h), C = ascRGB(B.col), P = SFX_PAL[fam];
+  const c1 = ascMix(C, ascRGB(P[0]), .3), c2 = B.col2 ? ascMix(ascRGB(B.col2), C, .45) : ascMix(C, ascRGB(P[1]), .18), c3 = ascMix(C, ascRGB(P[1]), .55), sp = SFX_SPR[fam];
+  o = { k, n: B.n, fam, fid: SFX_FAMS.indexOf(fam), col: B.col, c1, c2, c3, v1: sfxV3(c1), v2: sfxV3(c2), v3: sfxV3(c3), h,
+    P: [.8 + r(1) * .5, .78 + r(2) * .44, (r(3) - .5) * .7, r(4)], spr: sp[h % sp.length], snd: [r(5), r(6), r(7)] };
+  STFX.set.set(k, o); return o; }
+const sfxMasLvl = w => { let l = 0; for (const n of SFX_MAS) if ((w | 0) >= n) l++; return l; };
+const sfxMasMine = k => { try { return sfxMasLvl(S && S.stMas && S.stMas[k]); } catch (e) { return 0; } };
+/* the look a ship wears: from worn set counts, the best set (2+) and, when both have 4+, a second one blended in */
+function sfxDesc(c, mas) { if (!c) return null; const ks = Object.keys(c).filter(k => BSET[k] && c[k] >= 2).sort((a, b) => c[b] - c[a] || (a < b ? -1 : 1)); if (!ks.length) return null;
+  const a = sfxSet(ks[0]), na = Math.min(8, c[ks[0]]), k2 = ks[1] && c[ks[1]] >= 4 && na >= 4 ? ks[1] : null, b = k2 ? sfxSet(k2) : null; let hy = -1, hn = "";
+  if (b) { const pair = [a.fam, b.fam].sort().join("+"), hf = SFX_HYB[pair]; if (hf) { hy = SFX_FAMS.indexOf(hf); hn = SFX_FAMN[hf]; } else hn = `${SFX_FAMN[a.fam]} and ${SFX_FAMN[b.fam]}`; }
+  const ma = mas ? mas(a.k) : 0, mb = b && mas ? mas(b.k) : 0;
+  return { a, na, b, nb: b ? c[k2] : 0, hy, hn, ma, mb, key: `${a.k}${na}${b ? "+" + b.k : ""}${hy}m${ma}${mb}` }; }
+/* mine, cached until the flagship's gear changes */
+function sfxMine() { if (STFX.force) return STFX.force; try { if (!S || !S.fs || !fsBuilt()) return null; const f = fsOf(), key = f.v + "|" + JSON.stringify(f.eq) + "|" + JSON.stringify(S.stMas || {}); if (STFX.mineK === key) return STFX.mine;
+  STFX.mineK = key; STFX.mine = sfxDesc(fsSetCounts(fsEquipped(f)), sfxMasMine); return STFX.mine; } catch (e) { return null; } }
+/* another commander's, from the gear they publish (tech.stx carries their mastery) */
+function sfxOfU(u, L) { try { if (u && u === G.me) return sfxMine(); if (!u) return sfxOfLook(L);
+    const p = u && G.players && G.players[u]; if (p && p.fsg) { const key = p.fsg + "|" + ((p.tech || {}).stx || ""); if (p.__sfxK === key) return p.__sfx; const mm = {}; String((p.tech || {}).stx || "").split(".").forEach(x => { const m = /^([a-z]+)(\d)$/.exec(x); if (m) mm[m[1]] = +m[2]; });
+      p.__sfxK = key; p.__sfx = sfxDesc(fsSetCounts(bsGearParse(p.fsg, p.fac)), k => mm[k] || 0); return p.__sfx; } } catch (e) {}
+  return sfxOfLook(L); }
+/* a look code alone (previews, demo flagships): its set at its tier */
+function sfxOfLook(L) { if (!L || !L.s || !BSET[L.s]) return null; const n = L.t >= 3 ? 8 : L.t >= 2 ? 4 : L.t >= 1 ? 2 : 0; return n ? sfxDesc({ [L.s]: n }, null) : null; }
+const sfxTier = D => !D ? 0 : D.na >= 8 ? 8 : D.na >= 6 ? 6 : D.na >= 4 ? 4 : 2;
+/* device budget: 0 off, 1 tint and motes only, 2 phone shader (about 60% size, fewer octaves), 3 full */
+function sfxQ() { if (STFX.off) return 0; try { if (typeof WEAK !== "undefined" && WEAK) return 1; if (typeof MEMT !== "undefined" && MEMT >= 2) return 1; if (evxLow()) return 1; if (typeof TH === "undefined" || !TH) return 1; return MOBILE ? 2 : 3; } catch (e) { return 1; } }
+
+/* ---------- the shader: every family in one program, fed hull features (2D) or the surface itself (3D) ---------- */
+const SFX_GLSL = `
+uniform float uT, uAmp, uLvl, uRev, uFa, uFb, uFh, uQ, uTier; uniform vec2 uBox;
+uniform vec3 uA1, uA2, uA3, uB1, uB2, uB3;
+uniform vec4 uPa, uPb;
+float gH, gS, gHa, gHb, gR, gU, gUp; vec2 gP;
+float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 h22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 6; i++) { if (float(i) >= uQ) break; s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 1.7); a *= .5; } return s / (1. - pow(.5, uQ)); }
+vec3 vor(vec2 p) { vec2 i = floor(p), f = fract(p); float d1 = 8., d2 = 8.; vec2 id = vec2(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + h22(i + g) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = i + g; } else if (d < d2) d2 = d; } return vec3(sqrt(d1), sqrt(d2), h21(id)); }
+float seg(vec2 c, vec2 a, vec2 b, float w) { vec2 pa = c - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return smoothstep(w, w * .3, length(pa - ba * h)); }
+float bit(float v, float k) { return mod(floor(v / pow(2., k)), 2.); }
+vec3 FX(float id, vec3 c1, vec3 c2, vec3 c3, vec4 P) {
+  float t = uT * P.y, v = P.w, H = gH, Ha = gHa, Rm = gR; vec2 p = gP, q = p * P.x + v * 7.; vec3 col = vec3(0.); float det = .7 + .3 * uLvl;
+  if (id < .5) { /* flames: tongues rising off the top of the hull, each its own length, licking upward; the seams smoulder */
+    float gU2 = max(gUp, gHb * .7) * smoothstep(.02, .35, gHb), dist = 1. - gU2, col0 = vn(vec2(q.x * (4.2 + v * 2.) + p.y * P.z * 3., t * .35 + v * 5.)), reach = .1 + .62 * col0 * sqrt(col0);
+    vec2 fq = vec2(q.x * 5. + p.y * P.z * 2., q.y * 2.6 - t * 1.1); float n = fbm(fq + vec2(fbm(fq * .7 + t * .2) * 1.2, 0.)), n2 = fbm(q * vec2(7., 4.) - vec2(0., t * .9));
+    float dd = dist + (.5 - n) * .55 * (1. + dist), k = clamp(1. - dd / reach, 0., 1.), f = smoothstep(0., .3, k) * smoothstep(.0, .25, gU2) * (1. - H * .85) * (.25 + .75 * smoothstep(.32, .72, n));
+    float sm = gS * smoothstep(.45, .8, n2) * .9 + gU * smoothstep(.35, .75, n) * .6;
+    vec2 eg = vec2(q.x * 8., q.y * 8. - t * 1.4); vec2 ei = floor(eg), ef = fract(eg) - .5 + (h22(ei) - .5) * .5; float em = step(.9, h21(ei)) * smoothstep(.15, .02, length(ef)) * smoothstep(.0, .3, gUp) * (1. - gUp * .5) * (1. - H) * det;
+    col = mix(c1 * .8, c2, smoothstep(.05, .5, k)); col = mix(col, c3, smoothstep(.55, .95, k)) * f * (.45 + .55 * k) * 1.45 + mix(c1, c2, n2) * sm + c3 * em + c1 * gHa * (1. - H) * .07;
+  } else if (id < 1.5) { /* frost: crystal plates creeping over the hull, needles at the rim, cold mist */
+    vec3 vr = vor(q * (3.2 + v * 2.)); float crack = 1. - smoothstep(0., .07, vr.y - vr.x), grow = smoothstep(.38, .62, fbm(q * 1.2 + vec2(0., t * .025)) + .22 * sin(t * .12 + vr.z * 6.283));
+    float fern = fbm(q * 13. + vr.z * 9.), plate = H * grow, gl = pow(max(0., 1. - vr.x * 5.), 6.) * (.5 + .5 * sin(t * 1.1 + vr.z * 40.)) * plate * det;
+    float ndl = Rm * (.45 + .8 * smoothstep(.45, .8, vn(vec2(atan(p.y, p.x) * 34., length(p) * 3.)))), mist = Ha * (1. - H) * smoothstep(.35, .8, fbm(q * 1.8 + vec2(t * .05, -t * .035))) * .45;
+    col = plate * (c1 * .22 * fern + c2 * .55 * crack) + c3 * (gl * .9 + ndl * .55) + c1 * mist;
+  } else if (id < 2.5) { /* magma: veins of molten rock flowing slowly under a dark crust */
+    vec2 w = q * 2. + vec2(fbm(q * 1.2 + t * .05), fbm(q * 1.2 - t * .04)) * 1.5; float r = 1. - abs(fbm(w) * 2. - 1.), vein = pow(r, 9. - v * 4.), pls = .72 + .28 * sin(t * .55 + fbm(q * .7) * 6.283);
+    float cin = Ha * (1. - H) * smoothstep(.55, .85, fbm(q * 2.4 - vec2(0., t * .5))) * .55;
+    col = H * vein * pls * mix(c1, c3, vein) * 1.7 + H * gS * c1 * .45 * fbm(q * 5. + t * .2) + c1 * cin + c2 * Rm * .25;
+  } else if (id < 3.5) { /* sandstorm: streams of sand swirling round the hull, grains and a dusting over the plates */
+    float a = atan(p.y * 2.1, p.x), rr = length(p * vec2(.78, 1.7)); vec2 sw = mix(vec2(p.x * 1.2 - t * 1.1, p.y * 7.), vec2(a * 2.4 - t * .75, rr * 6.), v);
+    float wv = fbm(sw * vec2(.6, .5) + vec2(0., t * .1)), st = smoothstep(.5, .76, fbm(vec2(sw.x * .8, sw.y * 1.7 + wv * 2.))), band = smoothstep(.03, .42, Ha) * (1. - smoothstep(.6, 1., H) * .7);
+    vec2 g = vec2(sw.x * 11. - t * 2., sw.y * 3.); vec2 gi = floor(g), gf = fract(g) - .5 + (h22(gi) - .5) * .5; float gr = step(.8, h21(gi)) * smoothstep(.2, .03, length(gf * vec2(1., 1.6))) * det;
+    float dust = smoothstep(.35, .7, wv) * band * .35;
+    col = (st * 1.05 + gr * 1.2) * band * mix(c2, c3, st * .5) + c1 * dust + H * .32 * st * c2 * smoothstep(.4, .7, wv) + Rm * c2 * .25;
+  } else if (id < 4.5) { /* holo glyphs: a grid of glyph cells lit by a slow scanning bar, scanlines and a lit outline */
+    vec2 g = q * (8. + v * 5.); vec2 gi = floor(g), c = fract(g) - .5; float hb = floor(h21(gi + floor(t * .18 + h21(gi) * 3.)) * 64.), w = .075, gy = 0.;
+    gy += bit(hb, 0.) * seg(c, vec2(-.28, .32), vec2(.28, .32), w); gy += bit(hb, 1.) * seg(c, vec2(-.28, 0.), vec2(.28, 0.), w); gy += bit(hb, 2.) * seg(c, vec2(-.28, -.32), vec2(.28, -.32), w);
+    gy += bit(hb, 3.) * seg(c, vec2(-.28, -.32), vec2(-.28, .32), w); gy += bit(hb, 4.) * seg(c, vec2(.28, -.32), vec2(.28, .32), w); gy += bit(hb, 5.) * seg(c, vec2(-.28, .32), vec2(.28, -.32), w);
+    float sx = fract(t * .07) * 3.2 - 1.6, bar = exp(-pow((p.x - sx) * 5., 2.)), scan = .55 + .45 * sin(p.y * 190. - t * 4.), lit = H * min(gy, 1.) * (.5 + bar * 1.3) * scan, grid = H * max(smoothstep(.47, .5, abs(c.x)), smoothstep(.47, .5, abs(c.y))) * .22;
+    float rimf = Rm * (.55 + .45 * sin(p.x * 30. - t * 2.)), halo = Ha * (1. - H) * bar * .3;
+    col = c2 * lit * 1.7 + c1 * grid * (.9 + bar * 1.4) + c3 * bar * H * .22 * scan + c1 * rimf * 1.1 + c2 * halo;
+  } else if (id < 5.5) { /* sparks: arcs crawling the seams and edges, sparks jumping off */
+    float a1 = abs(fbm(q * 2.8 + vec2(t * .9, -t * .6)) - .5), a2 = abs(fbm(q * 4.1 - vec2(t * .7, t * .5)) - .5), ln = smoothstep(.055, 0., a1) + smoothstep(.04, 0., a2) * .7 * det, fl = .62 + .38 * vn(vec2(t * 3., v * 9.));
+    float arcs = ln * (gS * 1.6 + Rm * 1.5 + H * .35 + Ha * (1. - H) * .35) * fl; vec2 sg = vec2(q.x * 8., q.y * 8.); vec2 si = floor(sg), sf = fract(sg) - .5 + (h22(si + floor(t * 1.5)) - .5) * .6;
+    float sp = step(.9, h21(si + floor(t * 1.5))) * smoothstep(.12, .02, length(sf)) * (Rm + Ha * (1. - H) * .6) * det;
+    col = mix(c2, c3, clamp(ln, 0., 1.)) * arcs * 1.6 + c3 * sp * 1.2 + c1 * (gS + Rm) * .2;
+  } else if (id < 6.5) { /* void smoke: tendrils curling up and off the hull */
+    vec2 w = q * 1.6 + vec2(fbm(q * 2. + t * .09), fbm(q * 2. - t * .07)) * 1.9 - vec2(0., t * .2); float s = fbm(w), ten = smoothstep(.45, .8, s), gU2 = max(gUp, gHb * .8) * smoothstep(.02, .35, gHb);
+    float k = clamp(1. - ((1. - gU2) + (.55 - s) * .9) / (.3 + .45 * vn(vec2(q.x * 2., t * .1))), 0., 1.), pl = smoothstep(0., .5, k) * ten * (1. - H * .8);
+    col = (pl * 1.3 + Ha * (1. - H) * ten * .45) * mix(c1, c2, s) + Rm * c2 * .5 + H * gS * c2 * .45 * s + c3 * ten * H * .1;
+  } else if (id < 7.5) { /* bio-light: glowing pods breathing on the plates, spores drifting */
+    vec3 vr = vor(q * (4.5 + v * 3.)); float spot = smoothstep(.3, .05, vr.x) * step(.42, vr.z), br = .5 + .5 * sin(t * .7 + vr.z * 30.);
+    vec3 v2 = vor(q * 4. + vec2(t * .12, t * .17)); float spo = smoothstep(.12, .02, v2.x) * step(.6, v2.z) * Ha * (1. - H) * det;
+    col = H * spot * br * mix(c1, c3, br) * 1.6 + c2 * spo * 1.3 + c1 * gS * H * .35 + c2 * Rm * .4 + c1 * Ha * (1. - H) * .12;
+  } else if (id < 8.5) { /* caustic tide: pool light rippling over the hull, a wake of spray curling round it */
+    vec3 vr = vor(q * 2.6 + vec2(t * .14, t * .09)), vr2 = vor(q * 3.7 - vec2(t * .11, -t * .07)); float cst = smoothstep(.14, 0., vr.y - vr.x) * .65 + smoothstep(.1, 0., vr2.y - vr2.x) * .45;
+    float an = atan(p.y * 2., p.x), wv = smoothstep(.5, .8, fbm(vec2(an * 3. - t * .5, length(p * vec2(.8, 1.7)) * 5.))) * smoothstep(.05, .5, Ha) * (1. - H);
+    col = H * cst * mix(c1, c2, cst) * 1.25 + H * c1 * .12 + c2 * Rm * .45 + mix(c1, c2, wv) * wv * .8;
+  } else if (id < 9.5) { /* crystal facets: the light turning across faceted plates, crystal spikes at the rim */
+    vec3 vr = vor(q * (2.8 + v * 2.)); float lt = .5 + .5 * sin(t * .28 + vr.z * 6.283 + p.x * 1.4), ed = 1. - smoothstep(0., .05, vr.y - vr.x);
+    float spk = Rm * smoothstep(.55, .9, vn(vec2(atan(p.y, p.x) * 18., 1.))) * det;
+    col = H * (pow(lt, 4.) * c3 * 1.1 * (.4 + vr.z) + ed * c2 * .8) + c3 * spk * 1.1 + c1 * Rm * .35 + c2 * Ha * (1. - H) * .1;
+  } else if (id < 10.5) { /* gold lattice: a hex frame over the hull with light running along it */
+    vec2 qq = q * (4. + v * 2.), r = vec2(1., 1.732), hh = r * .5, a = mod(qq, r) - hh, b = mod(qq - hh, r) - hh, gv = dot(a, a) < dot(b, b) ? a : b; vec2 gid = qq - gv;
+    vec2 av = abs(gv); float hd = max(dot(av, vec2(.5, .866)), av.x), ed = smoothstep(.09, 0., abs(.5 - hd)), pl = pow(.5 + .5 * sin(p.x * 3.5 - t * 1.6 + h21(floor(gid)) * 6.283), 4.);
+    col = H * ed * (c2 * 1. + c3 * pl * 2.) + c2 * Rm * .55 + c3 * Ha * (1. - H) * pl * .15 + c1 * H * .08;
+  } else if (id < 11.5) { /* gravity lens: an Einstein ring round the hull with light swirling into it */
+    float rr = length(p * vec2(.82, 1.5)), ring = exp(-pow((rr - .95 - .03 * sin(t * .2)) * 9., 2.)) * smoothstep(1.38, 1.2, abs(p.x)), an = atan(p.y, p.x), swl = fbm(vec2(an * 3. + t * .15, rr * 4. - t * .1));
+    col = ring * mix(c1, c2, swl) * (.5 + .7 * swl) + H * Rm * c3 * .7 + H * .22 * c1 * fbm(q * 3. + vec2(an, t * .08)) + c3 * ring * smoothstep(.65, .9, swl) * .5 + c2 * Ha * (1. - H) * .12;
+  } else if (id < 12.5) { /* star-dust: a nebula haze with slow twinkling motes */
+    float neb = fbm(q * 1.8 + t * .03) * Ha * .6; vec2 g = q * 11.; vec2 gi = floor(g), gf = fract(g) - .5 + (h22(gi) - .5) * .6; float hs = h21(gi);
+    float st = step(.8, hs) * smoothstep(.15, .02, length(gf)) * (.45 + .55 * sin(t * 1.1 + hs * 50.)) * (Ha + H * .6);
+    col = c1 * neb + c3 * st * 1.4 + c2 * Rm * .45 + H * gS * c2 * .4;
+  } else if (id < 13.5) { /* steam: vapour billowing off the hull, warm at the base and cold where it thins */
+    vec2 w = q * 1.6 - vec2(p.y * .25, t * .28); float s = fbm(w + vec2(fbm(w * 1.6 + t * .05), 0.) * .9), gU2 = max(gUp, gHb * .7) * smoothstep(.02, .35, gHb), dist = 1. - gU2, reach = .2 + .4 * vn(vec2(q.x * 1.8, t * .12));
+    float k = clamp(1. - (dist + (.55 - s) * .8) / reach, 0., 1.), puff = smoothstep(0., .5, k) * smoothstep(0., .4, gU2) * (1. - H * .9) * smoothstep(.4, .75, s) + Ha * (1. - H) * smoothstep(.55, .85, s) * .25;
+    col = mix(uB1, uA2, smoothstep(.15, .8, k)) * puff * .8 + uA2 * k * puff * .25 + H * gS * uB1 * .35 + uA3 * Rm * .15;
+  } else if (id < 14.5) { /* obsidian glass: a black glass sheen sweeping over the hull, molten cracks between the panes */
+    float band = pow(.5 + .5 * sin(p.x * 2.4 - p.y * 4. + t * .3), 8.); vec3 vr = vor(q * 2.8); float ck = smoothstep(.05, 0., vr.y - vr.x) * (.6 + .4 * sin(t * .45 + vr.z * 9.));
+    vec2 g = q * 14. + vec2(t * .6, 0.); vec2 gi = floor(g), gf = fract(g) - .5; float gl = step(.9, h21(gi)) * smoothstep(.18, .03, length(gf)) * Ha * (1. - H) * .9;
+    col = H * (band * mix(uB2, vec3(.8), .3) * .9 + ck * uA3 * 1.4 + uA1 * .06) + uB3 * gl + uB2 * Rm * .3;
+  } else if (id < 15.5) { /* thunderstorm: a cloud bank over the hull, lightning forking through it */
+    float cl = fbm(q * 1.3 + vec2(t * .08, 0.)), gU2 = max(gUp, gHb * .8) * smoothstep(.02, .35, gHb), k = clamp(1. - ((1. - gU2) + (.55 - cl) * .9) / .6, 0., 1.), cloud = smoothstep(0., .6, k) * smoothstep(.48, .78, cl) * (1. - H * .8);
+    float env = smoothstep(.5, .85, vn(vec2(t * .45, 3.))), bl = smoothstep(.035, 0., abs(fbm(vec2(q.x * 1.7, t * .6)) - .5 - q.y * .15)) * env * (gU2 + H * .6);
+    col = mix(uB1, uB2, cl) * cloud * .9 + mix(uA2, uA3, .5) * bl * 1.6 + uA2 * gS * H * .5 * (.4 + env) + uB2 * Rm * .3;
+  } else { /* aurora: curtains of light hanging over the hull, rayed and folding slowly */
+    float x = p.x * 1.6 + fbm(vec2(p.x * 1.2, t * .07)) * 1.8, gU2 = max(gUp, gHb * .8) * smoothstep(.02, .35, gHb), fold = .5 + .5 * sin(x * 3. + t * .22);
+    float ray = .6 + .4 * vn(vec2(x * 9., p.y * 1.5 - t * .05)), cur = fold * ray * smoothstep(0., .3, gU2) * smoothstep(0., .8, gU2) * (1. - H * .85);
+    vec3 ca = mix(uA1, uB1, .5 + .5 * sin(x * .7 + t * .15)), cb = mix(uA2, uB2, fold);
+    col = mix(ca, cb, smoothstep(.2, .9, gU2)) * cur * 1.2 + uA3 * Rm * .4 + uB1 * H * gS * .4;
+  }
+  return col;
+}
+vec4 sfxOut() {
+  vec3 a = FX(uFa, uA1, uA2, uA3, uPa), col = a;
+  if (uFb > -.5) { if (uFh > -.5) { col = FX(uFh, uA1, uA2, uA3, mix(uPa, uPb, .5)) * .82 + (a + FX(uFb, uB1, uB2, uB3, uPb)) * .12; }
+    else { float m = smoothstep(.38, .62, fbm(gP * 1.1 + vec2(uT * .02, -uT * .015))); col = mix(a, FX(uFb, uB1, uB2, uB3, uPb), m); } }
+  float rv = uRev >= 1. ? 1. : smoothstep(uRev * 3.4 - 1.9, uRev * 3.4 - 1.6, gP.x + .25 * fbm(gP * 3.));
+  float fr = uRev >= 1. ? 0. : smoothstep(.12, 0., abs(gP.x - (uRev * 3.4 - 1.75))) * (gH + gHa * .5) * .5;
+  col = col * uAmp * (.82 + .3 * uLvl) * (uTier >= 8. ? 1.12 : uTier >= 6. ? 1. : .86) * rv + (uA3 * .6) * fr * uAmp;
+  col = min(col, vec3(.92));
+  return vec4(col, max(col.r, max(col.g, col.b)));
+}`;
+const SFX_VS2 = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
+const SFX_FS2 = "uniform sampler2D uF; uniform vec2 uTx; varying vec2 vUv;" + SFX_GLSL + `
+void main() { vec3 F = texture2D(uF, vUv).rgb; gH = F.r; gS = F.g < .5 ? F.g * 2. * step(.5, F.r) : 0.; gUp = F.g > .5 ? (F.g - .5) * 2. : step(.5, F.r); gHa = F.b; gP = (vUv - .5) * 2. * uBox;
+  float dx = texture2D(uF, vUv + vec2(uTx.x, 0.)).r - texture2D(uF, vUv - vec2(uTx.x, 0.)).r, dy = texture2D(uF, vUv + vec2(0., uTx.y)).r - texture2D(uF, vUv - vec2(0., uTx.y)).r;
+  gR = clamp(length(vec2(dx, dy)) * 1.6, 0., 1.); gU = clamp(-dy * 2.2, 0., 1.); gHb = max(texture2D(uF, vUv - vec2(0., .06)).b, texture2D(uF, vUv - vec2(0., .15)).b * .8);
+  gl_FragColor = sfxOut(); }`;
+const SFX_VS3 = `uniform float uPush, uSpan; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+void main() { vec4 lp = vec4(position + normal * uPush, 1.);
+  #ifdef USE_INSTANCING
+  lp = instanceMatrix * lp; vec3 nn = mat3(instanceMatrix) * normal;
+  #else
+  vec3 nn = normal;
+  #endif
+  vP = position / uSpan; vec4 mv = modelViewMatrix * lp; vN = normalize(normalMatrix * nn); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const SFX_FS3 = SFX_GLSL + `
+varying vec3 vP; varying vec3 vN; varying vec3 vV;
+void main() { float fr = pow(1. - abs(dot(vN, vV)), 1.8); vec3 pp = vP; gP = vec2((pp.z + pp.x) * 1.4, pp.y * 2.4 + .1); vec3 pl = abs(fract(pp * 9.) - .5); float upw = clamp(vN.y * .5 + .5, 0., 1.);
+  gH = .5 - fr * .3; gS = smoothstep(.46, .5, max(pl.x, pl.z)) * .9; gHa = .35 + fr * .65; gUp = clamp(.2 + fr * .45 + upw * .35, 0., 1.); gHb = gUp; gR = fr; gU = fr * upw;
+  vec4 o = sfxOut(); gl_FragColor = vec4(o.rgb, o.a); }`;
+function sfxUni() { const u = {}; for (const k of ["uT", "uAmp", "uLvl", "uRev", "uFa", "uFb", "uFh", "uQ", "uTier"]) u[k] = { value: 0 }; for (const k of ["uA1", "uA2", "uA3", "uB1", "uB2", "uB3"]) u[k] = { value: new TH.Vector3() };
+  u.uPa = { value: new TH.Vector4() }; u.uBox = { value: new TH.Vector2(SFX_PX, SFX_PY) }; u.uPb = { value: new TH.Vector4() }; u.uFb.value = -1; u.uFh.value = -1; u.uRev.value = 1; u.uAmp.value = 1; return u; }
+function sfxSetU(u, D, t, q, amp, rev) { const A = D.a, B = D.b; u.uT.value = t; u.uAmp.value = amp; u.uLvl.value = Math.max(D.ma, D.mb) / 5; u.uRev.value = rev == null ? 1 : rev; u.uFa.value = A.fid; u.uTier.value = sfxTier(D);
+  u.uQ.value = (q >= 3 ? 4 : 3) + (D.ma >= 3 && q >= 3 ? 1 : 0); u.uA1.value.fromArray(A.v1); u.uA2.value.fromArray(A.v2); u.uA3.value.fromArray(A.v3); u.uPa.value.fromArray(A.P);
+  if (B) { u.uFb.value = B.fid; u.uFh.value = D.hy; u.uB1.value.fromArray(B.v1); u.uB2.value.fromArray(B.v2); u.uB3.value.fromArray(B.v3); u.uPb.value.fromArray(B.P); } else { u.uFb.value = -1; u.uFh.value = -1; } }
+
+/* ---------- 2D: the hull's features, read once per ship picture: R the hull, G its seams (edges in the paint), B a wide halo round it ---------- */
+const SFX_PX = 1.4, SFX_PY = .9; /* the effect's box, in half-lengths of the hull (the picture is 2 x 1) */
+function sfxFeat(art, q, full) { const ak = art.src || art; let F = full ? null : STFX.feat.get(ak); if (F && F.q === q) return F; if (STFX.feat.size > 8) { for (const v of STFX.feat.values()) try { v.tex.dispose(); } catch (e) {} STFX.feat.clear(); F = null; } const W = q >= 3 ? 336 : 224, Hh = full ? Math.round(W * art.height / art.width) : Math.round(W * SFX_PY / SFX_PX), c = full && full.c && full.c.width === W && full.c.height === Hh ? full.c : document.createElement("canvas"); c.width = W; c.height = Hh;
+  const x = c.getContext("2d", { willReadFrequently: true }), aw = W / SFX_PX, ah = Hh / SFX_PY / 2; if (full) x.drawImage(art, 0, 0, W, Hh); else x.drawImage(art, (W - aw) / 2, (Hh - ah) / 2, aw, ah); const src = x.getImageData(0, 0, W, Hh).data, N = W * Hh, A = new Float32Array(N), Lm = new Float32Array(N);
+  for (let i = 0; i < N; i++) { A[i] = src[i * 4 + 3] / 255; Lm[i] = (src[i * 4] * .3 + src[i * 4 + 1] * .59 + src[i * 4 + 2] * .11) / 255 * A[i]; }
+  const blur = (a, r, it) => { let s = a, d = new Float32Array(N); for (let k = 0; k < it; k++) { for (let y = 0; y < Hh; y++) { let acc = 0; for (let xx = -r; xx <= r; xx++) acc += s[y * W + Math.min(W - 1, Math.max(0, xx))]; for (let xx = 0; xx < W; xx++) { d[y * W + xx] = acc / (2 * r + 1); acc += s[y * W + Math.min(W - 1, xx + r + 1)] - s[y * W + Math.max(0, xx - r)]; } }
+      const e = new Float32Array(N); for (let xx = 0; xx < W; xx++) { let acc = 0; for (let y = -r; y <= r; y++) acc += d[Math.min(Hh - 1, Math.max(0, y)) * W + xx]; for (let y = 0; y < Hh; y++) { e[y * W + xx] = acc / (2 * r + 1); acc += d[Math.min(Hh - 1, y + r + 1) * W + xx] - d[Math.max(0, y - r) * W + xx]; } } s = e; } return s; };
+  const halo = blur(A, Math.round(W / 20), 3), out = x.createImageData(W, Hh), o = out.data, up = new Float32Array(N), cap = Hh * .4;
+  for (let xx = 0; xx < W; xx++) { let last = -1; for (let y = Hh - 1; y >= 0; y--) { const i = y * W + xx; if (A[i] > .5) last = y; up[i] = last < 0 ? 0 : Math.max(0, 1 - (last - y) / cap); } }
+  const upb = blur(up, Math.max(2, Math.round(W / 34)), 2);
+  for (let y = 0; y < Hh; y++) for (let xx = 0; xx < W; xx++) { const i = y * W + xx, l = (dx, dy) => Lm[Math.min(Hh - 1, Math.max(0, y + dy)) * W + Math.min(W - 1, Math.max(0, xx + dx))];
+    const gx = l(1, -1) + 2 * l(1, 0) + l(1, 1) - l(-1, -1) - 2 * l(-1, 0) - l(-1, 1), gy = l(-1, 1) + 2 * l(0, 1) + l(1, 1) - l(-1, -1) - 2 * l(0, -1) - l(1, -1), sm = Math.min(1, Math.hypot(gx, gy) * 1.8) * (A[i] > .9 ? 1 : 0);
+    o[i * 4] = A[i] * 255; o[i * 4 + 1] = (A[i] > .5 ? sm * .5 : .5 + .5 * Math.max(upb[i] * (1 - A[i] * 2), 0)) * 255; o[i * 4 + 2] = Math.min(1, halo[i] * 2.2) * 255; o[i * 4 + 3] = 255; }
+  x.putImageData(out, 0, 0); let box = [SFX_PX, SFX_PY], bx0 = W, bx1 = 0, by0 = Hh, by1 = 0;
+  if (full) { for (let y = 0; y < Hh; y++) for (let xx = 0; xx < W; xx++) if (A[y * W + xx] > .5) { if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; if (y < by0) by0 = y; if (y > by1) by1 = y; } const lp = Math.max(8, (bx1 - bx0) / 2); box = [W / 2 / lp, Hh / 2 / lp];
+    if (full.tex) { full.tex.needsUpdate = true; Object.assign(full, { q, W, H: Hh, box, lp, cx: (bx0 + bx1) / 2 / W, cy: (by0 + by1) / 2 / Hh }); return full; } }
+  if (F && F.tex) F.tex.dispose(); const tex = new TH.CanvasTexture(c); tex.minFilter = TH.LinearFilter; tex.generateMipmaps = false;
+  F = { c, tex, q, W, H: Hh, box, lp: (bx1 - bx0) / 2, cx: (bx0 + bx1) / 2 / W, cy: (by0 + by1) / 2 / Hh }; if (!full) STFX.feat.set(ak, F); return F; }
+function sfxMat2() { if (STFX.mat2) return STFX.mat2; const u = sfxUni(); u.uF = { value: null }; u.uTx = { value: new TH.Vector2() };
+  STFX.mat2 = new TH.ShaderMaterial({ uniforms: u, vertexShader: SFX_VS2, fragmentShader: SFX_FS2, transparent: true, depthTest: false, depthWrite: false, blending: TH.NoBlending });
+  STFX.quad = new TH.Mesh(new TH.PlaneGeometry(2, 2), STFX.mat2); STFX.quad.frustumCulled = false; STFX.sc2 = new TH.Scene(); STFX.sc2.add(STFX.quad); STFX.cam2 = new TH.OrthographicCamera(-1, 1, 1, -1, 0, 1); return STFX.mat2; }
+/* render one ship's element with the studio renderer (every battle already has it for ship art); o.src is the rectangle to draw from,
+   straight away (a GPU copy into the battle canvas, no read-back) */
+function sfxRender2(o, D, art, w, h, t, q, amp, rev, F) { const St = studio(); if (!St || !St.renderer) return false; const R = St.renderer, t0 = performance.now();
+  if (!F) try { F = sfxFeat(art, q); } catch (e) { return false; } const m = sfxMat2(), u = m.uniforms; sfxSetU(u, D, t, q, amp, rev); u.uF.value = F.tex; u.uTx.value.set(1.5 / F.W, 1.5 / F.H); u.uBox.value.fromArray(F.box);
+  const cv = R.domElement; if (cv.width < w || cv.height < h) R.setSize(Math.max(cv.width, w), Math.max(cv.height, h), false); const ch = cv.height;
+  const ac = R.autoClear; R.autoClear = false; R.setRenderTarget(null); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.setClearColor(0, 0); R.clear(true, false, false);
+  try { R.render(STFX.sc2, STFX.cam2); } catch (e) {} R.setScissorTest(false); R.autoClear = ac; R.setViewport(0, 0, cv.width, cv.height);
+  o.src = [cv, 0, ch - h, w, h]; const S0 = STFX.stat; S0.ms = S0.ms * .9 + (performance.now() - t0) * .1; S0.n++; try { S0.prog = R.info.programs.length; } catch (e) {} return true; }
+/* the hull tinted in the set's colour, etched with noise, made once per picture and colour */
+function sfxTint(art, col) { const ak = art.src || art; let M = STFX.tint.get(ak); if (!M) { if (STFX.tint.size > 8) STFX.tint.clear(); STFX.tint.set(ak, M = new Map()); } let c = M.get(col); if (c) return c; const aw = art.naturalWidth || art.width, ah = art.naturalHeight || art.height; c = document.createElement("canvas"); c.width = Math.min(512, aw); c.height = Math.round(c.width * ah / aw);
+  const x = c.getContext("2d"); x.drawImage(art, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-in"; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = "destination-in"; x.drawImage(ascNoise(64, true), 0, 0, c.width, c.height);
+  M.set(col, c); return c; }
+/* slow motes in the set's colours round the hull: [x, y, z, size, alpha] in hull half-lengths; z < 0 behind */
+function sfxMotes(D, s, n, out) { out.length = 0; const A = D.a; for (let i = 0; i < n; i++) { const S2 = i % 3 === 2 && D.b ? D.b : A, hh = ascR(i, 31, A.h), sp = .05 + .04 * ascR(i, 32, A.h), an = hh * 6.283 + s * sp * (i % 2 ? 1 : -1),
+    rx = 1.05 + .25 * ascR(i, 33, A.h), ry = .32 + .18 * ascR(i, 34, A.h), y0 = Math.sin(s * .21 + i) * .06; out.push([Math.cos(an) * rx, Math.sin(an) * ry * .45 + y0, Math.sin(an), .1 + .06 * ascR(i, 35, A.h), (.45 + .35 * Math.sin(s * .4 + i * 1.7)), S2]); } return out; }
+function sfxDrawMotes(ctx, D, s, cx, cy, L, face, fade, pass, n, buf) { sfxMotes(D, s, n, buf); ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const m of buf) { if (pass !== 2 && (m[2] > 0) !== (pass === 1)) continue; const z = Math.max(2, m[3] * L * (1 + m[2] * .15)), X = cx + face * m[0] * L, Y = cy - m[1] * L + m[2] * L * .12; ctx.globalAlpha = Math.min(1, m[4] * fade * (.8 + .2 * m[2]));
+    ctx.drawImage(ascSpr(m[5].spr, m[5].col), X - z / 2, Y - z / 2, z, z); } ctx.restore(); }
+/* the whole look on a 2D canvas: pass 0 behind the hull (motes behind), 1 over it (tint, element, motes in front), 2 everything over a picture */
+function sfxDraw2(ctx, o, D, art, cx, cy, L, face, fade, pass, opt) { if (!D || !art || fade <= 0) return; const q = sfxQ(); if (!q) return; const s = ascNow(), tier = sfxTier(D), lo = opt && opt.lo; o.sfxB = o.sfxB || [];
+  const nM = lo ? 5 : q >= 3 ? 16 : 10; if (pass === 0) { sfxDrawMotes(ctx, D, s, cx, cy, L, face, fade, 0, nM, o.sfxB); return; }
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(face, 1); ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = (.2 + .05 * Math.sin(s * .5)) * fade * (tier >= 4 ? .6 : 1); ctx.drawImage(sfxTint(art, D.a.col), -L, -L / 2, L * 2, L);
+  if (D.b) { ctx.globalAlpha = .1 * fade; ctx.drawImage(sfxTint(art, D.b.col), -L, -L / 2, L * 2, L); }
+  if (tier >= 4 && q >= 2 && !lo) { const W = Math.round(Math.min(q >= 3 ? 560 : 320, Math.max(96, L * 2 * SFX_PX * (q >= 3 ? 1 : .6)))), Hh = Math.round(W * SFX_PY / SFX_PX);
+    const rev = opt && opt.rev != null ? opt.rev : 1;
+    if (sfxRender2(o, D, art, W, Hh, s, q, (opt && opt.amp) || 1, rev)) { const r = o.src; ctx.globalAlpha = Math.min(1, fade); ctx.drawImage(r[0], r[1], r[2], r[3], r[4], -L * SFX_PX, -L * SFX_PY, L * 2 * SFX_PX, L * 2 * SFX_PY); } }
+  ctx.restore(); sfxDrawMotes(ctx, D, s, cx, cy, L, face, fade, pass === 2 ? 2 : 1, nM, o.sfxB); }
+
+/* ---------- battle: the flagship, its entrance, its shots and hits ---------- */
+{ const b0 = ascBat; ascBat = function (ctx, e, x, y, L0, d, fade, face, pass, lo) { try { sfxBat(ctx, e, x, y, L0, d, fade, face, pass, lo); } catch (er) { if (!STFX.err) { STFX.err = 1; console.warn("sfx bat", er); } } return b0.apply(this, arguments); }; }
+function sfxBat(ctx, e, x, y, L0, d, fade, face, pass, lo) { if (pass === 0) { e.sfx = e.look || e.u === G.me ? sfxOfU(e.u, e.look) : null; } const D = e.sfx; if (!D) return; const art = shipArtSoon("flagship", e.acc, "side"); if (!art) return;
+  const now = performance.now(); if (e.sfxT0 == null) e.sfxT0 = now; const tier = sfxTier(D); let rev = 1;
+  if (tier >= 8) { const k = (now - e.sfxT0) / 3200; rev = k >= 1 ? 1 : Math.max(0, k); if (pass === 1 && !e.sfxSnd && e.u === G.me && k < .5) { e.sfxSnd = 1; try { sfxSound(D.a, "enter"); } catch (er) {} }
+    if (pass === 1 && k < 1.15) sfxEntrance(ctx, D, x, y, L0, face, fade, k); }
+  sfxDraw2(ctx, e, D, art, x, y - L0 * 0, L0, face, fade, pass, { lo, rev }); }
+/* the full set's entrance: the element gathers from a wide ring onto the hull while it sweeps across it */
+function sfxEntrance(ctx, D, x, y, L, face, fade, k) { const n = 22, A = D.a; ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < n; i++) { const S2 = i % 2 && D.b ? D.b : A, an = i / n * 6.283 + ascR(i, 41, A.h) * .5, u = ascSS(0, 1, Math.min(1, k * (1 + ascR(i, 42, A.h) * .3))), r = (1 - u) * 2.2 + .5, al = Math.sin(Math.PI * Math.min(1, k * 1.1)) * .8 * fade;
+    const X = x + Math.cos(an) * r * L * face, Y = y + Math.sin(an) * r * L * .45, z = L * (.16 + .06 * ascR(i, 43, A.h)); ctx.globalAlpha = Math.max(0, al); ctx.drawImage(ascSpr(S2.spr, i % 3 ? S2.col : S2.c3), X - z / 2, Y - z / 2, z, z); }
+  ctx.restore(); }
+/* 6 pieces: each tracer leaves the element behind its head, and hits bloom into it (slowly, never white) */
+{ const f0 = drawFlagShots; drawFlagShots = function (ctx, b, scr, t, d, lo) { const r = f0.apply(this, arguments); try { if (!lo) sfxShots(ctx, b, scr, t, d); } catch (er) {} return r; }; }
+function sfxShots(ctx, b, scr, t, d) { if (!b.flags || !b.fgS || sfxQ() < 1) return; const now = performance.now();
+  for (const sd of ["a", "d"]) for (const e of b.flags[sd]) { const D = e.sfx; if (!D || sfxTier(D) < 6 || e.dead != null || e.x == null) continue; const L = e.iaL || 60, A = D.a, hits = e.sfxH || (e.sfxH = []); ctx.save(); ctx.globalCompositeOperation = "lighter"; let n = 0;
+    for (const o of b.fgS) { if (Math.abs(o.x - e.x) > L * 1.3 || Math.abs(o.y - e.y) > L * .8) continue; const s = scr[o.i]; if (!s || t < o.t) continue; const k = (t - o.t) / o.life; if (k > 1) continue;
+      const tx = s.x + o.ox, ty = s.y + o.oy, hx = o.x + (tx - o.x) * k, hy = o.y + (ty - o.y) * k, S2 = D.b && (o.t | 0) % 2 ? D.b : A;
+      if (n++ < 30) for (let j = 0; j < 3; j++) { const u = Math.max(0, k - j * .05), px = o.x + (tx - o.x) * u, py = o.y + (ty - o.y) * u, z = (7 - j * 1.5) * d; ctx.globalAlpha = .55 - j * .15; ctx.drawImage(ascSpr(S2.spr, j ? S2.col : S2.c3), px - z / 2, py - z / 2, z, z); }
+      if (k > .86 && !o.sfxH) { o.sfxH = 1; hits.push({ x: tx, y: ty, t0: now, S: S2, r: Math.random() * 6.283 }); if (hits.length > 24) hits.shift(); } }
+    for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i], u = (now - h.t0) / 900; if (u >= 1) { hits.splice(i, 1); continue; } const al = (1 - u) * .7;
+      for (let j = 0; j < 5; j++) { const an = h.r + j * 1.2566, rr = (4 + u * 14) * d, z = (8 - u * 3) * d; ctx.globalAlpha = al; ctx.drawImage(ascSpr(h.S.spr, j % 2 ? h.S.col : h.S.c3), h.x + Math.cos(an) * rr - z / 2, h.y + Math.sin(an) * rr * .7 - z / 2 - u * 6 * d, z, z); } }
+    ctx.restore(); } }
+
+/* ---------- the hero on the Flagship tab and the Set Book preview: the picture under the canvas is the mask ---------- */
+{ const f0 = fsFxFrame; fsFxFrame = function (cv, t) { const r = f0.apply(this, arguments); try { sfxHero(cv); } catch (e) { if (!STFX.errH) { STFX.errH = 1; console.warn("sfx hero", e); } } return r; }; }
+function sfxHero(cv) { const W = cv.clientWidth | 0, H = cv.clientHeight | 0; if (!W || !H || !cv.width) return; const code = cv.dataset.lk || "", L = lookFromCode(code); if (!L) return;
+  let mine = null; try { mine = fsBuilt() ? fsLookCode(fsLookOf(fsOf())) : ""; } catch (e) {} const D = code === mine || (cv.dataset.sfx === "me") ? sfxMine() : sfxOfLook(L); if (!D) return;
+  const im = cv.parentElement && cv.parentElement.querySelector("img"); if (!im || !im.complete || !im.naturalWidth) return; const cr = cv.getBoundingClientRect(), ir = im.getBoundingClientRect(); if (!ir.width || !cr.width) return;
+  const iw = im.naturalWidth, ih = im.naturalHeight, fit = getComputedStyle(im).objectFit, k = fit === "contain" || fit === "scale-down" ? Math.min(ir.width / iw, ir.height / ih) : fit === "cover" ? Math.max(ir.width / iw, ir.height / ih) : 0;
+  const dw = k ? iw * k : ir.width, dh = k ? ih * k : ir.height, cx = ir.left - cr.left + ir.width / 2, cy = ir.top - cr.top + ir.height / 2, Lh = Math.min(dw / 2, dh);
+  const dpr = cv.width / W, x = cv.getContext("2d"); x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); const ov = cv.__sfx || (cv.__sfx = {}); if (ov.k !== D.key) { ov.k = D.key; ov.t0 = performance.now(); }
+  const rev = cv.dataset.sfxrev ? Math.min(1, (performance.now() - (+cv.dataset.sfxrev)) / 4200) : 1;
+  sfxDraw2(x, ov, D, im, cx, cy, Lh, 1, 1, 2, { rev, amp: .8 }); x.restore(); }
+
+/* ---------- 3D: the element as a shell over the model's own surfaces (the Locker's turning flagship and the galaxy map) ---------- */
+function sfxMat3(D, span, push, q) { const m = new TH.ShaderMaterial({ uniforms: Object.assign(sfxUni(), { uPush: { value: push }, uSpan: { value: span } }), vertexShader: SFX_VS3, fragmentShader: SFX_FS3,
+  transparent: true, depthWrite: false, blending: TH.AdditiveBlending, toneMapped: false }); m.userData.sfxD = D; m.userData.q = q; sfxSetU(m.uniforms, D, ascNow(), q, 1, 1); return m; }
+/* the Locker: the model is rendered by the studio, so its own frame is the mask. The hull's features are read again a few times a second
+   (it turns once in 90 s), the element is drawn over the frame each frame, the motes round it */
+{ const d0 = lkfsDraw; lkfsDraw = function (cv, t) { const r = d0.apply(this, arguments); try { if (r) sfxLocker(cv); } catch (e) { if (!STFX.errL) { STFX.errL = 1; console.warn("sfx locker", e); } } return r; }; }
+function sfxLocker(cv) { const L = typeof LKFS !== "undefined" && LKFS.m, St = studio(); if (!L || !St || !cv.width) return; const q = sfxQ(), D = q ? sfxMine() : null; if (!D) return; const now = performance.now(), Wc = cv.width, Hc = cv.height, x = cv.getContext("2d");
+  if (q >= 2 && sfxTier(D) >= 4) { if (!L.sfxF || now - (L.sfxFt || 0) > 420 || L.sfxFk !== Wc + "x" + Hc) { L.sfxFt = now; L.sfxFk = Wc + "x" + Hc; L.sfxF = sfxFeat(St.cv, q, L.sfxF || {}); }
+    const F = L.sfxF, w = Math.min(q >= 3 ? 640 : 360, Wc), h = Math.round(w * Hc / Wc), o = L.sfxO || (L.sfxO = {});
+    if (F && F.tex && sfxRender2(o, D, null, w, h, ascNow(), q, .95, 1, F)) { const rr = o.src; x.save(); x.globalCompositeOperation = "lighter"; x.drawImage(rr[0], rr[1], rr[2], rr[3], rr[4], 0, 0, Wc, Hc); x.restore(); } }
+  const F = L.sfxF; if (F && F.lp > 4) { const k = Wc / F.W; x.save(); sfxDrawMotes(x, D, ascNow(), F.cx * Wc, F.cy * Hc, F.lp * k, 1, 1, 2, q >= 3 ? 16 : 10, L.sfxB || (L.sfxB = [])); x.restore(); }
+  else if (!F) L.sfxF = sfxFeat(St.cv, Math.max(2, q), {}); }
+{ const f0 = lkfsFree; lkfsFree = function () { try { const L = LKFS.m; if (L && L.sfxF && L.sfxF.tex) { L.sfxF.tex.dispose(); L.sfxF = null; } } catch (e) {} return f0.apply(this, arguments); }; }
+/* the galaxy map: the flagship's instanced parts drawn again with the element, the motes and, at 8 pieces, a trail of it */
+function sfxMapAdd(grp, eng, slots, G1, look, flag) { const s0 = slots.find(q => q.k === "flagship"); if (!s0 || !eng) return; const lite = !!look.lite, q = sfxQ(); if (!q) return;
+  const u = look.__u, D = u === G.me ? sfxMine() : u ? sfxOfU(u, look) : sfxOfLook(look); if (!D) return; const tier = sfxTier(D), parts = new Set(Object.values(G1.parts || {})), shells = [];
+  let mat = null; if (tier >= 4 && q >= 2) { mat = sfxMat3(D, (G1.len || 1) * .5, (G1.len || 1) * .006, q); for (const c of grp.children.slice()) { if (!c.isInstancedMesh || !parts.has(c.geometry)) continue; const im = new TH.InstancedMesh(c.geometry, mat, c.count); im.instanceMatrix = c.instanceMatrix;
+      im.frustumCulled = false; im.matrixAutoUpdate = false; im.renderOrder = 12; Object.defineProperty(im, "visible", { get: () => c.visible, set: () => {} }); im.onBeforeRender = () => { if (im === shells[0]) sfxSetU(mat.uniforms, D, ascNow(), q, lite ? .7 : 1, 1); }; grp.add(im); shells.push(im); } }
+  const cap = lite ? 40 : 90, g = new TH.BufferGeometry(), At = (n, k) => new TH.BufferAttribute(new Float32Array(n * k), k).setUsage(TH.DynamicDrawUsage);
+  g.setAttribute("position", At(cap, 3)); g.setAttribute("aCol", At(cap, 4)); g.setAttribute("aSize", At(cap, 1)); g.setAttribute("aTi", At(cap, 1));
+  const pm = new TH.ShaderMaterial({ uniforms: { map: { value: ascAtlas() }, uScale: { value: 500 } }, transparent: true, depthWrite: false, blending: TH.AdditiveBlending,
+    vertexShader: "attribute vec4 aCol; attribute float aSize; attribute float aTi; uniform float uScale; varying vec4 vC; varying float vT; void main(){ vC = aCol; vT = aTi; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(aSize * uScale / -mv.z, 0.0, 96.0); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "uniform sampler2D map; varying vec4 vC; varying float vT; void main(){ vec2 cell = vec2(mod(vT, 4.0), floor(vT / 4.0)); vec2 uv = vec2((cell.x + gl_PointCoord.x) / 4.0, 1.0 - (cell.y + gl_PointCoord.y) / 4.0); vec4 t = texture2D(map, uv); float a = vC.a * t.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb * t.rgb, a); }" });
+  const P = new TH.Points(g, pm); P.frustumCulled = false; P.renderOrder = 13; eng.add(P); const buf = [], Lm = (G1.len || 1) * .5; let last = -1;
+  P.onBeforeRender = () => { const s = ascNow(); if (s - last < .016) return; last = s; pm.uniforms.uScale.value = eng.material.uniforms.uScale.value; const fk = (grp.userData.fz || 1) * FLAG_K, c = Math.cos(s0.ry || 0), sn = Math.sin(s0.ry || 0), k = Lm * fk, pa = g.attributes; let n = 0;
+    const put = (x, y, z, sz, a, ti, col) => { if (n >= cap) return; const X = z * k, Z = x * k; pa.position.setXYZ(n, (s0.px || 0) + X * c + Z * sn, (s0.py || 0) + y * k, (s0.pz || 0) - X * sn + Z * c); const C = ascC3(col); pa.aCol.setXYZW(n, C.r, C.g, C.b, s0.dead ? 0 : Math.min(1, a)); pa.aSize.setX(n, sz * k * 2.2); pa.aTi.setX(n, ti); n++; };
+    sfxMotes(D, s, lite ? 6 : q >= 3 ? 14 : 9, buf); for (const m of buf) put(m[0], m[1] * .6, m[2] * .45, m[3], m[4] * .8, m[5].spr, m[5].col);
+    if (tier >= 8) for (let i = 0, nt = lite ? 14 : q >= 3 ? 40 : 24; i < nt; i++) { const ph = (s * .35 + i / nt) % 1, A2 = i % 3 === 2 && D.b ? D.b : D.a, j = ascR(i, 51, D.a.h) - .5; put(-1 - ph * 3.2, j * .16 + Math.sin(s * .6 + i) * .04 * ph, j * .3 * (1 + ph), .14 + .1 * ph, (1 - ph) * .75, A2.spr, i % 2 ? A2.col : A2.c3); }
+    g.setDrawRange(0, n); pa.position.needsUpdate = pa.aCol.needsUpdate = pa.aSize.needsUpdate = pa.aTi.needsUpdate = true; };
+  grp.userData.sfx = { P, shells, mat }; }
+function sfxMapFree(grp) { const o = grp && grp.userData.sfx; if (!o) return; try { o.P.geometry.dispose(); o.P.material.dispose(); if (o.mat) o.mat.dispose(); for (const s of o.shells) { if (s.parent) s.parent.remove(s); s.dispose && s.dispose(); } } catch (e) {} grp.userData.sfx = null; }
+{ const d0 = disposeFleet; disposeFleet = function (grp) { try { sfxMapFree(grp); } catch (e) {} return d0.apply(this, arguments); }; }
+/* whose flagship a map fleet is: fleet3D is handed the look; uidLook tags it */
+{ const u0 = uidLook; uidLook = function (u) { const L = u0.apply(this, arguments); if (L && typeof L === "object") L.__u = u; return L; }; }
+
+/* ---------- sound: each family its own voice, each set its own pitch and colour (slow, quiet) ---------- */
+function sfxSound(A, kind) { if (!A || typeof SFX === "undefined") return; try { if (!WSFX.ok()) return; } catch (e) { return; } const c = AU.ctx, t = c.currentTime + .02, r = A.snd, big = kind === "complete" ? 1.6 : 1, f0 = 110 * Math.pow(2, Math.round(r[0] * 12) / 12);
+  const nz = (type, f, Q, a, d, t1, f2) => { const n = noiseSrc(), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t1); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t1 + d); fl.Q.value = Q; n.connect(fl); SFX_ENV(fl, t1, a, d); n.start(t1); n.stop(t1 + d + .1); };
+  const os = (type, f, a, d, t1, f2) => { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t1); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t1 + d); SFX_ENV(o, t1, a, d); o.start(t1); o.stop(t1 + d + .1); };
+  const fam = A.fam, d = 1.6 * big;
+  if (fam === "flame") { nz("lowpass", 700 + r[1] * 500, .7, .16, d, t, 1800); os("sine", f0 * .5, .12, d, t); }
+  else if (fam === "frost") { for (let i = 0; i < 5; i++) os("sine", f0 * 8 * Math.pow(2, [0, 4, 7, 11, 14][i] / 12) * (1 + r[1] * .05), .05, .9, t + i * .18); nz("highpass", 5000, .5, .03, d, t); }
+  else if (fam === "magma") { os("triangle", f0 * .4, .2, d * 1.2, t, f0 * .3); nz("lowpass", 260, 1, .18, d, t); for (let i = 0; i < 6; i++) nz("bandpass", 1600 + r[2] * 900, 6, .08, .05, t + .2 + i * .21); }
+  else if (fam === "sand") { nz("bandpass", 900 + r[1] * 600, 1.2, .14, d, t, 3200); nz("bandpass", 3000, 2, .05, d * .8, t + .3, 900); }
+  else if (fam === "holo") { for (let i = 0; i < 7; i++) os("square", f0 * 4 * Math.pow(2, Math.floor(ascR(i, 61, A.h) * 8) / 8), .03, .08, t + i * .11); os("sine", f0 * 2, .06, d, t); }
+  else if (fam === "arc") { for (let i = 0; i < 9; i++) nz("bandpass", 2500 + ascR(i, 62, A.h) * 2500, 3, .09, .04, t + i * .13 + ascR(i, 63, A.h) * .06); os("sawtooth", f0, .03, d * .7, t); }
+  else if (fam === "smoke") { nz("lowpass", 400, .8, .12, d, t, 160); os("sine", f0 * .5, .1, d, t, f0 * .45); }
+  else if (fam === "spore") { for (let i = 0; i < 5; i++) os("sine", f0 * 3 * (1 + ascR(i, 64, A.h) * .5), .05, .3, t + i * .2, f0 * 3.5); }
+  else if (fam === "tide") { nz("lowpass", 500, .7, .16, d * 1.2, t, 1400); nz("lowpass", 1400, .7, .06, d, t + .6, 400); }
+  else if (fam === "shard") { for (let i = 0; i < 4; i++) os("sine", f0 * 6 * Math.pow(2, [0, 5, 9, 12][i] / 12), .06, .7, t + i * .14); }
+  else if (fam === "lattice") { for (const m of [1, 1.26, 1.5, 2]) os("triangle", f0 * 2 * m, .04, d, t); }
+  else if (fam === "lens") { os("sine", f0 * .5, .16, d * 1.2, t, f0 * .25); nz("lowpass", 300, 1, .06, d, t); }
+  else { for (let i = 0; i < 6; i++) os("sine", f0 * 6 * (1 + ascR(i, 65, A.h)), .035, .6, t + i * .16); } }
+function SFX_ENV(node, t, a, d) { try { SFX.env ? SFX.env(node, t, a, d) : null; } catch (e) {} }
+
+/* ---------- v1308 SET MASTERY, THE COMPLETION REVEAL AND SET BADGES (owner: "everyone should want to grind for each set ... what innovative
+   ways can we make it fun and addictive", approved plan: mastery, hybrid looks, the completion moment).
+   - Mastery: every win while wearing 4+ pieces of a set adds to that set's mastery (S.stMas, in the save; wins are counted from S.wins so
+     every kind of victory counts). Five levels (5, 15, 40, 90, 180 wins) make its hull effect brighter and more detailed; level 5 gives
+     the title "<set> Master". Other commanders see your mastery (tech.stx).
+   - The completion moment: when the 8th piece of a set goes on (the set ceremony of v1114), the full look is revealed slowly on your own
+     flagship, the element sweeping over the hull with the set's own sound, and the set's badge joins your profile (S.bs8, tech.stb).
+   - The Flagship tab's look card shows each worn set's effect ladder (2 / 4 / 6 / 8), its mastery and any blend; the Set Book shows each
+     set's element and mastery under its card. ---------- */
+const STM_TTL = k => `${BSET[k].n} Master`;
+function stmOf() { if (!S) return {}; if (!S.stMas || typeof S.stMas !== "object") S.stMas = {}; return S.stMas; }
+/* worn sets with 4 or more pieces */
+function stmWorn() { try { if (!S || !S.fs || !fsBuilt()) return []; const c = fsSetCounts(fsEquipped(fsOf())); return Object.keys(c).filter(k => BSET[k] && c[k] >= 4); } catch (e) { return []; } }
+function stmNext(w) { for (const n of SFX_MAS) if ((w | 0) < n) return n; return 0; }
+/* wins since the last look are credited to every worn 4+ set */
+function stmTick() { if (!S || !G.ready) return; const w = +S.wins || 0; if (S.stMasW == null || S.stMasW > w) { S.stMasW = w; return; } const d = Math.min(5, w - S.stMasW); if (d <= 0) return; S.stMasW = w;
+  const M = stmOf(), ks = stmWorn(); if (!ks.length) return;
+  for (const k of ks) { const l0 = sfxMasLvl(M[k]); M[k] = (M[k] | 0) + d; const l1 = sfxMasLvl(M[k]); if (l1 > l0) { const S2 = sfxSet(k);
+      if (l1 >= 5) { S.vpTitles = S.vpTitles || []; const t = STM_TTL(k); if (!S.vpTitles.includes(t)) S.vpTitles.push(t); note(`${BSET[k].n} mastery 5 of 5: its ${SFX_FAMN[S2.fam].toLowerCase()} burn at their brightest, and the title "${t}" is yours.`, "win"); }
+      else note(`${BSET[k].n} mastery ${l1} of 5: its ${SFX_FAMN[S2.fam].toLowerCase()} burn brighter on your flagship.`, "win"); } }
+  STFX.mineK = ""; dirty(); }
+setInterval(() => { try { stmTick(); } catch (e) {} }, 3000);
+/* published: mastery of the worn 4+ sets ("tsol3.tshv1") and the completed sets' badges */
+const stmPubX = () => { try { const M = stmOf(); return stmWorn().map(k => k + sfxMasLvl(M[k])).join(".").slice(0, 60); } catch (e) { return ""; } };
+const stmPubB = () => { try { return Object.keys(S.bs8 || {}).filter(k => BSET[k]).join(".").slice(0, 240); } catch (e) { return ""; } };
+
+/* ---------- the completion moment: the ceremony gains the full look, revealed slowly on your own flagship ---------- */
+{ const c0 = bsCeremony; bsCeremony = function (k, lo) { const r = c0.apply(this, arguments); try { stmReveal(k); } catch (e) {} return r; }; }
+function stmReveal(k) { let n = 0; const go = () => { const el = document.getElementById("bsdone"); if (!el) { if (n++ < 40) setTimeout(go, 500); return; } if (el.querySelector(".stmrev")) return;
+    const art = (() => { try { const c = shipArtSoon("flagship", myAcc(), "side"); return c && c.toDataURL ? c.toDataURL("image/webp", .85) : null; } catch (e) { return null; } })(), S2 = sfxSet(k), t0 = performance.now() + 900;
+    const box = el.querySelector(".bsdt"); if (!box) return; const st = document.createElement("div"); st.className = "stmrev"; st.style.setProperty("--sc", BSET[k].col);
+    st.innerHTML = `<div class="stmstage"><canvas class="fslkfx" data-lk="${k}3" data-sfx="me" data-sfxrev="${t0}" aria-hidden="true"></canvas>${art ? `<img src="${art}" alt="">` : ""}</div><p class="stmbadge"><i></i>${esc(SFX_FAMN[S2.fam])} · the ${esc(BSET[k].n)} badge is on your profile</p>`;
+    box.insertBefore(st, box.querySelector("small")); setTimeout(() => { try { sfxSound(S2, "complete"); } catch (e) {} }, 900); };
+  setTimeout(go, 700); }
+
+/* ---------- the Flagship tab: each worn set's ladder, mastery and blend ---------- */
+{ const a0 = ascMixHTML; ascMixHTML = function (f) { let h = ""; try { h = stmCardHTML(f); } catch (e) {} return h + a0.apply(this, arguments); }; }
+function stmCardHTML(f) { if (!S || !fsBuilt()) return ""; const c = fsSetCounts(fsEquipped(f)), ks = Object.keys(c).filter(k => BSET[k] && c[k] >= 2).sort((a, b) => c[b] - c[a]).slice(0, 2), D = sfxMine(), M = stmOf();
+  if (!ks.length) return `<div class="stmc"><h2 class="sec">Set hull effects</h2><p class="note">Every set puts its own element on your hull: 2 pieces a tint and motes, 4 the element on the plates (flames, frost, magma, sandstorm, holo glyphs, sparks and more), 6 your shots carry it, 8 Ascension with its own entrance and a trail on the map. Wins while wearing 4+ pieces raise the set's mastery.</p></div>`;
+  const rows = ks.map(k => { const S2 = sfxSet(k), n = c[k], w = M[k] | 0, l = sfxMasLvl(w), nx = stmNext(w), fam = SFX_FAMN[S2.fam], st = (j, t) => `<i class="${n >= j ? "on" : ""}"><b>${j}</b>${esc(t)}</i>`;
+    return `<div class="stmr" style="--sc:${S2.col};--sc2:${S2.c3}"><div class="stmh"><b>${esc(BSET[k].n)}</b><small>${esc(fam)} · ${n}/8 worn</small></div>
+      <div class="stml">${st(2, "Tint, motes")}${st(4, fam + " on the hull")}${st(6, "Shots carry it")}${st(8, "Ascension, entrance, map trail")}</div>
+      <div class="stmm"><span>Mastery ${l}/5</span><u><s style="width:${nx ? Math.round(w / nx * 100) : 100}%"></s></u><small>${nx ? `${w}/${nx} wins wearing 4+` : `Max · "${esc(STM_TTL(k))}"`}</small></div></div>`; }).join("");
+  const hy = D && D.b ? `<p class="stmhy">Blend: <b>${esc(D.hn)}</b> · ${esc(D.a.n)} + ${esc(D.b.n)}</p>` : ks.length > 1 ? `<p class="note">Wear 4 + 4 of two sets to blend their elements (fire and ice make steam, magma and sand obsidian glass).</p>` : "";
+  return `<div class="stmc"><h2 class="sec">Set hull effects</h2>${rows}${hy}</div>`; }
+
+/* ---------- the Set Book: each set's element and your mastery under its card ---------- */
+{ const s0 = shSets; shSets = function () { const h = s0.apply(this, arguments); try { if (typeof h !== "string" || sheet.tab === "ws" || sheet.tab === "hall") return h; const M = stmOf();
+    return h.replace(/(<div class="bscard[^>]*id="bs-(\w+)"[^>]*>)/g, (m0, a, k) => { if (!BSET[k]) return m0; const S2 = sfxSet(k), l = sfxMasLvl(M[k]); return a + `<div class="stmbk" style="--sc:${S2.col}"><i></i>${esc(SFX_FAMN[S2.fam])}${l ? ` · mastery ${l}/5` : ""}${(S.bs8 || {})[k] ? " · ✦ badge" : ""}</div>`; }); } catch (e) { return h; } }; }
+
+/* ---------- the profile: completed sets as badges ---------- */
+{ const p0 = bsProfHTML; bsProfHTML = function (P, uid, me) { const h = p0.apply(this, arguments); let b = ""; try { b = stmBadgesHTML(P, me); } catch (e) {} return h + b; }; }
+function stmBadgesHTML(P, me) { const ks = (me ? Object.keys((S && S.bs8) || {}) : String((P && P.tech && P.tech.stb) || "").split(".")).filter(k => BSET[k]); if (!ks.length) return "";
+  const ml = {}; if (me) { const M = stmOf(); for (const k of ks) ml[k] = sfxMasLvl(M[k]); } else String((P.tech || {}).stx || "").split(".").forEach(x => { const m = /^([a-z]+)(\d)$/.exec(x); if (m) ml[m[1]] = +m[2]; });
+  return `<h2 class="sec">Set badges · ${ks.length}</h2><div class="stmbd">${ks.map(k => { const S2 = sfxSet(k); return `<span style="--sc:${S2.col};--sc2:${S2.c3}" title="${esc(BSET[k].n)} · ${esc(SFX_FAMN[S2.fam])}"><i></i><b>${esc(BSET[k].n)}</b><small>${esc(SFX_FAMN[S2.fam])}${ml[k] ? ` · ${"★".repeat(ml[k])}` : ""}</small></span>`; }).join("")}</div>`; }
+
+(() => { const st = document.createElement("style"); st.textContent = `.stmc{margin:14px 0 6px}.stmr{border:1px solid color-mix(in srgb,var(--sc) 35%,transparent);border-left:3px solid var(--sc);border-radius:12px;padding:8px 10px;margin:6px 0;background:linear-gradient(120deg,color-mix(in srgb,var(--sc) 10%,#0b111c),#080d16)}
+.stmh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.stmh b{font:600 13.5px Oxanium,sans-serif;color:#fff}.stmh small{font-size:11.5px;color:var(--sc2)}
+.stml{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}.stml i{font-style:normal;font-size:10.5px;line-height:1.25;color:#7f93a6;padding:4px 5px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.stml i b{display:block;font:700 12px Oxanium,sans-serif;color:#9fb0c0}.stml i.on{color:#e8f2fb;border-color:color-mix(in srgb,var(--sc) 55%,transparent);background:color-mix(in srgb,var(--sc) 14%,transparent)}.stml i.on b{color:var(--sc2)}
+.stmm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}.stmm span{font:600 11.5px Oxanium,sans-serif;color:#e8f2fb}.stmm u{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.stmm u s{display:block;height:100%;background:linear-gradient(90deg,var(--sc),var(--sc2))}.stmm small{grid-column:1/-1;font-size:10.5px;color:#8fa6b8}.stmhy{font-size:12.5px;color:#cfe2f0;margin:4px 0}.stmhy b{color:#ffe9a8}
+.stmbk{display:flex;align-items:center;gap:6px;font:600 11px Oxanium,sans-serif;color:var(--sc);letter-spacing:.03em;margin:0 0 4px}.stmbk i{width:8px;height:8px;border-radius:50%;background:var(--sc);box-shadow:0 0 6px var(--sc)}
+.stmbd{display:flex;flex-wrap:wrap;gap:6px}.stmbd span{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:7px;align-items:center;padding:5px 9px 5px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--sc) 45%,transparent);background:color-mix(in srgb,var(--sc) 10%,#0a0f18);max-width:100%}
+.stmbd i{grid-row:1/3;width:22px;height:22px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:radial-gradient(circle at 40% 35%,var(--sc2),var(--sc) 60%,#000 130%)}
+.stmbd b{font:600 11.5px Oxanium,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stmbd small{font-size:10px;color:var(--sc2);white-space:nowrap}
+.stmrev{margin:6px 0 4px}.stmstage{position:relative;width:min(340px,78vw);aspect-ratio:2/1.1;margin:0 auto;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--sc) 18%,#05080f),#03060e 70%)}
+.stmstage img{position:absolute;left:2%;top:6%;width:96%;height:88%;object-fit:contain}.stmstage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.stmbadge{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#e8f2fb;margin:6px 0 2px}.stmbadge i{width:12px;height:12px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:var(--sc)}`; document.head.appendChild(st); })();
 
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();
