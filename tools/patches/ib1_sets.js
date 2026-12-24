@@ -22,7 +22,7 @@
 const IB_DEF = [
   ["mal1", "Alpha Sovereign I", "Alpha Sovereign I", "alpha1", "#5fd8ff", "#e6fcff", "boss", "atk", "spd", "lance"],
   ["mal2", "Alpha Sovereign II", "Alpha Sovereign II", "alpha2", "#b48cff", "#5fd8ff", "atk", "shd", "boss", "pulse"],
-  ["mal3", "Alpha Sovereign III", "Alpha Sovereign III", "alpha3", "#e4f4ff", "#b48cff", "shd", "boss", "hul", "lance"],
+  ["mal3", "Alpha Sovereign III", "Alpha Sovereign III", "alpha3", "#a8d8ff", "#e4f4ff", "shd", "boss", "hul", "lance"],
   ["mal4", "Alpha Sovereign IV", "Alpha Sovereign IV", "alpha4", "#5fffc8", "#e4f4ff", "hul", "atk", "boss", "missiles"],
   ["mcnx", "Central Neural Nexus", "The Central Neural Nexus", "mxo", "#7ff0ff", "#4fd0ff", "rsch", "boss", "shd", "pulse"],
   ["nkmer", "Ark Meridian", "Ark Meridian", "ka0", "#ff2236", "#ffb347", "hul", "boss", "bld", "missiles"],
