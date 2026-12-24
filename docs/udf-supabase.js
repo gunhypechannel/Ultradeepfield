@@ -511,6 +511,12 @@
     resync: function (items, mats, key) { return need().then(function () { return run(sb.rpc("inv_resync", { p_items: items || [], p_mats: mats || {}, p_key: key })); }); },
     blackGet: function () { return need().then(function () { return run(sb.rpc("xc_black_get")); }); },
     blackBuy: function (slot, key) { return need().then(function () { return run(sb.rpc("xc_black_buy", { p_slot: slot, p_key: key })); }); },
+    /* v1297 / v1301 the dynamic Black Market, the Weekend Vault, the 14-day price trend, the best sales of all time (tools/sql/bm_v1.sql) */
+    bmGet: function () { return need().then(function () { return run(sb.rpc("xc_bm_get")); }); },
+    bmBuy: function (slot, key) { return need().then(function () { return run(sb.rpc("xc_bm_buy", { p_slot: slot | 0, p_key: key })); }); },
+    bmBid: function (amt, key) { return need().then(function () { return run(sb.rpc("xc_bm_bid", { p_amt: Math.round(amt || 0), p_key: key })); }); },
+    trend: function (keys) { return need().then(function () { return run(sb.rpc("xc_trend", { p_keys: keys || [] })); }); },
+    topAll: function () { return need().then(function () { return run(sb.rpc("xc_top_all")); }); },
     wheelBet: function (mult, key) { return need().then(function () { return run(sb.rpc("xc_wheel_bet", { p_mult: mult, p_key: key })); }); },
     depView: function () { return need().then(function () { return run(sb.rpc("dep_view")); }); },
     depStart: function (key) { return need().then(function () { return run(sb.rpc("dep_start", { p_key: key })); }); },
@@ -538,6 +544,15 @@
     shSpend: function (n, why, key) { return need().then(function () { return run(sb.rpc("sh_spend", { p_n: Math.round(n), p_why: why || "spend", p_key: key })); }); },
     cosLkClaim: function (defs) { return need().then(function () { return run(sb.rpc("cos_lk_claim", { p_defs: defs })); }); },
     cosPost: function (cid, price, hours, key) { return need().then(function () { return run(sb.rpc("xc_post_cos", { p_cid: cid, p_price: Math.round(price), p_hours: hours, p_key: key })); }); }
+  };
+  /* v1299-v1300 living loot: Mythic kill counters and awakenings, Exotic traits and Prism Dust (lv_v1.sql); Celestial legends (cl_v1.sql) */
+  window.udfLt = {
+    lvMine: function () { return need().then(function () { return run(sb.rpc("lv_mine")); }); },
+    lvKill: function (ids, n, key) { return need().then(function () { return run(sb.rpc("lv_kill", { p_ids: ids || [], p_n: Math.max(0, Math.round(n || 0)), p_key: key })); }); },
+    lvReroll: function (id, key) { return need().then(function () { return run(sb.rpc("lv_reroll", { p_id: id, p_key: key })); }); },
+    clMine: function () { return need().then(function () { return run(sb.rpc("cl_mine")); }); },
+    clHall: function () { return need().then(function () { return run(sb.rpc("cl_hall")); }); },
+    clGet: function (sn) { return need().then(function () { return run(sb.rpc("cl_get", { p_sn: sn | 0 })); }); }
   };
   /* v1148 the Exchange calls added since v1132 were written into this object, but the game calls them on udfXc (they failed there): give
      udfXc every Exchange call too. The server-inventory calls stay here only. */
@@ -579,6 +594,15 @@
     gift: function (u, d, n) { return need().then(function () { return run(sb.rpc("xs_tr_gift", { p_to: u, p_data: d, p_name: String(n || "").slice(0, 40) })); }); },
     mine: function () { return need().then(function () { return run(sb.rpc("xs_tr_mine")); }); },
     collect: function (id) { return need().then(function () { return run(sb.rpc("xs_tr_collect", { p_id: id })); }); }
+  };
+  window.udfBk = { /* v1302 bounties, Loot Keys, Collector rank; v1303 theme-line finds */
+    view: function () { return need().then(function () { return run(sb.rpc("bk_view")); }); },
+    claim: function (per, i) { return need().then(function () { return run(sb.rpc("bk_claim", { p_per: String(per), p_i: i | 0 })); }); },
+    open: function (key) { return need().then(function () { return run(sb.rpc("bk_open", { p_key: key })); }); },
+    collPut: function (n) { return need().then(function () { return run(sb.rpc("bk_coll_put", { p_name: String(n || "").slice(0, 40) })); }); },
+    collTop: function () { return need().then(function () { return run(sb.rpc("bk_coll_top")); }); },
+    collOf: function (u) { return need().then(function () { return run(sb.rpc("bk_coll_of", { p_uid: u })); }); },
+    thRoll: function (line, arg, kill, key) { return need().then(function () { return run(sb.rpc("th_roll", { p_line: line, p_arg: arg == null ? null : String(arg), p_kill: !!kill, p_key: key })); }); }
   };
   window.udfBd = { /* v1187 Best Dressed */
     put: function (sc, n) { return need().then(function () { return run(sb.rpc("lk_style_put", { p_score: Math.round(sc) | 0, p_name: String(n || "").slice(0, 40) })); }); },
