@@ -13367,7 +13367,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1317;
+const GAME_V = 1318;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -35276,6 +35276,46 @@ const IB_GRP = { m: "The Mimic Protocol", n: "The Resurrection War", a: "The Nev
 const IB_SRCN = {};
 for (const [k, n, who, id, col, col2, p, q, r, sig] of IB_DEF) { MS_KIND[k] = "s"; IB_SRCN[id] = who;
   BSET[k] = { n, src: ["m:*" + id], col, col2, sig, b: ssBon(p, q, r), ib: id }; }
+
+/* v1318 EVERY BOSS SET HAS ITS LEGENDARY AND CELESTIAL PIECES, AND LATER SETS ARE BETTER (owner: "every boss set should have a legendary
+   and celestial version, some sets should be progressively better for later game sets").
+   Every boss, Great Star and invasion set (kinds s, i, g; the 11 world-boss sets and the Titans keep their own rules) has a tier, I (early
+   game) to VIII (endgame), from the game's own strength data: boss level, hull, sections, the week it comes and a realm's recommended
+   power. The server holds the same table (public.inv_stage, tools/sql/rt_v1.sql) and rolls every rarity from Rare to Celestial by it;
+   rt2_tier.js shows the tier and the odds. Here, before FS_SETS is built from BSET, each of these sets' 2/4/6/8 bonuses is multiplied by
+   its tier's factor (I x1, II x1.1, III x1.2, IV x1.25, V x1.35, VI x1.45, VII x1.5, VIII x1.6, rounded to the nearest half point), so the
+   Set Book, the Locker, the flagship's stats and battles all read the same numbers. */
+const RT_STAGE = {
+  mhive: 1, mnexus: 1, mal1: 1, mal2: 1, malpha: 1, cmarsh: 1, gsaur: 1, gskesh: 1,
+  mal3: 2, mal4: 2, mcnx: 2, mproto: 2, cmatron: 2, coracle: 2, ctyrant: 2, ctide: 2, ncmd: 2, nsarn: 2, nkade: 2, nmirex: 2, ncalyx: 2, nhollow: 2, nnull: 2, nvire: 2, nixion: 2, gsoru: 2, gscald: 2,
+  momega: 3, cpale: 3, ckbreak: 3, cbehem: 3, ckorvax: 3, nark: 3, nkmer: 3, nksol: 3, nkreq: 3, nkthr: 3, ncont: 3, gsveil: 3, gshalc: 3,
+  ccrown: 4, neterm: 4, gswarden: 4, gsnadir: 4,
+  nprime: 5, qark: 5, qcantor: 5, qchoir: 5, afrac: 5, acond: 5, wgrav: 5, wign: 5, wauri: 5, wvolt: 5, wvir: 5, gsshroud: 5, gsloom: 5,
+  qeater: 6, qgate: 6, qfirst: 6, ecnex: 6, eintel: 6, eaeth: 6, andrea: 6, asent: 6, gsouro: 6, gscrown: 6,
+  qsov: 7, ecolos: 7, etyrant: 7, aexec: 7, aanima: 7, aultc: 7, apunish: 7,
+  awyrm: 8, aupx: 8, ainfx: 8, uvae: 8, uaex: 8, ukhz: 8, umed: 8 };
+const RT_F = [1, 1, 1.1, 1.2, 1.25, 1.35, 1.45, 1.5, 1.6], RT_RN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+const rtStage = k => RT_STAGE[k] | 0;
+/* v1318 (owner: "Fully assembled sets should be the goal and some sets should only work for commander levels, 5,10,15, 20, etc").
+   The commander level a set's bonuses need: tier I Lv 5, II 10, III 15, IV 20, V 30, VI 40, VII 50, VIII 60 (the game's own boss levels
+   run 5-52 and the commander cap is 100, so the later tiers step by 10). World-boss sets 35-55 by their HP, Titans 45-60 by their level
+   (40-51), the Collective's Cubes 15; hunts, patrols and pirates none. Below it the pieces still drop, trade, show and can be worn. The
+   server holds the same levels (inv_stage.lv). */
+const RT_LVS = [0, 5, 10, 15, 20, 30, 40, 50, 60];
+const RT_LV = Object.assign({ bwar: 35, bcol: 35, bbrd: 35, bovl: 35, btyr: 40, bdev: 40, bomg: 40, bwym: 45, bkrk: 45, blev: 45, bpen: 55,
+  tsol: 45, tves: 45, tnex: 45, txer: 45, taur: 50, tshv: 50, tqtz: 50, ttha: 50, tifx: 55, tniv: 55, tvor: 55, tcq: 60, xcube: 15 },
+  Object.fromEntries(Object.entries(RT_STAGE).map(([k, s]) => [k, RT_LVS[s]])));
+/* the full set is the prize: 2 and 4 pieces give half of what they did, 6 about two thirds, and 8 the rest of today's total plus 8%
+   (a stat whose share at 8 would be under 1 point joins the 6 instead). Every boss set (world bosses, Titans, monsters, stars, invasions,
+   hunts, patrols), before the tier factor. */
+const rtH = v => Math.round(v * 2) / 2;
+function rtRebal(b) { if (!Array.isArray(b) || b.map(x => x[0]).join() !== "2,4,6,8") return b; const T = {}; for (const [, o] of b) for (const a in o) T[a] = (T[a] || 0) + o[a];
+  const m = (o, x) => Object.fromEntries(Object.entries(o).map(([a, v]) => [a, Math.max(.5, rtH(v * x))])), n2 = m(b[0][1], .5), n4 = m(b[1][1], .5), n6 = m(b[2][1], .67), n8 = {};
+  for (const a in T) { const r = rtH(T[a] * 1.08 - (n2[a] || 0) - (n4[a] || 0) - (n6[a] || 0)); if (r >= 1) n8[a] = r; else if (r > 0) n6[a] = rtH((n6[a] || 0) + r); }
+  return [[2, n2], [4, n4], [6, n6], [8, n8]]; }
+for (const k in BSET) { const B = BSET[k]; if (!B || !Array.isArray(B.b) || B.bOld) continue; B.bOld = B.b; B.b = rtRebal(B.b); }
+for (const k in RT_STAGE) { const B = BSET[k]; if (!B || !Array.isArray(B.b) || B.b0) continue; const f = RT_F[RT_STAGE[k]];
+  B.b0 = B.b; B.b = B.b.map(([n, o]) => [n, Object.fromEntries(Object.entries(o).map(([a, v]) => [a, Math.round(v * f * 2) / 2]))]); }
 
 const BSRC = {}; for (const k in BSET) { const d = BSET[k]; FS_SETS[k] = [d.n, d.b]; FS_LOOK[k] = [d.col, d.sig, `${d.n} ${d.sig === "lance" ? "lance" : d.sig === "pulse" ? "shockwave" : "missile swarm"}`]; for (const x of d.src) BSRC[x] = k; }
 const bsSrcName = k => k === "omega" ? "the Omega Cube" : WB[k] ? WB[k].n : /^m:/.test(String(k)) ? msSrcName(k) : k;
@@ -59387,6 +59427,101 @@ function mfxLod(W, pxK) { if (MFX.dead) return; const set = W.fleetSet; if (!set
   for (const o of L) { const B = MFX_B[o.q]; let lv = -1; if (st.full < B.full && o.px >= 26) { lv = 2; st.full++; } else if (st.core < B.core && o.px >= 11) { lv = 1; st.core++; } else if (st.trail < B.trail) { lv = 0; st.trail++; }
     o.lv = lv; o.sh = lv === 2 && o.tier >= 4 && o.q >= 2 && o.px >= 70 && st.sh < B.sh && !!(o.shells.length || o.aura); if (o.sh) st.sh++;
     for (const P of o.pts) P.visible = lv >= 0 && (P.material === MFX.mat || lv >= 1); } }
+
+/* v1318 the set tiers on screen and the new odds (rt1_stage.js holds the table; the server's rules are tools/sql/rt_v1.sql).
+   - The odds, the same numbers as the server's inv_tier: a kill at tier I finds Legendary 10%, Mythic 2.5%, Exotic 0.6%, Celestial
+     0.15%; at tier VIII Legendary 28%, Mythic 9%, Exotic 3%, Celestial 1%; straight steps between; damage only a quarter of each; the rest
+     Epic or Rare, Epic a larger share at higher tiers (a kill 50% to 60%, damage 40% to 50%).
+   - Offline play (no server inventory) rolls these odds here (bsRollTier). With the server's inventory the hunt boards show them once the
+     server says it rolls them (ec_rules 'rt'); until then they show the server's current odds.
+   - The Set Book card and the flagship's set panel (Locker > Flagship > Sets) show the tier as a row of 8 pips with "Tier IV",
+     "Rare to Celestial" and the bonus factor; the hunt board says the tier instead of "Legendary and Mythic only from the Depths".
+   - Commander level gates (RT_LV in rt1_stage.js): below a set's level, fsSetCounts leaves that set out of YOUR flagship's counts, so its
+     bonuses, Nemesis, Invasion Bane, Ascension, its look, its battle hull effects and specials and its map effects stay off (they all
+     count sets there). Pieces still drop, trade, show and can be worn; every screen counts them with the raw count (rtRawCounts) and shows
+     "Unlocks at Commander Lv N" with the bonuses greyed. Other commanders' gear is counted as before (their level is not known here).
+   - When your level reaches a set you own pieces of, a one-time reveal: "<Set> awakened" (S.rtAw remembers which sets are open; the
+     first check marks the ones already open quietly).
+   - The full set is the goal: the Set Book card, the flagship's set panel, the hunt board and the piece inspect sheet show a full-set box
+     with the x/8 worn bar and the 8-piece bonus by name. */
+function rtOdds(k, kill) { const s = rtStage(k); if (!s) return null; const f = (s - 1) / 7, m = kill ? 1 : .25;
+  const c = (.0015 + f * .0085) * m, e = (.006 + f * .024) * m, y = (.025 + f * .065) * m, l = (.10 + f * .18) * m, ep = (kill ? .5 : .4) + f * .1, r = 1 - c - e - y - l;
+  return { 3: r * (1 - ep), 4: r * ep, 5: l, 6: y, 7: e, 8: c }; }
+function rtRoll(k, kill) { const o = rtOdds(k, kill); let r = Math.random(); for (const t of [8, 7, 6, 5, 4]) { if (r < o[t]) return t; r -= o[t]; } return 3; }
+/* the server rolls these odds (or the game rolls them here, offline) */
+function rtLive() { try { if (typeof invOn === "function" && invOn()) return !!(EC.r && EC.r.rt); } catch (e) {} return true; }
+const RT_COL = ["", "#8fb4c8", "#7fd0e0", "#6fe0c0", "#a8e070", "#ffd27a", "#ffb04a", "#ff8a6a", "#ffe9a8"];
+function rtPips(k) { const s = rtStage(k); return `<span class="rtpp" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<span class="${i <= s ? "on" : ""}"></span>`).join("")}</span>`; }
+/* ---------- commander level gates ---------- */
+const rtLvOf = k => RT_LV[k] | 0;
+const rtLocked = k => { const L = rtLvOf(k); if (!L) return false; try { return myCmdLv() < L; } catch (e) { return false; } };
+const rtRawCounts = fsSetCounts;
+const rtMine = items => { try { const f = S && S.fs; if (!f || !Array.isArray(f.inv) || !Array.isArray(items) || !items.length) return false; for (const it of items) if (!f.inv.includes(it)) return false; return true; } catch (e) { return false; } };
+fsSetCounts = function (items) { const c = rtRawCounts.apply(this, arguments); try { if (rtMine(items)) for (const k in c) if (rtLocked(k)) delete c[k]; } catch (e) {} return c; };
+const rtWornRaw = k => { try { return rtRawCounts(fsEquipped(fsOf()))[k] || 0; } catch (e) { return 0; } };
+const rtB8 = k => { const B = BSET[k], r = B && B.b && B.b.find(x => x[0] === 8); return r ? Object.entries(r[1]).map(([a, v]) => `${FS_STAT[a] || a} ${fsPct(a, v)}`).join(", ") : ""; };
+function rtLockTxt(k) { const L = rtLvOf(k); let me = 0; try { me = myCmdLv(); } catch (e) {} return `Unlocks at Commander Lv ${L}${me ? ` · you are Lv ${me}` : ""}`; }
+/* the full-set box: the x/8 worn bar, the 8-piece bonus, and the lock when the commander is below the set's level */
+function rtFull(k, w) { const B = BSET[k]; if (!B) return ""; w = Math.min(8, w == null ? rtWornRaw(k) : w); const lk = rtLocked(k), L = rtLvOf(k);
+  const extra = FS_LOOK[k] ? ` · Ascension · ${esc(FS_LOOK[k][2])} · Nemesis +10%` : "";
+  return `<div class="rtfs${lk ? " lk" : ""}${w >= 8 && !lk ? " full" : ""}" style="--sc:${B.col || "#ffd27a"}"><div class="rtfh"><small>Full set</small><span class="rtfb"><i style="width:${(w / 8 * 100).toFixed(1)}%"></i></span><b>${w}/8</b></div>
+    <p><em>8/8</em>${esc(rtB8(k))}${extra}</p>${lk ? `<p class="rtlk"><span class="rtlki" aria-hidden="true"></span>${esc(rtLockTxt(k))}. Its bonuses stay off until then.</p>` : L ? `<p class="rtlv">Commander Lv ${L} set</p>` : ""}</div>`; }
+function rtLine(k) { const s = rtStage(k); if (!s) return ""; const f = RT_F[s];
+  return `<div class="rtln" style="--rt:${RT_COL[s]}" title="Set tier ${RT_RN[s]} of VIII: later tiers find rarer pieces and carry stronger set bonuses">${rtPips(k)}<b>Tier ${RT_RN[s]}</b><span>Rare to Celestial${f > 1 ? ` · bonuses ×${f}` : ""}</span></div>`; }
+setTimeout(() => {
+  { const b0 = bsRollTier; bsRollTier = function (kill, set) { return rtStage(set) ? rtRoll(set, kill) : b0.apply(this, arguments); }; }
+  { const t0 = ltTierOdds; ltTierOdds = function (k, kill) { return rtStage(k) && rtLive() ? rtOdds(k, kill) : t0.apply(this, arguments); }; }
+  { const b0 = ltBoard; ltBoard = function (k) { let h = b0.apply(this, arguments); try { if (h && BSET[k]) h = h.replace('<div class="lthbt8">', rtFull(k) + '<div class="lthbt8">'); } catch (e) {} try { if (!h || !rtStage(k) || !rtLive()) return h; const s = rtStage(k);
+      const t = `<div class="lthbf ecdeep rtdeep">${rtLine(k)}Every piece of this set can be Rare to Celestial; tier ${RT_RN[s]} of VIII. Later tiers find rarer pieces and carry stronger set bonuses.</div>`;
+      h = /<p class="lthbf ecdeep">[^<]*<\/p>/.test(h) ? h.replace(/<p class="lthbf ecdeep">[^<]*<\/p>/, t) : h.replace('<p class="lthbf">', t + '<p class="lthbf">'); } catch (e) {} return h; }; }
+  /* the Set Book: the tier under each card's title */
+  { const s0 = shSets; shSets = function () { let h = s0.apply(this, arguments); try { if (typeof h !== "string" || sheet.tab === "ws" || sheet.tab === "hall") return h;
+      const raw = rtRawCounts(fsEquipped(fsOf()));
+      h = h.replace(/(<div class="bscard[^"]*"[^>]*id="bs-(\w+)"[^>]*>[\s\S]*?<div class="bsch">[\s\S]*?<\/div>)/g, (m, a, k) => { if (!BSET[k]) return a; const w = raw[k] || 0;
+        if (rtLocked(k)) a = a.replace(/ 0\/8 worn/, ` ${w}/8 worn`).replace('<div class="bscard', '<div class="bscard rtlocked');
+        return a + rtLine(k) + rtFull(k, w); }); } catch (e) {} return h; }; }
+  /* the flagship's set panel: the tier under the chosen set's name */
+  { const a0 = armSetsHTML; armSetsHTML = function (f) { let h = a0.apply(this, arguments); try { if (typeof h !== "string") return h; const raw = rtRawCounts(fsEquipped(f || fsOf()));
+      /* the set emblems: the raw count and a lock for a set above the commander's level */
+      h = h.replace(/(data-act="stSel" data-k="(\w+)">[\s\S]*?<small>)(\d+)\/(\d+)(<\/small>)/g, (m, a, k, n, mx, z) => rtLocked(k) ? `${a}${Math.min(raw[k] || 0, +mx)}/${mx} · Lv ${rtLvOf(k)}${z}` : m);
+      const k = sheet && sheet.stSel; if (!k || !BSET[k]) return h;
+      if (rtLocked(k)) h = h.replace(/(<div class="stdet"[^>]*><div class="stdh">[\s\S]*?<small>)\d+ of /, `$1${raw[k] || 0} of `).replace('<div class="stdet"', '<div class="stdet rtlocked"');
+      h = h.replace(/(<div class="stdet[^"]*"[^>]*><div class="stdh">[\s\S]*?<\/small><\/div><\/div>)/, (m, a) => a + rtLine(k) + rtFull(k, raw[k] || 0)); } catch (e) {} return h; }; }
+  /* the piece inspect sheet: the full-set box under the set's name, the raw count */
+  { const i0 = bsInspect; bsInspect = function (set) { const r = i0.apply(this, arguments); try { const el = document.getElementById("bsins"), q = el && el.querySelector(".bsiset > small"); if (q && BSET[set]) { const w = rtWornRaw(set);
+      q.textContent = `${BSET[set].n} set · ${w}/8 worn`; q.insertAdjacentHTML("afterend", rtLine(set) + rtFull(set, w)); if (rtLocked(set)) el.querySelector(".bsiset").classList.add("rtlocked"); } } catch (e) {} return r; }; }
+}, 0);
+/* ---------- "<Set> awakened": once, when the commander's level reaches a set they own pieces of ---------- */
+const RTAW = { q: [] };
+function rtAwCheck() { try { if (!S || !G.ready || !S.fs) return; let L = 0; try { L = myCmdLv(); } catch (e) { return; } const A = S.rtAw && typeof S.rtAw === "object" ? S.rtAw : (S.rtAw = {}), first = !A._;
+    let ch = 0; for (const k in RT_LV) { if (A[k] || L < RT_LV[k] || !BSET[k]) continue; A[k] = 1; ch = 1; if (!first && rtHas(k) && RTAW.q.length < 3) RTAW.q.push(k); } /* at most three reveals from one check */
+    if (first) { A._ = 1; ch = 1; } if (ch) { try { fsBump(); } catch (e) { dirty(); } } if (RTAW.q.length && !document.getElementById("rtaw")) rtAwShow(RTAW.q.shift()); } catch (e) {} }
+const rtHas = k => { try { const f = fsOf(); return f.inv.concat(xcVault().items || []).some(x => x.set === k); } catch (e) { return false; } };
+function rtAwShow(k) { const B = BSET[k]; if (!B) return; const w = rtWornRaw(k), el = document.createElement("div"); el.id = "rtaw"; el.style.setProperty("--sc", B.col || "#ffd27a");
+  el.innerHTML = `<div class="rtawc" role="dialog" aria-label="${esc(B.n)} awakened"><small>Commander Lv ${rtLvOf(k)} reached</small><b>${esc(B.n)} awakened</b>
+    <p>Its set bonuses now count${w ? `: you wear ${w} of 8` : ""}.</p>${rtFull(k, w)}<div class="rtawb"><button class="btn amber" data-rtaw="book">See it in the Set Book</button><button class="btn ghost" data-rtaw="close">Close</button></div></div>`;
+  el.addEventListener("click", e => { const b = e.target.closest("[data-rtaw]"); if (!b && e.target !== el) return; el.classList.remove("on"); setTimeout(() => { el.remove(); if (RTAW.q.length) rtAwShow(RTAW.q.shift()); }, 700);
+    if (b && b.dataset.rtaw === "book") try { ACT.bsBook({ k }); } catch (er) {} });
+  document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on"))); try { SFX.fanfare(true); } catch (e) {} }
+setInterval(rtAwCheck, 5000);
+(() => { const st = document.createElement("style"); st.textContent = `.rtln{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0 2px;font:600 12px Oxanium,sans-serif;color:#cfd8e0}
+.rtln b{color:var(--rt);letter-spacing:.06em;font-size:12.5px}.rtln span:not(.rtpp){color:#aab6c0;font-weight:500}
+.rtpp{display:inline-flex;gap:3px}.rtpp span{display:block;width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);border-radius:2px}
+.rtpp span.on{background:linear-gradient(135deg,var(--rt),rgba(0,0,0,.35));border-color:var(--rt)}
+.stdet .rtln{margin:8px 0 4px}.rtdeep .rtln{margin:0 0 4px}
+.rtfs{margin:8px 0;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,210,122,.3);background:#0b1220;border:1px solid color-mix(in srgb,var(--sc) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 14%,#0b1220),#0b1220 70%);font-size:13px;line-height:1.35;color:#dbe4ea}
+.rtfh{display:flex;align-items:center;gap:8px}.rtfh small{font:700 11px Oxanium,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--sc)}.rtfh b{font:700 13px Oxanium,sans-serif;color:#fff}
+.rtfb{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.rtfb i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 55%,#000),var(--sc));transition:width .8s ease}
+.rtfs p{margin:6px 0 0;line-height:1.35}.rtfs p em{font:700 12px Oxanium,sans-serif;font-style:normal;color:#0b1220;background:var(--sc);border-radius:4px;padding:1px 6px;margin-right:6px}
+.rtfs.full{box-shadow:inset 0 0 0 1px var(--sc)}.rtfs .rtlv{color:#93a3ae;font-size:11.5px}
+.rtfs.lk{border-color:rgba(160,170,180,.35);background:linear-gradient(135deg,#151b24,#0b1220 70%)}.rtfs.lk .rtfh small{color:#aab4bd}.rtfs.lk p em{background:#6b7580}.rtfs.lk .rtfb i{background:#6b7580}
+.rtlk{display:flex;gap:7px;align-items:flex-start;color:#ffd27a!important;font-weight:600}.rtlki{flex:none;width:10px;height:8px;margin-top:6px;border-radius:2px;background:#ffd27a;position:relative}
+.rtlki:before{content:"";position:absolute;left:1.5px;top:-6px;width:5px;height:6px;border:1.5px solid #ffd27a;border-bottom:0;border-radius:4px 4px 0 0}
+.rtlocked .bsbon i,.rtlocked .stbon>div,.bsiset.rtlocked>i{opacity:.45;filter:grayscale(.8)}
+#rtaw{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.82);opacity:0;transition:opacity .7s ease}#rtaw.on{opacity:1}
+.rtawc{width:min(420px,100%);padding:20px 18px 16px;border-radius:16px;border:1px solid var(--sc);background:#0a1019;background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 18%,#0a1019),#0a1019 60%);text-align:center;color:#dbe4ea;font-size:14px}
+.rtawc>small{display:block;font:700 11px Oxanium,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#93a3ae}.rtawc>b{display:block;margin:4px 0 6px;font:700 22px Oxanium,sans-serif;color:var(--sc)}
+.rtawc .rtfs{text-align:left}.rtawb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}`; document.head.appendChild(st); })();
 
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();
