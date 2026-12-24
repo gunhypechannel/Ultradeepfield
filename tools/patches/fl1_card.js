@@ -88,11 +88,14 @@ function fl14Float() {
   const on = view === "fleets" && !sheet && !!document.querySelector("#view .fl14");
   const vis = el => el && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && el.offsetWidth > 0;
   const co = $("#coach"), fb = $("#fbBtn"), lg = $("#advlogb"), cbox = co && co.querySelector(".cbox");
-  /* an open Advisor box (Academy step or directive) takes a gutter on the right on wide screens, or the strip grows to hold it */
-  const box = on && cbox && vis(co), wide = innerWidth >= 800;
-  const any = on && ((vis(co) && (box ? !wide : !!co.querySelector(".cpill"))) || vis(fb) || vis(lg));
+  /* on a wide screen the cards sit in a centred column: what already floats in the side margins stays there (an open Advisor
+     box narrows to fit the margin); otherwise it all moves into a strip above the dock, which grows to hold an open box */
+  const cr = on ? document.querySelector("#view .fl14").getBoundingClientRect() : null, lG = cr ? cr.left : 0, rG = cr ? innerWidth - cr.right : 0;
+  const coIn = vis(co) && (cbox && b.classList.contains("fl14side") || rG < co.offsetWidth + 20), lfIn = (vis(fb) || vis(lg)) && lG < 140;
+  const box = on && cbox && coIn, wide = rG >= 260; /* wide: the open box narrows to the right margin; else it moves into the strip */
+  const any = on && ((coIn && (box ? !wide : !!co.querySelector(".cpill"))) || lfIn);
   b.classList.toggle("fl14on", !!on); b.classList.toggle("fl14strip", !!any); b.classList.toggle("fl14side", !!(box && wide)); b.classList.toggle("fl14box", !!(box && !wide));
-  if (box) { b.style.setProperty("--fl14sw", (co.offsetWidth + 20) + "px"); b.style.setProperty("--fl14bx", (wide ? 0 : co.offsetHeight + 4) + "px"); } else b.style.setProperty("--fl14bx", "0px");
+  if (box) { b.style.setProperty("--fl14sw", Math.floor(rG - 20) + "px"); b.style.setProperty("--fl14bx", (wide ? 0 : co.offsetHeight + 4) + "px"); } else b.style.setProperty("--fl14bx", "0px");
   if (on) { /* the strip sits on whatever is lowest on screen: the dock (and the Galaxy button that rises out of it) or the tray */
     const dk = $("#dock"), r = dk && dk.getBoundingClientRect(); let top = innerHeight;
     if (r && r.width > innerWidth * .5 && r.top > innerHeight * .5) { top = r.top; dk.querySelectorAll("*").forEach(e => { const q = e.getBoundingClientRect(); if (q.height && q.top < top && q.top > innerHeight * .5) top = q.top; }); }
@@ -168,7 +171,7 @@ setInterval(() => { if (typeof view !== "undefined" && (view === "fleets" || doc
 @media (min-width:700px){.fl14 .fl14rt{grid-template-columns:80px minmax(0,1fr) 80px}.fl14 .fl14o{width:56px;height:56px}.fl14 .fl14o canvas{width:50px;height:50px}.fl14 .fl14ring{width:56px;height:56px}.fl14 .fl14w b{max-width:80px;font-size:11px}.fl14 .fl14a.w4{grid-template-columns:repeat(4,minmax(0,1fr))}.fl14 .fl14a.w5{grid-template-columns:repeat(5,minmax(0,1fr))}.fl14 .fl14a.w6{grid-template-columns:repeat(6,minmax(0,1fr))}.fl14 .fl14a.w7{grid-template-columns:repeat(7,minmax(0,1fr))}.fl14 .fl14a.w8{grid-template-columns:repeat(8,minmax(0,1fr))}.fl14 .fl14a .fl14b{font-size:11.5px;letter-spacing:.06em}}
 @media (prefers-reduced-motion:reduce){.fl14 .fl14rt,.fl14 .fl14bar i,.fl14 .fl14sh{animation:none}}
 body.fl14strip #view{margin-bottom:calc(56px + var(--fl14bx,0px) + var(--fl14up,0px))}
-body.fl14side #view{margin-right:var(--fl14sw,380px)}
+body.fl14side #coach{max-width:var(--fl14sw,280px)!important}body.fl14side #coach .cbox{max-width:100%}
 body.fl14strip.fl14box #coach{max-width:calc(100% - 20px)!important}
 body.fl14strip:not(.fl14side) #coach{bottom:calc(var(--fl14bot,66px) + 4px)!important;top:auto!important;right:10px!important;max-width:calc(100% - (var(--fl14lg,0) * 52px) - 132px)!important}
 body.fl14strip #coach .cpill{max-width:100%;min-height:46px;height:46px}
