@@ -23,7 +23,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1303**, service-worker cache **udf-v1030**. `docs/version.json` = `{ "v": 1303, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1308**, service-worker cache **udf-v1032**. `docs/version.json` = `{ "v": 1308, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
 | Next patch number | **p1309** (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
@@ -1588,4 +1588,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1305-v1308 economy + set hull effects (owner: "Build it all and release it"); two sub-agents. Migrations v1305_ec_loot_economy and v1306_ec_hunt_of_the_week APPLIED 2026-12-24.
   - p1305/p1306 ec1_econ.js, ec2_hunt.js, ec_supa.py (window.udfEc rules/fuse), tools/sql/ec_v1.sql + ec_v2.sql: rarity by source (inv_tier: b*/Titans/xcube Legendary-Celestial with kill .4/2/7.6/90%, monsters Rare/Epic, pirates+patrols Common-Rare; Titans and world bosses find chance halved), Depth-forged set pieces from dep_clear2 (inv_item.df), price bands at listing (ec_band: display-only ceilings 200..25000 by rarity, hull effects/set pieces floors 20..40000), fee +0..5 points by rarity (ec_fee_add), Mythic+ bound after one sale/trade (inv_item.tb, cos_item.tb, trigger ec_inbox_bind), Fusion 5 spare display pieces -> 1 of next rarity (ec_fuse, 10/day, Locker Hold tile), Hunt of the week (3 sets x1.5 find chance, ec_hunt, Events card + hunt board/Set Book badges).
   - p1307/p1308 st1_setfx.js, st2_mastery.js: per-set hull effects 2/4/6/8 (13 families incl. flames, frost, magma, sandstorm, holo glyphs, sparks; per-set colours/motion/mote/sound from a hash; one ShaderMaterial on the studio renderer, lighter on phones, tint+motes only on weak devices), blends at 4+4 (steam, obsidian glass, thunderstorm, aurora, drift mix), shots carry the element at 6, 8 = Ascension + 3.2 s entrance + map trail; flagships only (not squads). Mastery in S.stMas (5 levels at 5/15/40/90/180 wins, "<Set> Master" title), completion reveal on bsCeremony, Set badges on the profile, Flagship tab card. Known: Set Book bonus lines still say glow/aura/motes; Ascension mix chips use old family names; GPU cost unmeasured on real devices.
-
+- 2026-12-24 RELEASED v1304 (sw udf-v1031) and v1305-v1308 (sw udf-v1032).
