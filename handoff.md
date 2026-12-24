@@ -23,9 +23,9 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1303**, service-worker cache **udf-v1030**. `docs/version.json` = `{ "v": 1303, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1308**, service-worker cache **udf-v1032**. `docs/version.json` = `{ "v": 1308, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
-| Next patch number | **p1309** (p1210 was never used; 1203b sits between 1203 and 1204) |
+| Next patch number | **p1318** (p1316 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
 | Google Play | Submission 8 sent for review 2026-12-22 (~20:40 UTC): release 7 (1.0.2), 177 countries, new v1292 store screenshots (phone, foldable, 7" and 10" tablet, 8 each) + video. Rejection of submission 7 (old square Advisor screenshot) is answered by it. Managed publishing is on: the **owner** presses Publish |
 | Apple App Store | **Not started.** Needs the owner to enrol in the Apple Developer Program ($99/yr) first. Then: iOS wrapper built on GitHub's Mac runners, Apple in-app purchases verified by the server, in-app account deletion (Apple requires it; the game has none yet), store listing, review |
@@ -125,6 +125,20 @@ A session that lacks any of these cannot do everything; say which one is missing
 * **Memory** is shared across chats automatically (the owner's preferences are there too).
 * **Test harness in the cloud workspace:** `bash tools/film/rebuild.sh` (must end "scripts ok 8"), `python3 tools/qa/probe.py` (must print `[]`), `tools/qa/hulltest2.py` with STEPS/VW/VH/MOB/DPR/FULL env vars for screenshots (section 8). Playwright + Chromium are preinstalled.
 * **Plan docs:** Void Shards plan https://claude.ai/code/artifact/cc9af973-534d-4e32-b71b-93f33f950190 ; overhaul audit https://claude.ai/artifact/9y331UNujerGK8reNaTu8a ; Cube Queen doc 0922557c-8e23-4698-b175-1b569a8e431d.
+
+### Gaps a new chat must fill (added 2026-12-24 after checking what a fresh session lacks)
+**How to start a full replacement:** in the Claude desktop app on the PC, start a new chat with the computer "ironman" selected (or on claude.ai: composer + menu, Devices, pick the PC), then say "Read handoff.md and do the start-up check". A chat started on the web or phone without picking the PC, or a scheduled task without "requires computer", has no browser, no PC files and no computer use.
+**More repos than the two above** (attach with `add_repo`, access "push"):
+* `gunhypechannel/gunhypechannel.github.io`: the root site with `privacy.html`, `terms.html`, `delete-account.html`, `store/` and `sampleall/`. Google Play's privacy policy and account-deletion links point here, so don't break those pages.
+* ArtCraft open-source code, read-only clones for reference: `storytold/effectcraft`, `storytold/materialcraft`, `storytold/texturecraft` (github.com/storytold/...). Re-clone into `/home/claude/storytold/` if needed; nothing of ours is in them.
+**The cloud workspace starts empty.** Re-install what the tools import: `pip install --break-system-packages numpy pillow opencv-contrib-python scipy scikit-image trimesh onnxruntime playwright cairocffi` and `python3 -m playwright install chromium`; ffmpeg and gcc must be present (`which ffmpeg gcc`). Then `bash tools/film/rebuild.sh` and `python3 tools/qa/probe.py` to confirm.
+**Things that never carry over to a new chat** (the owner has to OK them again, once each):
+* site approvals in the built-in browser (Play Console, ElevenLabs, GitHub, Supabase dashboard): the browser stays signed in, but each new chat may ask to allow a site;
+* computer-use access to each app;
+* folders on the PC for a scheduled task (allowed on the task's page in the desktop app);
+* this chat's task list and any open browser tabs holding unsaved files (save them to Downloads first);
+* scheduled tasks bound to the old chat keep reporting into the old chat. List them with `list_triggers` and recreate any still needed from the new chat.
+**Other connectors on the account:** Claude in Chrome (fallback browser, the owner's real Chrome), claude.ai artifacts (the plan pages listed above), memory. Supabase, ElevenLabs, Claude Docs and Claude Code Remote are linked to the account, so every new chat has them.
 
 ## 5. How changes are made and released
 **Patches, never hand edits.**
@@ -1588,4 +1602,11 @@ Per-version detail is in **Recent versions** below. The big themes:
 - v1305-v1308 economy + set hull effects (owner: "Build it all and release it"); two sub-agents. Migrations v1305_ec_loot_economy and v1306_ec_hunt_of_the_week APPLIED 2026-12-24.
   - p1305/p1306 ec1_econ.js, ec2_hunt.js, ec_supa.py (window.udfEc rules/fuse), tools/sql/ec_v1.sql + ec_v2.sql: rarity by source (inv_tier: b*/Titans/xcube Legendary-Celestial with kill .4/2/7.6/90%, monsters Rare/Epic, pirates+patrols Common-Rare; Titans and world bosses find chance halved), Depth-forged set pieces from dep_clear2 (inv_item.df), price bands at listing (ec_band: display-only ceilings 200..25000 by rarity, hull effects/set pieces floors 20..40000), fee +0..5 points by rarity (ec_fee_add), Mythic+ bound after one sale/trade (inv_item.tb, cos_item.tb, trigger ec_inbox_bind), Fusion 5 spare display pieces -> 1 of next rarity (ec_fuse, 10/day, Locker Hold tile), Hunt of the week (3 sets x1.5 find chance, ec_hunt, Events card + hunt board/Set Book badges).
   - p1307/p1308 st1_setfx.js, st2_mastery.js: per-set hull effects 2/4/6/8 (13 families incl. flames, frost, magma, sandstorm, holo glyphs, sparks; per-set colours/motion/mote/sound from a hash; one ShaderMaterial on the studio renderer, lighter on phones, tint+motes only on weak devices), blends at 4+4 (steam, obsidian glass, thunderstorm, aurora, drift mix), shots carry the element at 6, 8 = Ascension + 3.2 s entrance + map trail; flagships only (not squads). Mastery in S.stMas (5 levels at 5/15/40/90/180 wins, "<Set> Master" title), completion reveal on bsCeremony, Set badges on the profile, Flagship tab card. Known: Set Book bonus lines still say glow/aura/motes; Ascension mix chips use old family names; GPU cost unmeasured on real devices.
+- 2026-12-24 RELEASED v1304 (sw udf-v1031) and v1305-v1308 (sw udf-v1032).
+- v1309-v1312 set effects part 2, BUILT (integrated 2026-12-24, not yet released; owner: "build it all fix it all"). p1309 sg1_sig.js + p1310 sg2_bestiary.js: per-source signatures on top of st1 (window.SFX_SIG(set) -> {kind, params}); pyramid glyph cracks + sand + opening eye (Vaultkeeper/Conduit Bastion), Depth-forged heat shimmer (published as dfN at the front of tech.stx), Kraken tentacles, Shark fin wake, Starhive drones, Ghost Whale, Crystal Tortoise plates, Cube shard lattice, pirate scorch/smoke/sparks; all 90 BSET sets have one of 27 motifs with a WebAudio voice; mastery levels add hull details. p1311 st3_battle.js: firing flare, shield-hit ripples, kill-intensity, squadron light looks (capped, off on weak devices). p1312 st4_titan.js: 23 once-per-battle cinematic specials for 8-piece Titan (12) and world-boss (11) sets (world-boss move names invented from descriptions; S4.play(set) test hook). Headless lab battles crash when the shared machine is short on memory.
 
+- v1313-v1317 BUILT and integrated 2026-12-24 (owner: "build it all fix it all").
+  - p1313 lt1_lot.js: Exchange lot is a full-screen page with a live 3D stage on top. Buy bug fixed: the Armory "update to preview" xcConf guard blocked every Locker cosmetic, and toasts (#toasts z60 inside #app) were hidden under the lot (#bzov z99970); now every Buy/Confirm answer shows on the lot, retries reuse the same key. Auction Bid unchanged.
+  - p1314 fl1_card.js: Fleets-tab fleet card remaster ("flight hero": route strip with planets and gliding ship, progress ring, stat tiles, uniform action grid). While fleet cards show, the Advisor pill/avatar and FEEDBACK move into a strip above the dock (side margins on PC). Mock-ups b/c not built.
+  - p1315 ib1_sets.js + ib2_look.js + tools/sql/ib_v1.sql (APPLIED as v1315_ib_invasion_boss_sets): 33 more boss sets (Alpha Sovereigns I-IV, Central Neural Nexus, 4 Arks, 8 Continuum commanders, Anima's manifestations etc., Aetherion Central Nexus, super bosses Vaelthar/Aexion/Khezaroth/Medusara, 5 Elementals), src m:*<id> kind s, 8 new motifs; Red Claw Marshal (cmarsh) and Eternal Commander (neterm) already had sets. Gallery of all 123 sets: scratchpad ib/gallery (not durable).
+  - p1317 mp1_mapfx.js: 3D set effects on the galaxy map (GPU Points, shared atlas, per-frame budget by device; replaces st1 sfxMapAdd). Never wire the old mp-1313 st3_mapfx.js with it.
