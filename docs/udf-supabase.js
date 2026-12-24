@@ -595,6 +595,10 @@
     mine: function () { return need().then(function () { return run(sb.rpc("xs_tr_mine")); }); },
     collect: function (id) { return need().then(function () { return run(sb.rpc("xs_tr_collect", { p_id: id })); }); }
   };
+  window.udfEc = { /* v1305 the loot economy: price bands, rarity fees, fusion; v1306 the week's hunt */
+    rules: function () { return need().then(function () { return run(sb.rpc("ec_rules")); }); },
+    fuse: function (ids, key) { return need().then(function () { return run(sb.rpc("ec_fuse", { p_ids: (ids || []).slice(0, 5).map(function (x) { return +x; }), p_key: key })); }); }
+  };
   window.udfBk = { /* v1302 bounties, Loot Keys, Collector rank; v1303 theme-line finds */
     view: function () { return need().then(function () { return run(sb.rpc("bk_view")); }); },
     claim: function (per, i) { return need().then(function () { return run(sb.rpc("bk_claim", { p_per: String(per), p_i: i | 0 })); }); },
