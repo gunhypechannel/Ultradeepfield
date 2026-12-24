@@ -126,6 +126,20 @@ A session that lacks any of these cannot do everything; say which one is missing
 * **Test harness in the cloud workspace:** `bash tools/film/rebuild.sh` (must end "scripts ok 8"), `python3 tools/qa/probe.py` (must print `[]`), `tools/qa/hulltest2.py` with STEPS/VW/VH/MOB/DPR/FULL env vars for screenshots (section 8). Playwright + Chromium are preinstalled.
 * **Plan docs:** Void Shards plan https://claude.ai/code/artifact/cc9af973-534d-4e32-b71b-93f33f950190 ; overhaul audit https://claude.ai/artifact/9y331UNujerGK8reNaTu8a ; Cube Queen doc 0922557c-8e23-4698-b175-1b569a8e431d.
 
+### Gaps a new chat must fill (added 2026-12-24 after checking what a fresh session lacks)
+**How to start a full replacement:** in the Claude desktop app on the PC, start a new chat with the computer "ironman" selected (or on claude.ai: composer + menu, Devices, pick the PC), then say "Read handoff.md and do the start-up check". A chat started on the web or phone without picking the PC, or a scheduled task without "requires computer", has no browser, no PC files and no computer use.
+**More repos than the two above** (attach with `add_repo`, access "push"):
+* `gunhypechannel/gunhypechannel.github.io`: the root site with `privacy.html`, `terms.html`, `delete-account.html`, `store/` and `sampleall/`. Google Play's privacy policy and account-deletion links point here, so don't break those pages.
+* ArtCraft open-source code, read-only clones for reference: `storytold/effectcraft`, `storytold/materialcraft`, `storytold/texturecraft` (github.com/storytold/...). Re-clone into `~/../home/claude/storytold/` if needed; nothing of ours is in them.
+**The cloud workspace starts empty.** Re-install what the tools import: `pip install --break-system-packages numpy pillow opencv-contrib-python scipy scikit-image trimesh onnxruntime playwright cairocffi` and `python3 -m playwright install chromium`; ffmpeg and gcc must be present (`which ffmpeg gcc`). Then `bash tools/film/rebuild.sh` and `python3 tools/qa/probe.py` to confirm.
+**Things that never carry over to a new chat** (the owner has to OK them again, once each):
+* site approvals in the built-in browser (Play Console, ElevenLabs, GitHub, Supabase dashboard): the browser stays signed in, but each new chat may ask to allow a site;
+* computer-use access to each app;
+* folders on the PC for a scheduled task (allowed on the task's page in the desktop app);
+* this chat's task list and any open browser tabs holding unsaved files (save them to Downloads first);
+* scheduled tasks bound to the old chat keep reporting into the old chat. List them with `list_triggers` and recreate any still needed from the new chat.
+**Other connectors on the account:** Claude in Chrome (fallback browser, the owner's real Chrome), claude.ai artifacts (the plan pages listed above), memory. Supabase, ElevenLabs, Claude Docs and Claude Code Remote are linked to the account, so every new chat has them.
+
 ## 5. How changes are made and released
 **Patches, never hand edits.**
 * Every change is a patch script, `tools/patches/pNNNN_wire.py`, often with a `.js` beside it.
