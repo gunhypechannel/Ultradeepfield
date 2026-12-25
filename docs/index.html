@@ -13366,7 +13366,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1320;
+const GAME_V = 1321;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -35478,7 +35478,7 @@ const FS_PORT = {
   verdant: "art/emb/a7c76b24cf33f3a4.webp"
 }; // v302 painted portraits, one per faction
 function fsArt(fac) { if (FS_PORT[fac]) return FS_PORT[fac]; if (FS_ART[fac]) return FS_ART[fac]; let c = null; try { c = shipArtSoon("flagship", fac, "hero"); } catch (e) {}
-  if (c && c.toDataURL) { try { FS_ART[fac] = c.toDataURL("image/webp", .85); } catch (e) {} return FS_ART[fac] || null; }
+  if (c && c.toDataURL) { try { FS_ART[fac] = c.toDataURL("image/webp", .97); } catch (e) {} return FS_ART[fac] || null; }
   setTimeout(() => { if (sheet && sheet.type === "flagship" && (sheet.tab || "over") === "over") renderSheet(); }, 700); return null; }
 /* ---------- Flagship Command: the hero screen ---------- */
 const fsPct = (k, v) => `${FS_NEG[k] ? "−" : "+"}${(+v).toFixed(v % 1 ? 1 : 0)}%`;
@@ -37992,12 +37992,12 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
     if (e.fa == null) e.fa = foeW ? (foeX / foeW >= e.x ? 1 : -1) : sd === "a" ? 1 : -1; const face = e.fa, fsc = face, ppx = e.px == null ? e.x : e.px; e.px = e.x; /* v255 it holds its heading and backs up on retros instead of flipping */ e.vx = (e.vx || 0) + ((e.x - ppx) / Math.max(1, real) - (e.vx || 0)) * Math.min(1, real / 300); e.rv = (e.rv || 0) + ((e.vx * face < -.0025 * L0 / 100 ? 1 : 0) - (e.rv || 0)) * Math.min(1, real / 420); const frv = e.rv;
     const x = e.x - face * L0 * .1, y = e.y + Math.sin(t * .0011 + e.col) * L0 * .018 - L0 * .06, pul = .5 + .5 * Math.sin(t * .0028 + e.col);
     ctx.save(); ctx.globalAlpha = fade;
-    if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (.3 + .14 * pul) * fade; ctx.drawImage(glowSprite(e.rgba), x - L0 * 1.25, y - L0 * .62, L0 * 2.5, L0 * 1.24); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
+    if (!lo) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (.3 + .14 * pul) * fade * (e.sfx && sfxTier(e.sfx) >= 4 ? .45 : 1); ctx.drawImage(glowSprite(e.rgba), x - L0 * 1.25, y - L0 * .62, L0 * 2.5, L0 * 1.24); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
     if (e.look && e.look.t >= 2 && !e.look.noA && !lo) { ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = e.look.ar || e.rgba; ctx.lineWidth = 2.2 * d; /* v517 the 4-piece aura: two rings breathing round the hull */
       for (let j = 0; j < 2; j++) { const ph = ((t * .0006 + j * .5) % 1); ctx.globalAlpha = (1 - ph) * .55 * fade; ctx.beginPath(); ctx.ellipse(x, y, L0 * (.95 + ph * .45), L0 * (.42 + ph * .22), 0, 0, TAU); ctx.stroke(); }
       ctx.globalAlpha = (.22 + .12 * pul) * fade; ctx.drawImage(glowSprite(e.look.ar || e.rgba), x - L0 * 1.6, y - L0 * .8, L0 * 3.2, L0 * 1.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; }
     if (e.look && (e.look.m || e.look.x) && !lo) try { bsLookBat(ctx, e.look, x, y, L0, d, t, fade); } catch (er) {} /* v1115 */ try { ascBat(ctx, e, x, y, L0, d, fade, face, 0, lo); } catch (er) {} /* v1289 */ if (!lo && e.u === G.me) try { lootBat(ctx, x, y, L0, d, t, fade, face); } catch (er) {} /* v1127 traits */
-    ctx.translate(x, y); ctx.scale(fsc, 1); ctx.rotate(Math.sin(t * .0007 + e.col) * .012); ctx.drawImage(art, -L0, -L0 / 2, L0 * 2, L0);
+    ctx.translate(x, y); ctx.scale(fsc, 1); ctx.rotate(Math.sin(t * .0007 + e.col) * .012); hdFlagDraw(ctx, art, L0);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (.75 + .25 * Math.sin(t * .03 + e.col)) * fade; const plK = 1 - frv * .72, thr = art.thr || [[-.92, -.045], [-.92, .03], [-.92, .075]], axA = art.ang != null ? art.ang : Math.PI, fli = .92 + .08 * Math.sin(t * .04 + e.col); /* v256 plumes leave the real nozzles along the hull's line, in its faction's colour */
     iaFlagPlume(ctx, thr, axA, L0, plK, fli, t, d, lo, iaThOf(e.u), e.rgba, SIDE_COL[sd === "a" ? "d" : "a"].glow);
     if (frv > .03) { const bw = art.bow || [.9, 0]; ctx.save(); ctx.translate(bw[0] * L0, bw[1] * L0); ctx.rotate(axA + Math.PI); ctx.globalAlpha = .95 * frv * fade; for (const off of [-.03, .03]) { const rL = L0 * .32 * frv; ctx.drawImage(glowSprite(e.rgba), -L0 * .22, off * L0 - L0 * .022, rL * 2, L0 * .044); ctx.drawImage(glowSprite("rgba(255,255,255,1)"), -L0 * .22, off * L0 - L0 * .01, rL * .7, L0 * .02); } ctx.restore(); }
@@ -53335,7 +53335,7 @@ setTimeout(() => Object.assign(ACT, { ascMix: d => { if (!S) return; const M = S
 .ascrow button.on{background:rgba(255,233,168,.16);border-color:#ffe9a8;color:#fff}`; document.head.appendChild(st); })();
 
 /* v1109 the flagship's look, live on the hero: glow (2 pieces), aura (4), the signature weapon (full set); Preview shows any set's full look */
-function fsFxFrame(cv, t) { const W = cv.clientWidth | 0, H = cv.clientHeight | 0; if (!W || !H) return; const dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== (W * dpr | 0) || cv.height !== (H * dpr | 0)) { cv.width = W * dpr | 0; cv.height = H * dpr | 0; }
+function fsFxFrame(cv, t) { const W = cv.clientWidth | 0, H = cv.clientHeight | 0; if (!W || !H) return; const dpr = hdDp(); if (cv.width !== (W * dpr | 0) || cv.height !== (H * dpr | 0)) { cv.width = W * dpr | 0; cv.height = H * dpr | 0; }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); const L = lookFromCode(cv.dataset.lk || ""); if (!L) return; const cx = W / 2, cy = H * .52, R = Math.min(W * .42, H * .9), s = t * .001, col = L.rgba; x.globalCompositeOperation = "lighter";
   x.globalAlpha = .5 + .15 * Math.sin(s * .9); x.drawImage(glowSprite(col), cx - R, cy - R * .5, R * 2, R * 1.0); x.globalAlpha = .55; x.drawImage(glowSprite(col), cx - W * .44, cy - 16, 32, 32); x.drawImage(glowSprite(col), cx - W * .46, cy - 6, 22, 22);
   if (L.t >= 2 && !L.noA) for (let i = 0, nA = evxLow() ? 13 : 26; i < nA; i++) { const a = s * .25 + i / 26 * TAU, rr = R * (.78 + .08 * Math.sin(s * .7 + i)), px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * .32, f = .5 + .5 * Math.sin(a); x.globalAlpha = .45 + .5 * f; const z = (3.5 + 4 * f); x.drawImage(glowSprite(L.ar || col), px - z * 2, py - z * 2, z * 4, z * 4); }
@@ -55516,11 +55516,11 @@ function lkfsModel() { const S = studio(); if (!S) return null; const acc = hull
     LKFS.acc = acc; return (LKFS.m = { ship, grp, lights, span: Math.max(size.x, size.z), hy: size.y, FG }); } catch (e) { return null; } }
 const LKFS_TURN = 2 * Math.PI / 90000; /* one slow turn in 90 s */
 function lkfsDraw(cv, t) { const S = studio(), L = lkfsModel(); if (!S || !L) return false; const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return true;
-  const dp = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dp), H = Math.round(r.height * dp); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const dp = hdLkDp(r.width, r.height), W = Math.round(r.width * dp), H = Math.round(r.height * dp); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   S.renderer.setSize(W, H, false); S.camera.aspect = W / H; const fv = S.camera.fov * Math.PI / 360, fit = Math.max(L.span * .5 / (Math.tan(fv) * W / H), L.hy * 1.25 / Math.tan(fv));
   const dir = new TH.Vector3(.34, .42, 1).normalize(); S.camera.position.copy(dir.multiplyScalar(fit * .94)); S.camera.lookAt(0, 0, 0); S.camera.updateProjectionMatrix();
   L.grp.rotation.y = -.55 + t * LKFS_TURN; S.scene.add(L.grp); for (const l of L.lights) S.scene.add(l);
-  const ex0 = S.renderer.toneMappingExposure; S.renderer.toneMappingExposure = .72; try { S.renderer.render(S.scene, S.camera); } catch (e) {} S.renderer.toneMappingExposure = ex0; S.scene.remove(L.grp); for (const l of L.lights) S.scene.remove(l);
+  const ex0 = S.renderer.toneMappingExposure; S.renderer.toneMappingExposure = HD.lx; try { S.renderer.render(S.scene, S.camera); } catch (e) {} S.renderer.toneMappingExposure = ex0; S.scene.remove(L.grp); for (const l of L.lights) S.scene.remove(l);
   const x = cv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); const c = L.FG, rgb = `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}`;
   x.fillStyle = "#03060e"; x.fillRect(0, 0, W, H); const g = x.createRadialGradient(W * .5, H * .58, 0, W * .5, H * .58, Math.max(W, H) * .62); g.addColorStop(0, `rgba(${rgb},.16)`); g.addColorStop(1, "rgba(3,6,14,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (!LKFS.st) { LKFS.st = []; for (let i = 0; i < 80; i++) LKFS.st.push([iaRnd(i * 3.7), iaRnd(i * 9.1), .25 + iaRnd(i * 1.9) * .75]); }
@@ -55755,7 +55755,7 @@ const LK2 = { cam: null, art: null }, LK2_FSK = 1.34;
 { const d0 = lkfsDraw; lkfsDraw = function (cv) { const L = cv && cv.closest && cv.closest(".lk2fs") ? lkfsModel() : null; if (!L) return d0.apply(this, arguments); if (L.span0 == null) L.span0 = L.span; L.span = L.span0 * LK2_FSK; try { return d0.apply(this, arguments); } finally { L.span = L.span0; } }; }
 function lk2BoltMount() { const cv = document.querySelector("#sheetwrap .lk2bolt"); if (!cv || cv._run) return; cv._run = 1; let last = 0, nx = 0, fired = 0; const shots = [];
   const loop = t => { if (!cv.isConnected) return; requestAnimationFrame(loop); if (document.hidden || t - last < 30) return; last = t; const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const dp = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dp), H = Math.round(r.height * dp); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    const dp = hdDp(), W = Math.round(r.width * dp), H = Math.round(r.height * dp); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
     const L = LKFS.m, Sx = typeof studio === "function" ? studio() : null, fc = cv.parentElement && cv.parentElement.querySelector("canvas[data-lkfs]"); if (!L || !Sx || !fc || typeof TH === "undefined") return;
     const fr = fc.getBoundingClientRect(); if (!fr.width || !fr.height) return; const FW = fr.width * dp, FH = fr.height * dp, ox0 = (fr.left - r.left) * dp, oy0 = (fr.top - r.top) * dp;
     const cam = LK2.cam || (LK2.cam = new TH.PerspectiveCamera(Sx.camera.fov, 1, .01, 5000)); cam.fov = Sx.camera.fov; cam.aspect = FW / FH; const fv = cam.fov * Math.PI / 360, fit = Math.max((L.span0 || L.span) * LK2_FSK * .5 / (Math.tan(fv) * FW / FH), L.hy * 1.25 / Math.tan(fv));
@@ -56544,7 +56544,7 @@ setTimeout(() => Object.assign(ACT, { ltHb: d => { const cur = sheet.ltHb; sheet
 { const t0 = msBookTabs; msBookTabs = function () { const h = t0.apply(this, arguments); try { const g = sheet.bsg || "mine", keys = Object.keys(BSET).filter(k => (g === "mine" || msGroupOf(k) === g) && ltResN(k) > 0).sort((a, b) => ltResN(b) - ltResN(a)).slice(0, 4);
     const nm = (MS_GROUPS.find(x => x[0] === g) || [0, "Yours"])[1];
     return h + `<div class="ltrg"><small>Resonance · ${esc(nm)}</small>${keys.length ? keys.map(k => `<button data-act="bsBook" data-k="${k}" style="--sc:${ltCol(k)}"><b>${esc(ltSetN(k))}</b><i>${Array.from({ length: 10 }, (_, i) => `<u class="${i < ltResN(k) ? "on" : ""}"></u>`).join("")}</i></button>`).join("") : `<em>Every fight that finds nothing from a set builds its Resonance.</em>`}</div>`; } catch (e) { return h; } }; }
-function ltPvHTML(k) { const B = BSET[k]; let art = null; try { const c = shipArtSoon("flagship", myAcc(), "side"); art = c && c.toDataURL ? (LT.pvArt && LT.pvArt[0] === c ? LT.pvArt[1] : (LT.pvArt = [c, c.toDataURL("image/webp", .85)])[1]) : c; } catch (e) {} if (!art && !LT.pvRe) { LT.pvRe = 1; setTimeout(() => { try { if (sheet && sheet.type === "sets" && sheet.ltPv === k) renderSheet(); } catch (e) {} }, 1800); }
+function ltPvHTML(k) { const B = BSET[k]; let art = null; try { const c = shipArtSoon("flagship", myAcc(), "side"); art = c && c.toDataURL ? (LT.pvArt && LT.pvArt[0] === c ? LT.pvArt[1] : (LT.pvArt = [c, c.toDataURL("image/webp", .97)])[1]) : c; } catch (e) {} if (!art && !LT.pvRe) { LT.pvRe = 1; setTimeout(() => { try { if (sheet && sheet.type === "sets" && sheet.ltPv === k) renderSheet(); } catch (e) {} }, 1800); }
   return `<div class="ltpv" style="--sc:${B.col}"><canvas class="fslkfx" data-lk="${k}3m" aria-hidden="true"></canvas>${art && typeof art === "string" ? `<img src="${esc(art)}" alt="" onerror="this.remove()">` : ""}<small>All 8 worn: glow, aura, motes, Ascension and the ${esc(B.n)} ${LT_SIG[B.sig] || "weapon"}</small></div>`; }
 { const s0 = shSets; shSets = function () { const h = s0.apply(this, arguments); try { if (sheet.tab === "ws" || sheet.tab === "hall" || typeof h !== "string") return h;
     return h.split('<div class="bscard').map((p, i) => { if (!i) return p; const m = /^[^>]*id="bs-(\w+)"/.exec(p); if (!m || !BSET[m[1]]) return p; const k = m[1], by = bsOwned(k), n = Object.keys(by).length;
@@ -57733,7 +57733,7 @@ const stmPubB = () => { try { return Object.keys(S.bs8 || {}).filter(k => BSET[k
 /* ---------- the completion moment: the ceremony gains the full look, revealed slowly on your own flagship ---------- */
 { const c0 = bsCeremony; bsCeremony = function (k, lo) { const r = c0.apply(this, arguments); try { stmReveal(k); } catch (e) {} return r; }; }
 function stmReveal(k) { let n = 0; const go = () => { const el = document.getElementById("bsdone"); if (!el) { if (n++ < 40) setTimeout(go, 500); return; } if (el.querySelector(".stmrev")) return;
-    const art = (() => { try { const c = shipArtSoon("flagship", myAcc(), "side"); return c && c.toDataURL ? c.toDataURL("image/webp", .85) : null; } catch (e) { return null; } })(), S2 = sfxSet(k), t0 = performance.now() + 900;
+    const art = (() => { try { const c = shipArtSoon("flagship", myAcc(), "side"); return c && c.toDataURL ? c.toDataURL("image/webp", .97) : null; } catch (e) { return null; } })(), S2 = sfxSet(k), t0 = performance.now() + 900;
     const box = el.querySelector(".bsdt"); if (!box) return; const st = document.createElement("div"); st.className = "stmrev"; st.style.setProperty("--sc", BSET[k].col);
     st.innerHTML = `<div class="stmstage"><canvas class="fslkfx" data-lk="${k}3" data-sfx="me" data-sfxrev="${t0}" aria-hidden="true"></canvas>${art ? `<img src="${art}" alt="">` : ""}</div><p class="stmbadge"><i></i>${esc(SFX_FAMN[S2.fam])} · the ${esc(BSET[k].n)} badge is on your profile</p>`;
     box.insertBefore(st, box.querySelector("small")); setTimeout(() => { try { sfxSound(S2, "complete"); } catch (e) {} }, 900); };
@@ -58429,10 +58429,10 @@ function s3Fleet(ctx, b, t, d) { const L = S3.sq, s = t * .001, grp = new Map();
   for (const g of grp.values()) { const r0 = g[0], art = shipArtSoon(r0.k, r0.acc, "side"); if (!art) continue; const sp = s3Spr(art, r0.D); if (!sp) continue; const D = r0.D, tier = sfxTier(D), A = D.a, fam = s3Fam(D), mv = S3_MOVE[fam] || S3_MOVE.dust;
     for (const r of g) { const nH = Math.min(r.vc, r.busy ? 1 : 3), K = r.K, wk = r.k in DRAWK ? DRAWK[r.k] : AL[r.k] ? 2 : 1.8;
       for (let j = 0; j < nH; j++) { const o = OFFS[j], sz = r.L * (j ? .8 : 1), w = sz * wk, h = w / 2, sx = r.cx - r.face * o[0] * r.L * .62, sy = r.cy + o[1] * r.L * .5 + (r.small ? Math.sin(t * .0024 + r.i * 1.7 + j * 2.3) * r.L * .14 : 0);
-        ctx.translate(sx, sy); ctx.scale(r.face, 1);
+        ctx.translate(sx, sy); const ba3 = hdBank(b, r, t, j); ctx.rotate(ba3); ctx.scale(r.face, 1);
         if (tier >= 4) { ctx.globalAlpha = Math.min(.95, (.66 + .16 * Math.sin(s * 1.3 + r.i + j)) * (1 + K * .4)); ctx.drawImage(sp.ed, -w / 2, -h / 2, w, h); }
         else { ctx.globalAlpha = (.24 + .05 * Math.sin(s * .5 + r.i)) * (1 + K * .5); ctx.drawImage(sp.tn, -w / 2, -h / 2, w, h); }
-        ctx.scale(r.face, 1); ctx.translate(-sx, -sy); }
+        ctx.scale(r.face, 1); ctx.rotate(-ba3); ctx.translate(-sx, -sy); }
       /* a few motes round the lead hull, moving the element's way */
       const nmo = Math.min(r.busy ? 2 : 3 + Math.round(K * 2), mCap - nm); nm += Math.max(0, nmo);
       for (let m = 0; m < nmo; m++) { const S2 = m === 2 && D.b ? D.b : A, ph = (s * .22 + ascR(m, r.i, A.h)) % 1, x0 = (ascR(m, 7, A.h + r.i) - .5) * 1.3, y0 = (ascR(m, 8, A.h + r.i) - .5) * .5, fl = mv[2] ? .55 + .45 * Math.sin(s * 2.1 + m * 3 + r.i) : 1;
@@ -60056,6 +60056,145 @@ sfxMat3 = function (D, span, push, q) { const m = new TH.ShaderMaterial({ unifor
 if (typeof mfxMapAdd === "function") { const a0 = mfxMapAdd; mfxMapAdd = function (grp) { const r = a0.apply(this, arguments); try { const o = grp.userData.mfx; if (o && o.aura) { if (o.aura.parent) o.aura.parent.remove(o.aura); o.aura = null; } } catch (e) {} return r; }; }
 
 window.CFX = CFX;
+
+/* ---------- v1321 SHARP FLAGSHIP (owner, looking at v1320's clean set effects: "the flagship still look a touch messy, can we clean them up
+   to look sharper and even cleaner and higher resolution. All the effects and etc should be clean and not fuzzy or grainy highly dynamic").
+   What was soft or grainy, and what changed (every capability, look, tier, blend, signature, weak-device fallback is kept):
+   - Resolution: the Locker's turning flagship, its gun overlay and the Flagship tab / Set Book hero effect canvas were drawn at a 2x
+     backing store on every screen, so a 2.625x phone stretched them 1.31x. They now render at the screen's own density (strong Android
+     phones up to 2.75x, other phones and iPhones 2.5x, weak / memory-tier / GPU-safe devices 2x, computers up to 2.5x), inside a pixel
+     budget (2.4 MP phones, 2 MP iPhones, 4.2 MP computers), and a frame-time governor steps back toward the old 2x if a device can't keep up.
+   - The clean pass' rim: v1320 traced a soft fringe up to ~13 px wide (a 5x-radius outer glow) and also traced the engines' additive glow
+     haze because it took any alpha as hull. The hull is now the solid coverage only, the rim is a 1-1.3 device-pixel edge with a short
+     tight glow (about 4 px), the seams come from a 1.5 px gradient kept away from the rim (no per-pixel speckle), and the
+     height above the hull that shapes flames, smoke, steam and storms is read in 10 steps instead of 5 (its 5 bands showed as stair edges).
+   - Grain: the element's sparkle dots were 1-2 px specks on a dense grid (they read as noise); now fewer, each a crisp disc of at least
+     ~3 px. The flagship portrait's bloom (a 1/4 and a 1/14 size blurred copy added back over the hull) is now one tight half-size glow.
+   - Filtering: the ship picture the pass reads is mip-mapped (it was sampled 2.8-3.9x minified without mips, which aliased the rim and
+     seams), the battle draws the flagship from a high-quality mip of its 1024 px portrait (it squeezed it 3.9x with low-quality smoothing
+     every frame), the hull's textures take full anisotropic filtering, and every 2D scaling of the hull and its tint uses high quality.
+   - The galaxy map's rim skin draws its plate lines with screen-space anti-aliasing (they shimmered).
+   - Dynamic, clean motion: a slow light sweep travels along the hull's seams and rim (two bands, out of phase), and the Locker's flagship
+     gets real engine plumes in 3D (a hot core and a long tapered plume per nozzle, hidden by the hull where it should be, a slow
+     clean flicker, streaks running aft); the soft engine glow sprites are smaller. The Locker hull is lit a little brighter so its own
+     paint and plating read (exposure .72 -> .84; no wash, no tint).
+   - The fleet's set edges hug the solid hull (the glow haze was part of their silhouette) and turn with each banking hull (they lay flat
+     beside it); the hero pictures are encoded at WebP .97 instead of .85 (block noise).
+   Cost: on a 2.625x phone the Locker draws 1.72x the pixels (1008x1795 instead of 768x1368); 2x and 1x screens draw what they did.
+   The Locker frame copy no longer keeps a CPU-side buffer. */
+const HD = { k: 1, gov: 1, ema: 0, slowN: 0, lx: .84, fa: false, bc: null, pm: null, pmC: null, stat: { dp: 0, lkMs: 0, px: 0 } };
+/* the backing-store density for the flagship's canvases */
+function hdCap() { let cap = 2.5; try { if (MOBILE) cap = STRONG() && !IOS ? 2.75 : 2.5; if (WEAK || G.glSafe || (typeof MEMT !== "undefined" && MEMT >= 1)) cap = 2; } catch (e) {} return cap; }
+function hdDp() { const d = window.devicePixelRatio || 1, c = Math.min(d, hdCap()), f = Math.min(d, 2); return Math.max(1, Math.max(f, c * HD.k)); }
+/* the Locker canvas also keeps inside a pixel budget */
+function hdLkDp(w, h) { const dp0 = hdDp(), bud = IOS ? 2e6 : MOBILE ? 2.4e6 : 4.2e6, px = w * h * dp0 * dp0; return px > bud ? Math.max(1, dp0 * Math.sqrt(bud / px)) : dp0; }
+
+/* ---------- the clean pass, sharpened: solid coverage, a 1-1.3 px rim, a ~4 px glow, clean seams, light sweeps ---------- */
+const HD_DOTS = "float dots(vec2 p, float sc, float th, float rad) { sc *= .55; vec2 g = p * sc, i = floor(g), f = fract(g) - .5 + (h22(i) - .5) * .4; float rr = max(rad, 1.45 * gW * sc); return step(min(.985, th + .04), h21(i)) * ln(max(0., length(f) - rr), gW * sc); }";
+const HD_MAIN = `
+float hdC(float a) { return smoothstep(.42, .86, a); }
+float C(vec2 o) { return hdC(A(o)); }
+float Lu(vec2 o) { vec4 c = texture2D(uArt, vA + o * uDU); return dot(c.rgb, vec3(.3, .59, .11)); }
+void hdMain() {
+  vA = vUv * uAM.xy + uAM.zw; gP = uP0 + vUv.x * uPX + vUv.y * uPY; gW = uPxP;
+  vec4 c0 = texture2D(uArt, vA); float a0 = hdC(c0.a * inb(vA)), r = clamp(uRimPx * .75, 1., 1.3), rc = r * 4.;
+  float far = max(max(C(vec2(rc, 0.)), C(vec2(-rc, 0.))), max(C(vec2(0., rc)), C(vec2(0., -rc)))); far = max(far, max(C(vec2(0., -uReach * .5)), C(vec2(0., -uReach))));
+  if (a0 < .004 && far < .004 && uFa != 11. && uFh != 11. && uFb != 11. && uEcho.z <= 0.) { gl_FragColor = vec4(0.); return; }
+  float mn = 1., mi = 1., m1 = 0., m2 = 0.;
+  for (int i = 0; i < 8; i++) { float an = float(i) * .7854; vec2 d = vec2(cos(an), sin(an)); mn = min(mn, C(d * r)); mi = min(mi, C(d * r * 2.6)); m1 = max(m1, C(d * r * 1.7)); m2 = max(m2, C(d * r * 3.)); }
+  gH = a0; gRim = a0 * (1. - mn); gOut = (1. - a0) * (m1 * .6 + m2 * .22);
+  float l0 = dot(c0.rgb, vec3(.3, .59, .11)), gx = Lu(vec2(1.5, 0.)) - Lu(vec2(-1.5, 0.)), gy = Lu(vec2(0., 1.5)) - Lu(vec2(0., -1.5));
+  gSeam = smoothstep(.1, .26, length(vec2(gx, gy))) * a0 * mi; gHot = smoothstep(.74, .97, l0 / max(c0.a, .01)) * a0 * mi;
+  float up = 0.; for (int k = 1; k <= 10; k++) { float fk = float(k); up = max(up, C(vec2(0., -uReach * fk / 10.)) * (1. - (fk - 1.) / 10.)); } gUp = up * (1. - a0);
+  /* two slow light sweeps travelling along the hull, out of phase: they light the seams and run along the rim */
+  float s1 = mod(uT * .1, 4.2) - 2.1, b1 = exp(-pow((gP.x - s1) * 6.5, 2.)), s2 = mod(uT * .1 + 2.1, 4.2) - 2.1, b2 = exp(-pow((gP.x - s2) * 6.5, 2.));
+  vec3 rimC = mix(uA2, uA3, .45), col = rimC * gRim * (.95 + .45 * (b1 + b2)) + uA1 * gOut * .42 + uA3 * gHot * .14 + mix(uA2, uA3, .7) * gSeam * (.1 + .8 * b1);
+`;
+const HD_FS = (() => { try { const g = CFX_GLSL, i = g.indexOf("void clMain() {"), j = g.indexOf("  if (uRimOnly < .5) {"); if (i < 0 || j < i) return null;
+  const head = g.slice(0, i).replace(/float dots\(vec2 p[^\n]*/, HD_DOTS); if (head.indexOf("sc *= .55") < 0) return null;
+  return head + HD_MAIN + g.slice(j) + "\nvoid main() { hdMain(); }"; } catch (e) { return null; } })();
+if (HD_FS) { const m0 = clMat; clMat = function () { if (CFX.mat) return CFX.mat; const m = m0.apply(this, arguments); m.fragmentShader = HD_FS; m.needsUpdate = true; return m; }; }
+/* the ship picture the pass reads: mip-mapped, so a 1024 px portrait read at 300-400 px doesn't alias */
+clArtTex = function (art) { const w = art.naturalWidth || art.width, h = art.naturalHeight || art.height; if (!w || !h) return null; const key = art, vk = w + "x" + h + (art.sgStamp || ""); let o = CFX.tex.get(key);
+  if (o && o.vk === vk) { CFX.tex.delete(key); CFX.tex.set(key, o); return o.t; } if (o) try { o.t.dispose(); } catch (e) {} const t = art.getContext ? new TH.CanvasTexture(art) : new TH.Texture(art);
+  t.minFilter = TH.LinearMipmapLinearFilter; t.magFilter = TH.LinearFilter; t.generateMipmaps = true; t.premultiplyAlpha = true; t.needsUpdate = true;
+  CFX.tex.delete(key); CFX.tex.set(key, { t, vk }); while (CFX.tex.size > 12) { const k0 = CFX.tex.keys().next().value; try { CFX.tex.get(k0).t.dispose(); } catch (e) {} CFX.tex.delete(k0); } return t; };
+/* every 2D scaling of the hull, its tint and the pass' output is high quality; the motifs' line widths follow the canvas density */
+{ const d0 = sfxDraw2; sfxDraw2 = function (ctx) { let q0 = null; try { q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = "high"; } catch (e) {} try { return d0.apply(this, arguments); } finally { try { if (q0) ctx.imageSmoothingQuality = q0; } catch (e) {} } }; }
+
+/* ---------- the battle: the flagship from a high-quality mip of its portrait; its fuzzy halo lower while a set's rim edges it ---------- */
+function hdFlagDraw(ctx, art, L0) { let q0 = null; try { q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = "high"; } catch (e) {} let a = art; try { const m = ctx.getTransform(), s = Math.hypot(m.a, m.b) || 1; a = sprMip(art, L0 * 2 * s); } catch (e) {}
+  ctx.drawImage(a, -L0, -L0 / 2, L0 * 2, L0); try { if (q0) ctx.imageSmoothingQuality = q0; } catch (e) {} }
+
+/* ---------- the fleet in the set's look: the edge hugs the solid hull. v1320 took the picture's alpha as the silhouette, so the engines'
+   glow haze became part of it and the edge traced stepped blobs round each squadron; the silhouette is now the solid coverage only,
+   at 320 px (256 on weak devices) ---------- */
+s3Spr = function (art, D) { const key = (art.src || "") + (art.__s3id || (art.__s3id = "a" + (++S3.id))) + D.a.k + (D.hy >= 0 ? D.hy : D.b ? D.b.k : "") + "h"; let o = S3.spr.get(key); if (o) return o; if (S3.bud <= 0) return null; S3.bud--;
+  if (S3.spr.size > 40) { const k0 = S3.spr.keys().next().value, o0 = S3.spr.get(k0); S3.spr.delete(k0); try { o0.tn.width = o0.ed.width = 0; } catch (e) {} }
+  const A = D.a, fam = s3Fam(D), W = WEAK ? 256 : 320, H = W / 2, kk = W / 256, mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
+  const sil = mk(), sx = sil.getContext("2d", { willReadFrequently: true }); sx.imageSmoothingQuality = "high"; sx.drawImage(art, 0, 0, W, H);
+  try { const id = sx.getImageData(0, 0, W, H), p = id.data; for (let i = 0; i < p.length; i += 4) { const t = Math.min(1, Math.max(0, (p[i + 3] / 255 - .42) / .44)); p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = t * t * (3 - 2 * t) * 255; } sx.putImageData(id, 0, 0); }
+  catch (e) { sx.globalCompositeOperation = "source-in"; sx.fillStyle = "#fff"; sx.fillRect(0, 0, W, H); }
+  const tn = mk(), tx = tn.getContext("2d"); tx.drawImage(sil, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = A.col; tx.fillRect(0, 0, W, H);
+  const ed = mk(), ex = ed.getContext("2d"); for (let k = 0; k < 8; k++) { const an = k / 8 * 6.283; ex.drawImage(sil, Math.cos(an) * 1.5 * kk, Math.sin(an) * 1.5 * kk, W, H); } ex.globalAlpha = .3; for (let k = 0; k < 8; k++) { const an = k / 8 * 6.283 + .4; ex.drawImage(sil, Math.cos(an) * 2.8 * kk, Math.sin(an) * 2.8 * kk, W, H); }
+  ex.globalAlpha = 1; ex.globalCompositeOperation = "destination-out"; ex.drawImage(sil, 0, 0, W, H); ex.globalCompositeOperation = "source-in"; const g2 = ex.createLinearGradient(0, 0, W, 0); g2.addColorStop(0, A.c2); g2.addColorStop(.6, A.c3); g2.addColorStop(1, D.b ? D.b.c2 : A.c2); ex.fillStyle = g2; ex.fillRect(0, 0, W, H);
+  const up = /^(flame|magma|smoke|steam|storm|aurora|spore|obsidian)$/.test(fam), aft = fam === "sand" || fam === "tide"; if (up || aft) { ex.globalCompositeOperation = "destination-in"; const g3 = up ? ex.createLinearGradient(0, 0, 0, H) : ex.createLinearGradient(0, 0, W, 0); g3.addColorStop(0, "rgba(0,0,0,1)"); g3.addColorStop(.62, "rgba(0,0,0,.6)"); g3.addColorStop(1, "rgba(0,0,0,.3)"); ex.fillStyle = g3; ex.fillRect(0, 0, W, H); }
+  sil.width = sil.height = 0; o = { tn, ed }; S3.spr.set(key, o); return o; };
+S3.spr.clear();
+
+/* ---------- the flagship portrait (battle, hero, Set Book): one tight glow instead of two wide blurred copies ---------- */
+{ const s0 = shipArt; shipArt = function (k) { const p = HD.fa; HD.fa = k === "flagship"; try { return s0.apply(this, arguments); } finally { HD.fa = p; } }; }
+{ const b0 = hdrBloom; hdrBloom = function (x, W, H, exposure, strength) { if (!HD.fa) return b0.apply(this, arguments); const S = studio(), ex = S.renderer.toneMappingExposure;
+    S.renderer.toneMappingExposure = exposure * .05; S.renderer.render(S.scene, S.camera); S.renderer.toneMappingExposure = ex; const c = HD.bc || (HD.bc = document.createElement("canvas"));
+    c.width = Math.max(8, Math.round(W / 2)); c.height = Math.max(4, Math.round(H / 2)); const cx = c.getContext("2d"); cx.globalCompositeOperation = "source-over"; cx.clearRect(0, 0, c.width, c.height); cx.imageSmoothingQuality = "high"; cx.drawImage(S.cv, 0, 0, c.width, c.height);
+    cx.globalCompositeOperation = "multiply"; cx.drawImage(c, 0, 0); cx.drawImage(c, 0, 0); cx.drawImage(c, 0, 0); x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = .62 * (strength || 1); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, W, H); x.restore();
+    c.width = c.height = 1; }; }
+
+/* ---------- the Locker's flagship: native density, full anisotropic hull textures, smaller glow sprites, 3D engine plumes ---------- */
+const HD_PVS = "varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }";
+const HD_PFS = `uniform vec3 uC; uniform float uA, uT, uCore; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main() { float s = abs(dot(normalize(vN), normalize(vV))), len = 1. - vUv.y, e = smoothstep(.04, .5, s), st = .84 + .16 * sin(vUv.y * 26. - uT * 2.6 + vUv.x * 12.566);
+  float a = e * pow(len, uCore > .5 ? 1.7 : 1.25) * uA * st * (uCore > .5 ? 1. : .55); vec3 c = mix(uC, vec3(1.), uCore > .5 ? .42 * len : .12 * len * s);
+  gl_FragColor = vec4(c * a, a * .3); }`;
+function hdPlumeMat(core) { const k = core ? "pc" : "po"; if (HD[k]) return HD[k]; return (HD[k] = new TH.ShaderMaterial({ uniforms: { uC: { value: new TH.Color(1, 1, 1) }, uA: { value: 1 }, uT: { value: 0 }, uCore: { value: core ? 1 : 0 } },
+  vertexShader: HD_PVS, fragmentShader: HD_PFS, transparent: true, depthWrite: false, depthTest: true, side: TH.DoubleSide, blending: TH.CustomBlending, blendEquation: TH.AddEquation,
+  blendSrc: TH.OneFactor, blendDst: TH.OneFactor, blendSrcAlpha: TH.OneFactor, blendDstAlpha: TH.OneFactor })); }
+function hdPrep(L) { if (!L || L.hd) return; L.hd = 1; const S = studio(); let an = 8; try { an = S.renderer.capabilities.getMaxAnisotropy() || 8; } catch (e) {} const seen = new Set();
+  L.ship.traverse(o => { if (o.isSprite && o.material && o.material.map) { const m = o.material.map; if (m === S.glowT) o.scale.multiplyScalar(.55); else if (m === S.glowW) { o.scale.multiplyScalar(.7); o.material.opacity *= .8; } }
+    if (o.isMesh && o.material) for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "bumpMap"]) { const t = mt[k]; if (t && !seen.has(t)) { seen.add(t); if (t.anisotropy < an) { t.anisotropy = an; t.needsUpdate = true; } } } });
+  if (WEAK || typeof sfxQ === "function" && sfxQ() < 1) return; const E = L.ship.userData.eng || [];
+  for (const [x, y, z, rr] of E.slice(0, 6)) for (const core of [0, 1]) { const len = rr * (core ? 3.6 : 7.5), rb = rr * (core ? .4 : .82), g = new TH.CylinderGeometry(rr * (core ? .05 : .12), rb, len, 28, 1, true);
+    const m = new TH.Mesh(g, hdPlumeMat(core)); m.rotation.z = Math.PI / 2; m.position.set(x - rr * .15 - len / 2, y, z); m.renderOrder = 5 + core; m.frustumCulled = false; m.userData.hdPl = 1; L.ship.add(m); } }
+{ const m0 = lkfsModel; lkfsModel = function () { const L = m0.apply(this, arguments); try { hdPrep(L); } catch (e) {} return L; }; }
+/* the plume's slow clean flicker and colour, set before each frame; the Locker's frame time steers the density */
+{ const d0 = lkfsDraw; lkfsDraw = function (cv, t) { const t0 = performance.now(); try { const L = LKFS.m || null, fg = L && L.FG; if (fg) { const T = t0 / 1000, fl = .9 + .06 * Math.sin(T * 9.3) + .04 * Math.sin(T * 23.1 + 1.3);
+      for (const k of ["pc", "po"]) if (HD[k]) { const u = HD[k].uniforms; u.uC.value.copy(fg); u.uA.value = fl * (k === "pc" ? .95 : .8); u.uT.value = T % 1000; } } } catch (e) {}
+    const r = d0.apply(this, arguments); const ms = performance.now() - t0; HD.stat.lkMs = HD.stat.lkMs * .9 + ms * .1;
+    if (HD.gov && r) { HD.ema = HD.ema ? HD.ema * .95 + ms * .05 : ms; if (HD.ema > 30 && HD.k > .5) { if (++HD.slowN > 90) { HD.slowN = 0; HD.ema = 0; HD.k = Math.max(.5, HD.k - .12); } } else HD.slowN = Math.max(0, HD.slowN - 1); }
+    try { HD.stat.dp = cv.width / Math.max(1, cv.clientWidth); HD.stat.px = cv.width * cv.height; } catch (e) {} return r; }; }
+/* the motifs' device-pixel line widths in the Locker follow its real density */
+{ const l0 = sfxLocker; sfxLocker = function (cv) { const p = CFX.dp; try { CFX.dp = cv.width / Math.max(1, cv.clientWidth); } catch (e) {} try { return l0.apply(this, arguments); } finally { CFX.dp = p; } }; }
+/* the Locker frame copy keeps no CPU-side buffer once it is on the GPU (it is only ever written by the GPU copy) */
+{ const t0 = clFbTex; clFbTex = function (R, W, H) { const t = t0.apply(this, arguments); if (t && !t.hdF) { t.hdF = 1; t.onUpdate = () => { try { t.image = { data: null, width: W, height: H }; } catch (e) {} }; } return t; }; }
+{ const f0 = lkfsFree; lkfsFree = function () { const L = LKFS.m; try { if (L) L.ship.traverse(o => { if (o.userData && o.userData.hdPl && o.geometry) o.geometry.dispose(); }); } catch (e) {} return f0.apply(this, arguments); }; }
+
+/* ---------- the galaxy map: the rim skin's plate lines anti-aliased in screen space ---------- */
+{ const m0 = sfxMat3; sfxMat3 = function () { const m = m0.apply(this, arguments); try { if (m && m.fragmentShader && m.fragmentShader.indexOf("smoothstep(.465, .49,") > 0) {
+      m.fragmentShader = m.fragmentShader.replace("vec3 pl = abs(fract(vP * 9.) - .5); float sm = smoothstep(.465, .49, max(pl.x, max(pl.y, pl.z)));",
+        "vec3 pq = vP * 9., pl = abs(fract(pq) - .5), fw = max(fwidth(pq), vec3(1e-4)); vec3 ed = clamp((pl - (.5 - 1.2 * fw)) / fw, 0., 1.) * clamp(.06 / max(fw, vec3(.06)), 0., 1.); float sm = max(ed.x, max(ed.y, ed.z));");
+      m.extensions = Object.assign(m.extensions || {}, { derivatives: true }); m.needsUpdate = true; } } catch (e) {} return m; }; }
+
+window.HD = HD;
+/* the squadron's bank (as drawBattle turns each hull) for the fleet's set edges */
+function hdBank(b, r, t, j) { return ((b && b.bk && b.bk[r.i]) || 0) * r.face + (r.small ? Math.cos(t * .0024 + r.i * 1.7 + j * 2.3) * .2 * r.face : 0); }
+/* the map's particle atlas drawn at twice the size (128 px tiles, the same drawing scaled), mip-mapped so a tile shrunk to a few pixels
+   doesn't sparkle (it was 64 px tiles minified without mips) */
+if (typeof mfxAtlas === "function") { const a0 = mfxAtlas; mfxAtlas = function () { if (MFX.atlas || WEAK) return a0.apply(this, arguments);
+  const ce = Document.prototype.createElement, pw = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width"), ph = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "height"); let c = null, t = null;
+  document.createElement = function (tag) { const el = ce.call(this, tag); if (!c && /^canvas$/i.test(tag)) { c = el; Object.defineProperty(el, "width", { configurable: true, get() { return pw.get.call(el); }, set(v) { pw.set.call(el, v * 2); } });
+      Object.defineProperty(el, "height", { configurable: true, get() { return ph.get.call(el); }, set(v) { ph.set.call(el, v * 2); } }); const g0 = el.getContext; el.getContext = function () { const x = g0.apply(el, arguments); if (x && !x.__hd) { x.__hd = 1; x.scale(2, 2); } return x; }; } return el; };
+  try { t = a0.apply(this, arguments); } finally { try { delete document.createElement; } catch (e) {} if (document.createElement !== ce) document.createElement = ce; if (c) { delete c.width; delete c.height; delete c.getContext; } }
+  try { if (t) { t.generateMipmaps = true; t.minFilter = TH.LinearMipmapLinearFilter; t.needsUpdate = true; } } catch (e) {} return t; }; }
 
 setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.data) || {}), (window.claude && window.claude.hot && window.claude.hot.ready) ? 1500 : 0);
 })();
