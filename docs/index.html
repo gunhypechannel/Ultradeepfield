@@ -10827,6 +10827,38 @@ document.addEventListener("change", e => { const el = e.target; if (el && el.mat
 
 /* v1304 the Black Market and the Weekend Vault are retired */
 setTimeout(() => { try { xsBlack = () => ""; } catch (e) {} try { bmLoad = async () => {}; bmHTML = () => null; } catch (e) {} try { if (window.udfXc) { window.udfXc.blackGet = null; window.udfXc.bmGet = null; } } catch (e) {} }, 400);
+/* v1327 whose side is near in a replay (owner: "when I send a battle to a friend of me attacking orbital devourer that battle is flipped,
+   we want the orbital devourer to be further and for our fleet our allies fleet to be closer to us"). v401 mirrored the field only when the
+   viewer had ships in it, so a friend watching a shared report saw the attackers far and the world boss near. Now: a viewer in the fight
+   sees their own side near; otherwise a boss, monster, Cube or other non-player side is always far and the players' side near (attackers
+   with their allies); a shared PvP fight is seen from the side of the commander who shared it (else the attacker's). true = attackers near. */
+function bt27Flip(b, R, r, mine) {
+  try {
+    if (mine && !b.notMine) return mine.side === "a";
+    if (b.superSide === "a") return false;
+    if (b.superSide === "d") return true;
+    const np = { pirates: 1, cube: 1, monster: 1, wboss: 1, hive: 1, aliens: 1, alien: 1, mimic: 1 };
+    const isP = u => typeof u === "string" && !!u && !np[u];
+    const aU = (Array.isArray(r.aUids) ? r.aUids : []).filter(isP), dU = (Array.isArray(r.dUids) ? r.dUids : []).concat(r.dUid ? [r.dUid] : []).filter(isP);
+    const sq = sd => (R.squads || []).some(q => q && q.side === sd && isP(q.own) && (q.own === G.me || (G.players && G.players[q.own]) || isBot(q.own)));
+    const aP = aU.length > 0 || sq("a"), dP = dU.length > 0 || sq("d") || r.kind === "defense" || r.kind === "raid" /* a commander's own world was attacked */;
+    if (aP && !dP) return true;
+    if (dP && !aP) return false;
+    const by = r.shBy;
+    if (by && dU.includes(by) && !aU.includes(by)) return false;
+    if (by && !aU.includes(by) && (R.squads || []).some(q => q && q.side === "d" && q.own === by)) return false;
+    return true;
+  } catch (e) { return !!(mine && mine.side === "a"); }
+}
+/* the anchored layout (v1325) on a wide screen: the near side holds the left half, unless a boss that keeps its own spot already decides it */
+function bt27Low(b, Q, def) {
+  try {
+    if (!b || b.flip == null) return def;
+    if (Q.some((q, i) => q && bt25Giant(b, q, i) && !bt25Free(b, q, i))) return def;
+    return b.flip ? "a" : "d";
+  } catch (e) { return def; }
+}
+
 function pnFight(x, f) { if (!PN_M[x.mon] || PN_M[x.mon] === "esc") return null; const T = f.arrive, s = pnState(T).t[x.pnk], force = xForce(x); if (!Object.keys(force).length) return null;
   const m = pnMods(x, s), A = stacksOf(f.n, techElVs(x), G.me).concat(allyStacks(f.allies, x.lvl), legionStacks(x.lvl, T)), D = stacksOf(force, xTech(x), "monster");
   for (const a of A) { a.atk *= m.yatk; a.sh *= m.ysh; } for (const d of D) { d.atk *= m.atk; d.sh *= m.sh; d.hull *= m.hull; }
@@ -13366,7 +13398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1325;
+const GAME_V = 1327;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -18534,7 +18566,7 @@ function bonusBody(k, T) {
 const GIFT_T = [["Common gift", { m: 8000, c: 5000, g: 2000 }], ["Rare gift", { m: 25000, c: 15000, g: 6000, shards: 1 }], ["Epic gift", { m: 80000, c: 50000, g: 20000, shards: 2 }]];
 function sendGift(tier, why) { const a = myAlly(); if (!a || !G.db) return; const id = "g" + (S.seq++) + (now() % 1e6).toString(36);
   G.db.doc("alliances/" + a.id).update({ gifts: { [id]: { by: G.me, at: now(), t: clamp(tier, 0, 2), w: String(why || "").slice(0, 40) } } }).catch(() => {}); }
-const giftsOpen = () => { const a = myAlly(); if (!a) return []; const T = now(), got = S.giftC || {}; return Object.entries(a.gifts || {}).filter(([id, g]) => g.at > T - 864e5 && !got[id]).sort((x, y) => y[1].at - x[1].at); };
+const giftsOpen = () => { const a = myAlly(); if (!a) return []; const T = now(), got = S.giftC || {}; if (!S.giftCv) S.giftCv = T; /* v1327 claims before this version were kept as 1 */ return Object.entries(a.gifts || {}).filter(([id, g]) => g && GIFT_T[g.t] && g.at > T - 864e5 && !(got[id] === 1 ? g.at < S.giftCv + 3 * 864e5 : got[id] === g.at)).sort((x, y) => y[1].at - x[1].at); };
 /* the event banner above the chat strip: Battle for the Cube countdown, live or coming up */
 function cubeBand() {
   const T = now(), live = evActive(T), end = evStart(evWeek(T)) + EV_DUR, next = evStart(evWeek(T) + 1), soon = !live && next - T < 864e5;
@@ -23953,7 +23985,7 @@ function cleanGlory(d) {
   if (!d || typeof d !== "object") return null;
   const ranks = (Array.isArray(d.ranks) ? d.ranks : []).slice(0, 3).map(r => ({ aid: String(r.aid || ""), name: String(r.name || "").slice(0, 24), tag: String(r.tag || "").slice(0, 5), pts: +r.pts || 0, bonus: [15, 10, 5].includes(+r.bonus) ? +r.bonus : 5 }));
   const returns = {}; if (d.returns && typeof d.returns === "object") for (const u in d.returns) returns[u] = cleanShips(d.returns[u]);
-  return { week: Math.floor(+d.week || 0), ranks, returns };
+  return { week: Math.floor(+d.week || 0), ws: +d.ws === 2 ? 2 : 1, ranks, returns };
 }
 const NX_CALL = 20 * 60e3, NX_WARP = 120e3; /* v686 the holders' call for reinforcements: 20 minutes; ships warp in within 2 minutes from anywhere, no fuel */
 const nxCallOn = (T = now()) => { const cur = nexusNow(T), c = cur.call; return c && S && S.ally && c.aly === S.ally && cur.holder === S.ally && T < c.until && evActive(T) && myAlly() ? c : null; };
@@ -24020,26 +24052,26 @@ async function resolveNexus(f) {
 async function nexusFinalize() {
   if (G.mode !== "online" || !G.db || nexusBusy) return;
   const T = now(), lastW = evActive(T) ? evWeek(T) - 1 : evWeek(T);
-  if (lastW < 0 || (G.glory && G.glory.week >= lastW)) return;
+  if (lastW < 0 || (G.glory && G.glory.ws === 2 && G.glory.week >= lastW) /* v1326 an old weekly record no longer blocks */) return;
   nexusBusy = true;
   try {
     const ref = G.db.doc("event/nexus");
     for (let i = 0; i < 6; i++) { const r = await ref.acquire({ holder: G.me, ttlMs: 15000 }); if (r.acquired) break; await sleep(1500); }
-    const gs = await G.db.doc("event/glory").get(); const gl = gs.exists ? cleanGlory(gs.data()) : null; if (gl && gl.week >= lastW) return;
+    const gs = await G.db.doc("event/glory").get(); const gl = gs.exists ? cleanGlory(gs.data()) : null; if (gl && gl.ws === 2 && gl.week >= lastW) return;
     const ns = await ref.get(), cur = ns.exists ? cleanNexus(ns.data()) : null, end = evStart(lastW) + EV_DUR;
     let pts = {}, returns = {};
     if (cur && cur.week === lastW) { pts = Object.assign({}, cur.points); if (cur.holder) pts[cur.holder] = (pts[cur.holder] || 0) + Math.max(0, end - cur.since); returns = cur.garrison; }
     // whoever holds the Cube when the timer runs out is crowned; second and third go by hold time
     const ranks = Object.entries(pts).filter(([, v]) => v > 0).sort((a, b) => (cur && cur.week === lastW && b[0] === cur.holder) - (cur && cur.week === lastW && a[0] === cur.holder) || b[1] - a[1]).slice(0, 3)
       .map(([aid, p], i) => ({ aid, name: (G.alliances[aid] || {}).name || "Fallen alliance", tag: (G.alliances[aid] || {}).tag || "", pts: p, bonus: [15, 10, 5][i] }));
-    await G.db.doc("event/glory").set({ week: lastW, ranks, returns });
+    await G.db.doc("event/glory").set({ week: lastW, ws: 2, ranks, returns }); /* v1326 */
     if (ranks[0]) G.db.doc("alliances/" + ranks[0].aid).update({ gifts: { ["cw" + lastW]: { by: G.me, at: now(), t: 2, w: "won the Battle for the Cube" } } }).catch(() => {});
     if (cur && cur.week <= lastW) await ref.set({ week: lastW + 1, holder: null, since: 0, garrison: {}, points: {} });
   } catch (e) {} finally { nexusBusy = false; }
 }
 function gloryReturns() {
-  const g = G.glory; if (!g || S.nexusRet === g.week) return;
-  const mine = g.returns[G.me]; S.nexusRet = g.week;
+  const g = G.glory; const gk26 = g && (g.ws === 2 ? "b" + g.week : g.week); if (!g || S.nexusRet === gk26) return; /* v1326 */
+  const mine = g.returns[G.me]; S.nexusRet = gk26;
   if (mine && Object.keys(mine).length) { for (const k in mine) S.ships[k] = (S.ships[k] || 0) + mine[k]; note(`Ships stationed at the Cube returned to ${S.homeName}.`, "win"); }
   const r = S.ally && g.ranks.find(x => x.aid === S.ally);
   if (r) { const sh = { 15: 60, 10: 30, 5: 15 }[r.bonus] || 0; vipAdd({ 15: 600, 10: 300, 5: 150 }[r.bonus] || 0, "Battle for the Cube"); S.shards = (S.shards || 0) + sh; note(`${allyTag(S.ally)} earned the title ${GLORY_T[r.bonus]}: +${r.bonus}% production until the next battle, and ◆${sh} Void Shards.`, "win"); }
@@ -33266,7 +33298,7 @@ const giftN = () => giftRows().reduce((a, r) => a + r[2], 0);
 function giftBtn() { const n = tutOn() ? 0 : giftN(); return n ? `<button class="bag gift" data-act="giftOpen" aria-label="${n} reward${n > 1 ? "s" : ""} ready to claim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/></svg><i>${n > 99 ? "99+" : n}</i></button>` : ""; }
 function giftHTML() { const R = giftRows(); return `<div class="hd"><div><div class="chapter" style="color:var(--amber)">Rewards</div><h2>Ready to claim</h2><p class="note">${R.length ? "Tap a row to go straight there." : "Nothing waiting right now."}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
   <div class="gfl">${R.map(([ic, n, c, a, v]) => `<button class="gfr" data-act="${a}" data-v="${v}"><span class="gfi">${ic}</span><b>${esc(n)}</b><i>${c}</i><span class="gfg">›</span></button>`).join("")}</div>`; }
-setTimeout(() => { try { Object.assign(ACT, { giftOpen: () => openSheet({ type: "claimhub" }), giftEv: d => { closeSheet(); openSheet({ type: "events" }); evState().ev = d.v; renderSheet(); }, giftQ: () => { closeSheet(); ACT.nav({ v: "quests" }); }, giftM: () => { closeSheet(); ACT.mastery({}); } }); SHEET_NAME.claimhub = "Ready to claim"; } catch (e) {} }, 0);
+setTimeout(() => { try { Object.assign(ACT, { giftOpen: (o => d => d && d.id && o ? o(d) : openSheet({ type: "claimhub" }))(ACT.giftOpen), /* v1327 an alliance gift's Open (with its id) opens it again */ giftEv: d => { closeSheet(); openSheet({ type: "events" }); const E = evState(); E.ev = d.v; if (EVX_DAILY.some(e => e[0] === d.v)) { S.evHow = S.evHow || {}; S.evHow.rw = 1; E.evTab = "ov"; } renderSheet(); if (d.v === "gifts") setTimeout(() => { const s = document.querySelector('.evc[data-ev="gifts"]'); if (s) s.scrollIntoView({ block: "center" }); }, 150); }, /* v1327 */ giftQ: () => { closeSheet(); ACT.nav({ v: "quests" }); }, giftM: () => { closeSheet(); ACT.mastery({}); } }); SHEET_NAME.claimhub = "Ready to claim"; } catch (e) {} }, 0);
 /* v1242 one status line: a call, a conversation or the Cube battle, whichever matters most, with chat beside it; chat alone otherwise (online) */
 function trayOne(banner, un) { const b = [callBand(), convBand(), cubeBand()].filter(Boolean), chatOn = G.mode === "online" || un;
   return b.length ? `<div class="trow">${b[0]}${chatOn ? `<button class="chatmini" data-act="chat" aria-label="Open global chat">💬${un ? `<i class="tb">${un > 9 ? "9+" : un}</i>` : ""}</button>` : ""}</div>` : chatOn ? banner : ""; }
@@ -38077,7 +38109,7 @@ function playBattle(r) {
   fbBake(); battle.flags = battleFlags(r, R.squads); for (const sd of ["a", "d"]) for (const e of battle.flags[sd]) shipArtSoon("flagship", e.acc, "side"); // v250
   /* v690 the Advisor's Titan lines in battle are retired (v606 titAdvBattle) */ battle.superSide = r.sbk || r.omega ? "d" : r.wb ? "d" : r.dName === "Collective Warden" ? "d" : r.aName === "The Cube" ? "a" : null; // v109: the Super Cube fights as one grand Cube
   /* v401: your fleet is always nearest you. When you attack, the field is mirrored top to bottom (the recorded frames, once per record) and the two panels swap, so your ships and their panel sit at the bottom and the defender is across the field */
-  { const mine = R.squads.find(q => q.own === G.me); battle.flip = !battle.notMine && !!mine && mine.side === "a"; if (!!R.flipY !== battle.flip) { for (const f of R.frames) for (const s of f.s) s[1] = 100 - s[1]; R.flipY = battle.flip; } w.classList.toggle("flip", battle.flip); }
+  { const mine = R.squads.find(q => q.own === G.me); battle.flip = bt27Flip(battle, R, r, mine); /* v1327 */ if (!!R.flipY !== battle.flip) { for (const f of R.frames) for (const s of f.s) s[1] = 100 - s[1]; R.flipY = battle.flip; } w.classList.toggle("flip", battle.flip); }
   for (const q of R.squads) { if (isWbU(q.k)) continue; cardPal(q.k); shipArtSoon(q.k, q.acc || battle.acc[q.side], "side"); if (q.role === "carrier") shipArtSoon(q.k === "lord" ? "drone" : "fighter", q.acc || battle.acc[q.side], "side"); } // start baking every unit type now (and sample its card), and a carrier's fighter wing
   bindBattleCam(w.querySelector("#bcv"));
   sbPrep(); sfxLoadF(); SFX.att = 1; SFX.cut = 0; // and synthesise the battle sound bank (a few small steps, once)
@@ -45387,8 +45419,8 @@ function battleHUD(b, pos) {
   const o = { a: { n: 0, n0: 0, pw: 0, pw0: 0, sh: 0, sh0: 0, hp: 0, hp0: 0, esc: 0 }, d: { n: 0, n0: 0, pw: 0, pw0: 0, sh: 0, sh0: 0, hp: 0, hp0: 0, esc: 0 } };
   b.Q.forEach((q, i) => { const s = o[q.side], p = pos[i], n = b.n[i]; s.n0 += q.n0; s.pw0 += q.n0 * q.pow; s.sh0 += q.n0 * q.shPer; s.hp0 += q.n0 * q.hull;
     if (p.fl & 2) { s.esc += n; return; } if (n > 0) { s.n += n; s.pw += n * q.pow * (.35 + .65 * (1 - p.wd)); s.sh += n * q.shPer * p.sh; s.hp += n * q.hull * (1 - p.wd); } });
-  const r = b.r, aN = r.aName === "The Cube" ? ["The Super Cube"] : r.kind === "raid" ? ["Hive Raiders"] : (r.aUids && r.aUids.length ? r.aUids.map(nameOf) : [r.aName]), dN = [r.sbk && SBW[r.sbk] ? `${SBW[r.sbk].n} · Ultimate super boss` : r.wb ? `${WB[r.wb] ? WB[r.wb].n : r.dName} · World boss` : r.dName === "Collective Warden" ? "The Super Cube · Collective Warden" : r.kind === "defense" || r.kind === "raid" ? r.dName + " (You)" : r.dUid ? nameOf(r.dUid) : r.mon && MON[r.mon] ? `${r.dName} · ${MON[r.mon].n}` : r.alien && !r.pyd ? "The Hive" : r.dName]; /* v116: the Cube is named as itself, not the Hive */
-  const youA = !(r.kind === "defense" || r.kind === "raid"), pct = (a, b2) => b2 > 0 ? Math.round(a / b2 * 100) : 0, rd = Math.min(MAX_ROUNDS, Math.floor(b.simT / ROUND_S) + 1), clk = Math.floor(b.simT);
+  const r = b.r, aN = r.aName === "The Cube" ? ["The Super Cube"] : r.kind === "raid" ? ["Hive Raiders"] : (r.aUids && r.aUids.length ? r.aUids.map(nameOf) : [r.aName]), dN = [r.sbk && SBW[r.sbk] ? `${SBW[r.sbk].n} · Ultimate super boss` : r.wb ? `${WB[r.wb] ? WB[r.wb].n : r.dName} · World boss` : r.dName === "Collective Warden" ? "The Super Cube · Collective Warden" : (r.kind === "defense" || r.kind === "raid") && !b.notMine ? r.dName + " (You)" : (r.kind === "defense" || r.kind === "raid") && r.shBy && G.players[r.shBy] && b.Q.some(q => q && q.side === "d" && q.own === r.shBy) ? `${r.dName} (${nameOf(r.shBy)})` : /* v1327 a shared defence is not "you" */ r.dUid ? nameOf(r.dUid) : r.mon && MON[r.mon] ? `${r.dName} · ${MON[r.mon].n}` : r.alien && !r.pyd ? "The Hive" : r.dName]; /* v116: the Cube is named as itself, not the Hive */
+  const youA = (() => { const m = b.Q.find(q => q && q.own === G.me); return m ? m.side === "a" : !(r.kind === "defense" || r.kind === "raid"); })(), /* v1327 */ pct = (a, b2) => b2 > 0 ? Math.round(a / b2 * 100) : 0, rd = Math.min(MAX_ROUNDS, Math.floor(b.simT / ROUND_S) + 1), clk = Math.floor(b.simT);
   /* v75 roster: every unit type in the fight with its live count, strongest first, so you can see exactly how many of each are left */
   const ros = side => { if (side === b.superSide) { let h0 = 0, h1 = 0; b.Q.forEach((q, i) => { if (q.side !== side) return; const hu = (AL[q.k] || { hull: 1 }).hull; h0 += q.n0 * hu; h1 += Math.max(0, b.n[i]) * hu; }); const pc = h0 ? Math.round(h1 / h0 * 100) : 100; const wpc = b.r.wb ? Math.round(b.Q.reduce((s2, q, i) => s2 + (q.side === side ? Math.max(0, b.n[i]) : 0), 0) / WB_SEG * 100) : pc; return `<div class="bh-ros ${side}"><span class="${wpc ? "" : "gone"}"><i>${esc(scName(b.r))}</i><b>${wpc}%</b><small>${b.r.wb ? " hull" : " integrity"}</small></span></div>`; } /* v116: one Super Cube */ const m = new Map(); b.Q.forEach((q, i) => { if (q.side !== side) return; const e = m.get(q.k) || { n: 0, n0: 0, w: 0 }; e.n0 += q.n0; e.w += q.n0 * (q.pow || 1); if (!(pos[i].fl & 2)) e.n += Math.max(0, b.n[i]); m.set(q.k, e); });
     /* v196: the roster wraps (two rows, or every unit when opened) instead of hiding most types off the right edge */
@@ -47505,8 +47537,8 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
     if (cl.rank && g.last) { const rw = gwRankRw(cl.rank); g.last.ranked = true; if (rw) { grantRw(rw, `Galaxy War · rank #${cl.rank}`); n++; } }
     if (n) { SFX.research(); toast(`Galaxy War rewards claimed${cl.rank ? ` (rank #${cl.rank})` : ""}.`, "win"); } }),
   soloClaim: d => act(() => { const s = soloState(), i = +d.i, tr = SOLO_TIERS[i]; if (!tr || s.pts < tr[0] || s.claimed.includes(i)) return; s.claimed.push(i); grantRw(tr[1], `${soloToday()[1]} · tier ${i + 1}`); SFX.research(); toast(`Tier ${i + 1} reward claimed.`, "win"); }),
-  giftOpen: d => act(() => { const a = myAlly(), g = a && (a.gifts || {})[d.id]; if (!g || (S.giftC || {})[d.id]) return; S.giftC = S.giftC || {}; S.giftC[d.id] = 1; grantRw(GIFT_T[g.t][1], GIFT_T[g.t][0]); toast(`${GIFT_T[g.t][0]} opened.`, "win"); }),
-  giftAll: () => act(() => { const list = giftsOpen(); S.giftC = S.giftC || {}; for (const [id, g] of list) { S.giftC[id] = 1; grantRw(GIFT_T[g.t][1], GIFT_T[g.t][0]); } if (list.length) toast(`${list.length} gifts opened.`, "win"); }),
+  giftOpen: d => act(() => { const a = myAlly(), g = a && (a.gifts || {})[d.id]; if (!g || !giftsOpen().some(([i]) => i === d.id)) return; S.giftC = S.giftC || {}; S.giftC[d.id] = g.at; /* v1327 */ grantRw(GIFT_T[g.t][1], GIFT_T[g.t][0]); toast(`${GIFT_T[g.t][0]} opened.`, "win"); }),
+  giftAll: () => act(() => { const list = giftsOpen(); S.giftC = S.giftC || {}; for (const [id, g] of list) { S.giftC[id] = g.at; /* v1327 */ grantRw(GIFT_T[g.t][1], GIFT_T[g.t][0]); } if (list.length) toast(`${list.length} gifts opened.`, "win"); }),
   achOpen: () => openSheet({ type: "ach" }),
   archOpen: () => { G.trayOpen = false; try { trayRender(); } catch (e) {} openSheet({ type: "archives" }); },
   archEntry: d => openSheet({ type: "archives", id: d.id }),
@@ -47841,7 +47873,7 @@ const ACT = { ...AET_ACT, labAet: d => { if (!ownerFree()) return; AET_ACT.aetPr
   duelBattle: () => { if (!duelOwner()) return; toast("Building the 1 vs 1 duel…"); setTimeout(() => { try { playBattle(duelBattle()); } catch (e) { toast("Couldn't build the duel on this device.", "warn"); } }, 60); },
   copyId: () => { const v = String(G.me || ""); try { navigator.clipboard.writeText(v).then(() => toast("Account ID copied."), () => toast("Account ID: " + v)); } catch (e) { toast("Account ID: " + v); } }, // v213: so the owner's account on each server can be added to OWNER_IDS
   labSave: () => { S.labSaved = S.labSaved ? 0 : 1; dirty(); toast(S.labSaved ? "10 vs 10 saved. Find it under Mail › Saved." : "10 vs 10 removed from Saved.", S.labSaved ? "win" : ""); render(true); },
-  fbMenu: () => { const b = document.getElementById("fbBtn"); if (b) b.click(); }, // v336
+  fbMenu: () => { try { closeMenu(); } catch (e) {} try { closeSheet(); } catch (e) {} setTimeout(() => { window.__shutAt = 0; window.__gdHideAt = 0; const b = document.getElementById("fbBtn"); if (b) b.click(); }, 80); }, // v1326 the form opens on top, after the menu closes
   tutTour: () => { S.tutTour = Math.min(3, (S.tutTour || 0) + 1); dirty(); renderSheet(); setTimeout(() => { const n = $(".sheet .tourOn"); if (n) n.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); /* the tip then sits below the Got it button, not over what you're reading */ coachRender(true); }, // v336
   repSave: d => { const r = findRep(d.id); if (!r) return; S.savedReps = S.savedReps || []; const i = S.savedReps.findIndex(x => x.id === d.id);
     if (i >= 0) { S.savedReps.splice(i, 1); toast("Report removed from Saved."); } else { if (S.savedReps.length >= 30) return toast("You can keep 30 saved reports. Remove one first.", "warn"); S.savedReps.unshift(r); toast("Report saved. Find it under Mail › Saved.", "win"); }
@@ -60723,7 +60755,7 @@ function bt25Plan(b, scr, Q, W, H, top, bot) { const fh = Math.max(1, bot - top)
   Q.forEach((q, i) => { if (!q || !scr[i] || bt25Giant(b, q, i)) return; const k = q.side + "|" + q.k; (U[k] || (U[k] = { k: q.k, side: q.side, ix: [], rep: null })).ix.push(i); if (fp[i] && (!U[k].rep || fp[i].rx > fp[U[k].rep].rx)) U[k].rep = i; });
   /* which side holds which half: from where everything of that side stands now (bosses included) */
   const cen = sd => { let x = 0, y = 0, n = 0; Q.forEach((q, i) => { if (q && q.side === sd && scr[i] && (b.n[i] > 0 || !(b.deadAt[i] != null))) { x += scr[i].x; y += scr[i].y; n++; } }); return n ? [x / n, y / n] : null; };
-  const ca = cen("a") || [W * .3, bot], cd = cen("d") || [W * .7, top], low = vert ? (ca[1] <= cd[1] ? "a" : "d") : (ca[0] <= cd[0] ? "a" : "d"); /* low: top (portrait) or left (wide) */
+  const ca = cen("a") || [W * .3, bot], cd = cen("d") || [W * .7, top], low = vert ? (ca[1] <= cd[1] ? "a" : "d") : bt27Low(b, Q, ca[0] <= cd[0] ? "a" : "d"); /* v1327 the near side on the left */ /* low: top (portrait) or left (wide) */
   /* giants stand where the lock will keep them (their own half), so the rows keep clear of that spot */
   const fp2 = {}; for (const i in fp) { const p = fp[i], q = Q[+i]; fp2[i] = p; if (!q || !bt25Free(b, q, +i)) continue; const G = q.role === "station" ? { rx: p.rx * .9, ry: p.ry * .9, gap: vert ? fh * .03 : W * .03 } : bt26Gd(b, q, scr[+i] ? scr[+i].s : 1, W, fh, vert), c = bt25Cl(vert, q.side === low, top, fh, W, p.x, p.y, G.rx, G.ry, G.gap); fp2[i] = Object.assign({}, p, { x: c[0], y: c[1], rx: G.rx / .92, ry: G.ry / .92 }); }
   { const ti = bt26Ti(b, Q); if (ti >= 0 && fp[ti]) { const T6 = bt26TiAt(b, Q[ti], W, H, top, bot, vert, Q[ti].side === low); fp2[ti] = Object.assign({}, fp[ti], { x: T6.x, y: T6.y, rx: T6.rx / .92 * 1.04, ry: T6.ry / .92 * 1.06 }); } }
@@ -60879,7 +60911,7 @@ setTimeout(() => boot((window.claude && window.claude.hot && window.claude.hot.d
 #fbBtn:active{opacity:1}
 .cnrow{display:flex;gap:8px;align-items:stretch}.cnrow .minput{flex:1;min-width:0}.cnrow .btn{flex:none}
 body:has(.sheet) #fbBtn,body:has(#adv) #fbBtn,body.acadon #fbBtn,body:has(#tutguide.acad[style*="block"]) #fbBtn,body:has(#udfAuth) #fbBtn{display:none}
-#fbW{position:fixed;inset:0;z-index:95;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,12,.6)}
+#fbW{position:fixed;inset:0;z-index:2147482990;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,12,.6)}
 #fbW.on{display:flex}
 #fbW form{width:min(480px,100%);background:linear-gradient(180deg,#11202d,#0b1520);border:1px solid #2c5468;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:10px;color:#d5e4ec;font-family:"Barlow Semi Condensed",sans-serif}
 #fbW h3{margin:0;font:700 17px "Oxanium",sans-serif;color:#55d6e8}
