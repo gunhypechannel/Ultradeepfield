@@ -23,7 +23,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1319**, service-worker cache **udf-v1035**. `docs/version.json` = `{ "v": 1319, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Live (`main`) | **v1320**, service-worker cache **udf-v1036**. `docs/version.json` = `{ "v": 1320, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
 | Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
 | Next patch number | **p1321** (p1316 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
@@ -1614,4 +1614,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - 2026-12-24 owner "Approved all" after v1317 release: p1312 Titan/world-boss move names, fleet card design A, boss-set rarity (Rare-Epic, Depth-forged Legendary+) all approved as built.
 - v1318 BUILT (RELEASED 2026-12-24 sw udf-v1034; rt_v1.sql APPLIED as v1318_rt_boss_set_tiers_level_gates): boss sets roll Rare..Celestial by stage 1-8 (inv_stage), bonus x1.0..x1.6 by stage, commander-level gates Lv5..60 (b/t/xcube gated too), full-set-first bonus split (2/4 halved, 8 big), awakening reveal. Owner: "every boss set should have a legendary and celestial version...", "Fully assembled sets should be the goal and some sets should only work for commander levels 5,10,15,20". Apply tools/sql/rt_v1.sql together with the release.
 - v1319 faction signature sets RELEASED 2026-12-24 (owner: "Yes build and release it all"): 12 sets kind x (fxter/fxsol/fxnyx/fxver a/b/c, Lv 10/30/50), found via m:fx1..3 (finder faction from save, fx_fac), cross-faction trades refused (xc_buy/orders/auction/trade/commission + trigger fx_inbox_guard), shared sets tint toward wearer faction, creed resonance +2% on matching full sets, Set Book Faction tab. fx_v1.sql APPLIED as v1319_fx_faction_sets. Faction trust = client save.
-- v1320 BUILT, not released (awaiting owner approval of before/after sheets): cl1_clean.js set-effect remaster (full-res single shader pass: rim light, seams, hot points; no CPU hull read-back/ghosts, no additive hull wash, one motif per ship, rings centred, faction tint 5-10%). Sheets in scratchpad cl/sheets (not durable).
+- v1320 RELEASED 2026-12-24 sw udf-v1036 (owner: "Yes release it all"): cl1_clean.js set-effect remaster (full-res single shader pass: rim light, seams, hot points; no CPU hull read-back/ghosts, no additive hull wash, one motif per ship, rings centred, faction tint 5-10%). Sheets in scratchpad cl/sheets (not durable).
