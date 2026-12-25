@@ -33,7 +33,8 @@ function bt25Plan(b, scr, Q, W, H, top, bot) { const fh = Math.max(1, bot - top)
   const cen = sd => { let x = 0, y = 0, n = 0; Q.forEach((q, i) => { if (q && q.side === sd && scr[i] && (b.n[i] > 0 || !(b.deadAt[i] != null))) { x += scr[i].x; y += scr[i].y; n++; } }); return n ? [x / n, y / n] : null; };
   const ca = cen("a") || [W * .3, bot], cd = cen("d") || [W * .7, top], low = vert ? (ca[1] <= cd[1] ? "a" : "d") : (ca[0] <= cd[0] ? "a" : "d"); /* low: top (portrait) or left (wide) */
   /* giants stand where the lock will keep them (their own half), so the rows keep clear of that spot */
-  const fp2 = {}; for (const i in fp) { const p = fp[i], q = Q[+i]; fp2[i] = p; if (!q || !bt25Free(b, q, +i)) continue; const c = bt25Cl(vert, q.side === low, top, fh, W, p.x, p.y, p.rx * .85, p.ry * .85); fp2[i] = Object.assign({}, p, { x: c[0], y: c[1] }); }
+  const fp2 = {}; for (const i in fp) { const p = fp[i], q = Q[+i]; fp2[i] = p; if (!q || !bt25Free(b, q, +i)) continue; const G = q.role === "station" ? { rx: p.rx * .9, ry: p.ry * .9, gap: vert ? fh * .03 : W * .03 } : bt26Gd(b, q, scr[+i] ? scr[+i].s : 1, W, fh, vert), c = bt25Cl(vert, q.side === low, top, fh, W, p.x, p.y, G.rx, G.ry, G.gap); fp2[i] = Object.assign({}, p, { x: c[0], y: c[1], rx: G.rx / .92, ry: G.ry / .92 }); }
+  { const ti = bt26Ti(b, Q); if (ti >= 0 && fp[ti]) { const T6 = bt26TiAt(b, Q[ti], W, H, top, bot, vert, Q[ti].side === low); fp2[ti] = Object.assign({}, fp[ti], { x: T6.x, y: T6.y, rx: T6.rx / .92 * 1.04, ry: T6.ry / .92 * 1.06 }); } }
   const zc = Z => Z.map(z => z.e ? (vert ? { e: 1, ca: z.x, cd: z.y, ra: z.rx, rd: z.ry } : { e: 1, ca: z.y, cd: z.x, ra: z.ry, rd: z.rx }) : vert ? { a0: z.x0, a1: z.x1, d0: z.y0, d1: z.y1 } : { a0: z.y0, a1: z.y1, d0: z.x0, d1: z.x1 });
   const Zall = (() => { try { return fm87Zones(b, Q, W, H, top, bot, fp2); } catch (e) { return []; } })(), Zs = zc(Zall), Zui = zc(Zall.filter(z => !z.e));
   const bossy = sd => Q.some((q, i) => q && q.side === sd && bt25Giant(b, q, i) && q.k !== "worldbreaker" && (b.n[i] > 0 || b.deadAt[i] == null));
@@ -41,19 +42,19 @@ function bt25Plan(b, scr, Q, W, H, top, bot) { const fh = Math.max(1, bot - top)
   for (const sd of ["a", "d"]) { const L = Object.values(U).filter(u => u.side === sd); if (!L.length) continue; L.sort((x, y) => bLen(x.k) - bLen(y.k) || (x.k < y.k ? -1 : 1));
     const kn = L.find(u => u.rep != null); if (!kn) continue; const r0 = fp[kn.rep];
     const R = L.map(u => { const p = u.rep != null ? fp[u.rep] : null; if (p && p.rx) return [p.rx0 || p.rx, p.ry0 || p.ry, scr[u.rep].s]; const f = clamp(bLen(u.k) / Math.max(.05, bLen(kn.k)), .5, 2.2); return [(r0.rx0 || r0.rx) * f, Math.max((r0.ry0 || r0.ry) * Math.sqrt(f), (r0.ry0 || r0.ry) * .8), scr[kn.rep].s * f]; });
-    const isLow = sd === low, enB = bossy(sd === "a" ? "d" : "a"), myB = bossy(sd), share = enB && !myB ? .56 : myB && !enB ? .44 : .5, g = .012;
+    const isLow = sd === low, enB = bossy(sd === "a" ? "d" : "a"), myB = bossy(sd), tiF = bt26Ti(b, Q) >= 0 && Q[bt26Ti(b, Q)].side !== sd, share = tiF ? (vert ? .52 : .54) : enB && !myB ? .56 : myB && !enB ? .44 : .5, g = .012;
     let bx; if (vert) bx = isLow ? [W * .03, W * .97, top + fh * .01, top + fh * (share - g)] : [W * .03, W * .97, bot - fh * (share - g), bot - fh * .01];
     else bx = isLow ? [top + fh * .02, bot - fh * .02, W * .035, W * (share - g)] : [top + fh * .02, bot - fh * .02, W * (1 - share + g), W * .965];
     const G2 = { front: isLow ? -1 : 1 }, n = L.length, fCap = Math.min(vert ? 1.3 : 1.6, ...R.map(r => Math.min(fh * (vert ? .17 : .25) / Math.max(1, r[1]), W * (vert ? .3 : .15) / Math.max(1, r[0])))); let best = null;
-    const fit = Zx => { let bb = null; for (let f = fCap; f >= .35 && !(bb && bb.mr <= .98); f *= .95) { const dims = R.map(r => vert ? [r[0] * f * 1.1, r[1] * f * 1.14] : [r[1] * f * 1.14, r[0] * f * 1.1]); let B = null;
-      for (let r = 1; r <= n; r++) for (const fhv of [true, false]) { const cnt = fm87Counts(n, r, fhv); if (cnt.some(c => !c)) continue; const Lr = fm87Lay({}, G2, dims, cnt, bx, Zx); if (!B || (!vert && B.mr <= .95 && Lr.mr <= .95 ? Lr.mr > B.mr + 1e-9 : Lr.mr < B.mr - 1e-9)) B = Object.assign(Lr, { f }); } /* wide screens: of the layouts that fit, the fullest (formations stacked down the height, not strung out in one line) */
+    const fit = Zx => { let bb = null; for (let f = fCap; f >= .35 && !(bb && bb.mr <= .98); f *= .95) { const dims = R.map((r, t) => { const m = SH[L[t].k] ? 1 : 1.25; return vert ? [r[0] * f * 1.1 * m, r[1] * f * 1.14 * m] : [r[1] * f * 1.14 * m, r[0] * f * 1.1 * m]; }); let B = null;
+      for (let r = 1; r <= n; r++) for (const fhv of [true, false]) { const cnt = fm87Counts(n, r, fhv); if (cnt.some(c => !c)) continue; const Lr = fm87Lay({}, G2, dims, cnt, bx, Zx); if (!B || (!vert && B.mr <= .95 && Lr.mr <= .95 ? Lr.mr > B.mr + 1e-9 : Lr.mr < B.mr - 1e-9)) B = Object.assign(Lr, { f, cnt }); } /* wide screens: of the layouts that fit, the fullest (formations stacked down the height, not strung out in one line) */
       if (B && (!bb || B.mr <= .98 || B.mr < bb.mr)) bb = B; } return bb; };
     best = fit(Zs); if (!best || best.mr > 1.02) { const b2 = fit(Zui); if (b2 && (!best || b2.mr < best.mr)) best = b2; } /* no room round the giants: rows keep clear of the buttons and the Cube only */
     if (!best) continue; P.side[sd] = { isLow };
-    L.forEach((u, t) => { const p = best.pos[t]; if (!p) return; const x = vert ? p[0] : p[1], y = vert ? p[1] : p[0]; const e = { x, y, s: R[t][2] * best.f, face: vert ? null : (isLow ? 1 : -1), ph: hash(u.side + u.k) % 1000 / 159 }; for (const i of u.ix) P.u[i] = e; }); }
+    L.forEach((u, t) => { const p = best.pos[t]; if (!p) return; const x = vert ? p[0] : p[1], y = vert ? p[1] : p[0]; let rk = 0, ok = t; for (const c of best.cnt || [L.length]) { if (ok < c) break; ok -= c; rk++; } const e = { x, y, s: R[t][2] * best.f, face: vert ? null : (isLow ? 1 : -1), ph: hash(u.side + u.k) % 1000 / 159, rk, ok, w: SH[u.k] ? 0 : Math.min(vert ? W * .3 : W * .15, (vert ? fh * .17 : fh * .28) * 2) /* alien and beast art runs larger than its footprint: its drawn width is held to this */, dk: (DRAWK[u.k] || (AL[u.k] ? 2 : 1.8)) * (typeof MON_WAVE !== "undefined" && MON_WAVE[u.k] ? MBF_Z : 1), n: 0 }; for (const i of u.ix) P.u[i] = e; }); }
   return P; }
 function bt25Free(b, q, i) { return bt25Giant(b, q, i) && q.k !== "worldbreaker" && !(b.superSide && q.side === b.superSide) && !(q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]) && q.role !== "turret" && !(b.anb && i === b.anb.i) && !(b.pnb && i === b.pnb.i) && !(typeof AN_BQ !== "undefined" && AN_BQ[q.k]); }
-function bt25Cl(vert, lowS, top, fh, W, x, y, rx, ry) { if (vert) { const lim = lowS ? top + fh * .5 - ry * 1.1 : top + fh * .5 + ry * 1.1; return [x, lowS ? Math.min(y, lim) : Math.max(y, lim)]; } const lim = lowS ? W * .5 - rx * 1.1 : W * .5 + rx * 1.1; return [lowS ? Math.min(x, lim) : Math.max(x, lim), y]; }
+function bt25Cl(vert, lowS, top, fh, W, x, y, rx, ry, gap) { gap = gap || 0; if (vert) { const lim = lowS ? top + fh * .5 - ry - gap : top + fh * .5 + ry + gap; return [x, lowS ? Math.min(y, lim) : Math.max(y, lim)]; } const lim = lowS ? W * .5 - rx - gap : W * .5 + rx + gap; return [lowS ? Math.min(x, lim) : Math.max(x, lim), y]; }
 function bt25Lock(b, scr, Q, W, H, top, bot) { if (!b || !scr || !Q || !b.lastP) return;
   let P = b.l25; if (P && (P.W !== W || P.H !== H)) { const kx = W / P.W, ky = H / P.H;
     if (!P.bad && Math.abs(kx / ky - 1) < .02) { const seen = new Set(); for (const i in P.u) { const e = P.u[i]; if (seen.has(e)) continue; seen.add(e); e.x *= kx; e.y *= ky; } P.W = W; P.H = H; P.top *= ky; P.bot *= ky; } /* only the resolution changed (the frame-time fallback): the same slots, scaled */
@@ -63,13 +64,56 @@ function bt25Lock(b, scr, Q, W, H, top, bot) { if (!b || !scr || !Q || !b.lastP)
     try { P = b.l25 = bt25Plan(b, scr, Q, W, H, top, bot); } catch (e) { b.l25 = { W, H, u: {}, side: {}, bad: 1 }; return; } }
   else if (!P.bad && (b.f25n = (b.f25n || 0) + 1) % 20 === 0) for (const sd of ["a", "d"]) if (!P.side[sd] && want(sd) && seen(sd)) { try { const P2 = bt25Plan(b, scr, Q, W, H, top, bot); if (P2.side[sd]) { P.side[sd] = P2.side[sd]; for (const i in P2.u) if (Q[i].side === sd) P.u[i] = P2.u[i]; } } catch (e) {} } /* a side that arrived late */
   const t = performance.now(), fh = Math.max(1, bot - top);
-  for (const i in P.u) { const e = P.u[i]; if (!scr[i]) continue; const dx = Math.sin(t * .00031 + e.ph) * W * .0035, dy = Math.cos(t * .00027 + e.ph * 1.3) * fh * .003;
+  for (const i in P.u) { const e = P.u[i]; if (!scr[i]) continue;
+    if (e.n < 1 && e.w) { const g = b.geo && b.geo[i]; if (g && g.L && g.f >= (b.gf || 0) - 3 && g.f !== e.gf) { e.gf = g.f; const wA = g.L * e.dk + (g.vc > 1 ? g.L * .45 : 0); if (wA > e.w * 1.05) { e.s *= Math.max(.65, e.w / wA); } e.n++; } } /* v1325b an alien hull drawn wider than its slot: stepped down to fit it, at the start */ const dx = Math.sin(t * .00031 + e.ph) * W * .0035, dy = Math.cos(t * .00027 + e.ph * 1.3) * fh * .003;
     scr[i] = Object.assign({}, scr[i], { x: e.x + dx, y: e.y + dy, s: e.s }); if (e.face && b.face) b.face[i] = e.face; }
-  /* a giant (a beast, a Hive Leviathan, a boss ship) outside the formations keeps to its own half (a lunge may reach a little past the middle) */
-  if (P.side) Q.forEach((q, i) => { if (!q || !scr[i] || P.u[i] || !bt25Free(b, q, i) || !P.side[q.side === "a" ? "d" : "a"]) return; const p = scr[i], f = p.fp, c = bt25Cl(P.vert, q.side === P.low, top, fh, W, p.x, p.y, f && f.rx ? f.rx * .85 : 0, f && f.ry ? f.ry * .85 : 0);
-    if (c[0] !== p.x || c[1] !== p.y) scr[i] = Object.assign({}, p, { x: c[0], y: c[1] }); });
+  /* v1325b a giant (a beast, a Hive Leviathan, a boss ship) outside the formations: drawn no larger than its own half allows and kept in
+     that half with a clear gap before the other side's front row (a lunge still moves it, within its half) */
+  if (P.side) Q.forEach((q, i) => { if (!q || !scr[i] || P.u[i] || !bt25Free(b, q, i) || !P.side[q.side === "a" ? "d" : "a"]) return; const gk = P.gk || (P.gk = {});
+    if (!gk[i]) gk[i] = q.role === "station" ? { s: scr[i].s, rx: (p0 => p0 && p0.rx ? p0.rx * .9 : W * .08)(scr[i].fp), ry: (p0 => p0 && p0.ry ? p0.ry * .9 : W * .05)(scr[i].fp), gap: P.vert ? fh * .03 : W * .03, wm: 1e9, dk: 1, n: 9 } : bt26Gd(b, q, scr[i].s, W, fh, P.vert); const G = gk[i];
+    { const rp = b.repOf && b.repOf[i] != null ? b.repOf[i] : i, g = b.geo && b.geo[rp]; if (g && g.L && g.f >= (b.gf || 0) - 3 && g.f !== G.gf) { G.gf = g.f; const wA = g.L * G.dk * (g.vc > 1 ? 1.3 : 1); /* as drawn last frame */
+        if (wA > G.wm * 1.03 && G.n++ < 6) { G.s *= G.wm / wA; G.rx = G.wm * .5; G.ry = G.wm * .27; } else if (wA > G.rx * 2) { G.rx = wA * .5; G.ry = wA * .27; } } } /* a hull drawn bigger than asked (a size the estimate missed): stepped down, a few times at most */
+    const p = scr[i], c = bt25Cl(P.vert, q.side === P.low, top, fh, W, p.x, p.y, G.rx, G.ry, G.gap);
+    scr[i] = Object.assign({}, p, { x: c[0], y: c[1], s: G.s }); });
+  /* v1325b a Titan stands in its own side's half at a size that fits it (pnStage put it in the middle of the field) */
+  { const ti = bt26Ti(b, Q); if (ti >= 0 && scr[ti] && P.side) { const T6 = bt26TiAt(b, Q[ti], W, H, top, bot, P.vert, Q[ti].side === P.low), br = Math.sin(t * .00035) * fh * .005; scr[ti] = Object.assign({}, scr[ti], { x: T6.x, y: T6.y + br }); } }
   b.scr25 = scr; }
 { const f0 = bFinalLay; bFinalLay = function (b, scr, Q, W, H, top, bot, real) { const r = f0.apply(this, arguments); try { bt25Lock(b, scr, Q, W, H, top, bot); } catch (e) {} return r; }; }
+
+/* ---------- v1325b sizes that fit the field: giants, stations (the Carcinid nest, Mimic hives) and the Titans ---------- */
+function bt26Vert(W, H) { return H > W * 1.05; }
+/* a giant's drawn size, capped: its width within its half (wide screens) or the field (portrait), its height within a third of the field */
+function bt26Gd(b, q, s, W, fh, vert) { const d = b.qs || 1, rs = (() => { try { return bRise(b, q); } catch (e) { return 1; } })(), vk = (() => { try { return bVsK(b, q); } catch (e) { return 1; } })();
+  const base = Math.max(8 * d, clamp(W * .1 * bLen(q.k), 11 * d, W * bCapW(q.k)) * rs * vk) / Math.max(1e-6, s) /* per unit of s */, dk = (DRAWK[q.k] || (AL[q.k] ? 2 : 1.8)) * (typeof MON_WAVE !== "undefined" && MON_WAVE[q.k] ? MBF_Z : 1);
+  const Lraw = base * s, L = bFitL(q.k, Lraw, W) /* capped by the field width */, w = L * dk, wm = Math.min(vert ? W * .9 : W * .34, (vert ? fh * .36 : fh * .6) * 2);
+  const L2 = Math.min(L, wm / dk), s2 = s * L2 / Math.max(1e-6, Lraw) /* the size asked for so the drawn hull is L2 (below the width cap, so it takes effect) */;
+  return { s: Math.min(s, s2), rx: L2 * dk * .5, ry: L2 * dk * .27, gap: vert ? fh * .035 : W * .03, wm, dk, n: 0 }; }
+function bt26Ti(b, Q) { if (b.anb || !Q) return -1; if (b.ti26 != null) return b.ti26; return (b.ti26 = Q.findIndex(q => q && q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k])); }
+/* the Titan's picture is 2L x L (L = Lr x MBF_Z): portrait at most 40% of the field tall and 88% of the width; wide at most 82% tall and 40% wide */
+function bt26TiL(vert, W, fh) { return vert ? Math.min(fh * .37, W * .44) : Math.min(fh * .82, W * .2); }
+function bt26TiAt(b, q, W, H, top, bot, vert, lowS) { const fh = Math.max(1, bot - top), L = Math.min(bt26TiL(vert, W, fh), W * .24 * 1.25 * MBF_Z);
+  return vert ? { x: W / 2, y: lowS ? top + L * .5 + fh * .01 : bot - L * .5 - fh * .02, rx: L, ry: L * .5 } : { x: lowS ? W * .03 + L : W * .97 - L, y: (top + bot) / 2, rx: L, ry: L * .5 }; }
+function bt26StaK(b, q, W, H, fh, zs) { try { if (!q || q.role !== "station" || (b.anb && b.Q && b.Q[b.anb.i] === q)) return 1; const vert = bt26Vert(W, H), raw = (MIM_STA[q.k] ? W * MIM_STA[q.k] : W * .24 * clamp(zs || 1, .6, 1.25)) * (b.anb ? .55 : 1);
+    const pn = typeof PN_M !== "undefined" && PN_M[q.k], max = pn ? bt26TiL(vert, W, fh) / MBF_Z : vert ? Math.min(fh * .34, W * .24) : Math.min(fh * .42, W * .13);
+    return clamp(max / Math.max(1, raw), .2, 1); } catch (e) { return 1; } }
+
+/* the Titans' own fit (v1039) sizes them from the whole canvas (the full width on a phone, most of a Fold): their fill is scaled down for the
+   call so the drawn picture (2L x L) stays within bt26TiL, measured from the size that fit actually chose (PNR.fitLr) and settled over a few frames */
+{ const s0 = pnStaDraw; pnStaDraw = (ctx, b, q, i, cx, cy, Lr, T, real) => { const F0 = q && typeof PN_FILL !== "undefined" ? PN_FILL[q.k] : null;
+    if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);
+    const k = b.tk26 || 1, Fs = { fx: F0.fx / k, fy: F0.fy / k }; PN_FILL[q.k] = Fs; let r, dy = 0;
+    try { if (b.lr26 > 0) { const m = ctx.getTransform(), sx = Math.hypot(m.a, m.b) || 1, Wd = ctx.canvas.width / sx, Hd = ctx.canvas.height / sx, z = MBF_Z, kk = q.k === "pn_ves" ? .84 : 1;
+        const Lw = Wd * (Hd > Wd ? .96 : 1) / (2 * Fs.fx), Lh = Hd * (Hd > Wd ? .88 : .86) * (q.k === "pn_shvf" ? .64 : q.k === "pn_ves" ? .58 : q.k === "pn_ifx" || q.k === "pn_ifxf" ? .62 : .52) / Fs.fy, L0 = Math.min(Lw, Lh) / (z * kk);
+        if (b.lr26 > L0) dy = (b.lr26 - L0) * Fs.fy * .74 * z * kk; } } catch (e) {}
+    try { r = s0(ctx, b, q, i, cx, cy - dy, Lr, T, real); if (PNR.fitQ === q && PNR.fitLr > 0) b.lr26 = PNR.fitLr; } finally { const F1 = PN_FILL[q.k]; if (F1 === Fs) PN_FILL[q.k] = F0; else if (F1) { const ex = (F1.fx - .88 * Fs.fx) / .12, ey = (F1.fy - .88 * Fs.fy) / .12; PN_FILL[q.k] = { fx: F0.fx + (ex - F0.fx) * .12, fy: F0.fy + (ey - F0.fy) * .12 }; } }
+    try { if (PNR.fitQ === q && PNR.fitLr > 0) { const P = b.l25, fh = Math.max(1, P.bot - P.top), Lm = bt26TiL(P.vert, P.W, fh), L = PNR.fitLr * MBF_Z; b.tk26 = clamp(k * Lm / Math.max(1, L), .15, 1); } } catch (e) {}
+    return r; }; }
+
+/* ---------- v1325b clean salvos: on each beat a side's formations fire front row first, then the rows behind, a moment apart ---------- */
+/* The volley itself (its target, its hits, its kills) is the simulation's; only when its shots leave is staggered (at most ~0.4 s of battle time). */
+{ const v0 = spawnVolley; spawnVolley = function (b, v) { try { const P = b && b.l25, e = P && P.u && P.u[v.s];
+      if (e && !b.settling && !(b.simT >= b.end)) { const st = (e.rk || 0) * .085 + (e.ok || 0) * .03, t0 = Math.max(v.t, b.simT || 0) + Math.min(.4, st); if (t0 > v.t + 1e-4) v = Object.assign({}, v, { t: t0 }); } } catch (e) {}
+    return v0.call(this, b, v); }; }
 
 /* ---------- destruction: a hull that dies breaks into pieces that drift from its own slot, glowing at the cuts ---------- */
 function bt25Hull(b, i) { const q = b.Q[i]; if (!q) return null; const key = q.side + "|" + q.k; let n = 0; b.Q.forEach((q2, j) => { if (q2 && q2.side + "|" + q2.k === key) n += Math.max(0, b.n[j]); }); return n; }
