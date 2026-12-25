@@ -21,11 +21,11 @@
 const VF2 = { inOld: 0, err: 0, used: {}, st: { lk: 0, hero: 0, bat: 0, inst: 0 } };
 const VF2_A = (f, o) => Object.assign({ f, d: "fx2", w: 1344, h: 1344, c: 6, n: 36, base: .5, bp: .04, fps: 2.4, g: 1 }, o || {});
 Object.assign(VF_SH, {
-  magma: VF2_A("magma", { g: 1.15 }), spore: VF2_A("spore", { g: 1.35 }), tide: VF2_A("tide", { bp: .2, g: 1.05 }), shard: VF2_A("shard"), lattice: VF2_A("lattice", { bp: .07 }),
-  lens: VF2_A("lens", { bp: .07 }), dust: VF2_A("dust", { g: 2.1, bp: .025 }), steam: VF2_A("steam", { g: 1.1 }), obsidian: VF2_A("obsidian", { g: 1.15 }), storm: VF2_A("storm", { g: 1.55, bp: .03 }),
+  magma: VF2_A("magma", { g: 1.15 }), spore: VF2_A("spore", { g: 1.45, bp: .13 }), tide: VF2_A("tide", { bp: .3, g: 1.1 }), shard: VF2_A("shard", { bp: .14, g: 1.1 }), lattice: VF2_A("lattice", { bp: .07 }),
+  lens: VF2_A("lens", { bp: .07 }), dust: VF2_A("dust", { g: 2.2, bp: .1 }), steam: VF2_A("steam", { g: 1.2, bp: .12 }), obsidian: VF2_A("obsidian", { g: 1.15 }), storm: VF2_A("storm", { g: 1.55, bp: .03 }),
   aurora: VF2_A("aurora", { bp: .06 }), holo: VF2_A("holo2", { g: 1.05 }),
   tentacle: VF2_A("tentacle", { g: 1.55 }), drones: VF2_A("drones", { g: 1.4 }), cubes: VF2_A("cubes", { g: 1.65 }), corona: VF2_A("corona", { g: .95 }), chains: VF2_A("chains"),
-  serpent: VF2_A("serpent", { g: 1.2 }), wings: VF2_A("wings", { g: .85, bp: .08 }), claws: VF2_A("claws", { g: 1.1 }), runes: VF2_A("runes", { g: 1.25 }), eye: VF2_A("eye", { g: 2.1 }) });
+  serpent: VF2_A("serpent", { g: 1.2 }), wings: VF2_A("wings", { g: .9, bp: .3 }), claws: VF2_A("claws", { g: 1.1 }), runes: VF2_A("runes", { g: 1.25 }), eye: VF2_A("eye", { g: 2.1 }) });
 Object.assign(VF_BYFAM, { magma: "magma", spore: "spore", tide: "tide", shard: "shard", lattice: "lattice", lens: "lens", dust: "dust", steam: "steam", obsidian: "obsidian", storm: "storm", aurora: "aurora" });
 /* v1322's own families keep v1322's placement code; the rest are drawn here */
 const VF2_OLD = new Set(["flame", "frost", "smoke", "arc", "sand"]);
@@ -73,6 +73,8 @@ vfBlit = function (ctx, m0, T, fr, loop, x, y, ang, w, h, ay, al, flip) { if (al
 /* ---------- the new families and the signature motifs ---------- */
 /* budgets per place [Locker, hero, battle] */
 const VF2_N = { magma: [7, 5, 3], obsidian: [5, 4, 2], spore: [5, 4, 2], steam: [3, 3, 2], lattice: [4, 3, 2], holo: [4, 3, 1], claws: [2, 2, 1] };
+/* a ring or motif is never shown wider than about 1.8 times its 224 px frame on screen, so it stays sharp */
+const vf2Cap = ds => 224 * 1.8 / Math.max(.25, ds || 1);
 const vf2Sm = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const vf2Env = (age, life, fi, fo) => vf2Sm(age < fi ? age / fi : age > life - fo ? (life - age) / fo : 1);
 /* the hull's outline as a clip: inside (the caustic wash) or outside (motifs behind the ship) */
@@ -108,32 +110,32 @@ function vf2Layer(ctx, o, D, G2, mode, ds, fade) { const fams = vfFams(D).filter
       for (let ix = -4; ix <= 3; ix++) { const u = ix * ts + off; if (u + ts / 2 < -L * 1.15 || u - ts / 2 > L * 1.15) continue; const X = cc[0] + ax[0] * u, Y = cc[1] + ax[1] * u;
         for (const [i, al] of [[i0, 1 - k], [i1, k]]) { if (al < .03) continue; ctx.setTransform(m0); ctx.translate(X, Y); ctx.rotate(aU); ctx.scale(ix % 2 ? -1 : 1, 1); ctx.globalAlpha = al * .17 * a0; ctx.drawImage(T.c, (i % C) * T.fw + .5, Math.floor(i / C) * T.fh + .5, T.fw - 1, T.fh - 1, -ts / 2, -ts / 2, ts, ts); VF.n++; } }
       ctx.restore(); }
-    else if (f === "shard" || f === "lens") { const ln = f === "lens", w = L * (ln ? 2.3 : 2.5), h = L * (ln ? 1.05 : 1.3), T = at(f, S2, Math.min(w, L * 1.4)); if (!T) continue; vfBlit(ctx, m0, T, now * fps, true, cc[0], cc[1], aU, w, h, .5, (ln ? .27 : .62) * a0, false); }
+    else if (f === "shard" || f === "lens") { const ln = f === "lens", cap = ln ? 1e9 : vf2Cap(ds), w0 = L * (ln ? 2.3 : 1.9), w = Math.min(w0, cap), h = w * (ln ? 1.05 / 2.3 : .5), T = at(f, S2, Math.min(w, L * 1.4)); if (!T) continue; vfBlit(ctx, m0, T, now * fps, true, cc[0], cc[1], aU, w, h, .5, (ln ? .27 : .7) * a0, false); }
     else if (f === "dust") { const T = at(f, S2, L * .9); if (!T) continue; const pt = vfEnv(G2.top, .05), pb = vfEnv(G2.bot, .05), mx = (pt[0] + pb[0]) / 2, my = (pt[1] + pb[1]) / 2, aA = vfAng(aft[0], aft[1]);
-      for (let j = 0; j < (bat ? 1 : 2); j++) vfBlit(ctx, m0, T, now * fps + j * 13, true, mx + up[0] * L * (j ? -.06 : .06), my + up[1] * L * (j ? -.06 : .06), aA + (j ? .785 : -.785), L * 1.15, L * 1.15, .9, .62 * a0, !!j);
-      const p = vfEnv(G2.top, .55); vfBlit(ctx, m0, T, now * fps + 21, true, p[0] + up[0] * L * .05, p[1] + up[1] * L * .05, vfAng(ax[0], ax[1]) - .785, L * .9, L * .9, .5, .4 * a0, false); }
+      const dz = Math.min(L * .9, vf2Cap(ds)); vfBlit(ctx, m0, T, now * fps, true, mx, my, aA - .785, dz, dz, .9, .6 * a0, false); }
     else if (f === "storm") { const T = at(f, S2, L * 1.25); if (!T) continue; const p = vfEnv(G2.top, .5); vfBlit(ctx, m0, T, now * fps, true, p[0] + up[0] * L * .34, p[1] + up[1] * L * .34, aU, L * 1.25, L * 1.05, .5, .85 * a0, false); }
     else if (f === "aurora") { const T = at(f, S2, L * 1.3); if (!T) continue; const p = vfEnv(G2.top, .32); vfBlit(ctx, m0, T, now * fps, true, p[0], p[1], vfAng(up[0] * .75 + aft[0] * .25, up[1] * .75 + aft[1] * .25), L * 1.4, L * .85, .92, .55 * a0, false); } }
   /* the signature motif, at 6 and 8 pieces */
   if (sg) { const S2 = D.a, a0 = fade * (tier >= 8 ? 1 : .75), M = VF_SH[sg], fps = M.fps, fr = now * fps;
     if (sg === "tentacle") { const T = at(sg, S2, L * .6); if (T) { const ss = tier >= 8 && !bat ? [.26, .5, .74] : [.3, .7];
         ss.forEach((s, j) => { const p = vfEnv(G2.bot, s), z = L * (j === 1 && ss.length === 3 ? .7 : .58); vfBlit(ctx, m0, T, fr + j * 11, true, p[0] - p[2] * L * .04, p[1] - p[3] * L * .04, vfAng(p[2] * .7 + aft[0] * .3, p[3] * .7 + aft[1] * .3), z, z, .96, .7 * a0, j % 2 === 1); }); } }
-    else if (sg === "drones" || sg === "serpent") { const dr = sg === "drones", w = L * (dr ? 2.5 : 2.4), h = L * (dr ? 1.15 : 1), T = at(sg, S2, Math.min(w, L * 1.4)); if (T) vfBlit(ctx, m0, T, fr, true, cc[0], cc[1], aU, w, h, .5, (dr ? .5 : .5) * a0, false); }
+    else if (sg === "drones" || sg === "serpent") { const dr = sg === "drones", w = Math.min(L * (dr ? 2.2 : 2.1), vf2Cap(ds)), h = w * (dr ? .46 : .42), T = at(sg, S2, Math.min(w, L * 1.4)); if (T) vfBlit(ctx, m0, T, fr, true, cc[0], cc[1], aU, w, h, .5, (dr ? .68 : .55) * a0, false); }
     else if (sg === "cubes") { const T = at(sg, S2, L * .75); if (T) { const ss = tier >= 8 && !bat ? [.12, .5, .88] : [.14, .86]; ss.forEach((s, j) => { const pt = vfEnv(G2.top, s), pb = vfEnv(G2.bot, s), mid = j === 1 && ss.length === 3, z = L * (mid ? .6 : .75), off = mid ? .5 : .08;
         vfBlit(ctx, m0, T, fr + j * 9, true, (pt[0] + pb[0]) / 2 + up[0] * L * off, (pt[1] + pb[1]) / 2 + up[1] * L * off, aU, z, z, .5, .55 * a0, j % 2 === 1); }); } }
-    else if (sg === "chains") { const T = at(sg, S2, L * .75); if (T) [.3, .7].forEach((s, j) => { const pt = vfEnv(G2.top, s), pb = vfEnv(G2.bot, s); vfBlit(ctx, m0, T, fr + j * 17, true, (pt[0] + pb[0]) / 2, (pt[1] + pb[1]) / 2, aU + (j ? .28 : -.28), L * .6, L * 1.15, .5, .44 * a0, !!j); }); }
+    else if (sg === "chains") { const T = at(sg, S2, L * .75); if (T) [.3, .7].forEach((s, j) => { const pt = vfEnv(G2.top, s), pb = vfEnv(G2.bot, s); vfBlit(ctx, m0, T, fr + j * 17, true, (pt[0] + pb[0]) / 2, (pt[1] + pb[1]) / 2, aU + (j ? .28 : -.28), L * .4, L * 1.05, .5, .22 * a0, !!j); }); }
     else if (sg === "claws") { const T = at(sg, S2, L * .6); if (T) { vf2Pool(st, sg, now, tier >= 8 ? VF2_N.claws[mi] : 1, bat ? 3.2 : 2.6, 1.8, () => ({ s: .15 + vfRnd() * .7, e: vfRnd() < .5 ? 1 : 0, r: (vfRnd() - .5) * 1.2, z: .55 + vfRnd() * .15, ph: vfRnd() * 36, fl: vfRnd() < .5 }));
         vf2Each(st, sg, now, (c, age) => { const p = vfEnv(c.e ? G2.bot : G2.top, c.s), z = L * c.z; vfBlit(ctx, m0, T, c.ph + age * fps * 1.5, true, p[0] + p[2] * L * .12, p[1] + p[3] * L * .12, vfAng(p[2], p[3]) + c.r, z, z, .5, vf2Env(age, c.life, .25, .9) * .9 * a0, c.fl); }); } }
     else if (sg === "eye") { const z = L * (bat ? .5 : .62), T = at(sg, S2, z); if (T) vfBlit(ctx, m0, T, fr, true, cc[0] + up[0] * L * .62, cc[1] + up[1] * L * .62, aU, z, z, .5, .95 * a0, false); }
-    else { /* behind the ship: the corona, the wings, the rune circle */ const w = L * (sg === "corona" ? 1.6 : sg === "wings" ? 1.7 : 2.1), h = sg === "runes" ? L * .85 : w, T = at(sg, S2, Math.min(w, L * 1.4)), lift = sg === "corona" ? .12 : sg === "wings" ? .3 : -.05;
-      if (T) { ctx.save(); vf2Clip(ctx, m0, G2, false); vfBlit(ctx, m0, T, fr, true, cc[0] + up[0] * L * lift, cc[1] + up[1] * L * lift, aU, w, h, .5, (sg === "wings" ? .6 : sg === "corona" ? .62 : .55) * a0, false); ctx.restore(); } } }
+    else { /* behind the ship: the corona, the rune circle, and small wings behind the stern */ const wg = sg === "wings", w = wg ? Math.min(L * .95, vf2Cap(ds)) : L * (sg === "corona" ? 1.6 : 2.1), h = sg === "runes" ? L * .85 : w, T = at(sg, S2, Math.min(w, L * 1.4)), lift = sg === "corona" ? .12 : wg ? .16 : -.05;
+      const pw = wg ? (() => { const a = vfEnv(G2.top, .14), b = vfEnv(G2.bot, .14); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; })() : cc;
+      if (T) { ctx.save(); vf2Clip(ctx, m0, G2, false); vfBlit(ctx, m0, T, fr, true, pw[0] + up[0] * L * lift, pw[1] + up[1] * L * lift, aU, w, h, .5, (sg === "wings" ? .7 : sg === "corona" ? .62 : .55) * a0, false); ctx.restore(); } } }
   if (st.pre && st.I.length) st.pre = 0;
   ctx.restore(); VF2.st.inst = VF.n; VF.n = 0; }
 /* v1322's layer draws its own families; then the new ones and the signature motif */
 { const l0 = vfLayer; vfLayer = function (ctx, o, D, G2, mode, ds, fade) { VF2.inOld = 1; try { l0.apply(this, arguments); } finally { VF2.inOld = 0; } const t0 = performance.now();
     try { vf2Layer(ctx, o, D, G2, mode, ds, fade); } catch (e) { if (!(VF2.err & 1)) { VF2.err |= 1; console.warn("vf2 layer", e); } } const k = mode === "lk" ? "lk" : mode === "hero" ? "hero" : "bat"; VF2.st[k] = VF2.st[k] * .9 + (performance.now() - t0) * .1; }; }
 /* the procedural signature under a filmic motif is quieter */
-{ const d0 = sgDraw; sgDraw = function (ctx, o, D, art, cx, cy, L, face, fade, pass, opt) { try { if (D && sfxTier(D) >= 6 && vfOn()) { const s = vf2SigOf(D.a); if (s && vfReady(s)) fade *= .5; } } catch (e) {} return d0.call(this, ctx, o, D, art, cx, cy, L, face, fade, pass, opt); }; }
+{ const d0 = sgDraw; sgDraw = function (ctx, o, D, art, cx, cy, L, face, fade, pass, opt) { try { if (D && sfxTier(D) >= 6 && vfOn()) { const s = vf2SigOf(D.a); if (s && vfReady(s)) fade *= s === "claws" || s === "wings" ? 0 : .5; } } catch (e) {} return d0.call(this, ctx, o, D, art, cx, cy, L, face, fade, pass, opt); }; }
 
 /* ---------- the galaxy map: the same billboards for every family, any grid (frame indices in v1322's 16-frame space, scaled per sheet) ---------- */
 const VF2_MP = { magma: 1, obsidian: 1, tide: 1, lens: 1, storm: 1, shard: 4, dust: 4, spore: 2, steam: 2, aurora: 2, lattice: 5, holo: 5 };
@@ -164,10 +166,15 @@ function vfeClean(o) { const W = o.img.naturalWidth, H = o.img.naturalHeight; if
   const id = x.getImageData(0, 0, W, H), p = id.data, bp = .045; for (let i = 0; i < p.length; i += 4) { const a = p[i + 3] / 255; if (a < .004) { p[i + 3] = 0; continue; } const Y0 = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255 * a, Y = Math.max(0, (Y0 - bp) / (1 - bp)); if (Y < .004) { p[i + 3] = 0; continue; }
     const k = Y / Y0; let r = p[i] / 255 * a * k, g = p[i + 1] / 255 * a * k, b = p[i + 2] / 255 * a * k, m = Math.max(r, g, b); if (m > .94) { const q = .94 / m; r *= q; g *= q; b *= q; m = .94; } p[i] = r / m * 255; p[i + 1] = g / m * 255; p[i + 2] = b / m * 255; p[i + 3] = m * 255; }
   x.putImageData(id, 0, 0); o.img.src = ""; o.img = c; VFE.st.cleanMs = performance.now() - t0; }
+/* the backdrops use only the emblem's bright core: a half-size copy, dim haze dropped (a high black point), a little desaturated */
+function vfeCore(o) { if (o.core) return o.core; const c = document.createElement("canvas"); c.width = c.height = 520; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(o.img, 0, 0, 520, 520);
+  const id = x.getImageData(0, 0, 520, 520), p = id.data, bp = .24; for (let i = 0; i < p.length; i += 4) { const a = p[i + 3] / 255; if (a < .004) { p[i + 3] = 0; continue; } const r0 = p[i] / 255 * a, g0 = p[i + 1] / 255 * a, b0 = p[i + 2] / 255 * a, Y0 = r0 * .3 + g0 * .59 + b0 * .11, Y = Math.max(0, (Y0 - bp) / (1 - bp));
+    if (Y < .004) { p[i + 3] = 0; continue; } const k = Y / Y0, r = (r0 * .65 + Y0 * .35) * k, g = (g0 * .65 + Y0 * .35) * k, b = (b0 * .65 + Y0 * .35) * k, m = Math.min(.9, Math.max(r, g, b)) || 1e-3; p[i] = Math.min(255, r / m * 255); p[i + 1] = Math.min(255, g / m * 255); p[i + 2] = Math.min(255, b / m * 255); p[i + 3] = m * 255; }
+  x.putImageData(id, 0, 0); return (o.core = c); }
 /* a half-size copy for small emblems, so a 208 px frame shrinks cleanly */
 function vfeSrc(o, dw) { if (dw < 120) { if (!o.mip) { const c = document.createElement("canvas"); c.width = c.height = 520; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(o.img, 0, 0, 520, 520); o.mip = c; } return [o.mip, 104]; } return [o.img, 208]; }
 /* one moment of the loop (the frames cross-faded; a still frame on weak devices), additive into x */
-function vfeDraw(x, o, t, dx, dy, dw, dh, al, still) { const [src, fw] = vfeSrc(o, Math.max(dw, dh)), N = 25; x.imageSmoothingQuality = "high";
+function vfeDraw(x, o, t, dx, dy, dw, dh, al, still, core) { const [src, fw] = core ? [vfeCore(o), 104] : vfeSrc(o, Math.max(dw, dh)), N = 25; x.imageSmoothingQuality = "high";
   if (still) { const i = 12; x.globalAlpha = al; x.drawImage(src, (i % 5) * fw + .5, Math.floor(i / 5) * fw + .5, fw - 1, fw - 1, dx, dy, dw, dh); return; }
   const fr = ((t / 8 * N) % N + N) % N, n = Math.floor(fr), k = fr - n, i0 = n, i1 = (n + 1) % N;
   if (k < .97) { x.globalAlpha = al * (1 - k); x.drawImage(src, (i0 % 5) * fw + .5, Math.floor(i0 / 5) * fw + .5, fw - 1, fw - 1, dx, dy, dw, dh); }
@@ -186,19 +193,19 @@ function vfeLoop(t) { VFE.raf = 0; if (!VFE.cv.size) return; const still = vfeSt
   if (VFE.cv.size && (anim || [...VFE.cv].some(c => c._vis && !c._dk))) VFE.raf = requestAnimationFrame(vfeLoop); }
 /* free an image a few seconds after nothing on screen uses it (the Locker backdrop and battle keep theirs alive while they draw) */
 setInterval(() => { try { const t = performance.now(); for (const [k, o] of VFE.im) { if (t - o.use < 6000) continue; let seen = false; for (const cv of VFE.cv) if (cv._vis && cv.dataset.vfem === k && cv.isConnected) { seen = true; break; } if (seen) { o.use = t; continue; }
-      try { if (o.img.getContext) o.img.width = o.img.height = 0; else o.img.src = ""; if (o.mip) o.mip.width = o.mip.height = 0; } catch (e) {} VFE.im.delete(k); VFE.st.frees++; } } catch (e) {} }, 2000);
+      try { if (o.img.getContext) o.img.width = o.img.height = 0; else o.img.src = ""; if (o.mip) o.mip.width = o.mip.height = 0; if (o.core) o.core.width = o.core.height = 0; } catch (e) {} VFE.im.delete(k); VFE.st.frees++; } } catch (e) {} }, 2000);
 setInterval(() => { try { vfeScan(); } catch (e) {} }, 700);
 /* a soft round copy of the loop, faded at its edges, for the backdrops (optionally with the ship cut out of it) */
 function vfeSoft(o, t, S, still, cut, slot, ck) { const B = VFE.bks || (VFE.bks = {}), c = B[slot || 0] || (B[slot || 0] = document.createElement("canvas")); if (c.width !== S) { c.width = c.height = S; c._k = ""; }
   /* the loop runs at half speed behind the ship: the soft copy is redrawn about eight times a second */ const kk = o.k + (ck || ""); if (c._k === kk && Math.abs(t - c._t) < (still ? 1e9 : .0625)) return c; c._k = kk; c._t = t; const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, S, S);
-  x.globalCompositeOperation = "lighter"; vfeDraw(x, o, t, 0, 0, S, S, 1, still); x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; const g = x.createRadialGradient(S / 2, S / 2, S * .16, S / 2, S / 2, S * .5); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.55, "rgba(0,0,0,.7)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.globalCompositeOperation = "lighter"; vfeDraw(x, o, t, 0, 0, S, S, 1, still, 1); x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; const g = x.createRadialGradient(S / 2, S / 2, S * .16, S / 2, S / 2, S * .5); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(.55, "rgba(0,0,0,.7)"); g.addColorStop(1, "rgba(0,0,0,0)");
   x.fillStyle = g; x.fillRect(0, 0, S, S); if (cut) { x.globalCompositeOperation = "destination-out"; cut(x); } x.globalCompositeOperation = "source-over"; return c; }
 const vfeMine8 = () => { try { const D = sfxMine(); return D && sfxTier(D) >= 8 ? D.a.k : null; } catch (e) { return null; } };
 /* the Locker: behind the turning flagship (drawn just before the studio's frame of the ship goes on the canvas) */
 function vfeLkHook(cv) { const x = cv.getContext("2d"); if (x.__vfe) return; x.__vfe = 1; const di = x.drawImage;
   x.drawImage = function (img) { try { const St = studio(); if (St && img === St.cv && arguments.length === 5) vfeLkBack(this, cv); } catch (e) { if (!(VF2.err & 2)) { VF2.err |= 2; console.warn("vfe locker", e); } } return di.apply(this, arguments); }; }
 function vfeLkBack(x, cv) { const k = vfeMine8(); if (!k) return; const o = vfeGet(k); if (!o) return; const t0 = performance.now(), W = cv.width, H = cv.height, R = Math.min(W * .5, H * .62), S = Math.min(384, Math.round(R * 2)), still = vfeStill();
-  const c = vfeSoft(o, t0 / 2000, S, still); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter"; x.globalAlpha = .17; x.drawImage(c, W / 2 - R, H * .5 - R, R * 2, R * 2); x.restore(); VFE.st.back = (VFE.st.back || 0) * .9 + (performance.now() - t0) * .1; }
+  const c = vfeSoft(o, t0 / 2000, S, still); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter"; x.globalAlpha = .07; x.drawImage(c, W / 2 - R, H * .5 - R, R * 2, R * 2); x.restore(); VFE.st.back = (VFE.st.back || 0) * .9 + (performance.now() - t0) * .1; }
 { const d0 = lkfsDraw; lkfsDraw = function (cv, t) { try { vfeLkHook(cv); } catch (e) {} return d0.apply(this, arguments); }; }
 /* the Flagship tab's hero: the picture is under the effects canvas, so the ship is cut out of the backdrop */
 { const f0 = fsFxFrame; fsFxFrame = function (cv, t) { const r = f0.apply(this, arguments); try { vfeHeroBack(cv); } catch (e) { if (!(VF2.err & 4)) { VF2.err |= 4; console.warn("vfe hero", e); } } return r; }; }
@@ -207,7 +214,7 @@ function vfeHeroBack(cv) { if (cv.closest("#bsdone")) return; const k = vfeMine8
   const cr = cv.getBoundingClientRect(), ir = im.getBoundingClientRect(), iw = im.naturalWidth, ih = im.naturalHeight, fit = getComputedStyle(im).objectFit, kk = fit === "contain" || fit === "scale-down" ? Math.min(ir.width / iw, ir.height / ih) : fit === "cover" ? Math.max(ir.width / iw, ir.height / ih) : 0;
   const dw = kk ? iw * kk : ir.width, dh = kk ? ih * kk : ir.height, cx = ir.left - cr.left + ir.width / 2, cy = ir.top - cr.top + ir.height / 2, R = Math.min(W * .5, H * .7), S = Math.min(384, Math.round(R * 2 * (cv.width / W))), sc = S / (R * 2);
   const c = vfeSoft(o, performance.now() / 2000, S, vfeStill(), q => { for (const [ox, oy] of [[0, 0], [-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]]) q.drawImage(im, (cx - dw / 2 - (cx - R) + ox) * sc, (cy - dh / 2 - (cy - R) + oy) * sc, dw * sc, dh * sc); }, 1, [cx, cy, dw, dh, R, im.src.length].map(v => Math.round(v)).join(","));
-  const x = cv.getContext("2d"), dpr = cv.width / W; x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = "destination-over"; x.globalAlpha = .3; x.drawImage(c, cx - R, cy - R, R * 2, R * 2); x.restore(); }
+  const x = cv.getContext("2d"), dpr = cv.width / W; x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = "destination-over"; x.globalAlpha = .08; x.drawImage(c, cx - R, cy - R, R * 2, R * 2); x.restore(); }
 /* battle: only the 8-piece entrance, behind the hull, rising and fading over about five seconds */
 { const b0 = sfxBat; sfxBat = function (ctx, e, x, y, L0, d, fade, face, pass, lo) { const r = b0.apply(this, arguments); if (pass === 0) try { vfeBat(ctx, e, x, y, L0, fade); } catch (er) { if (!(VF2.err & 8)) { VF2.err |= 8; console.warn("vfe bat", er); } } return r; }; }
 function vfeBat(ctx, e, x, y, L0, fade) { const D = e.sfx; if (!D || sfxTier(D) < 8 || e.sfxT0 == null || sfxQ() < 1) return; const k = (performance.now() - e.sfxT0) / 1000, dur = 5.6; if (k < 0 || k > dur) return; const o = vfeGet(D.a.k); if (!o) return;
