@@ -24,9 +24,11 @@
 const VF = { off: false, tFix: null /* a frozen moment, for checking the art */, sh: {}, tint: new Map(), ag: new Map(), tex: {}, bn: 0, bt: 0, n: 0, err: 0, bat: 0,
   stat: { lk: 0, bat: 0, hero: 0, inst: 0, tintMs: 0, loads: [], bytes: 0 } };
 /* the sheets: file, size, 4 x 4 frames; base = where a frame's foot is (0 top, 1 bottom); bp = black point (drops the video's haze) */
-const VF_SH = { flame: { f: "fx_flame", w: 1024, h: 820, base: .79, bp: .03, fps: 4.2, g: 1 }, frost: { f: "fx_frost", w: 1024, h: 1024, base: .5, bp: .03, fps: 9 },
-  smoke: { f: "fx_smoke", w: 1024, h: 1024, base: .86, bp: .03, fps: 3.6, g: 2 }, arc: { f: "fx_arc", w: 1024, h: 408, base: .5, bp: .1, fps: 10, g: 1.4 },
-  sand: { f: "fx_sand", w: 1024, h: 916, base: .5, bp: .05, fps: 4, g: 2.2 }, holo: { f: "fx_holo", w: 616, h: 1024, base: .5, bp: .035, fps: 3, mask: 1, g: 3.4 } };
+const VF_SH = { flame: { f: "fx_flame", w: 1024, h: 820, base: .79, bp: .03, fps: 4.2, g: 1 }, frost: { f: "fx_frost", w: 1024, h: 1024, base: .5, bp: .06, fps: 9, g: 1.7 },
+  smoke: { f: "fx_smoke", w: 1024, h: 1024, base: .86, bp: .03, fps: 3.6, g: 2 }, arc: { f: "fx_arc", w: 1024, h: 408, base: .5, bp: .1, fps: 10, g: 2.4 },
+  sand: { f: "fx_sand", w: 1024, h: 916, base: .5, bp: .05, fps: 4, g: 3 }, holo: { f: "fx_holo", w: 616, h: 1024, base: .5, bp: .035, fps: 3, mask: 1, g: 5 } };
+/* where each smoke frame's lowest wisp is (px of 256), so a wisp starts right on the edge */
+const VF_SMB = [250, 248, 240, 238, 236, 236, 234, 227, 221, 213, 209, 207, 205, 194, 191, 177];
 const VF_FAMS = ["flame", "frost", "smoke", "arc", "sand", "holo"];
 const VF_BYFAM = { flame: "flame", magma: "flame", frost: "frost", smoke: "smoke", arc: "arc", sand: "sand", holo: "holo" };
 /* signature kinds the owner named: pirates spark, pyramids pour sand, the Cube and Continuum show holo panels, Kraken and Nyx veils smoke, coronas burn */
@@ -45,7 +47,11 @@ function vfSheet(f) { let o = VF.sh[f]; if (o) return o.ok ? o : null; const M =
 const vfReady = f => !!(VF.sh[f] && VF.sh[f].ok);
 
 /* ---------- the tint: once per sheet, palette and mip level; luminance kept, cores keep their light, capped below white ---------- */
-function vfPal(S2, v) { const a = S2.v1, b = S2.v2, c = S2.v3; if (!v) return [a, b, c]; if (v === 2) return [b, c, c]; const m = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; return [m(a, b, .4), m(b, c, .25), m(c, b, .3)]; }
+/* sand stays glittering gold: the sheet's own gold, shifted toward the set's warmest, most saturated colour (a little when that colour is pale) */
+function vfSandPal(S2) { let best = null, bs = -1; for (const q of [S2.v1, S2.v2, S2.v3]) { const mx = Math.max(q[0], q[1], q[2]), mn = Math.min(q[0], q[1], q[2]), sat = mx > 0 ? (mx - mn) / mx : 0, warm = q[0] - q[2], sc = sat + warm * .4; if (sc > bs) { bs = sc; best = [q, sat, warm]; } }
+  const [q, sat, warm] = best, k = sat > .35 && warm > -.1 ? .3 : .1, mx = Math.max(q[0], q[1], q[2]) || 1, hq = [q[0] / mx, q[1] / mx, q[2] / mx], m = (g, kk) => { const gm = Math.max(g[0], g[1], g[2]); return [g[0] + (hq[0] * gm - g[0]) * kk, g[1] + (hq[1] * gm - g[1]) * kk, g[2] + (hq[2] * gm - g[2]) * kk]; };
+  return [m([.62, .36, .1], k), m([.96, .7, .28], k), m([1, .88, .56], k * .6)]; }
+function vfPal(S2, v) { const a = S2.v1, b = S2.v2, c = S2.v3; if (!v) return [a, b, c]; if (v === 3) return vfSandPal(S2); if (v === 2) return [b, c, c]; const m = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; return [m(a, b, .4), m(b, c, .25), m(c, b, .3)]; }
 function vfTint(f, S2, v, lvl) { const key = f + "|" + S2.k + "|" + v + "|" + lvl; let T = VF.tint.get(key); if (T) { VF.tint.delete(key); VF.tint.set(key, T); return T; }
   const sh = vfSheet(f); if (!sh) return null; const now = performance.now(); if (now - VF.bt > 40) { VF.bt = now; VF.bn = 0; } if (VF.bn >= 1) return null; VF.bn++;
   const M = sh.M, W = Math.max(64, M.w >> lvl), H = Math.max(64, M.h >> lvl), c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true });
@@ -69,14 +75,17 @@ function vfArtGeo(art) { if (!art) return null; const w = art.naturalWidth || ar
   const cov = new Float32Array(W * H), lum = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const a = d[i * 4 + 3] / 255, t = Math.min(1, Math.max(0, (a - .42) / .44)); cov[i] = t * t * (3 - 2 * t); lum[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; }
   const top = [], bot = []; let x0 = -1, x1 = -1;
   for (let xx = 0; xx < W; xx++) { let t = -1, b = -1; for (let y = 0; y < H; y++) if (cov[y * W + xx] > .5) { if (t < 0) t = y; b = y; } top.push(t); bot.push(b); if (t >= 0) { if (x0 < 0) x0 = xx; x1 = xx; } }
-  if (x0 < 0 || x1 - x0 < 8) return null; const env = (arr, up) => { const pts = []; const N = 30;
+  if (x0 < 0 || x1 - x0 < 8) return null;
+  /* thin spikes (masts, antennae) leave the outline: a column may rise at most 2 px above the median of its 15 neighbours */
+  const desp = (arr, up) => arr.map((v, i) => { if (v < 0) return v; const w = []; for (let j = -7; j <= 7; j++) { const q = arr[i + j]; if (q >= 0) w.push(q); } w.sort((a, b) => a - b); const md = w[w.length >> 1]; return up ? Math.max(v, md - 2) : Math.min(v, md + 2); });
+  const topD = desp(top, true), botD = desp(bot, false); const env = (arr, up) => { const pts = []; const N = 30;
     for (let k = 0; k < N; k++) { const fx = x0 + 2 + (x1 - x0 - 4) * k / (N - 1); let s = 0, n = 0; for (let j = -3; j <= 3; j++) { const xi = Math.round(fx) + j; if (xi >= 0 && xi < W && arr[xi] >= 0) { s += arr[xi]; n++; } } pts.push([fx / W * 2 - 1, (n ? s / n : H / 2) / H - .5]); }
     for (let k = 0; k < N; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(N - 1, k + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; let nx = ty / l, ny = -tx / l; if (!up) { nx = -nx; ny = -ny; } pts[k].push(nx, ny); } return pts; };
   const hot = []; for (let y = 3; y < H - 3; y += 2) for (let xx = 3; xx < W - 3; xx += 2) { const i = y * W + xx; if (cov[i] < .95 || cov[i - 3] < .9 || cov[i + 3] < .9 || cov[i - 3 * W] < .9 || cov[i + 3 * W] < .9) continue; hot.push([lum[i], xx, y]); }
   hot.sort((a, b) => b[0] - a[0]); const hs = []; for (const q of hot) { if (hs.length >= 28) break; if (hs.some(r => Math.abs(r[0] - q[1]) + Math.abs(r[1] - q[2]) < 9)) continue; hs.push([q[1], q[2]]); }
   const H2 = hs.map(q => [q[0] / W * 2 - 1, q[1] / H - .5]); let eng = Array.isArray(art.thr) && art.thr.length ? art.thr.map(e => [e[0], e[1]]) : null;
   if (!eng) { let s = 0, n = 0; for (let y = 0; y < H; y++) if (cov[y * W + x0 + 1] > .5) { s += y; n++; } eng = [[(x0 + 2) / W * 2 - 1, (n ? s / n : H / 2) / H - .5]]; }
-  g = { vk, top: env(top, true), bot: env(bot, false), hot: H2, eng: eng.slice(0, 3) }; c.width = c.height = 0; if (VF.ag.size > 12) VF.ag.delete(VF.ag.keys().next().value); VF.ag.set(art, g); return g; }
+  g = { vk, top: env(topD, true), bot: env(botD, false), hot: H2, eng: eng.slice(0, 3) }; c.width = c.height = 0; if (VF.ag.size > 12) VF.ag.delete(VF.ag.keys().next().value); VF.ag.set(art, g); return g; }
 /* that silhouette in the canvas' units for one draw: picture centre (cx, cy), half length L, facing */
 function vfPicGeo(g, cx, cy, L, face) { const map = e => e.map(p => [cx + face * p[0] * L, cy + p[1] * L, face * p[2], p[3]]);
   return { top: map(g.top), bot: map(g.bot), hotN: g.hot.length, hot: i => { const p = g.hot[i % g.hot.length]; return p ? [cx + face * p[0] * L, cy + p[1] * L] : null; },
@@ -100,7 +109,8 @@ function vfLkGeo(L, St, W, H, Gm) { const V = vfLkVerts(L); if (!V.m) return nul
     const dx = px - Gm.cx, dy = py - Gm.cy, t = dx * ax + dy * ay, o = dx * nx + dy * ny, b = Math.floor((t / tmax * .5 + .5) * NB); if (b < 0 || b >= NB) continue; if (o > tb[b]) tb[b] = o; if (o < bb[b]) bb[b] = o; }
   let b0 = 0, b1 = NB - 1; while (b0 < NB && tb[b0] < -1e8) b0++; while (b1 > b0 && tb[b1] < -1e8) b1--; if (b1 - b0 < 3) return null;
   const env = (arr, up) => { const r = []; for (let b = b0; b <= b1; b++) { let v = arr[b]; if (Math.abs(v) > 1e8) { let a = b - 1, c = b + 1; while (a > b0 && Math.abs(arr[a]) > 1e8) a--; while (c < b1 && Math.abs(arr[c]) > 1e8) c++; v = (arr[a] + arr[c]) / 2; } r.push(v); }
-    const s = r.map((v, i) => (r[Math.max(0, i - 1)] + 2 * v + r[Math.min(r.length - 1, i + 1)]) / 4), out = [];
+    const tol = Gm.Lt * .03, r2 = r.map((v, i) => { const w = r.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b), md = w[w.length >> 1]; return up ? Math.min(v, md + tol) : Math.max(v, md - tol); });
+    const s = r2.map((v, i) => (r2[Math.max(0, i - 1)] + 2 * v + r2[Math.min(r2.length - 1, i + 1)]) / 4), out = [];
     for (let i = 0; i < s.length; i++) { const t = ((b0 + i + .5) / NB * 2 - 1) * tmax, X = Gm.cx + ax * t + nx * s[i], Y = Gm.cy + ay * t + ny * s[i]; out.push([X, Y]); }
     for (let i = 0; i < out.length; i++) { const a = out[Math.max(0, i - 1)], c = out[Math.min(out.length - 1, i + 1)], tx = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tx, ty) || 1; let qx = ty / l, qy = -tx / l; if ((qx * nx + qy * ny > 0) !== up) { qx = -qx; qy = -qy; } out[i].push(qx, qy); } return out; };
   const eng = []; const se = L.ship.matrixWorld.elements, E = L.ship.userData.eng || [];
@@ -117,7 +127,7 @@ function vfBlit(ctx, m0, T, fr, loop, x, y, ang, w, h, ay, al, flip) { if (al <=
   if (k > .03 && i1 !== i0) { ctx.globalAlpha = Math.min(1, al * k); ctx.drawImage(T.c, (i1 & 3) * fw, (i1 >> 2) * fh, fw, fh, -w / 2, -h * ay, w, h); } VF.n++; }
 const vfAng = (dx, dy) => Math.atan2(dx, -dy);
 /* the budget per place: [flames, wake, frost, smoke, arcs, sand, holo] */
-const VF_N = { lk: [8, 3, 4, 5, 2, 3, 4], hero: [7, 2, 3, 3, 1, 3, 3], bat: [4, 1, 2, 2, 1, 2, 1] };
+const VF_N = { lk: [8, 3, 6, 5, 2, 3, 4], hero: [7, 2, 4, 3, 1, 3, 3], bat: [4, 1, 2, 2, 1, 2, 1] };
 function vfLayer(ctx, o, D, G2, mode, ds, fade) { const fams = vfFams(D); if (!fams.length || !G2) return; const now = VF.tFix != null ? VF.tFix : performance.now() / 1000, B = VF_N[mode], tier = sfxTier(D), L = G2.L, st = o.vf || (o.vf = { k: "", I: [], nx: {}, bq: 0 });
   if (st.k !== D.key) { st.k = D.key; st.I.length = 0; st.nx = {}; st.pre = 1; if (tier >= 8 && mode !== "bat") st.bq = now + .5; }
   let m0; try { m0 = ctx.getTransform(); } catch (e) { return; } ctx.save(); ctx.globalCompositeOperation = "lighter"; const up = G2.up;
@@ -128,36 +138,38 @@ function vfLayer(ctx, o, D, G2, mode, ds, fade) { const fams = vfFams(D); if (!f
         vfBlit(ctx, m0, (i % 3 === 1 && Tb) ? Tb : Ta, fr, true, p[0] - p[2] * L * .012, p[1] - p[3] * L * .012, vfAng(dx, dy), w * z, h * z, M.base, a, i % 2 === 1); }
       if (tier >= 6) { const ne = Math.min(B[1], G2.eng.length); for (let j = 0; j < ne; j++) { const e = G2.eng[j], ww = L * (tier >= 8 ? .2 : .16), hh = L * (tier >= 8 ? .42 : .3), fl = .55 + .12 * Math.sin(now * 7.3 + j * 1.7) + .06 * Math.sin(now * 17 + j);
           vfBlit(ctx, m0, Ta, now * M.fps * 1.3 + j * 5, true, e[0] + G2.aft[0] * L * .02, e[1] + G2.aft[1] * L * .02, vfAng(G2.aft[0], G2.aft[1]), ww, hh, M.base, fl * fade * wt, j % 2 === 1); } } }
-    else if (f === "frost") { const T = vfAtlas(f, S2, 0, L * .3 * ds); if (!T) continue; const I = st.I, mx = Math.max(1, Math.round(B[2] * wt));
+    else if (f === "frost") { const T = vfAtlas(f, S2, 0, L * .45 * ds); if (!T) continue; const I = st.I, mx = Math.max(1, Math.round(B[2] * wt));
       let act = 0; for (const c of I) if (c.f === f) act++;
-      for (let q = st.pre ? mx - act : 1; q > 0 && act < mx && (st.pre || now >= (st.nx[f] || 0)); q--, act++) { st.nx[f] = now + (mode === "bat" ? 2.2 : 1.1) + vfRnd() * (mode === "bat" ? 1.6 : 1); I.push({ f, t0: now, s: .06 + vfRnd() * .88, e: vfRnd() < .62 ? 0 : 1, z: .2 + vfRnd() * .08, r: vfRnd() * 6.283, rs: (vfRnd() - .5) * .1 }); }
-      if (st.bq && now >= st.bq) { st.bq = 0; vfBurst(st, 7, .32, now); }
-      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, life = c.big ? 5.4 : 5.6; if (age < 0) continue; if (age > life) { I.splice(i, 1); continue; }
-        const g = c.e ? G2.bot : G2.top, p = c.hit ? [c.x, c.y, 0, 0] : vfEnv(g, c.s), out = c.hit ? 0 : L * (.015 + c.z * .12), fr = age / 1.7 * 15, a = (age < 3.9 ? 1 : 1 - (age - 3.9) / (life - 3.9)) * .82 * fade * wt, zz = L * c.z;
+      for (let q = st.pre ? mx - act : 1; q > 0 && act < mx && (st.pre || now >= (st.nx[f] || 0)); q--, act++) { st.nx[f] = now + (mode === "bat" ? 2.2 : .75) + vfRnd() * (mode === "bat" ? 1.6 : .6); I.push({ f, t0: now, s: .06 + vfRnd() * .88, e: vfRnd() < .62 ? 0 : 1, z: (mode === "bat" ? .3 : .36) + vfRnd() * .1, r: vfRnd() * 6.283, rs: (vfRnd() - .5) * .1 }); }
+      if (st.bq && now >= st.bq) { st.bq = 0; vfBurst(st, 7, .5, now); }
+      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, life = c.big ? 6.6 : 7.2; if (age < 0) continue; if (age > life) { I.splice(i, 1); continue; }
+        const g = c.e ? G2.bot : G2.top, p = c.hit ? [c.x, c.y, 0, 0] : vfEnv(g, c.s), out = c.hit ? 0 : L * (.01 + c.z * .04), fr = age / 2.6 * 15, a = (age < life - 1.5 ? 1 : 1 - (age - life + 1.5) / 1.5) * .95 * fade * wt, zz = L * c.z;
         vfBlit(ctx, m0, T, fr, false, p[0] + p[2] * out, p[1] + p[3] * out, c.r + c.rs * age, zz, zz, .5, a, false); } }
     else if (f === "smoke") { const Ta = vfAtlas(f, S2, 0, L * .34 * ds), Tb = vfAtlas(f, S2, 1, L * .34 * ds); if (!Ta) continue; const I = st.I, mx = Math.max(1, Math.round(B[3] * wt)); let act = 0; for (const c of I) if (c.f === f) act++;
       for (let q = st.pre ? mx - act : 1; q > 0 && act < mx && (st.pre || now >= (st.nx[f] || 0)); q--, act++) { st.nx[f] = now + (mode === "bat" ? 1.9 : .85) + vfRnd() * .8; I.push({ f, t0: now, s: vfRnd() < .2 ? (vfRnd() < .5 ? .04 : .96) : .12 + vfRnd() * .76, z: .3 + vfRnd() * .08, v: vfRnd() < .4 ? 1 : 0, fl: vfRnd() < .5 }); }
-      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, life = 4.6; if (age > life) { I.splice(i, 1); continue; } const p = vfEnv(G2.top, c.s), u = age / life;
-        const X = p[0] + up[0] * age * L * .065 + G2.aft[0] * age * L * .05, Y = p[1] + up[1] * age * L * .065 + G2.aft[1] * age * L * .05, a = Math.pow(Math.sin(Math.PI * u), .8) * .72 * fade * wt;
-        vfBlit(ctx, m0, c.v && Tb ? Tb : Ta, 2 + u * 13, false, X, Y, vfAng(p[2] * .3 + up[0] * .7, p[3] * .3 + up[1] * .7), L * c.z, L * c.z, M.base, a, c.fl); } }
+      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, life = 4.6; if (age > life) { I.splice(i, 1); continue; } const p = vfEnv(G2.top, c.s), u = age / life, dr = Math.max(0, age - .6), fi = Math.min(15, Math.floor(2 + u * 13));
+        const X = p[0] - p[2] * L * .012 + up[0] * dr * L * .06 + G2.aft[0] * dr * L * .045, Y = p[1] - p[3] * L * .012 + up[1] * dr * L * .06 + G2.aft[1] * dr * L * .045, a = Math.pow(Math.sin(Math.PI * u), .8) * .72 * fade * wt;
+        vfBlit(ctx, m0, c.v && Tb ? Tb : Ta, 2 + u * 13, false, X, Y, vfAng(p[2] * .3 + up[0] * .7, p[3] * .3 + up[1] * .7), L * c.z, L * c.z, VF_SMB[fi] / 256, a, c.fl); } }
     else if (f === "arc") { const I = st.I, mx = Math.max(1, Math.round(B[4] * wt)); let act = 0; for (const c of I) if (c.f === f) act++; const T = vfAtlas(f, S2, 0, L * .6 * ds); if (!T) continue;
       for (let q = st.pre ? mx - act : 1; q > 0 && act < mx && (st.pre || now >= (st.nx[f] || 0)); q--, act++) { st.nx[f] = now + (mode === "bat" ? 1.3 : .55) + vfRnd() * (mode === "bat" ? 1.6 : 1.2); let c = null;
         if (vfRnd() < .4) { const s = .1 + vfRnd() * .6; c = { f, t0: now, rim: vfRnd() < .7 ? 0 : 1, s, s2: s + .14 + vfRnd() * .18 }; }
         else for (let k = 0; k < 24 && G2.hotN; k++) { const ia = (vfRnd() * G2.hotN) | 0, ib = (vfRnd() * G2.hotN) | 0, A0 = G2.hot(ia), B0 = G2.hot(ib); if (!A0 || !B0) continue; const d = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]); if (d > L * .18 && d < L * .75) { c = { f, t0: now, ia, ib }; break; } }
         if (c) { c.fr0 = 2 + ((vfRnd() * 8) | 0); c.fl = vfRnd() < .5; I.push(c); } }
-      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, dur = 7 / M.fps; if (age > dur) { I.splice(i, 1); continue; }
+      for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, dur = 1.1; if (age > dur) { I.splice(i, 1); continue; }
         let A0, B0; if (c.ia != null) { A0 = G2.hot(c.ia); B0 = G2.hot(c.ib); } else { const g = c.rim ? G2.bot : G2.top; A0 = vfEnv(g, c.s); B0 = vfEnv(g, c.s2); } if (!A0 || !B0) continue;
-        const dx = B0[0] - A0[0], dy = B0[1] - A0[1], d = Math.hypot(dx, dy); if (d < 2) continue; const k = age / dur, a = (k < .15 ? k / .15 : k > .7 ? (1 - k) / .3 : 1) * .82 * fade * wt, w = d * 256 / 198, hh = w * .4 * .8;
+        const dx = B0[0] - A0[0], dy = B0[1] - A0[1], d = Math.hypot(dx, dy); if (d < 2) continue; const k = age / dur, a = (k < .1 ? k / .1 : k > .75 ? (1 - k) / .25 : 1) * .95 * fade * wt, w = d * 256 / 198, hh = w * .4 * 1.15;
         vfBlit(ctx, m0, T, c.fr0 + age * M.fps, true, (A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2, Math.atan2(dy, dx), w, hh, .5, a, c.fl); } }
-    else if (f === "sand") { const n = Math.max(1, Math.round(B[5] * wt)), w = L * (mode === "bat" ? .38 : .32), hh = w * 2.1, T = vfAtlas(f, S2, 2, w * ds); if (!T) continue; const ax = G2.ax;
-      for (let j = 0; j < n; j++) { const th = now * .32 + j * 6.283 / n + ascR(j, 84, S2.h), u = ((now * .045 + j / n + ascR(j, 85, S2.h)) % 1), along = (u * 1.1 - .55) * L, off = Math.cos(th) * L * .26, dep = Math.sin(th);
-        const X = G2.c[0] + ax[0] * along + up[0] * off, Y = G2.c[1] + ax[1] * along + up[1] * off, a = (.55 + .35 * Math.max(0, dep)) * Math.sin(Math.PI * u) * fade * wt;
+    else if (f === "sand") { const n = Math.max(1, Math.round(B[5] * wt)), ax = G2.ax, hh = L * (mode === "bat" ? .8 : .7);
+      for (let j = 0; j < n; j++) { const th = now * .32 + j * 6.283 / n + ascR(j, 84, S2.h), u = ((now * .045 + j / n + ascR(j, 85, S2.h)) % 1), sE = .18 + u * .64, pt = vfEnv(G2.top, sE), pb = vfEnv(G2.bot, sE);
+        /* round the long axis just outside the hull: the mid line between its upper and lower outline, the radius half the hull's depth there */
+        const mx = (pt[0] + pb[0]) / 2, my = (pt[1] + pb[1]) / 2, R0 = Math.hypot(pt[0] - pb[0], pt[1] - pb[1]) / 2 + L * .05, off = Math.cos(th) * R0, dep = Math.sin(th), w = Math.max(L * .2, R0 * 1.1), T = vfAtlas(f, S2, 3, w * ds); if (!T) break;
+        const X = mx + up[0] * off, Y = my + up[1] * off, a = (dep > 0 ? .55 + .45 * dep : .3) * Math.sin(Math.PI * u) * fade * wt;
         vfBlit(ctx, m0, T, now * M.fps + j * 5.3, true, X, Y, vfAng(ax[0], ax[1]), w, hh, .5, a, (j % 2 === 1) !== (dep < 0)); } }
     else if (f === "holo") { const T = vfAtlas(f, S2, 0, L * .2 * ds); if (!T) continue; const I = st.I, mx = Math.max(1, Math.round(B[6] * wt)); let act = 0; for (const c of I) if (c.f === f) act++;
       for (let q = st.pre ? mx - act : 1; q > 0 && act < mx && (st.pre || now >= (st.nx[f] || 0)); q--, act++) { st.nx[f] = now + (mode === "bat" ? 2.4 : .8) + vfRnd() * .8; I.push({ f, t0: now, s: .12 + vfRnd() * .76, e: vfRnd() < .65 ? 0 : 1, o: .1 + vfRnd() * .14, z: .22 + vfRnd() * .06, fr0: 5 + vfRnd() * 4, r: (vfRnd() - .5) * .2, sd: (vfRnd() * 1e4) | 0 }); }
       for (let i = I.length - 1; i >= 0; i--) { const c = I[i]; if (c.f !== f) continue; const age = now - c.t0, life = 2.9; if (age > life) { I.splice(i, 1); continue; } const p = vfEnv(c.e ? G2.bot : G2.top, c.s), w = L * c.z, hh = w * M.h / M.w;
         let a = 1; if (age < .5) { const q = Math.floor(age * 16); a = [0, .55, .15, .8, .35, 1, .7, 1][q % 8] * (age / .5 * .5 + .5); } else if (age > life - .6) a = (life - age) / .6 * (Math.floor(age * 18 + c.sd) % 5 === 0 ? .4 : 1);
-        const fr = c.fr0 + Math.min(age * M.fps, 13 - c.fr0); vfBlit(ctx, m0, T, Math.min(12.9, fr), false, p[0] + p[2] * L * c.o, p[1] + p[3] * L * c.o, c.r, w, hh, .5, a * .9 * fade * wt, false); } } }
+        const fr = c.fr0 + Math.min(age * M.fps, 13 - c.fr0); vfBlit(ctx, m0, T, Math.min(12.9, fr), false, p[0] + p[2] * L * c.o, p[1] + p[3] * L * c.o, c.r, w, hh, .5, a * fade * wt, false); } } }
   if (st.pre && st.I.length) { st.pre = 0; const n0 = st.I.length; for (let i = 0; i < n0; i++) st.I[i].t0 -= 1.2 + i * .9; }
   ctx.restore(); VF.stat.inst = VF.n; VF.n = 0; }
 /* a crystallize burst: crystals round the whole rim at once, staggered a little */
@@ -205,14 +217,14 @@ vec3 surf(float z, float ph, float k) { float r = sqrt(max(0., 1. - z * z)); ret
 void main() { float i = aI.x, n = aI.y, sd = aI.z, f = 0., a = 0., w = .3, h = .3, ay = .5, rot = 0.; vec3 P = vec3(0.), U = vec3(0., 1., 0.); float al = 0.;
   if (uFam < .5) { if (aI.w < .5) { float z = mix(-.78, .78, (i + .5) / n) + (hs(sd) - .5) * .05; P = vec3(0., uHull.y * sqrt(max(0., 1. - z * z)) * .82, z); w = .34 * (.85 + .3 * hs(sd + 1.)); h = w * .8; ay = .79; f = uT * 4.2 * (.85 + .3 * hs(sd + 2.)) + hs(sd + 3.) * 16.; a = .65 + .15 * sin(uT * .9 + i * 2.1); }
     else { P = vec3((hs(sd) - .5) * uHull.x * .6, 0., -.98); U = vec3(0., 0., -1.); w = uTier >= 8. ? .2 : .16; h = uTier >= 8. ? .42 : .3; ay = .79; f = uT * 5.5 + i * 5.; a = .55 + .12 * sin(uT * 7.3 + i * 1.7); } }
-  else if (uFam < 1.5) { float C = 5.6, ph = uT / C + sd, c = floor(ph), age = fract(ph) * C; P = surf(hs(c + sd * 7.) * 1.6 - .8, mix(-.3, 3.45, hs(c * 1.3 + sd)), 1.08); w = h = .24; f = min(15., age / 1.7 * 15.); a = (age < 3.9 ? 1. : max(0., 1. - (age - 3.9) / 1.4)) * .85; rot = hs(c + 2.) * TAU + age * .05; }
+  else if (uFam < 1.5) { float C = 5.6, ph = uT / C + sd, c = floor(ph), age = fract(ph) * C; P = surf(hs(c + sd * 7.) * 1.6 - .8, mix(-.3, 3.45, hs(c * 1.3 + sd)), 1.08); w = h = .4; f = min(15., age / 2.6 * 15.); a = (age < 3.9 ? 1. : max(0., 1. - (age - 3.9) / 1.4)) * .85; rot = hs(c + 2.) * TAU + age * .05; }
   else if (uFam < 2.5) { float C = 4.6, ph = uT / C + sd, c = floor(ph), age = fract(ph) * C, z = hs(c + sd * 5.) * 1.5 - .75; P = vec3(0., uHull.y * sqrt(max(0., 1. - z * z)) * .8, z) + vec3(0., age * .1, -age * .05); w = h = .32; ay = .95; f = 2. + age / C * 13.; a = pow(sin(3.1416 * age / C), .8) * .72; }
   else if (uFam < 3.5) { float C = 1.6 + hs(sd) * 1.4, ph = uT / C + sd, c = floor(ph), age = fract(ph) * C; vec3 A0 = surf(hs(c + sd) * 1.6 - .8, mix(0., 3.14, hs(c * 1.7 + sd)), 1.02), B0 = surf(hs(c + sd + 9.) * 1.6 - .8, mix(0., 3.14, hs(c * 2.1 + sd)), 1.02);
-    P = (A0 + B0) * .5; U = B0 - A0; w = length(U) * 1.29; h = w * .32; f = 2. + floor(hs(c + 4.) * 8.) + age * 14.; float k = age / .36; a = age < .36 ? (k < .15 ? k / .15 : k > .7 ? (1. - k) / .3 : 1.) * .85 : 0.; al = 1.; }
+    P = (A0 + B0) * .5; U = B0 - A0; w = length(U) * 1.29; h = w * .46; f = 2. + floor(hs(c + 4.) * 8.) + age * 10.; float k = age / 1.1; a = age < 1.1 ? (k < .1 ? k / .1 : k > .75 ? (1. - k) / .25 : 1.) * .9 : 0.; al = 1.; }
   else if (uFam < 4.5) { float th = uT * .32 + i * TAU / n + sd, u = fract(uT * .045 + i / n + sd); P = vec3(cos(th) * (uHull.x + .22), sin(th) * (uHull.y + .3), u * 1.5 - .75); U = vec3(0., 0., 1.); w = .34; h = .72; f = uT * 4. + i * 5.3; a = (.4 + .3 * max(0., cos(th))) * sin(3.1416 * u); }
   else { float C = 3.4, ph = uT / C + sd, c = floor(ph), age = fract(ph) * C; P = surf(hs(c + sd) * 1.5 - .75, mix(.2, 2.9, hs(c * 1.9 + sd)), 1.28); w = .17; h = w * uAsp.y; f = 5. + hs(c + 3.) * 4. + min(age * 3., 4.); a = age < .5 ? fract(sin(floor(age * 16.) * 7.1 + sd) * 91.3) * (.5 + age) : age > 2.6 ? 0. : age > 2. ? (2.6 - age) / .6 : 1.; a *= .9; }
   vec4 c0 = modelViewMatrix * vec4(P, 1.); vec2 u2 = (modelViewMatrix * vec4(U, 0.)).xy; float sc = length((modelViewMatrix * vec4(1., 0., 0., 0.)).xyz);
-  if (al > .5) { float L = length(u2); vec2 r2 = L > 1e-5 ? u2 / L : vec2(1., 0.); w = L / max(sc, 1e-5) * 1.29; h = w * .32; u2 = vec2(-r2.y, r2.x); } else { float L = length(u2); u2 = L > 1e-5 ? u2 / L : vec2(0., 1.); }
+  if (al > .5) { float L = length(u2); vec2 r2 = L > 1e-5 ? u2 / L : vec2(1., 0.); w = L / max(sc, 1e-5) * 1.29; h = w * .46; u2 = vec2(-r2.y, r2.x); } else { float L = length(u2); u2 = L > 1e-5 ? u2 / L : vec2(0., 1.); }
   if (rot != 0.) { float cr = cos(rot), sr = sin(rot); u2 = vec2(u2.x * cr - u2.y * sr, u2.x * sr + u2.y * cr); }
   vec2 r2 = vec2(u2.y, -u2.x); c0.xy += (r2 * corner.x * w + u2 * (corner.y - ay) * h) * sc;
   vUv = vec2(corner.x + .5, corner.y); vF = f; vA = clamp(a, 0., 1.) * uFade; gl_Position = projectionMatrix * c0; }`;
@@ -228,7 +240,7 @@ function vfMapGeo(f, tier) { const k = f + (tier >= 6 ? "w" : ""), C = VF.mg || 
   for (let i = 0; i < tot; i++) { const w = i >= n ? 1 : 0, j = w ? i - n : i; a.set([j, w ? nw : n, (i * .618 + .13) % 1 * 10, w], i * 4); } g.setAttribute("aI", new TH.InstancedBufferAttribute(a, 4)); g.instanceCount = tot; return (C[k] = g); }
 function vfMapAdd(grp) { const o = grp && grp.userData.mfx; if (!o || !vfOn() || o.tier < 4 || o.q < 2) return; const fams = vfFams(o.D); if (!fams.length) return; o.vf = [];
   for (const [f, S2, wt] of fams) { vfSheet(f); const M = VF_SH[f], u = { uMap: { value: null }, uT: { value: 0 }, uFade: { value: 1 }, uFam: { value: VF_FAMS.indexOf(f) }, uTier: { value: o.tier }, uHull: { value: new TH.Vector3().fromArray(o.hull) },
-      uAsp: { value: new TH.Vector2(1, M.h / M.w) }, uC1: { value: new TH.Vector3().fromArray(f === "sand" ? S2.v2 : S2.v1) }, uC2: { value: new TH.Vector3().fromArray(f === "sand" ? S2.v3 : S2.v2) }, uC3: { value: new TH.Vector3().fromArray(S2.v3) }, uBp: { value: M.bp }, uLoop: { value: f === "frost" || f === "smoke" || f === "holo" ? 0 : 1 }, uMask: { value: M.mask ? 1 : 0 }, uG: { value: M.g || 1 } };
+      uAsp: { value: new TH.Vector2(1, M.h / M.w) }, uC1: { value: new TH.Vector3().fromArray(vfPal(S2, f === "sand" ? 3 : 0)[0]) }, uC2: { value: new TH.Vector3().fromArray(vfPal(S2, f === "sand" ? 3 : 0)[1]) }, uC3: { value: new TH.Vector3().fromArray(vfPal(S2, f === "sand" ? 3 : 0)[2]) }, uBp: { value: M.bp }, uLoop: { value: f === "frost" || f === "smoke" || f === "holo" ? 0 : 1 }, uMask: { value: M.mask ? 1 : 0 }, uG: { value: M.g || 1 } };
     const m = new TH.ShaderMaterial({ uniforms: u, vertexShader: VF_VS, fragmentShader: VF_FS, transparent: true, depthWrite: false, depthTest: true, blending: TH.CustomBlending, blendEquation: TH.AddEquation, blendSrc: TH.OneFactor, blendDst: TH.OneFactor, side: TH.DoubleSide });
     const me = new TH.Mesh(vfMapGeo(f, o.tier), m); me.frustumCulled = false; me.matrixAutoUpdate = false; me.renderOrder = 14; me.userData.grp = grp; me.visible = false; const s0 = o.s0, wk = wt;
     me.onBeforeRender = () => { const t = vfTex(f); if (!t) { u.uFade.value = 0; return; } u.uMap.value = t; mfxPlace(me, s0, (o.grp.userData.fz || 1) * FLAG_K * (o.Lm || 1)); u.uT.value = ascNow() % 1800; u.uFade.value = s0.dead ? 0 : o.fade * wk * (o.vfK || 1); };
