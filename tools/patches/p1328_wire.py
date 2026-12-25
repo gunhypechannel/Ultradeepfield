@@ -1,7 +1,7 @@
 """v1328 the Titans drawn large again (owner: "Also now the titans are tiny, vorkah should be the rest"). bt3_titan.js: v1325b capped each
 Titan's picture box (2L x L) to the field, but a Titan fills only part of its box (Vorakh about a fifth of its width), so they came out small
-and the tall ones tiny. The cap is now on the visible model (box x its fill): in portrait the full width and 45% of the field's height, on a
-wide screen 40% of the width and 88% of the height; each Titan stands in its own half and the fleet's rows keep clear of it."""
+and the tall ones tiny. The cap is now on the visible model (box x its fill): in portrait the full width and 55% of the field's height, on a
+wide screen 46% of the width and 92% of the height (the fleet's rows take the rest); each Titan stands in its own half and the fleet's rows keep clear of it."""
 import re, sys, os
 p = sys.argv[1]; s = open(p).read(); D = os.path.dirname(os.path.abspath(__file__))
 def rep(a, b, n=1):
@@ -19,6 +19,8 @@ rep("const F1 = PN_FILL[q.k]; if (F1 === Fs) PN_FILL[q.k] = F0; else if (F1) { c
     "const F1 = Fw; delete PN_FILL[q.k]; if (!F1) PN_FILL[q.k] = F0; else { const ex = Fs.fx + (F1.fx - Fs.fx) / .12, ey = Fs.fy + (F1.fy - Fs.fy) / .12; PN_FILL[q.k] = ex > .03 && ey > .03 && ex < 1.1 && ey < 1.1 ? { fx: F0.fx + (ex - F0.fx) * .12, fy: F0.fy + (ey - F0.fy) * .12 } : F0; } /* v1328 exact; an implausible reading is ignored */")
 rep("if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);",
     "if (F0 && !(F0.fx <= 1.5 && F0.fy <= 1.5)) { delete PN_FILL[q.k]; return s0(ctx, b, q, i, cx, cy, Lr, T, real); } /* v1328 a run-away fill is measured again */ if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);")
+# the fleet facing a Titan takes the rest of the field (the Titan keeps its size)
+rep("tiF ? (vert ? .52 : .54)", "tiF ? (vert ? .42 : .5) /* v1328 */")
 mk = "\nsetTimeout(() => boot((window.claude && window.claude.hot"
 rep(mk, "\n" + open(D + "/bt3_titan.js").read() + mk)
 open(p, "w").write(s); print("p1328 ok")
