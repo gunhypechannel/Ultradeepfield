@@ -1,6 +1,6 @@
 """v1328 the Titans drawn large again (owner: "Also now the titans are tiny, vorkah should be the rest"). bt3_titan.js: v1325b capped each
 Titan's picture box (2L x L) to the field, but a Titan fills only part of its box (Vorakh about a fifth of its width), so they came out small
-and the tall ones tiny. The cap is now on the visible model (box x its fill): in portrait the full width and 55% of the field's height, on a
+and the tall ones tiny. The cap is now on the visible model (box x its fill): in portrait the full width and 72% of the field's height, on a
 wide screen 46% of the width and 92% of the height (the fleet's rows take the rest); each Titan stands in its own half and the fleet's rows keep clear of it."""
 import re, sys, os
 p = sys.argv[1]; s = open(p).read(); D = os.path.dirname(os.path.abspath(__file__))
@@ -8,7 +8,7 @@ def rep(a, b, n=1):
     global s; c = s.count(a); assert c == n, (c, a[:80]); s = s.replace(a, b)
 s, k = re.subn(r"const GAME_V = 1\d\d\d;", "const GAME_V = 1328;", s); assert k == 1
 rep("const P = b.l25, fh = Math.max(1, P.bot - P.top), Lm = bt26TiL(P.vert, P.W, fh), L = PNR.fitLr * MBF_Z; b.tk26 = clamp(k * Lm / Math.max(1, L), .15, 1);",
-    "b.tk26 = bt28K(b, q, k, F0); /* v1328 the visible model, not its box */")
+    "b.tk26 = bt28K(b, q, k, F0, ctx); /* v1328 the visible model, not its box */")
 # the fill each Titan's fit measures was recovered from a scaled copy with a formula that assumed one update per draw: some Titans update
 # it more than once (Vespera's ran away to 245 x 620 and she vanished). During the call the fill is now a property whose reads always give
 # the scaled copy and whose writes are only recorded, so the measured extent is recovered exactly however many times it is written; an implausible
@@ -20,7 +20,7 @@ rep("const F1 = PN_FILL[q.k]; if (F1 === Fs) PN_FILL[q.k] = F0; else if (F1) { c
 rep("if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);",
     "if (F0 && !(F0.fx <= 1.5 && F0.fy <= 1.5)) { delete PN_FILL[q.k]; return s0(ctx, b, q, i, cx, cy, Lr, T, real); } /* v1328 a run-away fill is measured again */ if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);")
 # the fleet facing a Titan takes the rest of the field (the Titan keeps its size)
-rep("tiF ? (vert ? .52 : .54)", "tiF ? (vert ? .42 : .5) /* v1328 */")
+rep("tiF ? (vert ? .52 : .54)", "tiF ? (vert ? .26 : .5) /* v1328 */")
 mk = "\nsetTimeout(() => boot((window.claude && window.claude.hot"
 rep(mk, "\n" + open(D + "/bt3_titan.js").read() + mk)
 open(p, "w").write(s); print("p1328 ok")
