@@ -59,6 +59,8 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 6. **Waiting on the owner:** multiverse story draft "The Other Counts" (https://claude.ai/artifact/GWVVuWMNsn9wSrKJYYcLNN, nothing in the game); Higgsfield: six films are in (v1334); how to spend the remaining 175 credits (plan and prices given, every generation needs his OK).
 7. **Older open items** (shard trading switch `xc_cfg.sh_on`, Apple, account deletion, v1213 start check, son's iPad, etc.): see the list below, still valid.
 
+8. **Announcement trailer (owner's production brief, 2026-12-25):** version 1 is made (94 s, nothing spent), waiting for the owner's review. Plan and register: https://claude.ai/artifact/3BpEtkeE7nWNmPoRojYpVi. Scripts: `tools/film/trailer/` (`film.py` engine shots, `sfx.py` sounds, `cut.py` picture, `mix.py` sound; they use `C:/tmp/n1`). ArtCraft (FilmCraft, EffectCraft, SoundCraft and others) is installed with command-line tools; it edits and mixes, it does not generate video. Higgsfield: 25 credits left.
+
 **Older open items (from 2026-12-21):**
 1. **Owner's real two-account test of shard trading**, then his go-ahead to set `xc_cfg.sh_on = 1` for everyone (Exchange brief: not complete until real multiplayer trades are tested). Also not yet seen with real players: wishlist alerts, salvage claim, Exchange price history.
 2. **Google Play:** wait for the review of release 7 / the appeal (filed 2026-12-15, 5–8 days). Owner presses Publish. Store image copies: owner's PC `-UDF-Files\PlayStore-advisor-v2\` and branch `store-shots`.

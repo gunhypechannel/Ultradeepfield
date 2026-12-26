@@ -1,0 +1,4 @@
+window.__CAM={p:[0,1600,300],l:[0,1600,0],fov:40};window.__TK=null;
+chrPlay({iso:1,col:'#fff',cls:'open',shots:[{id:'x',min:1e9,cam:()=>window.__CAM}],build(W,O){O.g=new TH.Group();W.scene.add(O.g);O.fog0=W.scene.fog;W.scene.fog=null;O.st=0;O.lt=performance.now();O.env=(()=>{try{return wbEnv(W.renderer)}catch(e){return null}})();
+const s=O.sun=new TH.DirectionalLight(0xfff4e6,2.4);s.position.set(2000,2400,1400);s.target.position.set(0,1600,0);O.g.add(s,s.target);O.amb=new TH.AmbientLight(0x30404a,.25);O.g.add(O.amb);O.L={};},
+tick(W,O){const n=performance.now(),dt=Math.min(.1,(n-O.lt)/1000);O.lt=n;O.st+=dt;for(const k in O.L){const h=O.L[k];try{h.tick&&h.w.visible&&h.tick(O.st,dt)}catch(e){}}if(window.__TK)window.__TK(O,O.st,dt,W);if((O.ly||0)<n){O.ly=n+400;O.g.traverse(q=>q.layers.enable(CHR_LY))}},tidy(){}},{});
