@@ -28,10 +28,20 @@ cue("riser_short",A["wyrm"]-2.2,-12); cue("impact_deep",A["wyrm"],-6); cue("wyrm
 cue("impact_hard",A["bosses"],-8); cue("leviathan_roar",A["bosses"]+.5,-15); cue("explosion_chain",A["bosses"]+1.6,-10); cue("explosion_big",A["win"]-.05,-9); cue("ship_flyby",A["win"]+.3,-10)
 cue("heartbeat",A["omega"]-.75,-9); cue("heartbeat",A["omega"]+1.1,-10); cue("drone_deepspace",A["omega"]-3,-14,A["blk3"]+.05,.05); cue("cube_shift",A["omega"]+1.6,-10,A["blk3"]+.05,.05); cue("braam_low",A["omega"]+4.2,-8,A["blk3"]+.05,.05); cue("riser_long",A["blk3"]-5,-10,A["blk3"]+.05,.04)
 cue("title_hit",A["title"]+.02,-3); cue("ring_lock",A["title"]+.02,-10); cue("impact_deep",A["title"]+1.6,-9)
-raw=subprocess.run([FF,"-v","error","-i","C:/home/claude/ultradeepfield/docs/music_cube.mp3","-ac","2","-ar",str(sr),"-f","f32le","-"],capture_output=True).stdout; m=np.frombuffer(raw,np.float32).reshape(-1,2).T
-a=int((H-1.0)*sr); L=int((A["blk2"]+.25-H+1.0)*sr); x=m[:,:L].copy(); f=int(.45*sr); x[:,-f:]*=np.linspace(1,0,f)**1.5; g=int(.9*sr); x[:,:g]*=np.linspace(0,1,g)**3; mu[:,a:a+L]+=x*10**(1/20)
-# closing chord of the same theme under the title, taken from the end of the piece
-tl=int(6*sr); y=m[:,int(122.0*sr):int(122.0*sr)+tl].copy()*10**(-3/20); y[:,:int(.4*sr)]*=np.linspace(0,1,int(.4*sr)); k=int(A["title"]*sr); y=y[:,:N-k]; r=int(2*sr); y[:,-r:]*=np.linspace(1,0,r); mu[:,k:k+y.shape[1]]+=y
+# original score (ElevenLabs Music v2.5, 110 BPM): slowed 0.26 percent to the cut's 109.71 BPM grid, then set in three pieces
+raw=subprocess.run([FF,"-v","error","-i",R+"score/score1.mp3","-ac","2","-ar",str(sr),"-f","f32le","-"],capture_output=True).stdout; m0=np.frombuffer(raw,np.float32).reshape(-1,2).T
+RT=(8.75/4)/(4*60/110); m=np.stack([np.interp(np.arange(int(m0.shape[1]*RT))/RT,np.arange(m0.shape[1]),c) for c in m0]).astype(np.float32)
+def onset(t0,t1):
+    a=int(t0*sr); q=np.abs(m[:,a:int(t1*sr)]).max(0); h=240; e=np.maximum.reduceat(q,np.arange(0,len(q),h)); r=np.array([np.log((e[k:k+4].mean()+3e-3)/(e[max(0,k-8):k].mean()+3e-3)) if k>=8 else -9 for k in range(len(e)-4)]); return t0+int(r.argmax())*h/sr
+D0=onset(26.2*RT,26.75*RT); D1=onset(91.0*RT,92.4*RT); print("downbeat",round(D0,3),"last chord",round(D1,3))
+def put(s0,L,t,db,fi=0,fo=0,p=1):
+    x=m[:,int(s0*sr):int((s0+L)*sr)]*10**(db/20)
+    if fi: k=int(fi*sr); x[:,:k]*=np.linspace(0,1,k)
+    if fo: k=int(fo*sr); x[:,-k:]*=np.linspace(1,0,k)**p
+    a=int(t*sr); k=min(x.shape[1],N-a); mu[:,a:a+k]+=x[:,:k]
+IN=A["blk1"]+.1; put(0,IN-.6,.6,-6,.3,.35)
+B0=D0+.085; PRE=.03; put(B0-PRE,A["blk2"]-H+PRE+1.0,H-PRE,-1.5,.02,1.15,2)
+put(D1-.03,N/sr-A["title"]+.03,A["title"]-.03,10,.01,1.5)
 env=np.abs(sg.decimate(np.abs(fx).max(0),48,ftype="fir")); rel=np.exp(-1/(.28*1000)); e=np.zeros_like(env); q=0
 for i,v in enumerate(env): q=max(v,q*rel); e[i]=q
 gain=1-np.clip((e-.18)*.9,0,.42); G=np.interp(np.arange(N),np.arange(len(gain))*48,gain); mu*=G
