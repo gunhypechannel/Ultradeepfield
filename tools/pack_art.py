@@ -56,7 +56,7 @@ def fam(name):
         c=bg("art/eclipse.webp",.45)
         for i,k in enumerate(["alloy","crystal","void","cube","circuit"]): put(c, tile(M(k),105 if i!=2 else 140,TIER[5]), 110+i*105, 210 if i!=2 else 195)
     elif name=="cube":
-        c=bg("art/cube-event.jpg",.4)
+        c=bg("art/cube-film.jpg",.4)
         for i,k in enumerate(["cube","void"]): put(c, tile(M(k),145,TIER[5 if i==0 else 4]), 230+i*180, 205)
     elif name=="ultimate":
         c=bg("art/worldbreaker.webp",.45)
