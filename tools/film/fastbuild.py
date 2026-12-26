@@ -18,6 +18,11 @@ def vopen(file, mode="r", *a, **k):
         raise SystemExit("unexpected mode on index.html: " + mode)
     return real(file, mode, *a, **k)
 import builtins; builtins.open = io.open = vopen
+SNAP = os.environ.get("SNAP", "").split()   # SNAP="1323 1327" also writes the build as it stood after those patches to <out>/v<N>
+def put(d):
+    s = mem["s"]; a = "function pnFight(x, f) {"; os.makedirs(d, exist_ok=True)
+    for name, txt in (("index.html", s), ("test2.html", s.replace(a, "window.__E = c => eval(c);\n" + a, 1))):
+        with real(os.path.join(d, name), "w", encoding="utf-8", newline="\n") as f: f.write(txt)
 rp = subprocess.Popen
 class P(rp):   # patches that start a helper script: give it the real file, then read back what it wrote
     def __init__(self, *x, **k):
@@ -34,9 +39,7 @@ for n in wires:
     except BaseException as e:
         print(f"WIRE p{n} FAILED {type(e).__name__}: {str(e)[:300]}"); sys.exit(1)
     finally: sys.path.pop(0)
-builtins.open = io.open = real; subprocess.Popen = rp
-s = mem["s"]; a = "function pnFight(x, f) {"; os.makedirs(out, exist_ok=True)
-for name, txt in (("index.html", s), ("test2.html", s.replace(a, "window.__E = c => eval(c);\n" + a, 1))):
-    real(os.path.join(out, name), "w", encoding="utf-8", newline="\n").write(txt)
+    if n in SNAP: put(os.path.join(out, "v" + n))
+builtins.open = io.open = real; subprocess.Popen = rp; put(out)
 subprocess.run(["node", "-e", r"const s=require('fs').readFileSync(process.argv[1],'utf8');const m=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)];let ok=0;for(const x of m){try{new Function(x[1]);ok++}catch(e){console.log(e.message)}}console.log('scripts ok',ok)", os.path.join(out, "index.html")])
 print(len(wires), "wires", round(time.time() - t0, 1), "s")

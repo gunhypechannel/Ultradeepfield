@@ -1,7 +1,8 @@
 """v1328 the Titans drawn large again (owner: "Also now the titans are tiny, vorkah should be the rest"). bt3_titan.js: v1325b capped each
 Titan's picture box (2L x L) to the field, but a Titan fills only part of its box (Vorakh about a fifth of its width), so they came out small
 and the tall ones tiny. The cap is now on the visible model (box x its fill): in portrait the full width and 72% of the field's height, on a
-wide screen 46% of the width and 92% of the height (the fleet's rows take the rest); each Titan stands in its own half and the fleet's rows keep clear of it."""
+wide screen 46% of the width and 92% of the height (the fleet's rows take the rest); each Titan stands in its own half and the fleet's rows keep clear of it.
+Quetzalcoatl and the Cube Queen (drawn by their own code, no fill measure) use a measured fill; a Titan's escorts are back to their old size, beside it."""
 import re, sys, os
 p = sys.argv[1]; s = open(p).read(); D = os.path.dirname(os.path.abspath(__file__))
 def rep(a, b, n=1):
