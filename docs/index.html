@@ -13398,7 +13398,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1337;
+const GAME_V = 1338;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -31204,17 +31204,20 @@ async function glbHull(k, s) {
     ex.putImageData(ed, 0, 0); m.emissiveMap = await toTex(ec, true); m.emissive.set(0xffffff); m.emissiveIntensity = 2.4; m.needsUpdate = true; s.userData.hull = 1;
   } catch (e) { try { crumb("hull remaster failed " + k + ": " + e.message); } catch (e2) {} }
 }
+/* v1338 where the 3D models live: one address, then the game's own copy if that one fails */
+const GLB_BASE = () => MEDIA + "models/";
+function glbLoad(u, ok, bad) { const go = (b, no) => new TH.GLTFLoader().load(b + u, ok, undefined, no), b = GLB_BASE(); go(b, b === "models/" ? bad : () => { try { crumb("model fallback " + u); } catch (e) {} try { go("models/", bad); } catch (e) { bad(e); } }); }
 function glbNext() {
   if (GLB_RUN || !GLB_Q.length) { if (!GLB_RUN && !GLB_Q.length) { clearTimeout(glbNext.t); glbNext.t = setTimeout(() => { if (!GLB_RUN && !GLB_Q.length) { glbMark(false); try { localStorage.removeItem("udfGlbCrash"); } catch (e) {} } }, 45000); } return; }
   const k = GLB_Q.shift(); GLB_RUN = 1; if (!document.hidden) glbMark(true);
   const done = () => { GLB_RUN = 0; setTimeout(glbNext, 120); };
   try {
     GLB[k].t0 = performance.now(); setTimeout(() => { if (GLB[k] && !GLB[k].scene) { GLB[k].slow = true; if (C3 && C3.keys) C3.keys[k] = null; } }, 10000); // v356 too slow: show the plain building
-    new TH.GLTFLoader().load("models/" + (MOBILE ? "m/" : "") + k + ".glb?h=" + (MOBILE && GLB_VM[k] || GLB_V[k] || GAME_V), g => {
+    glbLoad((MOBILE ? "m/" : "") + k + ".glb?h=" + (MOBILE && GLB_VM[k] || GLB_V[k] || GAME_V), g => {
       const shipIOS = MOBILE && GLB_SHIPS.has(k), s = g.scene, big = shipIOS ? 512 : MOBILE ? 1024 : 2048, aux = shipIOS ? 256 : MOBILE ? 512 : 1024, aux2 = MOBILE ? 256 : aux, /* v381: iPhone ships at a quarter; v814 every phone: ships 512/256, buildings 1024/512/256 (was 1536 for 8 of them) */ an = texAniso(), ps = [];
       s.traverse(o => { if (o.isMesh) { const m = o.material; if (m && m.isMeshStandardMaterial) { m.envMapIntensity = .9; ps.push(glbShrink(m.map, big)); if (m.normalMap) ps.push(glbShrink(m.normalMap, aux)); for (const t of new Set([m.roughnessMap, m.metalnessMap])) if (t && t !== m.normalMap) ps.push(glbShrink(t, aux2)); for (const t of [m.map, m.normalMap]) if (t) t.anisotropy = an; } } });
       Promise.all(ps).then(() => GLB_BLDS.has(k) ? glbLights(k, s) : GLB_SHIPS.has(k) ? glbHull(k, s) : TITAN_GLOW[k] ? s.traverse(o => { if (o.isMesh && o.material && o.material.emissiveMap) { o.material.emissive.set(0xffffff); o.material.emissiveIntensity = TITAN_GLOW[k]; o.material.needsUpdate = true; } }) : null).then(() => { const bb = new TH.Box3().setFromObject(s); s.userData.bb = bb; GLB[k].scene = s; done(); glbReady(k); });
-    }, undefined, () => { GLB[k].fail = true; done(); if (C3 && C3.keys) C3.keys[k] = null; });
+    }, () => { GLB[k].fail = true; done(); if (C3 && C3.keys) C3.keys[k] = null; });
   } catch (e) { GLB[k].fail = true; done(); }
 }
 function glbGet(k) {

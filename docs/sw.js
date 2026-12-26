@@ -1,7 +1,7 @@
 /* Ultra Deep Field service worker: lets phones install the game and opens it fast.
    v1140: the game opens from the device's copy at once and refreshes it in the background; a new version shows on the next open or via Update now.
    Galaxy data never goes through here: Firebase handles that itself. */
-const CACHE = "udf-v1043";
+const CACHE = "udf-v1044";
 const LIBS = "udf-libs"; // v530 the 3D engine and fonts: kept across updates, so an update never downloads them again
 const MODELS = "udf-models"; // v356 3D models: fingerprinted file names, kept across updates
 const SHELL = ["./", "./index.html", "./udf-firebase.js", "./firebase-config.js", "./udf-supabase.js", "./udf-install.js", "./art/login.webp", "./supabase-config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   if (same && (r.headers.has("range") || r.destination === "audio" || r.destination === "video" || /\.(mp3|mp4)$/.test(u.pathname))) return;
   const lib = /^(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|www\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname) && !/firestore|identitytoolkit|securetoken/.test(u.href);
   if (same && /\/models\/.+\.glb$/.test(u.pathname)) { // v356 cache-first: a model file only changes with its fingerprint
-    e.respondWith(caches.open(MODELS).then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { c.put(r, res.clone()); c.keys().then(ks => { const name = u.pathname.split("/").pop(), sub = u.pathname.includes("/m/"); ks.filter(q => { const qu = new URL(q.url); return qu.pathname.split("/").pop() === name && qu.pathname.includes("/m/") === sub && qu.search !== u.search; }).forEach(q => c.delete(q)); }); } return res; })))); return; }
+    e.respondWith(caches.open(MODELS).then(c => c.match(r).then(m => m || (/^\/udf-media\/models\//.test(u.pathname) ? c.match(new URL(u.pathname.replace("/udf-media/", "./") + u.search, self.registration.scope).href) : null)).then(m => m || fetch(r).then(res => { /* v1338 */ if (res.ok) { c.put(r, res.clone()); c.keys().then(ks => { const name = u.pathname.split("/").pop(), sub = u.pathname.includes("/m/"); ks.filter(q => { const qu = new URL(q.url); return qu.pathname.split("/").pop() === name && qu.pathname.includes("/m/") === sub && qu.search !== u.search; }).forEach(q => c.delete(q)); }); } return res; })))); return; }
   if (same && !u.pathname.startsWith("/__/")) {
     // network first for our own files, so a new version of the game shows up on the next open
     /* v220: ask the server every time (a quick "has it changed?" check), never the browser's own 10-minute copy, so a new
