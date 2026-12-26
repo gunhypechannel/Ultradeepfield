@@ -17,7 +17,7 @@ cue("drone_deepspace",0,-13,H+1.5,1.4); cue("sub_drop",1.4,-13); cue("wyrm_moan"
 cue("whoosh_big",A["ring"]-.35,-17); cue("ring_lock",A["ring"]+1.0,-15); cue("cube_shift",A["ring"]+.2,-21,A["open"]+.3); cue("ring_lock",A["ring"]+2.3,-15); cue("impact_deep",A["open"],-10); cue("gate_open",A["open"]-.4,-11,A["blk1"]+.12,.12); cue("riser_long",A["blk1"]-5,-10,A["blk1"]+.05,.04)
 cue("impact_deep",H,-5); cue("braam_low",H,-8); cue("ship_flyby",H-.2,-11)
 for k in("base","gal","fac","battle"): cue("whoosh_fast",A[k]-.4,-15)
-cue("whoosh_big",A["fleet"]-1.0,-12); cue("ship_flyby",A["fleet"]-.9,-9); cue("sub_drop",A["fleet"],-12); cue("ship_flyby",A["fac"]+.3,-14); B=A["battle"]; cue("impact_hard",B,-11); cue("beam_heavy",B+.25,-17); cue("explosion_big",B+.88,-15); cue("explosion_chain",B+2.1,-10); cue("impact_hard",B+2.1,-12)
+cue("whoosh_big",A["fleet"]-1.0,-12); cue("ship_flyby",A["fleet"]-.9,-9); cue("sub_drop",A["fleet"],-12); cue("ship_flyby",A["fac"]+.3,-14); B=A["battle"]; cue("impact_hard",B,-11); cue("beam_heavy",B+.25,-17); cue("beam_heavy",B+1.7,-19); cue("explosion_big",B+2.08,-14); cue("explosion_chain",B+3.69,-10); cue("impact_hard",B+3.69,-11)
 cue("riser_short",A["kraken"]-2.2,-10)
 for k,s,v in(("kraken","kraken_call",-7),("leviathan","leviathan_roar",-7),("warden","shield_hit",-11),("matriarch","hive_chitter",-10),("colossus","crystal_shimmer",-9),("tyrant","metal_groan",-8)): cue("impact_hard",A[k],-9); cue(s,A[k]+.08,v)
 cue("braam_low",A["kraken"],-10); cue("braam_high",A["leviathan"],-13); cue("riser_short",A["ovl"]-2.2,-11)
@@ -26,7 +26,6 @@ cue("beam_heavy",A["govl"]+.1,-14); cue("explosion_big",A["govl"]+1.1,-11)
 cue("impact_deep",A["dev"],-6); cue("kraken_call",A["dev"]+.2,-12); cue("shield_hit",A["dev"]+2.4,-14); cue("explosion_chain",A["gdev"]+.1,-11)
 cue("riser_short",A["wyrm"]-2.2,-12); cue("impact_deep",A["wyrm"],-6); cue("wyrm_moan",A["wyrm"]+.1,-6); cue("braam_low",A["wyrm"],-10)
 cue("impact_hard",A["bosses"],-8); cue("leviathan_roar",A["bosses"]+.5,-15); cue("explosion_chain",A["bosses"]+1.6,-10); cue("explosion_big",A["win"]-.05,-9); cue("ship_flyby",A["win"]+.3,-10)
-cue("heartbeat",A["omega"]-.75,-9); cue("heartbeat",A["omega"]+1.1,-10); cue("drone_deepspace",A["omega"]-3,-14,A["blk3"]+.05,.05); cue("cube_shift",A["omega"]+1.6,-10,A["blk3"]+.05,.05); cue("braam_low",A["omega"]+4.2,-8,A["blk3"]+.05,.05); cue("riser_long",A["blk3"]-5,-10,A["blk3"]+.05,.04)
 cue("title_hit",A["title"]+.02,-3); cue("ring_lock",A["title"]+.02,-10); cue("impact_deep",A["title"]+1.6,-9)
 # original score (ElevenLabs Music v2.5, 110 BPM): slowed 0.26 percent to the cut's 109.71 BPM grid, then set in three pieces
 raw=subprocess.run([FF,"-v","error","-i",R+"score/score1.mp3","-ac","2","-ar",str(sr),"-f","f32le","-"],capture_output=True).stdout; m0=np.frombuffer(raw,np.float32).reshape(-1,2).T
@@ -42,9 +41,10 @@ def put(s0,L,t,db,fi=0,fo=0,p=1):
 IN=A["blk1"]+.1; put(0,IN-.6,.6,-6,.3,.35)
 B0=D0+.085; PRE=.03; put(B0-PRE,A["blk2"]-H+PRE+1.0,H-PRE,-1.5,.02,1.15,2)
 put(D1-.03,N/sr-A["title"]+.03,A["title"]-.03,10,.01,1.5)
+fx*=10**(3/20) # effects 3 dB louder (owner, version 4)
 env=np.abs(sg.decimate(np.abs(fx).max(0),48,ftype="fir")); rel=np.exp(-1/(.28*1000)); e=np.zeros_like(env); q=0
 for i,v in enumerate(env): q=max(v,q*rel); e[i]=q
-gain=1-np.clip((e-.18)*.9,0,.42); G=np.interp(np.arange(N),np.arange(len(gain))*48,gain); mu*=G
+gain=1-np.clip((e-.18)*.9,0,.5); G=np.interp(np.arange(N),np.arange(len(gain))*48,gain); mu*=G
 def lim(x,c=.86):
     p=np.abs(x).max(0); k=int(.004*sr); p=np.maximum.reduceat(p,np.arange(0,N,k)); p=np.maximum(p,np.maximum(np.roll(p,1),np.roll(p,-1))); g=np.minimum(1,c/np.maximum(p,1e-6)); q=1;o=[]
     for v in g: q=min(v,q+(1-q)*.03); o.append(q)

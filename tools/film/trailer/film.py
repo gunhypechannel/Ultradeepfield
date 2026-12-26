@@ -5,15 +5,28 @@ DRY=sys.argv[1]=="dry"; W=sys.argv[2:] if DRY else sys.argv[1:]
 SEC=dict(hole=6.4,spires=5.4,ring=5.6,open=5.6,fleet=5,fleet2=4,kraken=3.8,leviathan=3.8,warden=3.4,matriarch=3.2,colossus=3.2,tyrant=3.2,wyrm=4.8,omega=8.4)
 # start camera, end camera: position, look, fov, roll
 CAM=dict(hole=([150,16,210],[0,0,0],34,.05,[36,5,58],[0,0,0],34,-.02),
- kraken=([46,1575,92],[0,1604,0],40,-.03,[14,1588,74],[0,1606,0],38,.03), leviathan=([78,1598,124],[-6,1602,0],40,.05,[14,1614,92],[-22,1611,0],35,-.02),
+ kraken=([5,1594,94],[0,1599,0],40,-.03,[-2,1601,66],[0,1604,0],38,.02), leviathan=([78,1598,124],[-6,1602,0],40,.05,[14,1614,92],[-22,1611,0],35,-.02),
  warden=([-60,1640,110],[0,1600,0],36,-.05,[-12,1608,80],[0,1600,0],34,.04), matriarch=([20,1604,62],[4,1596,0],34,0,[-6,1600,50],[2,1594,0],34,.03),
- colossus=([-22,1606,62],[0,1602,0],34,.03,[8,1600,48],[0,1602,0],34,-.03), tyrant=([52,1576,104],[-15,1600,0],38,.06,[14,1586,88],[-17,1601,0],38,0),
+ colossus=([-22,1606,62],[0,1602,0],34,.03,[8,1600,48],[0,1602,0],34,-.03), tyrant=([-6,1575,64],[-24,1585,0],38,.07,[-12,1592,96],[-19,1599,0],38,-.01),
  wyrm=([10,1604,96],[6,1602,0],34,.02,[-3,1599,72],[-3,1600,0],34,-.02), omega=([190,1650,250],[0,1600,0],30,.06,[44,1608,122],[0,1600,0],34,0),
  fleet=([6.6,1.1,72.5],[1.0,1.7,64.5],40,.05,[1.2,2.5,75.5],[-.6,1.3,60],40,-.02), fleet2=([-7.5,.3,69.5],[2,2.0,64],44,-.05,[-1.6,.9,73.5],[2.4,1.7,62],42,.03))
 FL="""(()=>{const O=G.chr,g=new TH.Group();O.g.add(g);g.scale.setScalar(.055);g.position.set(0,1.5,66);O.amb.intensity=.32;O.sun.position.set(900,500,1500);O.sun.target.position.set(0,0,0);let s0=7;const R=()=>(s0=(s0*16807)%2147483647)/2147483647;const S=[];
 const add=(k,s,x,y,z)=>{const q=glbShip(k);if(!q)return;rmEnv(q,O.env);const w=rmFit(q,s);const e=new TH.Sprite(new TH.SpriteMaterial({map:glowTex("150,200,255",1),color:0x9fc4ff,transparent:true,opacity:.75,blending:TH.AdditiveBlending,depthWrite:false}));e.scale.setScalar(s*.16);e.position.set(-s*.5,0,0);const o=new TH.Group();o.add(w);o.add(e);o.position.set(x,y,z);g.add(o);S.push({o,x,y,z,v:3+R()*3,p:R()*6})};
 add('dreadnought',120,0,0,0);add('supercarrier',110,-60,-38,-120);add('dreadnought',100,-150,34,-190);for(let j=0;j<9;j++)add('battleship',56+R()*12,-250+j*52,24-(j%3)*44,-70-R()*260);for(let j=0;j<14;j++)add('destroyer',32,-260+j*36,-40+R()*90,40-R()*380);for(let j=0;j<26;j++)add('fighter',9,-150+j*12,-34+R()*60,96-R()*70);
 O.L.fl={w:g,tick:(t)=>{for(const q of S){q.o.position.x=q.x+t*q.v*(q.v>5?2:1);q.o.position.y=q.y+Math.sin(t*.5+q.p)*.8;q.o.rotation.x=Math.sin(t*.4+q.p)*.012}}};return 1})()"""
+WARP="""((k)=>{const h=G.chr.L[k];let m=null;h.w.traverse(o=>{if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.geometry.attributes.position.count>8000&&o.material.map)m=o});if(!m)return 'no mesh';
+const P=m.geometry.attributes.position,U=m.geometry.attributes.uv,n=P.count,B=P.array.slice();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,B[i*3]);x1=Math.max(x1,B[i*3]);y0=Math.min(y0,B[i*3+1]);y1=Math.max(y1,B[i*3+1])}const W=x1-x0,H=y1-y0,Z=k==='kraken'?.16:.55;
+const S=(v,a,b)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)},X=u=>x0+u*W,Y=v=>y1-v*H;let q=[0,0];const rot=(px,py,a)=>{const c=Math.cos(a),s=Math.sin(a),dx=q[0]-px,dy=q[1]-py;q[0]=px+dx*c-dy*s;q[1]=py+dx*s+dy*c};
+const warp=t=>{for(let i=0;i<n;i++){const bx=B[i*3],by=B[i*3+1],u=(bx-x0)/W,v=(y1-by)/H;q[0]=bx;q[1]=by;
+if(k==='kraken'){const dx=(u-.53)*W,dy=(.34-v)*H,r=Math.hypot(dx,dy)/H,a=Math.atan2(dy,dx),w=S(r,.28,1.05)*S(v,.0,.12);const f=t*1.5-r*4.2+Math.sin(a*2)*2.4,A=w*H*.034;q[0]+=-Math.sin(a)*Math.sin(f)*A+Math.cos(a)*Math.cos(f*.8)*A*.5;q[1]+=Math.cos(a)*Math.sin(f)*A+Math.sin(a)*Math.cos(f*.8)*A*.5}
+else{const hang=S(v,.37,.5)*(1-S(v,.7,.82)),cl=S(v,.49,.57)*(1-S(v,.74,.8)),g=.5-.5*Math.cos(t*2.6);
+rot(X(.16),Y(.5),cl*S(.2-u,0,.06)*(-.16+.26*g));rot(X(.3),Y(.53),cl*S(u-.27,0,.05)*(1-S(u,.46,.5))*(.16-.26*g));
+rot(X(.42),Y(.36),S(u,.37,.43)*(1-S(u,.62,.7))*S(v,.39,.44)*(1-S(v,.56,.62))*.17*Math.sin(t*2.1));
+if(u<.5)rot(X(.33),Y(.36),hang*.05*Math.sin(t*1.7));rot(X(.33),Y(.36),(1-S(v,.4,.62))*.02*Math.sin(t*1.3))}
+P.array[i*3]=q[0];P.array[i*3+1]=q[1];P.array[i*3+2]=B[i*3+2]*Z}P.needsUpdate=true};
+let em=null;if(k==='tyrant'){const N=90,g=new TH.BufferGeometry(),a=new Float32Array(N*3),c=new Float32Array(N*3),R=[];for(let i=0;i<N;i++){const s=i%2?[.24,.66,.05]:[.09,.735,.07];R.push([s[0]+(Math.random()-.5)*s[2]*2,s[1],Math.random(),.35+Math.random()*.5,Math.random()*6])}g.setAttribute('position',new TH.BufferAttribute(a,3));g.setAttribute('color',new TH.BufferAttribute(c,3));em=new TH.Points(g,new TH.PointsMaterial({size:.55,vertexColors:true,transparent:true,blending:TH.AdditiveBlending,depthWrite:false,map:glowTex('255,190,110',1)}));em.frustumCulled=false;m.parent.add(em);
+em.step=t=>{R.forEach((e,i)=>{const f=(t*e[3]+e[2])%1;a[i*3]=X(e[0]+Math.sin(f*5+e[4])*.02+f*.03);a[i*3+1]=Y(e[1]-f*.3);a[i*3+2]=H*.06;const b=Math.sin(f*3.14)*.9;c[i*3]=b;c[i*3+1]=b*.5;c[i*3+2]=b*.18});g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true}}
+const t0=h.tick;h.tick=(t,d)=>{t0&&t0(t,d);warp(t);em&&em.step(t)};warp(0);return 'ok '+n+' '+W.toFixed(0)+'x'+H.toFixed(0)})("%s")"""
 async def m():
     async with async_playwright() as p:
         b,g,ev,cd=await start(p); await ev("(BOSS3D.init(TH),BOSS3D.paint=1,BOSS3D.lod=0,['dreadnought','battleship','destroyer','supercarrier','fighter'].forEach(k=>glbGet(k)),1)")
@@ -21,6 +34,8 @@ async def m():
             if k in('omega',): await ev("(()=>{const O=G.chr,q=BOSS3D.omega(),w=new TH.Group();w.add(q.grp);w.scale.setScalar(7);w.position.set(0,1600,0);O.g.add(w);w.visible=false;O.L.omega={w,b:q,tick:(t,d)=>{q.tick&&q.tick(t,d);w.rotation.y=.5+t*.02}}})()")
             elif k in CAM and k not in('hole','fleet','fleet2'): await ev(f"(()=>{{const O=G.chr,h=rmHero(O,BOSS3D.{k}(),100,[0,1600,0]);h.w.visible=false;O.L.{k}=h}})()")
         await g.wait_for_timeout(3500)
+        for k in W:
+            if k in('kraken','tyrant'): print(k,await ev(WARP.replace('("%s")',f'("{k}")')),flush=True)
         if 'fleet' in W or 'fleet2' in W: await ev(FL); await ev("(G.chr.L.fl.w.visible=false,1)"); await g.wait_for_timeout(1200)
         for k in W: # show each once so its textures reach the graphics card
             if k in CAM: await ev(f"for(const q in G.chr.L)G.chr.L[q].w.visible=q==='{'fl' if k[:5]=='fleet' else k}'"); await g.wait_for_timeout(350)
