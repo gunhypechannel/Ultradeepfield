@@ -20,7 +20,7 @@ rep("const F1 = PN_FILL[q.k]; if (F1 === Fs) PN_FILL[q.k] = F0; else if (F1) { c
 rep("if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);",
     "if (F0 && !(F0.fx <= 1.5 && F0.fy <= 1.5)) { delete PN_FILL[q.k]; return s0(ctx, b, q, i, cx, cy, Lr, T, real); } /* v1328 a run-away fill is measured again */ if (!b || !F0 || !b.l25 || b.anb || !(Math.max(F0.fx, F0.fy) > .2)) return s0(ctx, b, q, i, cx, cy, Lr, T, real);")
 # the fleet facing a Titan takes the rest of the field (the Titan keeps its size)
-rep("tiF ? (vert ? .52 : .54)", "tiF ? (vert ? .26 : .5) /* v1328 */")
+rep("tiF ? (vert ? .52 : .54)", "tiF ? (vert ? .22 : .5) /* v1328 */")
 mk = "\nsetTimeout(() => boot((window.claude && window.claude.hot"
 rep(mk, "\n" + open(D + "/bt3_titan.js").read() + mk)
 open(p, "w").write(s); print("p1328 ok")
