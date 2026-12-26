@@ -38,8 +38,8 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 ## 2. Where things stand (2026-12-25, evening America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1328**, service-worker cache **udf-v1041**. `docs/version.json` = `{ "v": 1328, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
-| Work branch | `wip-v884-harvest` at v1336; v1329–v1336 are NOT released. `bt-1328-titan` is merged into it; nothing is unmerged. |
+| Live (`main`) | **v1336**, service-worker cache **udf-v1042**. `docs/version.json` = `{ "v": 1336, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Work branch | `wip-v884-harvest` at v1336; v1329–v1336 are RELEASED (live). `bt-1328-titan` is merged into it; nothing is unmerged. |
 | Next patch number | **p1328** (p1316, p1324 unused) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (section 4c) |
 | Google Play | Submission 8 (release 7 / 1.0.2, v1292 screenshots + video) sent 2026-12-22; support ticket sent as "Erik Suckling". Managed publishing: the **owner** presses Publish |
@@ -54,7 +54,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 1. **Titans too small: FIXED and RELEASED in v1328.** Watch for the owner's word from a real phone and Fold. Known limits: see the v1328 history entry.
 2. **Watch v1326/v1327 in the wild:** player feedback rows (`docs` col='feedback', kinds bug/confusing/idea) should start arriving again; the next Cube battle starts **1 Jan 2027 18:00 UTC** (fortnight week 26): check after it ends (3 Jan 18:00) that `event/glory` gets `ws: 2, week: 26` and garrisons return.
 3. **Unverified on real devices:** v1321/v1325 real-DPR canvases (frame-time fallbacks exist), v1322/v1323 sheet effects (lazy-loaded, ~80 MB in `docs/art/fx2`, each player loads only worn sets), v1317 map effects; iPhone memory.
-4. **Built on wip, NOT released: v1329–v1336** (see the last history entry). Needs the owner's yes. Fold "fleet squeezed left" could not be reproduced.
+4. **v1329–v1336: RELEASED 2026-12-25** (see the last history entry). Fold "fleet squeezed left" could not be reproduced.
 5. **Star Trek material in the live game:** `docs/art/cube-event.mp4` and `cube-event.jpg` (Cube event panel) show the words "THE BORG" and fan-video captions. Told the owner 2026-12-25; replace with our own Cube film or a still before the next Cube Devastation (11 Jan 2027).
 6. **Waiting on the owner:** multiverse story draft "The Other Counts" (https://claude.ai/artifact/GWVVuWMNsn9wSrKJYYcLNN, nothing in the game); Higgsfield: six films are in (v1334); how to spend the remaining 175 credits (plan and prices given, every generation needs his OK).
 7. **Older open items** (shard trading switch `xc_cfg.sh_on`, Apple, account deletion, v1213 start check, son's iPad, etc.): see the list below, still valid.
@@ -1669,3 +1669,4 @@ Per-version detail is in **Recent versions** below. The big themes:
 - Set clips for galleries: tools/qa/setclips.py I N draws every set assembling and firing with the game's own fsFxFrame on a stepped clock (8 s, 24 fps mp4).
 - v1335 (2026-12-25, wip, NOT released): Alpha Sovereign I-IV (set keys mal1..mal4) showed no glow, aura or weapon because lookFromCode could not read a key ending in a digit; also broken in live v1328.
 - v1336 (2026-12-25, wip, NOT released): Solar, Nyx and Verdant have their own tall victory films (docs/art/cine-win-v-<faction>.mp4); wide screens share the Terran one. Test: tools/qa/cinefac.py phone|fold|pc. A 32 s trailer (1080p, music_conv) was cut from the films; not in the repo, not uploaded anywhere public. Higgsfield: 80 credits left.
+- **v1329–v1336 RELEASED 2026-12-25** (owner: "Release v1329 to v1336 to all players"; main 678fed94, cache udf-v1042; flags kept). Live index.html and all 12 film files checked byte for byte against the tested build. Pages took about 3 minutes. Run cine.py one size at a time: two at once crashed both pages on this PC, alone each passes.
