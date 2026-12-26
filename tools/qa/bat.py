@@ -5,7 +5,7 @@ TAG,SZ,N=sys.argv[1],sys.argv[2],sys.argv[3].split(",")
 F={"pyr3":"pyrGuards(3)|hive","pyr6":"pyrGuards(6)|hive","pyr9":"pyrGuards(9)|hive","cnt":"{cnint:40000,cncor:20000,cndre:3000,cnark:400,cnexe:9000}|cnt","crc":"{cscut:60000,cspit:40000,cguard:12000,cwar:3000,cdest:200}|crc","cnt2":"{cnint:40000,cneter:1}|cnt","hive":"{drone:400000,spitter:200000,brute:60000,leviathan:900}|hive"}
 async def main():
     async with async_playwright() as p:
-        b,g,ev=await opn(p,SZ); await g.add_style_tag(content='#toast,#toasts,.toast,.note,.notes,#note,#notes{display:none!important}'); await ev('toast=()=>{};note=()=>{}'); print(SZ,await ev("JSON.stringify([pyrGuards(3),pyrGuards(6),pyrGuards(9),typeof CNT_U!=='undefined'?Object.keys(CNT_U).slice(0,14):0,typeof CRC_U!=='undefined'?Object.keys(CRC_U).slice(0,14):0])"))
+        b,g,ev=await opn(p,SZ,__import__("os").environ.get("PAGE","C:/tmp/n1/test2.html")); await g.add_style_tag(content='#toast,#toasts,.toast,.note,.notes,#note,#notes{display:none!important}'); await ev('toast=()=>{};note=()=>{}'); print(SZ,await ev("JSON.stringify([pyrGuards(3),pyrGuards(6),pyrGuards(9),typeof CNT_U!=='undefined'?Object.keys(CNT_U).slice(0,14):0,typeof CRC_U!=='undefined'?Object.keys(CRC_U).slice(0,14):0])"))
         for n in N:
             if n.startswith("t_"):
                 K="pn_"+n[2:]; js="""(()=>{const K='%s';let F=null;for(const D of PN_DEF)for(const f of D.forms)if(f.m===K)F=f;const D0=Object.assign({[K]:1},F.esc),st=stacksOf(D0,{wbSh:1},'wboss');const {res}=wbFightRise(()=>stacksOf(STRESS_FLEET,techOf(null),G.me),()=>stacksOf(D0,{wbSh:1},'wboss'),K,1);const T=K;"""%K
