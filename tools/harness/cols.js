@@ -1,0 +1,3 @@
+(()=>{ const c=G.list.filter(p=>!p.owner && p.kind!=="home" && p.kind!=="nexus" && p.kind!=="pirate" && (p.r||0)>8).slice(0,7); const nm=["DEATH","ANNIHILATOR","MISCALCULATION","DISAPPOINTMENT","FALLOUT","CATASTROPHIC","BACKFIRE"];
+ c.forEach((p,i)=>{p.owner=G.me; p.capturedAt=now(); p.name=nm[i]; p.st={m:15e6-i*1e6,c:7e6,g:1.8e6,t:now()}; p.garrison=i<3?{heavyCargo:40+i*10,hauler:200,battleship:30}:{}; p.hiveDown=0; putPlanet(p);});
+ S.ships.heavyCargo=900; S.ships.hauler=3000; const h=homePlanet(); if(h){h.name="FEARED";} return [myPlanets().length, c.length, myPlanets().map(p=>p.name+":"+p.kind)]})()

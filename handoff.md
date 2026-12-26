@@ -1,6 +1,21 @@
 # Ultra Deep Field — handoff
 
-**Updated 2026-12-21, 19:45 America/Phoenix.** Start every new chat by reading sections 1–5 (especially the working rules at the end of section 4). The overhaul audit and plan (owner's "Ultimate creative and production overhaul" brief) is the Claude Doc https://claude.ai/artifact/9y331UNujerGK8reNaTu8a: findings, decisions taken, the prioritized plan. Read sections 1–5 to get going. Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries are at the very end of the file).
+**Updated 2026-12-25, evening America/Phoenix (session_01BFRotgLTeWeKPhnvxqki6L, Opus 5.5).** A brand-new chat: read section 0 first, then sections 1–5 (especially the working rules at the end of section 4) and section 4c (connectors and how the game talks to the server). Everything below section 5 is reference: repo layout, saving, voices, Android, and the version history (newest entries at the very end of the file).
+
+## 0. New chat? Start here (written 2026-12-25 for the hand-off to a fresh Opus 5.6 chat)
+1. **Start the chat on the owner's PC.** In the Claude desktop app on "ironman", new chat with the computer selected (or claude.ai composer + menu > Devices > the PC). Otherwise there is no built-in browser, no PC folders, no computer use.
+2. **Attach the repos** with push access: `gunhypechannel/Ultradeepfield` (work branch `wip-v884-harvest`, releases to `main`), `gunhypechannel/udf-media`, `gunhypechannel/gunhypechannel.github.io`. Clone Ultradeepfield with full history to `/home/claude/ultradeepfield` (`git fetch --unshallow` if shallow: the rebuild needs commit `c94c2caf`) and a second clone at `/tmp/udfmain` for `tools/qa/release.sh`.
+3. **Re-create the workspace** (it starts empty): pip installs in section 4 "Gaps", three.js r128 at `/tmp/poses/three.min.js` (npm `three@0.128.0` build/three.min.js), fonts at `/tmp/fonts` (npm `@fontsource/*`, plus `all.css`), `/tmp/op/cap3.py` = `tools/harness/cap3_init.py`. The headless game controller used all through Dec 2026 is in `tools/harness/` (live.py + e.sh etc.; set SITE, ports and copy into a scratch folder). The shared brief given to sub-agents is `tools/harness/AGENT_BRIEF.md` (update its base commit and WIRES tail before use).
+4. **Check:** `bash tools/film/rebuild.sh` ends "scripts ok 8"; `python3 tools/qa/probe.py` prints `[]`; `git show origin/main:docs/version.json` is the live version.
+5. **Connectors to confirm** (section 4c): Supabase, ElevenLabs, Higgsfield, Claude Docs, Claude Code Remote (scheduled tasks), memory, the device bridge (PC folders) and the built-in browser. Each new chat must be OK'd again for site approvals and computer use.
+6. **Approvals that matter in practice (auto mode):** the auto-mode classifier blocks `release.sh` unless the owner's latest message plainly asks to release ("release it", "yes release v1327"). "Fix it asap" or "build it all" alone was blocked several times. Ask a one-line question ("Do you want me to release vNNNN to all players now?") and release on his yes.
+7. **Commit trailers for the new chat:** keep `Co-Authored-By: Claude Opus 5.x <noreply@anthropic.com>` with the new model and the new session URL (the old ones are in section 4 and in `tools/qa/release.sh`; update release.sh's Claude-Session line).
+8. **Running directly on ironman (set up 2026-12-25, Opus 5.6).** A desktop-app chat without a cloud workspace runs in Windows itself (Git Bash, no WSL). Then:
+   * Paths: `C:\home\claude\ultradeepfield` and `C:\tmp\udfmain` (Windows programs read `/home/claude/...` and `/tmp/...` as those; `/tmp/udfmain` in Git Bash is a junction to the second one). Clone with `-c core.autocrlf=false`, or the patches stop matching.
+   * Before any tool: `. /c/home/claude/env.sh` (puts the Python 3.12 venv `C:\home\claude\venv` and ffmpeg on PATH, sets PYTHONUTF8=1). The venv's `sitecustomize.py` (copy: `tools/harness/win_sitecustomize.py`) makes Python write LF.
+   * `rebuild.sh` works but takes 14 min here (one Python start per patch). `python3 tools/film/fastbuild.py` (run from the repo root) does the same in one process in ~90 s; v1327 came out byte-identical to main. `python3 tools/film/fastbuild.py <dir>` writes elsewhere.
+   * The harness runs from `C:\tmp\harness`. Missing: gcc and the cairo DLL (`cairocffi` does not load). PC folders are read directly, no device bridge. The network is not behind the cloud proxy (github.io answers).
+   * Memory of a local chat is a separate, empty folder: the shared claude.ai memory is not there.
 
 ## 1. What the game is
 Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends and family first and now heading to Google Play.
@@ -20,30 +35,31 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
   * He keeps his files in `-UDF-Files` on his PC desktop.
 * **Master copy.** This repo is the master copy. Never overwrite `docs/index.html` with an older copy, and never hand-edit it (section 5).
 
-## 2. Where things stand (2026-12-21, 19:45 America/Phoenix)
+## 2. Where things stand (2026-12-25, evening America/Phoenix)
 | | |
 |---|---|
-| Live (`main`) | **v1325**, service-worker cache **udf-v1039**. `docs/version.json` = `{ "v": 1325, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
-| Work branch | `wip-v884-harvest`; everything on it is released and pushed, working tree clean |
-| Next patch number | **p1328** (p1316, p1324 unused) (p1210 was never used; 1203b sits between 1203 and 1204) |
-| Backend | Supabase project `slubtpfnimxtrfcozvhk` (`docs` table plus the Exchange/inventory/cosmetics/shard tables below) |
-| Google Play | Submission 8 sent for review 2026-12-22 (~20:40 UTC): release 7 (1.0.2), 177 countries, new v1292 store screenshots (phone, foldable, 7" and 10" tablet, 8 each) + video. Rejection of submission 7 (old square Advisor screenshot) is answered by it. Managed publishing is on: the **owner** presses Publish |
-| Apple App Store | **Not started.** Needs the owner to enrol in the Apple Developer Program ($99/yr) first. Then: iOS wrapper built on GitHub's Mac runners, Apple in-app purchases verified by the server, in-app account deletion (Apple requires it; the game has none yet), store listing, review |
+| Live (`main`) | **v1327**, service-worker cache **udf-v1040**. `docs/version.json` = `{ "v": 1327, "f": {"cnt": 1, "aet": 1, "inv": 1 } }` |
+| Work branch | `wip-v884-harvest` at v1327, all released and pushed, working tree clean. Unmerged: branch **`bt-1328-titan`** on GitHub (Titan size fix, see section 3) |
+| Next patch number | **p1328** (p1316, p1324 unused) |
+| Backend | Supabase project `slubtpfnimxtrfcozvhk` (section 4c) |
+| Google Play | Submission 8 (release 7 / 1.0.2, v1292 screenshots + video) sent 2026-12-22; support ticket sent as "Erik Suckling". Managed publishing: the **owner** presses Publish |
+| Apple App Store | Not started (needs the owner's Apple Developer enrolment) |
+| Higgsfield | Plan Ultra, **300 credits left** (2026-12-25) |
 
-**What was built 2026-12-16 → 2026-12-21 (v1256–v1281; details in the history at the end):**
-* **Cube Queen arc released (v1256–v1261, v1267).** She wakes after the first Eclipse (Nov 2028), stands on the map as the twelfth Titan with 5 Lattice Anchors, ending "Free the Keeper" (owner's choice, no vote) with two voiced Keeper lines. Battle Lab row "The Cube Queen" (Reveal / Unbound / The Fall / Light / On map / Ending).
-* **Battles (v1262, v1266, v1277).** Anchored formations in every battle (one slot per ship type, no sliding or resizing; fit settles during the intro). The Cube Destroyer always sits in the **bottom-left corner**; ships keep clear of it (v1277, owner's latest instruction).
-* **Smaller crest above the Cube on the map** (v1262). **Mimics** remastered and bigger (v1264). **Starhive Nest and Kraken Egg Clutch** drawn as big as a Mimic Hive in battle; the nest has chitin thorns and larva pods (v1269).
-* **Mining made strategic (v1263):** rich veins, loot from gathering, danger zones, Prospector mastery, contracts.
-* **Galactic Consignment Dock on the map (v1265)** opening the Exchange.
-* **Locker cosmetics are server items (v1268, v1271):** 623 `cos_def` rows `lk:<id>`; owned ones are claimed once per account (`cos_lk_claim`), 3-day trade hold, Void Pass pieces tradeable only once that season's pass is bought with shards on the server (`lk_pass_ok`; owner's two accounts exempt for testing).
-* **Void Shards on the server (v1270), Pocket Legends model, owner chose every recommended option:** server wallet (`sh_wallet`, `sh_log`), earn cap 3,000/day, shard listings on the Exchange for Credits (price ₵50–₵5,000 per shard, 2,000/day, accounts 3+ days old), pack grants credited by the server. **Switched on only for the owner's two accounts** (`sh_live`); the global switch `xc_cfg.sh_on` is 0. Plan doc: https://claude.ai/code/artifact/cc9af973-534d-4e32-b71b-93f33f950190
-* **Vanity store (v1272):** cosmetics as a category grid (Flagship / Homeworld / Commander / Advisor / Wheel) in Sell and Market; tap for a preview with 3D stages (auras and skins on the homeworld, trails behind the flagship, lasers firing, banners as cloth).
-* **Exchange and News remaster (v1273, v1276):** hero header, icon tabs, wishlist + price alerts, try-on for a minute, prestige serials #1–#10, recent prices in previews, **Vanity Caches** (Void ◆120 / Astral ◆400, odds shown, 20/day, owner's accounts only), salvage claim (a wiped world's owner has 6 h first claim on its debris; debris already moves with a teleported world), Galactic News as a magazine page; working tabs without the banner, History timeline with a 14-day chart, Premium gem track, Archives cards first, Achievements trophy wall, first-day goals as tiles.
-* **Game Menu as illustrated tiles (v1275)** — not requested, but the owner said keep it for now.
-* **Ship choosing:** attack picker sliders + Fleet slider + saved formations (v1278); **Transfer screen rebuilt to fit one screen (v1280)** with a world strip, From ⇄ To, resource tiles, ship tiles, one pinned editor bar (slider, exact number, None/¼/½/All) and pinned Send; v1281 fixed To leaving out the homeworld.
+**Built and released 2026-12-24 → 25 (v1293–v1327, details in the history at the end):** Transfer/Deploy screen with MAX (v1293, v1295); Locker loadout-first absorbing the Commander Chamber (v1294, v1296); Exchange Bazaar + loot remaster v1297–v1303; Black Market and Weekend Vault retired (v1304); loot economy, Hunt of the week, per-set hull effects and mastery (v1305–v1308); per-source signatures, battle reactivity, Titan/world-boss specials (v1309–v1312); Exchange lot page + Buy fix (v1313), fleet card "flight hero" (v1314), 33 more invasion-boss sets (v1315), 3D map set effects (v1317); boss sets roll Rare..Celestial by tier I–VIII with commander-level gates Lv5–60 and full-set-first bonuses (v1318); 12 faction-locked sets, faction tint, creed resonance (v1319); clean/sharp effect remaster (v1320), real-DPR sharp flagship (v1321); **Higgsfield-made effects**: 6 sheets (v1322), then every family + 10 signatures + 135 per-set emblems (v1323); anchored battle formations, slim HUD, real-DPR battles, hull break-ups, staggered salvos (v1325); Cube garrisons come home again + player feedback form fixed (v1326); alliance gifts open again + shared replays seen from the players' side (v1327). Bacon Tempest's stuck Cube fleet (~6,100 ships) was returned 2026-12-25 21:49 UTC.
 
-## 3. Open items, most urgent first
+**Artifacts (claude.ai):** effects preview page https://claude.ai/artifact/ELLTa9qX6wxs6oyjKiHE5s (v1322–v1325 before/after, loops, emblems, battles); full-set gallery (123 sets, pre-v1318 bonuses) https://claude.ai/artifact/Xn11L36HK73Rp28HFT1zAg; Exchange/loot plan https://claude.ai/artifact/5QaKGdLeh6hpW4g5NYgFXP.
+
+## 3. Open items, most urgent first (2026-12-25)
+1. **Titans too small (owner, with an Android screenshot of Vorakh: "Vorkah still too small fix him and any others").** Cause: v1325b's `bt26TiL` capped the Titan's whole picture box (Vorakh fills ~20% of it), so live v1327 draws Vorakh ~79×115 px on a phone. Branch `bt-1328-titan` (patch `tools/patches/p1328_wire.py` + `bt3_titan.js`, on top of v1327 = fcf7d32c): d1c46088 tested (55% height, Vorakh 257×403 phone); then ca42b023 (72%) and b55c3826 (Titans down to a gap above the fleet, fleet in the last 22%) were committed by the agent just before the owner stopped the session, **untested**. Next: rebuild with 1328 in WIRES, measure every Titan and second form at phone/Fold/PC (target ≥85% of the v1324 size, nothing over the HUD or fleet), show the owner, release on his yes. Sheets were in the old scratchpad (gone).
+2. **Watch v1326/v1327 in the wild:** player feedback rows (`docs` col='feedback', kinds bug/confusing/idea) should start arriving again; the next Cube battle starts **1 Jan 2027 18:00 UTC** (fortnight week 26): check after it ends (3 Jan 18:00) that `event/glory` gets `ws: 2, week: 26` and garrisons return.
+3. **Unverified on real devices:** v1321/v1325 real-DPR canvases (frame-time fallbacks exist), v1322/v1323 sheet effects (lazy-loaded, ~80 MB in `docs/art/fx2`, each player loads only worn sets), v1317 map effects; iPhone memory.
+4. **Battle loose ends:** Titan escort squadrons draw as big white shapes on Fold/PC; pyramid hive units a bit small on phone; one unconfirmed Fold invasion frame with the fleet squeezed left.
+5. **Effects loose ends:** drones ring reads small; some Continuum per-set emblems are armoured figures (used as emblems only); Flagship-tab backdrop barely visible.
+6. **Not started (owner asked, then stopped or parked):** rarity unification for thrusters/weapons/arrivals/commander/gear onto Common..Celestial with sorted/filtered screens (stopped before starting); multiverse/time-travel story timeline doc (ideas given, owner hasn't chosen; lore needs his approval); Higgsfield completion cinematics (300 credits left).
+7. **Older open items** (shard trading switch `xc_cfg.sh_on`, Apple, account deletion, v1213 start check, son's iPad, etc.): see the list below, still valid.
+
+**Older open items (from 2026-12-21):**
 1. **Owner's real two-account test of shard trading**, then his go-ahead to set `xc_cfg.sh_on = 1` for everyone (Exchange brief: not complete until real multiplayer trades are tested). Also not yet seen with real players: wishlist alerts, salvage claim, Exchange price history.
 2. **Google Play:** wait for the review of release 7 / the appeal (filed 2026-12-15, 5–8 days). Owner presses Publish. Store image copies: owner's PC `-UDF-Files\PlayStore-advisor-v2\` and branch `store-shots`.
 3. **Apple App Store:** waiting on the owner to enrol. Account deletion inside the game is needed for Apple (and helps Google).
@@ -105,8 +121,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 
 **Commit trailers:**
 ```
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01BFRotepLPYpMwxr5rUruyo
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>   (a new chat uses its own model name; add a Claude-Session line only if it has a claude.ai session URL)
 ```
 
 ### Working rules learned the hard way (2026-12-21, after several avoidable mistakes)
@@ -140,13 +155,35 @@ A session that lacks any of these cannot do everything; say which one is missing
 * scheduled tasks bound to the old chat keep reporting into the old chat. List them with `list_triggers` and recreate any still needed from the new chat.
 **Other connectors on the account:** Claude in Chrome (fallback browser, the owner's real Chrome), claude.ai artifacts (the plan pages listed above), memory. Supabase, ElevenLabs, Claude Docs and Claude Code Remote are linked to the account, so every new chat has them.
 
+### 4c. Connectors, tools and how the game talks to the server (2026-12-25)
+**Connectors (MCP) this work used**
+* **Supabase** (`mcp__Supabase__*`, project `slubtpfnimxtrfcozvhk`): `execute_sql` for reads and BEGIN…ROLLBACK tests; `apply_migration` for server changes (paste the full SQL text; the query argument can't come from a file). 101 migrations so far, newest v1315_ib_invasion_boss_sets, v1318_rt_boss_set_tiers_level_gates, v1319_fx_faction_sets. Every applied SQL file is also in `tools/sql/`. No "drop"/"delete" words anywhere.
+* **ElevenLabs** (`mcp__ElevenLabs__*`): Advisor voice `qD93M30fErYjfbdUrDiS`, eleven_v4; art flows (section 5). Each generation round needs the owner's go-ahead. ~28k characters left until the monthly reset (~26 Dec).
+* **Higgsfield** (`mcp__Higgsfield__*`, added by the owner 2026-12-25; plan Ultra, 300 credits left). Video: `generate_video_batch` (max 12 per call, 100 concurrent jobs), `estimate_video_cost` first (Kling 4.5 `kling_4_5_preview` 1080p 1:1: 5 s = 12.5, 8 s = 20, 15 s = 37.5 credits; Seedance 2.6 costs ~6x more), `jobs_wait` / `show_generation_by_ids`. **Its CDN is not reachable** from the cloud workspace or the PC shell (network allowlist), and relaying bytes as text chunks is refused by auto mode, so: process clips inside the Higgsfield sandbox (`sandbox_exec`, files last 24 h; `tools/hf/sheet.py` cuts a clip into a seamless-loop RGBA sprite sheet), zip, `media_upload` + curl PUT (header `If-None-Match: *`) + `media_confirm`, then ask the owner to download the zip (it lands in Downloads) and `device_stage_files` it. The owner could instead allow `d8j0ntlcm91z4.cloudfront.net` and `d2ol7oe51mr4n9.cloudfront.net` in claude.ai Settings > Capabilities. Prompts for the 135 per-set clips: `tools/hf/set_rows.txt` (key|theme|motif#|element#|palette) + `set_motifs.txt` + `set_elements.txt`; 15 s family/signature job ids in `tools/hf/jobs_15s.txt`, per-set job ids in `tools/hf_setjobs.txt`.
+* **Claude Docs** (plan docs), **Artifact** tool (preview pages), **memory** (shared across chats), **Claude Code Remote** (scheduled tasks; `list_triggers`).
+* **GitHub**: only `gh api` REST works (no GraphQL/porcelain). Pushes go over https with the session's credentials: `git push -q https://github.com/gunhypechannel/Ultradeepfield.git HEAD:wip-v884-harvest`.
+* **Device bridge** (`mcp__remote-devices__*`): device "ironman" (Windows); connected folders `C:\Users\Feare\Desktop\-UDF-Files`, `C:\Users\Feare\UDF-github`, `C:\Users\Feare\Downloads`, `C:\Users\Feare\Artcraft`, `C:\Program Files\ArtCraft` (connected 2026-12-25). `device_list_dir`, `device_stage_files`, `device_bash` (Linux VM over those folders; same network allowlist).
+* **Built-in browser** (preferred): Play Console, ElevenLabs, GitHub, and checking the live `version.json` (the container proxy blocks github.io; Pages takes 1–3 min after a release). Navigation pauses while a site's sign-in popup is open.
+
+**Scheduled tasks (still running):** "UDF feedback fixer" (`trig_011qXZ38Baqfv5XFB3yCmBJT`, every 3 h at :19 UTC: triages new `feedback` rows, prepares fb-* branches, never releases) and "UDF daily Academy health check" (`trig_01GCinLzmfFJkBFFwAv4vX9x`, 06:23 Phoenix, read-only funnel report). Both report into their own runs, not into a chat. The other triggers listed are disabled one-shots from older chats.
+
+**Sub-agents.** Big builds were done by worktree-isolated sub-agents (call Agent with cwd inside the repo, or it fails with "not in a git repository"), each given `tools/harness/AGENT_BRIEF.md` plus a task, their own patch number, branch name and unique ports. The main session reviews their screenshots, cherry-picks their commits onto wip, adds the patch numbers to WIRES (rebuild.sh line 4), rebuilds, probes, commits with the index93 trick and releases. Headless Chromium on the shared box gets OOM-killed when several agents run full-game pages at once: keep parallel agents to 2–4 and use light harnesses for 3D work.
+
+**How the game talks to the server**
+* `docs/udf-supabase.js` gives the game a Firestore-like API on one table `public.docs(path, col, top, id, data jsonb, updated_at)`: `G.db.doc(path).get/set/update/onSnapshot`, `collection(..).where(..).get()`, `ref.acquire({holder, ttlMs})` locks (`_locks`), `doc_cas`/`doc_update` RPCs, realtime via `udf_broadcast` (channels per inbox/inbound/dms; `data/`, `feedback/` and `_locks` are not broadcast). Row security: `can_read`/`can_write`/`can_remove` (e.g. feedback: anyone can add, only the author or owner reads). `save_guard` checks each save's `seq` and refuses empire-wiping saves; `sec_save_watch` logs suspicious saves.
+* **The empire** is one JSON save at `data/users/<uid>/save` (+ `reps`, `backups/`), written by the client; shared world state lives in docs such as `planets/*`, `players/*`, `alliances/*` (gifts map, `xsg`), `assaults/*`, `chat/*`, `dms/*`, `event/*` (`event/nexus` Cube battle + `event/glory` results, `event/gs` Great Stars, `event/mimic`, `event/cnt` Continuum, `event/sb_*` super bosses, world bosses…). Many events are settled by whichever client is online, under a lock (e.g. `nexusFinalize`).
+* **Server-authoritative systems are RPC functions** the client calls through `udfXc.*` / `window.udf*` helpers in udf-supabase.js (each patch that added one has a `*_supa.py`): Exchange `xc_*` (listings, buy, auctions, orders, trades, commissions, inbox, hall, feed; `xc_cfg`), gear/inventory `inv_*` (`inv_ops` find/claim, `inv_bset` source→set, `inv_mch` find chance, `inv_tier` rarity by stage, `inv_mset` source table, `inv_stage` tiers + commander-level gates), cosmetics `cos_*` (`cos_def` 600+ rows, `cos_item`, `cos_lk_claim`, `cos_sig`), economy `ec_*` (`ec_rules` feature flags incl. rt/fx, `ec_fuse`, `ec_band` price floors, `ec_inbox_bind` Mythic+ bind), Void Shards `sh_*` (owner-only until `xc_cfg.sh_on`), Pyramid Depths `dep_*`, Xeno Sanctuary `xs_*`, gifts/packs `gift_*`/`pack_grants`, wheel `whl_*`, arena, league, referrals, moderation `mod_*`, push `push_*`, Empire Origins bridge `eo_*`, faction checks `fx_*` (faction read from the save). Tables: `academy_funnel, aet_*, ally_gift*, arena_*, bk_*, cl_*, cnt_*, cos_*, dep_*, docs, fight_log, fr_req, gift_*, inv_*, league_*, lk_style, lv_*, mod_*, owners, pack_grants, push_*, ref_codes, referrals, sec_watch, sh_*, shop_packs, story_acts, testers, th_state, throne_*, wheel_*, xc_*, xs_*`.
+* **Edge function** `settle_fight` re-runs boss fights with `sim.js` (section 7). Perf/crash telemetry: `docs` col 'feedback', kinds perf/crash/diag; player reports kinds bug/confusing/idea/login.
+
+**Effects art pipeline (Dec 2026).** `docs/art/fx/` (6 Higgsfield sheets, 4x4) used by `vf1_sheets.js` (v1322); `docs/art/fx2/` (22 family/signature sheets 6x6 at 224 px, 135 per-set emblems `s_<setkey>.webp` 5x5 at 208 px, ~80 MB) used by `vf2_sheets.js` (v1323). Set data: `BSET` (ms1/ss1/ib1/fx1 add sets), element families `SFX_FAMS` (st1_setfx.js), signatures `SFX_SIG` (sg1/sg2/ib2/fx2), tiers/levels `RT_STAGE`/`RT_LV` (rt1_stage.js) mirrored by the server's `inv_stage`.
+
 ## 5. How changes are made and released
 **Patches, never hand edits.**
 * Every change is a patch script, `tools/patches/pNNNN_wire.py`, often with a `.js` beside it.
 * A patch string-replaces exact text in `docs/index.html`; `rep(a, b)` asserts each match happens exactly once. Each patch also sets `GAME_V`.
 
 **Rebuild.**
-* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1213 1214 1215 1216`.
+* `bash tools/film/rebuild.sh` takes main's v1031 build (commit `c94c2caf`) and applies every wire listed on its line 4, in order. The list currently ends `… 1323 1325 1326 1327` (v1327, 2026-12-25).
 * It writes `docs/index.html`, plus `docs/test2.html` (the same page with `window.__E = eval` exposed, for headless tests).
 * Then it syntax-checks every `<script>`.
 * **To add work:** write `tools/patches/p1252_wire.py`, add `1252` to the end of that list, and rebuild.
