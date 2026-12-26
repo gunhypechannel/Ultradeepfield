@@ -10,6 +10,12 @@
 5. **Connectors to confirm** (section 4c): Supabase, ElevenLabs, Higgsfield, Claude Docs, Claude Code Remote (scheduled tasks), memory, the device bridge (PC folders) and the built-in browser. Each new chat must be OK'd again for site approvals and computer use.
 6. **Approvals that matter in practice (auto mode):** the auto-mode classifier blocks `release.sh` unless the owner's latest message plainly asks to release ("release it", "yes release v1327"). "Fix it asap" or "build it all" alone was blocked several times. Ask a one-line question ("Do you want me to release vNNNN to all players now?") and release on his yes.
 7. **Commit trailers for the new chat:** keep `Co-Authored-By: Claude Opus 5.x <noreply@anthropic.com>` with the new model and the new session URL (the old ones are in section 4 and in `tools/qa/release.sh`; update release.sh's Claude-Session line).
+8. **Running directly on ironman (set up 2026-12-25, Opus 5.6).** A desktop-app chat without a cloud workspace runs in Windows itself (Git Bash, no WSL). Then:
+   * Paths: `C:\home\claude\ultradeepfield` and `C:\tmp\udfmain` (Windows programs read `/home/claude/...` and `/tmp/...` as those; `/tmp/udfmain` in Git Bash is a junction to the second one). Clone with `-c core.autocrlf=false`, or the patches stop matching.
+   * Before any tool: `. /c/home/claude/env.sh` (puts the Python 3.12 venv `C:\home\claude\venv` and ffmpeg on PATH, sets PYTHONUTF8=1). The venv's `sitecustomize.py` (copy: `tools/harness/win_sitecustomize.py`) makes Python write LF.
+   * `rebuild.sh` works but takes 14 min here (one Python start per patch). `python3 tools/film/fastbuild.py` (run from the repo root) does the same in one process in ~90 s; v1327 came out byte-identical to main. `python3 tools/film/fastbuild.py <dir>` writes elsewhere.
+   * The harness runs from `C:\tmp\harness`. Missing: gcc and the cairo DLL (`cairocffi` does not load). PC folders are read directly, no device bridge. The network is not behind the cloud proxy (github.io answers).
+   * Memory of a local chat is a separate, empty folder: the shared claude.ai memory is not there.
 
 ## 1. What the game is
 Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends and family first and now heading to Google Play.
@@ -115,8 +121,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 
 **Commit trailers:**
 ```
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01BFRotgLTeWeKPhnvxqki6L   (Dec 24-25 session; a new chat uses its own session URL and model name)
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>   (a new chat uses its own model name; add a Claude-Session line only if it has a claude.ai session URL)
 ```
 
 ### Working rules learned the hard way (2026-12-21, after several avoidable mistakes)
