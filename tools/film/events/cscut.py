@@ -3,7 +3,7 @@ import subprocess,glob,os,sys,json
 import numpy as np, scipy.io.wavfile as w, scipy.signal as sg
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-FF=glob.glob("C:/Users/Feare/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe")[0]; R="C:/tmp/n1/"; O=R+"csout/"; os.makedirs(O+"seg",exist_ok=True); FPS=25; sr=48000
+FF=glob.glob("C:/Users/Feare/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe")[0]; R="C:/tmp/n1/"; NN=bool(os.environ.get("NONAME")); O=R+("csgame/" if NN else "csout/"); os.makedirs(O+"seg",exist_ok=True); FPS=25; sr=48000
 C=R+"dl/clips/"; CUBE="C:/home/claude/ultradeepfield/docs/art/cube-film.mp4"
 NAME=dict(warden="VOID WARDEN",overlord="PYRAMID OVERLORD",devourer="ORBITAL DEVOURER",omega="BATTLE FOR THE CUBE",kraken="THE KRAKEN",leviathan="THE LEVIATHAN",matriarch="BROOD MATRIARCH",tyrant="IRON TYRANT",wyrm="EVENT HORIZON WYRM",colossus="SHARD COLOSSUS")
 # clip shots: file, start, seconds in the cut, slow-down, crop w:h:x:y, 'fit' = whole picture on a soft extension of itself
@@ -24,7 +24,9 @@ def name(b,o):
         for ch in t: D.text((x,y),ch,font=f,fill=c,anchor="lm"); x+=d.textlength(ch,font=f)+tr
     l=min(W(),620); d.line((VW/2-l/2,y+50,VW/2+l/2,y+50),fill=(240,245,255,150),width=2); out=Image.new("RGBA",(VW,VH)); out.alpha_composite(s.filter(ImageFilter.GaussianBlur(16))); out.alpha_composite(s.filter(ImageFilter.GaussianBlur(5))); out.alpha_composite(im); p=f"{O}seg/{b}_{o}.png"; out.save(p); return p
 def seg(a):
-    b,o,i,s=a; VW,VH=(1080,1920) if o=="v" else (1920,1080); eng=isinstance(s,str); D=SEC[s] if eng else s[2]; n=round(D*FPS)
+    b,o,i,s=a
+    if NN and i<2: import shutil; shutil.copy(f"{R}csout/seg/{b}_{o}{i}.mp4",f"{O}seg/{b}_{o}{i}.mp4"); return round((SEC[s] if isinstance(s,str) else s[2])*FPS)
+    VW,VH=(1080,1920) if o=="v" else (1920,1080); eng=isinstance(s,str); D=SEC[s] if eng else s[2]; n=round(D*FPS)
     if eng: inp=["-framerate","25","-i",f"{R}csf/{'t_' if o=='v' else ''}{b}_{s}/%04d.jpg"]; v=f"[0:v]scale={VW}:{VH}:flags=lanczos:in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,setsar=1,eq=contrast=1.06:saturation=.95{":gamma=1.35:brightness=.02" if b=="tyrant" else ""},vignette=PI/5"
     else:
         f,st,_,sl,cr=s; inp=["-ss",str(st),"-i",f]; v="[0:v]"+(f"setpts={sl}*PTS,minterpolate=fps=25:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none," if sl!=1 else "fps=25,")
@@ -36,7 +38,7 @@ def seg(a):
     if i==0: v+=",fade=in:st=0:d=0.8"
     if i==2: v+=f",fade=out:st={D-.8}:d=0.8"
     v+=",noise=alls=3:allf=t[v]"; m="v"
-    if i==2: inp+=["-loop","1","-framerate","25","-t",str(D),"-i",name(b,o)]; v+=f";[1:v]format=rgba,fade=in:st=0.55:d=0.5:alpha=1,fade=out:st={D-.9}:d=0.6:alpha=1[t];[v][t]overlay=0:0[w]"; m="w"
+    if i==2 and not NN: inp+=["-loop","1","-framerate","25","-t",str(D),"-i",name(b,o)]; v+=f";[1:v]format=rgba,fade=in:st=0.55:d=0.5:alpha=1,fade=out:st={D-.9}:d=0.6:alpha=1[t];[v][t]overlay=0:0[w]"; m="w"
     p=f"{O}seg/{b}_{o}{i}.mp4"
     if os.environ.get("KEEP") and i<2 and os.path.exists(p): return n
     r=subprocess.run([FF,"-v","error","-y",*inp,"-filter_complex",v,"-map",f"[{m}]","-frames:v",str(n),"-color_range","tv","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-c:v","libx264","-preset","faster","-crf","16","-threads","4","-pix_fmt","yuv420p","-video_track_timescale","12800",p],capture_output=True,text=True); 
