@@ -5,8 +5,8 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 FF=glob.glob("C:/Users/Feare/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe")[0]
 R="C:/tmp/n1/"; O=R+"seg/"; os.makedirs(O,exist_ok=True); BAR=8.75/4; FPS=25
 # id, source, start in source (s), length: seconds, or bars as a string, text, gameplay label, style
-E=[("hole","f:hole",0,6.4,"LOOK DEEPER",0,"soft"),("ring","f:ring",.9,4.6,"ANCIENT WORLDS WAKE",0,""),("open","f:open",0,5.4,"",0,"out"),("blk1","black",0,.6,"",0,""),
-("flag","c:a",.3,"2","COMMAND YOUR FLEET",0,""),("base","g:base",.2,"1","BUILD YOUR EMPIRE",1,""),("gal","g:gal",0,"1.5","EXPLORE THE GALAXY",1,""),("fleet","f:fleet",.6,"1.5","",0,""),("fac","c:b",.3,"2","CHOOSE YOUR FACTION",0,""),("fleet2","f:fleet2",1.0,"1","",0,""),
+E=[("hole","f:hole",0,6.4,"LOOK DEEPER",0,"soft"),("ring","c:ring3",.6,4.6,"ANCIENT WORLDS WAKE",0,""),("open","f:open",0,5.4,"",0,"out"),("blk1","black",0,.6,"",0,""),
+("flag","c:a",.3,"2","COMMAND YOUR FLEET",0,""),("base","g:base",.2,"1","BUILD YOUR EMPIRE",1,""),("gal","g:gal",0,"1.5","EXPLORE THE GALAXY",1,""),("fleet","f:fleet",.6,"1","",0,""),("fac","c:b",.3,"1.5","CHOOSE YOUR FACTION",0,""),("battle","c:battle",.75,"2","GO TO WAR",0,""),
 ("kraken","f:kraken",0,"1.5","THE KRAKEN",0,"name"),("leviathan","f:leviathan",0,"1.5","THE LEVIATHAN",0,"name"),("warden","f:warden",.8,"1","VOID WARDEN",0,"name"),("matriarch","f:matriarch",.8,"1","BROOD MATRIARCH",0,"name"),("colossus","f:colossus",.6,"1","SHARD COLOSSUS",0,"name"),("tyrant","f:tyrant",.6,"1","IRON TYRANT",0,"name"),
 ("ovl","c:c2",0,"2","PYRAMID OVERLORD",0,"name"),("govl","g:batovl",.4,"1","",1,""),("dev","c:d2",0,"2","ORBITAL DEVOURER",0,"name"),("gdev","g:batdev",.4,"1","",1,""),("wyrm","f:wyrm",0,"2","EVENT HORIZON WYRM",0,"name"),("bosses","c:bossh2",.8,"2","FIGHT TOGETHER",0,""),("win","c:winh",.6,"2","WIN TOGETHER",0,"out"),
 ("blk2","black",0,1.0,"",0,""),("omega","f:omega",0,8.4,"THE OMEGA CUBE IS AWAKE",0,"late"),("blk3","black",0,.36,"",0,""),("title","c:ring",0,6.0,"ULTRA|DEEP FIELD",0,"title")]

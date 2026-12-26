@@ -14,10 +14,10 @@ def cue(n,t,db,cut=None,fade=.25):
     k=min(x.shape[1],N-a); fx[:,a:a+k]+=x[:,:k]; cues.append((round(t,2),n,db))
 H=A["flag"]
 cue("drone_deepspace",0,-13,H+1.5,1.4); cue("sub_drop",1.4,-13); cue("wyrm_moan",3.2,-24); cue("whoosh_big",A["ring"]-1.0,-15)
-cue("ring_lock",A["ring"]+.1,-14); cue("cube_shift",A["ring"]+.2,-21,A["open"]+.3); cue("ring_lock",A["ring"]+2.3,-15); cue("impact_deep",A["open"],-10); cue("gate_open",A["open"]-.4,-11,A["blk1"]+.12,.12); cue("riser_long",A["blk1"]-5,-10,A["blk1"]+.05,.04)
+cue("whoosh_big",A["ring"]-.35,-17); cue("ring_lock",A["ring"]+1.0,-15); cue("cube_shift",A["ring"]+.2,-21,A["open"]+.3); cue("ring_lock",A["ring"]+2.3,-15); cue("impact_deep",A["open"],-10); cue("gate_open",A["open"]-.4,-11,A["blk1"]+.12,.12); cue("riser_long",A["blk1"]-5,-10,A["blk1"]+.05,.04)
 cue("impact_deep",H,-5); cue("braam_low",H,-8); cue("ship_flyby",H-.2,-11)
-for k in("base","gal","fac","fleet2"): cue("whoosh_fast",A[k]-.4,-15)
-cue("whoosh_big",A["fleet"]-1.0,-12); cue("ship_flyby",A["fleet"]-.9,-9); cue("sub_drop",A["fleet"],-12); cue("ship_flyby",A["fac"]+.3,-14); cue("ship_flyby",A["fleet2"]-1.4,-13)
+for k in("base","gal","fac","battle"): cue("whoosh_fast",A[k]-.4,-15)
+cue("whoosh_big",A["fleet"]-1.0,-12); cue("ship_flyby",A["fleet"]-.9,-9); cue("sub_drop",A["fleet"],-12); cue("ship_flyby",A["fac"]+.3,-14); B=A["battle"]; cue("impact_hard",B,-11); cue("beam_heavy",B+.25,-17); cue("explosion_big",B+.88,-15); cue("explosion_chain",B+2.1,-10); cue("impact_hard",B+2.1,-12)
 cue("riser_short",A["kraken"]-2.2,-10)
 for k,s,v in(("kraken","kraken_call",-7),("leviathan","leviathan_roar",-7),("warden","shield_hit",-11),("matriarch","hive_chitter",-10),("colossus","crystal_shimmer",-9),("tyrant","metal_groan",-8)): cue("impact_hard",A[k],-9); cue(s,A[k]+.08,v)
 cue("braam_low",A["kraken"],-10); cue("braam_high",A["leviathan"],-13); cue("riser_short",A["ovl"]-2.2,-11)
