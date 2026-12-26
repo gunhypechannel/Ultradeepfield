@@ -13399,7 +13399,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1338;
+const GAME_V = 1339;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -24688,7 +24688,7 @@ const MIM_HULL = { mstalk: .8, mhunt: .92, mharv: .92, massim: 1.08, mguard: 1.3
 const MIM_PACK = { mstalk: 1, mhunt: 1, mharv: 1, massim: 1 };
 Object.assign(DRAWK, { mpylon: 3.1, mnode: 2.8, mnexus: 2.4 });
 const bCapW = k => (MIM_HULL[k] || 0) >= 3.6 ? .78 : BOSSK[k] || k === "worldbreaker" ? .55 : .3;
-const bVc = (q, n, cap) => MIM_PACK[q.k] || /^e_/.test(q.k) ? Math.min(5, Math.max(1, n)) : Math.min(cap, Math.max(1, visN(q.role, n)));
+const bVc = (q, n, cap) => MIM_PACK[q.k] || /^e_/.test(q.k) ? Math.min(5, Math.max(1, n)) : bt39Wing(q, n, Math.min(cap, Math.max(1, visN(q.role, n))));
 /* no hull is ever drawn wider than 95% of the screen (a lone Cube Destroyer whose foes were all gone could reach 150%) */
 let TITAN_VS = 1.6;
 const bFitL = (k, L, W) => { L = Math.min(L, W * (PN_FX[k] && !PN_FX[k][5] ? 2.05 : .95) / (DRAWK[k] || (AL[k] ? 2 : 1.8)));
@@ -25270,13 +25270,13 @@ function mapShaderWarm(W) {
   // anything already in the scene that has never been drawn yet (off-screen objects such as the black hole's disk)
   jobs.push(() => { const list = [], seen = new Set(); W.scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || seen.has(m)) return; seen.add(m); if (!W.renderer.properties.get(m).program) list.push([o, m]); });
     for (let i = 0; i < list.length; i += 3) { const part = list.slice(i, i + 3); jobs.push(() => compile(part)); } });
-  setTimeout(() => idle(function step(dl) { if (G3 !== W) return; const t0 = performance.now();
+  setTimeout(() => idle(function step(dl) { if (G3 !== W) return; if (battle) return setTimeout(() => idle(step), 1500); const t0 = performance.now();
     while (jobs.length && performance.now() - t0 < 6) { const j = jobs.shift(); try { if (j() === false) { jobs.push(j); break; } } catch (e) {} if (performance.now() - t0 > 3) break; }
     if (jobs.length) idle(step); }), 4500);
 }
 function shipPrewarm(W) {
   const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 60);
-  setTimeout(() => idle(function step() { if (G3 !== W) return;
+  setTimeout(() => idle(function step() { if (G3 !== W) return; if (battle) return setTimeout(() => idle(step), 1500);
     const jobs = W.prewarmJobs || (W.prewarmJobs = [...new Set([facOf(), "terran"])].map(f => fleetKit(W, f)).filter(Boolean).flatMap(K => ["flagship", ...Object.keys(MINI_CLS)].map(k => [K, k])));
     const t0 = performance.now(); while (jobs.length && performance.now() - t0 < 8) { const [K, k] = jobs.shift(); if (!K.geo[k]) try { shipGeo(K, k); } catch (e) {} }
     if (jobs.length) idle(step); }), 6000);
@@ -31210,7 +31210,8 @@ const GLB_BASE = () => MEDIA + "models/";
 function glbLoad(u, ok, bad) { const go = (b, no) => new TH.GLTFLoader().load(b + u, ok, undefined, no), b = GLB_BASE(); go(b, b === "models/" ? bad : () => { try { crumb("model fallback " + u); } catch (e) {} try { go("models/", bad); } catch (e) { bad(e); } }); }
 function glbNext() {
   if (GLB_RUN || !GLB_Q.length) { if (!GLB_RUN && !GLB_Q.length) { clearTimeout(glbNext.t); glbNext.t = setTimeout(() => { if (!GLB_RUN && !GLB_Q.length) { glbMark(false); try { localStorage.removeItem("udfGlbCrash"); } catch (e) {} } }, 45000); } return; }
-  const k = GLB_Q.shift(); GLB_RUN = 1; if (!document.hidden) glbMark(true);
+  const h39 = bt39GlbPick(); if (h39 < 0) { clearTimeout(glbNext.h); glbNext.h = setTimeout(glbNext, 700); return; }
+  const k = GLB_Q.splice(h39, 1)[0]; GLB_RUN = 1; if (!document.hidden) glbMark(true);
   const done = () => { GLB_RUN = 0; setTimeout(glbNext, 120); };
   try {
     GLB[k].t0 = performance.now(); setTimeout(() => { if (GLB[k] && !GLB[k].scene) { GLB[k].slow = true; if (C3 && C3.keys) C3.keys[k] = null; } }, 10000); // v356 too slow: show the plain building
@@ -38014,7 +38015,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
     if (sw) { const mx = sx / sw, my = sy / sw; let ux = foeW ? foeX / foeW - mx : sd === "a" ? 1 : -1, uy = foeW ? foeY / foeW - my : 0; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
       let rear = 0; for (let k = 0; k < e.pts.length; k += 2) rear = Math.min(rear, (e.pts[k] - mx) * ux + (e.pts[k + 1] - my) * uy); rear -= L0 * .25; /* v317 behind every one of its squadrons, so the whole formation flies ahead of it (the clamp below keeps it on screen) */ /* v314 the flagship commands from behind its line, away from the enemy: its ships fight out front */
       const F = b.fbox || (b.fbox = (() => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; Q.forEach((q, i) => { const s = scr[i]; if (s && pos[i]) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); } }); return isFinite(x0) ? [x0, x1, y0, y1] : [0, W, 0, H]; })());
-      const vb = b.vbT > t ? b.vb : (b.vbT = t + 1000, b.vb = (() => { try { const c = ctx.canvas.getBoundingClientRect(), r = s => { const k = $(s); return k && k.offsetParent ? k.getBoundingClientRect() : null; }, A = r("#bhA"), Dd = r("#bhD"), K = r("#bctl");
+      const vb = b.l39 && !b.l39.bad && b.setl ? (b.vb = [H * b.l39.ft, H * b.l39.fb]) : b.vbT > t ? b.vb : (b.vbT = t + 1000, b.vb = (() => { try { const c = ctx.canvas.getBoundingClientRect(), r = s => { const k = $(s); return k && k.offsetParent ? k.getBoundingClientRect() : null; }, A = r("#bhA"), Dd = r("#bhD"), K = r("#bctl");
         const k = H / Math.max(1, c.height); return [(A ? A.bottom - c.top : 0) * k, Math.min(Dd ? Dd.top - c.top : Infinity, K ? K.top - c.top : Infinity, c.height) * k]; } catch (e) { return [0, H]; } })()); /* the open strip between the two fleet panels and the playback bar, in canvas pixels */
       if (b.fdirF !== b.gf) { b.fdirF = b.gf; const ay = Math.abs(uy), ax = Math.abs(ux), nd = ay >= ax ? "y" : "x"; /* v345: one decision per frame, with hysteresis: near 45 degrees (the Super Cube sits diagonal to its attackers) it flipped every frame and the fleet flickered between two layouts */
         if (!b.fdir || (nd !== b.fdir && (nd === "y" ? ay > ax * 1.5 : ax > ay * 1.5) && t - (b.fdirT || -1e9) > 2000)) { b.fdir = nd; b.fdirT = t; } } /* which way the fleets face: the field leaves room behind each one for its flagship (drawBattle) */
@@ -38022,7 +38023,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
       let tx = clamp(mx + ux * rear, L0 * .55 + ex, W - L0 * .55 - ex) - uy * o, ty = clamp(my + uy * rear, vb[0] + L0 * .55 + ey, vb[1] - L0 * .5 - ey) + ux * o;
       const vt = Math.abs(uy) > Math.abs(ux), gx = L0 * 1.75, gy = L0 * .8; for (const q of b.flags[sd]) { if (q === e || q.x == null || q.dead != null) continue; const dx = tx - q.x, dy = ty - q.y; /* v427 two flagships never settle on each other: this one aims aside, across the line of fire */
         if (Math.abs(dx) < gx && Math.abs(dy) < gy) { const sg = (vt ? dx : dy) > 0 || ((vt ? dx : dy) === 0 && kS > b.flags[sd].indexOf(q)) ? 1 : -1; if (vt) tx = clamp(q.x + sg * gx, L0 * .55, W - L0 * .55); else ty = clamp(q.y + sg * gy, vb[0] + L0 * .55, vb[1] - L0 * .5); } }
-      e.dead = null; if (e.x == null) { e.x = tx; e.y = ty; e.iaA = t; } e.iaL = L0; const f = reduced ? 1 : Math.min(1, real / 1300); e.x += (tx - e.x) * f; e.y += (ty - e.y) * f; }
+      const f39 = bt39Flag(b, sd, kS); if (f39) { tx = e.x = f39[0]; ty = e.y = f39[1]; if (!e.iaA) e.iaA = t; } e.dead = null; if (e.x == null) { e.x = tx; e.y = ty; e.iaA = t; } e.iaL = L0; const f = reduced ? 1 : Math.min(1, real / 1300); e.x += (tx - e.x) * f; e.y += (ty - e.y) * f; }
     else { if (e.x == null) continue; if (e.dead == null) { e.dead = t; if (!gone) { for (const [ox, oy, big] of [[0, 0, 1], [-.5, .06, 0], [.45, -.05, 0], [-.2, -.08, 0]]) b.booms.push({ x: e.x + ox * L0, y: e.y + oy * L0, t: t + Math.abs(ox) * 260, big }); b.shake = Math.max(b.shake, 8 * d); } } }
     const fade = e.dead == null ? 1 : clamp(1 - (t - e.dead) / (gone ? 500 : 950), 0, 1); if (fade <= 0) continue;
     if (e.fa == null) e.fa = foeW ? (foeX / foeW >= e.x ? 1 : -1) : sd === "a" ? 1 : -1; const face = e.fa, fsc = face, ppx = e.px == null ? e.x : e.px; e.px = e.x; /* v255 it holds its heading and backs up on retros instead of flipping */ e.vx = (e.vx || 0) + ((e.x - ppx) / Math.max(1, real) - (e.vx || 0)) * Math.min(1, real / 300); e.rv = (e.rv || 0) + ((e.vx * face < -.0025 * L0 / 100 ? 1 : 0) - (e.rv || 0)) * Math.min(1, real / 420); const frv = e.rv;
@@ -38038,7 +38039,7 @@ function drawBattleFlags(ctx, b, scr, pos, W, H, t, real, T, lo, d) {
     iaFlagPlume(ctx, thr, axA, L0, plK, fli, t, d, lo, iaThOf(e.u), e.rgba, SIDE_COL[sd === "a" ? "d" : "a"].glow);
     if (frv > .03) { const bw = art.bow || [.9, 0]; ctx.save(); ctx.translate(bw[0] * L0, bw[1] * L0); ctx.rotate(axA + Math.PI); ctx.globalAlpha = .95 * frv * fade; for (const off of [-.03, .03]) { const rL = L0 * .32 * frv; ctx.drawImage(glowSprite(e.rgba), -L0 * .22, off * L0 - L0 * .022, rL * 2, L0 * .044); ctx.drawImage(glowSprite("rgba(255,255,255,1)"), -L0 * .22, off * L0 - L0 * .01, rL * .7, L0 * .02); } ctx.restore(); }
     ctx.restore(); try { ascBat(ctx, e, x, y, L0, d, fade, face, 1, lo); } catch (er) {} /* v1289 Ascension in front of the hull */
-    if (e.dead == null) { const fz = Math.max(11 * d, L0 * .1); ctx.save(); ctx.font = `700 ${fz}px ${cssFont()}`; ctx.textAlign = "center"; ctx.fillStyle = e.rgba; ctx.shadowColor = e.rgba; ctx.shadowBlur = 8 * d; ctx.globalAlpha = .9; ctx.fillText(FACTIONS[e.f].n, x, y + L0 * .34); ctx.restore(); }
+    if (e.dead == null) { const fz = Math.max(11 * d, L0 * .1); const nc = bt39Name(b, FACTIONS[e.f].n, e.rgba, fz, d); ctx.save(); ctx.globalAlpha = .9; ctx.drawImage(nc, x - nc.width / 2, y + L0 * .34 - nc.height * .6); ctx.restore(); }
     /* v253 the flagship's guns, visual only (no damage, no effect on the result): 5 turrets each hammer one enemy squadron with short bursts. Every couple of
        seconds the guns swing to the next 5, working through a shuffled list of every enemy, so in time the whole enemy fleet comes under fire. */
     if (e.dead == null && !b.paused && !b.done && b.intro <= 0 && foes.length) { const slow = busy1 || b.tier >= 2 || lo, gap = slow ? 105 : 62;
@@ -44790,19 +44791,19 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   if (b.tier == null) b.tier = WEAK ? 2 : MOBILE ? 1 : 0;
   { const dt = b.lastF ? Math.min(100, t - b.lastF) : 16; b.lastF = t; b.ft = b.ft ? b.ft * .94 + dt * .06 : dt; b.fc = (b.fc || 0) + 1;
     b.fms = (b.fms || 0) + dt; /* v730 steps on a clock (0.8 s), not every 45 frames: at 10 fps that was 4.5 s a step and most of a battle */
-    if (b.fc > 8 && b.fms > 800 && b.ft > 19 && !(b.intro > 0) && !(typeof ART_Q !== "undefined" && ART_Q.length) && (b.tier < 2 || (b.simT || 0) < 8)) { b.dn = 1; /* v734 steps down below ~52 fps (was 45), so a battle holds 60 */ if (b.tier < 2) b.tier++; else if (b.qs > 1) b.qs = Math.max(1, b.qs - (b.ft > 45 ? .5 : .25)); b.fc = 0; b.fms = 0; }
-    else if (!b.dn && b.fms > 5000 && b.ft < 13.5) { if (b.tier > (MOBILE ? 1 : 0)) b.tier--; else if (b.qs0 && b.qs < b.qs0) b.qs = Math.min(b.qs0, b.qs + .25); /* v1121 the resolution climbs back */ /* v734 phones never climb back to tier 0: on a 120 Hz screen they earned it, then its full-screen passes made the next seconds stutter, over and over */ b.fc = 0; b.fms = 0; } }
-  const d = b.qs, cz = bCvSz(cv), cwid = Math.round(cz[0] * d), chei = Math.round(cz[1] * d); /* v1245 the size from a resize watcher: reading it every frame made the browser lay out the page mid-frame after each HUD update */ if (cv.width !== cwid || cv.height !== chei) { cv.width = cwid; cv.height = chei; }
+    if (b.fc > 8 && b.fms > 800 && (b.ft > 19 && b.tier < 2 || b.ft > 30 && b.simT > .3 && !b.dn39) && !(b.intro > 0) && !(typeof ART_Q !== "undefined" && ART_Q.length) && (b.tier < 2 || (b.simT || 0) < 8)) { b.dn = 1; /* v734 steps down below ~52 fps (was 45), so a battle holds 60 */ if (b.tier < 2) b.tier++; else if (b.qs > 1) { b.dn39 = 1; b.qs = Math.max(1, b.qs * (b.ft > 45 ? .6 : .75)); } b.fc = 0; b.fms = 0; }
+    else if (!b.dn && b.fms > 5000 && b.ft < 13.5) { if (b.tier > (MOBILE ? 1 : 0)) b.tier--;  /* v1121 the resolution climbs back */ /* v734 phones never climb back to tier 0: on a 120 Hz screen they earned it, then its full-screen passes made the next seconds stutter, over and over */ b.fc = 0; b.fms = 0; } }
+  const d = b.qs, cz = bCvSz(cv), cwid = Math.round(cz[0] * d), chei = Math.round(cz[1] * d); /* v1245 the size from a resize watcher: reading it every frame made the browser lay out the page mid-frame after each HUD update */ if (cv.width !== cwid || cv.height !== chei) { if (b.setl && Math.abs(cv.width / cv.height / (cwid / chei) - 1) < .01) try { bt39Scale(b, cwid / cv.width); } catch (e) {} cv.width = cwid; cv.height = chei; }
   const W = cv.width, H = cv.height, mainCtx = cv.getContext("2d"); let ctx = mainCtx; if (W < 8 || H < 8) return;
   const real = b.last ? Math.min(80, t - b.last) : 16; b.last = t;
   // the intro waits (up to 2.5 s) for the unit renders to finish baking, so nothing pops from flat icons into 3D mid-fight
   if (!b.pre66) { b.pre66 = 1; try { const sd = { a: 1, d: 1 }; for (const q of b.Q || []) { if (!q || !q.k) continue; const acc = q.acc || (b.acc && b.acc[q.side]); shipArtSoon(q.k, acc, "side"); if (typeof MON_WAVE !== "undefined" && MON_WAVE[q.k] && typeof MBF_N !== "undefined") for (let f = 0; f < MBF_N; f++) shipArtSoon(q.k, "~f" + f, "side"); } } catch (e) {} } /* v1266 */
-  if (!b.paused && !b.done) { if (b.intro > 0) { if ((ART_Q.length || !fbReady()) && (b.introHold || 0) < 4500) b.introHold = (b.introHold || 0) + real; else b.intro -= real; } else if (b.anHold > 0) b.anHold -= real; /* v996 he breaks his chains before the clock starts */ else b.simT = Math.min(b.end + (b.ending ? 0 : 1.5), b.simT + real / 1000 * b.speed * BATTLE_PACE * (t < b.slowUntil ? .3 : 1) * (b.cine ? CINE_PACE : 1)); /* v678 */ } // capital kills play in slow motion
+  if (!b.paused && !b.done) { if (b.intro > 0) { if ((ART_Q.length || !fbReady() || bt39GlbWait(b)) && (b.introHold || 0) < 4500) b.introHold = (b.introHold || 0) + real; else b.intro -= real; } else if (b.anHold > 0) b.anHold -= real; /* v996 he breaks his chains before the clock starts */ else b.simT = Math.min(b.end + (b.ending ? 0 : 1.5), b.simT + real / 1000 * b.speed * BATTLE_PACE * (t < b.slowUntil ? .3 : 1) * (b.cine ? CINE_PACE : 1)); /* v678 */ } // capital kills play in slow motion
   /* v317 with flagships, the field leaves a flagship's length behind each fleet inside the open strip, so every squadron flies ahead of its flagship */
   const fm = b.flags && b.fdir ? Math.min(W, H) * .16 * .95 : 0, fy = fm && b.fdir === "y" && b.vb, fxm = fm && b.fdir === "x" ? fm / W : 0;
   const tF25 = bt25T(), bF25 = bt25B(), top0 = fy ? Math.max(H * tF25, b.vb[0] + fm) : H * tF25, bot0 = fy ? Math.max(top0 + H * .25, Math.min(H * bF25, b.vb[1] - fm)) : H * bF25 /* v1325 the field reaches the slimmer HUD */, xl0 = Math.max(.06, fxm);
   /* v345 the field margins glide to a new flagship layout instead of snapping (a snap moved every ship at once) */
-  const mg = b.mg && b.mg.W === W && b.mg.H === H ? b.mg : (b.mg = { W, H, top: top0, bot: bot0, xl: xl0 }), mke = reduced || !b.setl ? 1 : Math.min(1, real / 600);
+  if (b.mgK) { b.mgK = 0; if (b.mg) { b.mg.W = W; b.mg.H = H; } } const mg = b.mg && b.mg.W === W && b.mg.H === H ? b.mg : (b.mg = { W, H, top: top0, bot: bot0, xl: xl0 }), mke = reduced || !b.setl ? 1 : Math.min(1, real / 600);
   mg.top += (top0 - mg.top) * mke; mg.bot += (bot0 - mg.bot) * mke; mg.xl += (xl0 - mg.xl) * mke;
   const top = mg.top, bot = mg.bot, xl = mg.xl, xr = mg.xl, T = b.simT, Q = b.Q, r = b.r, lo = b.lowFx; b.wideF = W / Math.max(1, bot - top) > 1.3; /* v1176 a wide field: size the ships to the height so rows do not overlap */ bFitL.H = bot - top; bFitL.sb = !!b.superSide; /* v1051, v1053 */
   /* v60 camera: frames the action. It follows the bulk of the fighting (the 5th to 95th percentile of live squadrons) and zooms in
@@ -44818,7 +44819,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   const cam = b.cam, X = x => W * (xl + (1 - xl - xr) * (x - cam.x0) / (cam.x1 - cam.x0)), Y = y => top + (bot - top) * (y - cam.y0) / (cam.y1 - cam.y0), zoomX = 100 / (cam.x1 - cam.x0);
   // backdrop: cached nebula, stars and the defender's planet on the horizon
   const pr = W * .78, pcx = W * 1.02, pcy = H * .98 + pr * .35;
-  if (!b.bg || b.bg.width !== W || b.bg.height !== H) { b.dustL = b.fgL = null; const c = b.bg || (b.bg = document.createElement("canvas")); c.width = W; c.height = H; b.bgV = (b.bgV || 0) + 1; const x = c.getContext("2d");
+  if (!b.bg || ((b.bg.width !== W || b.bg.height !== H) && !bt39Same(b.bg, W, H))) { b.dustL = b.fgL = null; const c = b.bg || (b.bg = document.createElement("canvas")); c.width = W; c.height = H; b.bgV = (b.bgV || 0) + 1; const x = c.getContext("2d");
     x.fillStyle = "#03060c"; x.fillRect(0, 0, W, H);
     for (const [gx, gy, gr, col] of [[.25, .2, .9, "40,70,140,.35"], [.8, .45, .7, "90,50,140,.22"], [.15, .7, .6, "30,110,140,.18"]]) { const g = x.createRadialGradient(W * gx, H * gy, 0, W * gx, H * gy, W * gr); g.addColorStop(0, `rgba(${col})`); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); }
     for (const [sx, sy, ss, sp] of stars(W, H, Math.round(W * H / 2600), 31)) { x.globalAlpha = .2 + .7 * sp; x.fillStyle = sp > .9 ? "#ffe9c9" : "#d6ecf6"; x.fillRect(sx, sy, ss * d * .9, ss * d * .9); } x.globalAlpha = 1;
@@ -44846,7 +44847,7 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
   const sp = (x, y) => { const X2 = x * vs + vtx, Y2 = y * vs + vty, off = X2 < -40 || X2 > W + 40 || Y2 < -40 || Y2 > H + 40; SFX.att = (off ? .42 : 1) * clamp(.82 + .18 * vs, .82, 1.3); SFX.cut = off ? 1300 : 0; return clamp(X2 / W * 2 - 1, -1, 1); };
   b.gf = (b.gf || 0) + 1; // this frame's number: hull geometry recorded below is only trusted for the frame it was drawn in
   if (bglBegin(b, cv, mainCtx, W, H, lo)) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); try { bglBackdrop(b, W, H, vs, vtx + shx, vty + shy); } catch (e) { b.glFail = 1; } ctx.setTransform(vs, 0, 0, vs, vtx + shx, vty + shy); } /* v732 the backdrop on the GPU */
-  else { ctx.setTransform(vs, 0, 0, vs, vtx + shx, vty + shy); ctx.drawImage(b.bg, 0, 0); }
+  else { ctx.setTransform(vs, 0, 0, vs, vtx + shx, vty + shy); ctx.drawImage(b.bg, 0, 0, W, H); }
   try { hcHush(ctx, b, W, H, t, T, d, lo); } catch (e) {} /* v893 the Hush */ try { anBack(ctx, b, W, H, t, T, d, lo); } catch (e) {} try { pnBack(ctx, b, W, H, t, T, d, lo); } catch (e) {} try { lvxArena(ctx, b, W, H, t, T, d, lo); } catch (e) {} /* v1107 */ /* v926 */ /* v900 Anima fills the field */
   // the planet burns as its defenders fall
   { let s0 = 0, s1 = 0; Q.forEach((q, i) => { if (q.side === "d") { s0 += q.n0 * q.pow; s1 += b.n[i] * q.pow; } }); const heat = s0 ? clamp(1 - s1 / s0, 0, 1) : 0;
@@ -45191,13 +45192,13 @@ function drawBattle(t) { WBHD.fr = (WBHD.fr || 0) + 1; /* v1022 a new frame for 
         const mr = R0 * (1.3 + .25 * Math.sin(t * .05)); ctx.globalAlpha = al; ctx.drawImage(glowSprite(red), ox - mr * 2, oy - mr * 2, mr * 4, mr * 4); ctx.drawImage(starSprite(red), ox - mr * 1.6, oy - mr * 1.6, mr * 3.2, mr * 3.2); ctx.drawImage(glowSprite("#ffffff"), ox - mr * .5, oy - mr * .5, mr, mr);
         ctx.strokeStyle = red; ctx.lineWidth = 2.5 * d; ctx.globalAlpha = al * .8; ctx.beginPath(); ctx.ellipse(ox, oy, R0 * .62, R0, 0, 0, TAU); ctx.stroke();
         if (reach >= 1 && !m.ht && (m.mode !== "sweep" || k > .9)) { m.ht = T || 1e-6; m.ix = ex; m.iy = ey; } }
-      if (m.ht) { const u = (T - m.ht) / (m.mode === "nova" ? 1.7 : 1.3); if (u < 1) { const Rs = Math.max(W, H) * (m.mode === "nova" ? .34 : m.mode === "sweep" ? .2 : .26), e1 = 1 - Math.pow(1 - u, 3), ix = m.ix, iy = m.iy;
+      if (m.ht) { const u = (T - m.ht) / (m.mode === "nova" ? 1.7 : 1.3); if (u < 1) { const Rs = Math.min(W, H) * (m.mode === "nova" ? .42 : m.mode === "sweep" ? .24 : .3), e1 = 1 - Math.pow(1 - u, 3), ix = m.ix, iy = m.iy;
         if (!m.hs) { m.hs = 1; try { SFX.blast(2.4, 0); } catch (e) {} b.shake = Math.max(b.shake, (m.mode === "nova" ? 22 : 16) * d); b.flash = Math.max(b.flash, m.mode === "nova" ? .65 : .35); b.flashes.push({ x: ix, y: iy, t, r: Rs * .5, life: 420, rot: Math.random() * .8 });
           if (!lo) for (let j = 0; j < 40 && b.sparks.length < 420; j++) { const a = Math.random() * TAU, v = (.2 + Math.random() * .6) * d; b.sparks.push({ x: ix, y: iy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, t, life: 400 + Math.random() * 500 }); }
           const sd = (Q[m.s] || {}).side; Q.forEach((q, i) => { const p = scr[i]; if (q.side !== sd && b.n[i] > 0 && p && Math.hypot(p.x - ix, (p.y - iy) / .6) < Rs) b.flashes.push({ x: p.x, y: p.y, t: t + 60 + Math.random() * 160, r: (30 + Math.random() * 20) * d, life: 320, rot: Math.random() * .8 }); }); }
         const fr = Rs * (.25 + .45 * e1); ctx.globalAlpha = (1 - u) * .9; ctx.drawImage(glowSprite("fire"), ix - fr, iy - fr * .7, fr * 2, fr * 1.4); ctx.globalAlpha = (1 - u) * .7; ctx.drawImage(glowSprite(red), ix - fr * 1.3, iy - fr * .9, fr * 2.6, fr * 1.8);
         if (u < .25) { const wr = Rs * .25 * (1 - u / .25); ctx.globalAlpha = 1 - u / .25; ctx.drawImage(glowSprite("#ffffff"), ix - wr, iy - wr, wr * 2, wr * 2); }
-        for (const [dl, c2, lw] of [[0, red, 9], [.12, "#ff9a5a", 5], [.24, "#ffffff", 2.5]]) { const v = (u - dl) / (1 - dl); if (v <= 0) continue; const R = Rs * (1 - Math.pow(1 - v, 2.4)); ctx.globalAlpha = (1 - v) * .9; ctx.strokeStyle = c2; ctx.lineWidth = lw * d * (1 - v * .6); ctx.beginPath(); ctx.ellipse(ix, iy, R, R * .6, 0, 0, TAU); ctx.stroke(); } } }
+        for (const [dl, c2, lw] of [[0, red, 4], [.12, "#ff9a5a", 2.4], [.24, "#ffffff", 1.4]]) { const v = (u - dl) / (1 - dl); if (v <= 0) continue; const R = Rs * (1 - Math.pow(1 - v, 2.4)); ctx.globalAlpha = (1 - v) * .9; ctx.strokeStyle = c2; ctx.lineWidth = lw * d * (1 - v * .6); ctx.beginPath(); ctx.ellipse(ix, iy, R, R * .6, 0, 0, TAU); ctx.stroke(); } } }
       ctx.restore(); ctx.globalAlpha = 1; continue; }
     const A = scr[m.s], E = scr[m.e]; if (!A || !E) continue;
     const si = b.repOf && b.repOf[m.s] != null ? b.repOf[m.s] : m.s, SM = (Q[si] || {}).k === "cserp" && b.serpMo && b.serpMo[si] && b.n[si] > 0 ? b.serpMo[si] : null; /* v828 the Serpent's beams leave its mouth */ const sx = SM ? SM[0] : A.x + (m.wb ? (b.face[m.s] || 1) * Math.min(W * .1 * bLen("worldbreaker") * A.s, W * .55 * A.s) * .62 : 0), sy = SM ? SM[1] : A.y + (m.wb ? Math.min(W * .1 * bLen("worldbreaker") * A.s, W * .55 * A.s) * .07 : 0) + (m.tri || 0) * 12 * d * Math.max(.6, A.s), ex = E.x, ey = E.y + (m.tri || 0) * 6 * d, dx = ex - sx, dy = ey - sy, L2 = Math.hypot(dx, dy) || 1, ux = dx / L2, uy = dy / L2, col = (Q[m.s] || {}).k === "worldbreaker" ? "#ff2a1a" : SHOT_COL[(Q[m.s] || {}).k] ? SHOT_COL[(Q[m.s] || {}).k] : m.wk === "ion" ? "#c3b2ff" : m.wk === "acid" ? "#a6ff6a" : m.side === "a" ? "#6fe4ff" : "#ff7a5a"; // the Cube Destroyer always fires its red laser
@@ -50285,7 +50286,7 @@ function kzvDraw(ctx, b, W, H, d, lo, t) { const L = b.kzv; if (!L || !L.length)
 Object.assign(WB_SC, { khezaroth: ["khz", ["head"]], vaelthar: ["vae", ["head", "jaw", "chest", "uarm", "farm", "hand", "seg"]] }); /* v1022 + the neck and tail rings */
 const WBHD = { on: 0, k: 1, el: null, x: null, T: -1, last: 0, px0: typeof MOBILE !== "undefined" && MOBILE ? 1.6e6 : 2.6e6, fa: 0, t0: 0, adj: 0 }; WBHD.px = WBHD.px0;
 function wbHdK() { try { const cv = document.getElementById("bcv"); if (!cv || !cv.parentNode || G.clip || !cv.parentNode.querySelector("canvas.bgu")) return 1;
-    const cw = cv.clientWidth || 1, ch = cv.clientHeight || 1, bpr = cv.width / cw, now = performance.now(), fdt = now - (WBHD.t0 || now); WBHD.t0 = now;
+    const z39 = bCvSz(cv), cw = z39[0] || 1, ch = z39[1] || 1, bpr = cv.width / cw, now = performance.now(), fdt = now - (WBHD.t0 || now); WBHD.t0 = now;
     if (fdt > 0 && fdt < 200) { WBHD.fa = WBHD.fa ? WBHD.fa * .95 + fdt * .05 : fdt; if (now - WBHD.adj > 1500) { WBHD.adj = now; if (WBHD.fa > 26) WBHD.px = Math.max(3e5, WBHD.px * .8); else if (WBHD.fa < 18) WBHD.px = Math.min(WBHD.px0, WBHD.px * 1.1); } }
     const pr = Math.max(bpr, Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(WBHD.px / (cw * ch)))); return Math.max(1, pr / bpr); } catch (e) { return 1; } }
 function wbHdCtx(ctx, t) { try { if (WBHD.k <= 1.01) return null; const cv = document.getElementById("bcv"); if (!cv || ctx.canvas !== cv) return null;
@@ -60745,7 +60746,7 @@ window.VFE = VFE; window.VF2 = VF2;
 const BT25 = { pc: [], N: 0 };
 function bt25Giant(b, q, i) { return q.k === "worldbreaker" || (b.superSide && q.side === b.superSide) || q.role === "station" || q.role === "turret" || ((!!BOSSK[q.k] || !!MON[q.k]) && bLen(q.k) >= 1.8) /* a lone giant beast, not a pack */ || !!(typeof TITAN_LEN !== "undefined" && TITAN_LEN[q.k]) || (b.anb && i === b.anb.i) || (b.pnb && i === b.pnb.i) || !!(typeof AN_BQ !== "undefined" && AN_BQ[q.k]); }
 /* the field's top and bottom: just clear of the (now slimmer) HUD panels and the playback bar */
-function bt25Fr(b) { const f = b.f25 || (b.f25 = { t: .14, b: .79, n: 0 }); if (f.n-- > 0) return f; f.n = 30;
+function bt25Fr(b) { const f = b.f25 || (b.f25 = { t: .14, b: .79, n: 0 }); if (f.n-- > 0 || (b.l39 && !b.l39.bad && b.setl && !(b.intro > 0))) return f; f.n = 30;
   try { const cv = document.getElementById("bcv"), w = cv && cv.parentNode; if (!w) return f; const cr = cv.getBoundingClientRect(); if (cr.height < 50) return f;
     const ht = w.querySelector(".bhud.top"), hb = w.querySelector(".bhud.bot"), bc = w.querySelector("#bctl"); let T0 = cr.top + cr.height * .06, B0 = cr.bottom - cr.height * .06;
     if (ht && ht.offsetHeight) T0 = ht.getBoundingClientRect().bottom; if (hb && hb.offsetHeight) B0 = hb.getBoundingClientRect().top;
@@ -61148,6 +61149,100 @@ setTimeout(() => { ACT.evFilm = d => evfPlay(d.k, false); }, 0);
 .evfn{position:absolute;left:16px;right:16px;bottom:max(15%,calc(env(safe-area-inset-bottom) + 84px));text-align:center;opacity:0;transition:opacity .6s ease;pointer-events:none}.evfn.on{opacity:1}
 .evfn b{display:inline-block;padding:0 .4em .45em;font-weight:700;font-size:clamp(20px,min(6.2vw,7vh),58px);letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:#f0f5ff;text-shadow:0 2px 18px #000,0 0 5px #000;border-bottom:2px solid rgba(240,245,255,.5);line-height:1.25}
 .cine.evf .cinex{z-index:2}.cine.evf .evfs{right:auto;left:14px}.evf .evfs[hidden]{display:none}.evfb{display:block;width:100%;min-height:44px;margin:0 0 8px}`; document.head.appendChild(s); }
+/* ---------- v1339 big fleets: every ship on a fixed place at a size you can see, no resolution jumps mid-fight, and a fight between the lines ----------
+   The owner's Hive raid (a 30-type home fleet): the resolution fallback stepped 4 times in the first seconds, repainted the backdrop each time (45-80 ms)
+   and left the giants, the Cube Destroyer and the flagships at their old pixels, so they were thrown off the field and slid back. Ships were small because one
+   scale was squeezed until the largest types fitted. Now: a plan per fight (own rows per side, sizes evened out between classes, the split of the field by need),
+   held for the whole fight. Drawing only: the simulation and results are untouched. */
+const BT39 = { off: 0, KEY: "udfBq" };
+function bt39Ok(b, Q) { if (BT39.off || !b || b.superSide || b.anb || b.pnb || bt26Ti(b, Q) >= 0) return false; return !Q.some(q => q && ((typeof MIM_STA !== "undefined" && MIM_STA[q.k]) || (typeof AN_BQ !== "undefined" && AN_BQ[q.k]) || (q.role === "station" && typeof PN_M !== "undefined" && PN_M[q.k]))); }
+function bt39Base(b, q, W) { const d = b.qs || 1; let rs = 1, vk = 1; try { rs = bRise(b, q); } catch (e) {} try { vk = bVsK(b, q); } catch (e) {} return Math.max(8 * d, clamp(W * .1 * bLen(q.k), 11 * d, W * bCapW(q.k)) * rs * vk * (MIM_HULL[q.k] && MIM_HULL[q.k] < 3.6 ? 1.6 : 1)); }
+/* pack one side's types into rows from the front line back; u: [half across, half deep] at scale S; Z: blocked boxes [a0, a1, d0, d1] (across, deep from the front) */
+function bt39Pack(dims, A0, A1, D, Z, cmax, gap) { const out = [], n = dims.length; let k = 0, dep = 0; const segs = (d0, d1) => { let S = [[A0, A1]]; for (const z of Z) { if (z[3] <= d0 || z[2] >= d1) continue; const o = []; for (const g of S) { if (z[1] <= g[0] || z[0] >= g[1]) { o.push(g); continue; } if (z[0] > g[0]) o.push([g[0], z[0]]); if (z[1] < g[1]) o.push([z[1], g[1]]); } S = o; } return S; };
+  let guard = 0; while (k < n && guard++ < 400) { let done = 0;
+    for (let c = Math.min(cmax, n - k); c >= 1 && !done; c--) { let h = 0; for (let j = 0; j < c; j++) h = Math.max(h, dims[k + j][1] * 2); if (dep + h > D) continue; const S = segs(dep, dep + h), put = []; let q = 0;
+      for (const g of S) { const L = []; let w = 0; while (q < c && w + dims[k + q][0] * 2 <= g[1] - g[0]) { w += dims[k + q][0] * 2; L.push(q++); } if (L.length) put.push([g, L, w]); }
+      if (q < c) continue; for (const [g, L, w] of put) { const sp = (g[1] - g[0] - w) / L.length; let x = g[0] + sp / 2; for (const j of L) { const r = dims[k + j][0]; out[k + j] = [x + r, dep + h / 2]; x += r * 2 + sp; } } dep += h + gap; k += c; done = 1; }
+    if (!done) { dep += D * .012; if (dep > D) return null; } }
+  return k < n ? null : { pos: out, dep: dep - gap }; }
+function bt39Plan(b, Q, W, H, P0) { const f = bt25Fr(b), vert = P0.vert, low = P0.low, d = b.qs || 1, m = Math.min(W, H), T0 = H * f.t, B0 = H * f.b, fh = B0 - T0, X0 = W * .025, X1 = W * .975, L0 = m * .16;
+  const P = { W, H, ft: f.t, fb: f.b, u: {}, fl: { a: [], d: [] } }, lbl = bLblOn() ? 11 * d : 0;
+  /* the Cube Destroyers: bottom corners, the first one bottom-left (owner) */
+  const cubes = [...new Set(Q.map((q, i) => q && q.k === "worldbreaker" ? q.side : null).filter(Boolean))], cz = []; cubes.sort((x, y) => (x === low ? 1 : 0) - (y === low ? 1 : 0)); if (!vert) cubes.reverse();
+  cubes.forEach((sd, n) => { const D = vert ? Math.min(W * .25, fh * .17) : Math.min(fh * .3, W * .16), L = D / 1.1, r = D / 2, x = n ? X1 - r : X0 + r, y = B0 - r * 1.04; cz.push([x - r * 1.12, x + r * 1.12, y - r * 1.12, H * 2]); Q.forEach((q, i) => { if (q && q.k === "worldbreaker" && q.side === sd) P.u[i] = { x, y, s: L / bt39Base(b, q, W), rx: r, ry: r, giant: 1 }; }); });
+  let ui = []; try { ui = fm87Zones(b, [], W, H, T0, B0, {}).map(z => [z.x0, z.x1, z.y0, z.y1]); } catch (e) {}
+  const S0 = {}; for (const sd of ["a", "d"]) { const U = {}; Q.forEach((q, i) => { if (!q || q.side !== sd || q.k === "worldbreaker") return; const e = U[q.k] || (U[q.k] = { k: q.k, q, ix: [], n: 0 }); e.ix.push(i); e.n += q.n0 || 0; });
+    const L = Object.values(U), G = L.filter(u => u.q.role !== "station" && u.q.role !== "turret" && !TITAN_LEN[u.k] && bt25Giant(b, u.q, u.ix[0])), R = L.filter(u => !G.includes(u));
+    for (const u of R) { const q = u.q, tur = q.role === "turret", sta = q.role === "station"; u.tur = tur; u.sta = sta; u.g = tur ? .62 : sta ? 1.5 : TITAN_LEN[u.k] || u.k === "nullbreaker" ? 1.62 : Math.pow(clamp(bLen(q.k), .28, 2.6), .55); u.vc = MON[q.k] || tur || sta || TITAN_LEN[u.k] ? 1 : bVc(q, Math.max(1, u.n), 3); }
+    R.sort((x, y) => (x.sta - y.sta) || (x.tur - y.tur) || x.g - y.g || (x.k < y.k ? -1 : 1)); S0[sd] = { G, R, need: R.reduce((s, u) => s + u.g * u.g * (.7 + .15 * u.vc), 0) + (G.length ? 9 : 0) }; }
+  /* the field is split by need, a clear strip between the lines */
+  const hi = low === "a" ? "d" : "a", nl = Math.sqrt(S0[low].need || .5), nh = Math.sqrt(S0[hi].need || .5), len = vert ? fh : X1 - X0, gapM = len * (vert ? .075 : .1), shL = clamp(nl / (nl + nh), .38, .62), DL = (len - gapM) * shL;
+  const box = { [low]: DL, [hi]: len - gapM - DL };
+  for (const sd of ["a", "d"]) { const { G, R } = S0[sd], isL = sd === low, D = box[sd], dirF = isL ? -1 : 1, front = vert ? (isL ? T0 + D : B0 - D) : (isL ? X0 + D : X1 - D);
+    /* deep: distance from the front line towards this side's rear */
+    const toXY = (a, dp) => vert ? [a, front + dirF * dp] : [front + dirF * dp, a], A0 = vert ? X0 : T0 + fh * .01, A1 = vert ? X1 : B0 - fh * .01;
+    const Z = []; const addZ = z => { const dz = vert ? [z[2], z[3]] : [z[0], z[1]], c0 = (dz[0] - front) * dirF, c1 = (dz[1] - front) * dirF; Z.push(vert ? [z[0], z[1], Math.min(c0, c1), Math.max(c0, c1)] : [z[2], z[3], Math.min(c0, c1), Math.max(c0, c1)]); };
+    for (const z of cz.concat(ui)) addZ(z);
+    let rear = D; /* flagships furthest back, then the giants, then the lines */
+    const F = (b.flags && b.flags[sd]) || [], nF = F.length; if (nF) { const hy = L0 * .52, hx = L0 * .95; if (vert) { const cb = !isL ? cz : [], a0 = cb.length ? cb[0][1] : X0, a1 = cb.length > 1 ? cb[1][0] : X1, w = a1 - a0, st = Math.min(hx * 2, w / nF), y = isL ? T0 + hy * 1.15 : B0 - hy * 1.25, mid = cb.length || isL ? (a0 + a1) / 2 : W * .5; for (let k = 0; k < nF; k++) P.fl[sd].push([mid + (k - (nF - 1) / 2) * st, y]); const hw = (nF - 1) / 2 * st + hx; addZ([mid - hw, mid + hw, isL ? -H : y - hy * 1.1, isL ? y + hy * 1.1 : H * 2]); }
+      else { const x = isL ? X0 + hx : X1 - hx, st = Math.min(hy * 2.3, fh * .6 / nF), my = T0 + fh * .42; for (let k = 0; k < nF; k++) P.fl[sd].push([x, my + (k - (nF - 1) / 2) * st]); const hh = (nF - 1) / 2 * st + hy * 1.1; addZ([isL ? -W : x - hx, isL ? x + hx : W * 2, my - hh, my + hh]); } }
+    if (G.length) { const n = G.length, back = nF ? L0 * (vert ? 1.15 : 2) : 0, dkOf = u => (DRAWK[u.k] || (AL[u.k] ? 2 : 1.8)); G.sort((x, y) => bLen(y.k) - bLen(x.k));
+      const vw = vert ? Math.min(W * (n > 1 ? .5 : R.length ? .78 : .9), D * (R.length ? 1.15 : 1.9)) : Math.min(W * .32, fh * .95) / (n > 2 ? 1.3 : 1); G.forEach((u, k) => { const L = vw / 2.05, rx = L * 1.02, ry = L * .42, a = vert ? (n > 1 ? X0 + (X1 - X0) * (k % 2 ? .74 : .26) : W * .5) : T0 + fh * (k + .5) / n, dp = D - back - (vert ? ry * 1.15 + Math.floor(k / 2) * ry * 2.1 : rx * 1.02), [x, y] = toXY(a, dp);
+        for (const i of u.ix) P.u[i] = { x, y, s: L / bt39Base(b, u.q, W), rx, ry, giant: 1 }; addZ([x - rx, x + rx, vert && isL ? -H : y - ry * 1.05, vert && !isL ? H * 2 : y + ry * 1.05]); }); }
+    if (!R.length) continue; const tb = Math.min(W * .09, (bFitL.H || W) * .27);
+    const dimsAt = S => R.map(u => { let L = S * u.g, rx, ry; if (u.tur) { L = tb * clamp(L / tb, .6, 1.25); rx = L * .74; ry = L * .4; } else if (u.sta) { const s = clamp(L / (W * .24), .6, 1); rx = W * .19 * s; ry = W * .1 * s; } else { const fk = FOOTK(u.k), v = u.vc; rx = L * fk * (v > 3 ? 1.34 : v > 1 ? 1.12 : .9); ry = L * fk * (v > 3 ? .76 : v > 2 ? .5 : v > 1 ? .42 : .3); } return vert ? [rx, ry + lbl, L, ry] : [ry + lbl, rx, L, rx]; });
+    const cap = vert ? W * .17 : Math.min(W * .085, fh * .17), tryS = (S, g) => { const dm = dimsAt(S); for (let c = vert ? 2 : 2; c <= 9; c++) { const r = bt39Pack(dm, A0, A1, D, Z, c, g); if (r) return Object.assign(r, { dm, S, c }); } return null; };
+    let best = null; for (let S = cap; S > W * .012; S *= .965) { best = tryS(S, 0); if (best) break; } if (!best) return null;
+    let lo = 0, hiG = D * .12; for (let k = 0; k < 7; k++) { const g = (lo + hiG) / 2, r = tryS(best.S, g); if (r) { best = r; lo = g; } else hiG = g; }
+    P["S" + sd] = +(best.S / W).toFixed(4);
+    R.forEach((u, t) => { const [x, y0] = toXY(best.pos[t][0], best.pos[t][1]), L = best.dm[t][2], y = y0 - (lbl ? lbl * .75 : 0), s = u.tur ? L / tb : u.sta ? clamp(L / (W * .24), .6, 1) : L / bt39Base(b, u.q, W), rx = vert ? best.dm[t][0] : best.dm[t][3], ry = vert ? best.dm[t][3] : best.dm[t][0] - lbl, e = { x, y, s, rx, ry, L, vc: u.vc, sh: u.vc > 1 && !u.tur ? L * (u.vc > 3 ? .42 : .2) : 0, ph: hash(sd + u.k) % 1000 / 159, small: L < W * .06 || u.g < .85, tur: u.tur }; for (const i of u.ix) P.u[i] = e; }); }
+  return P; }
+/* everything the battle keeps in canvas pixels, moved along when only the resolution changes */
+function bt39Scale(b, k) { const px = ["x", "y", "r", "r0", "r1", "vx", "vy", "s", "sx", "sy", "ex", "ey", "x0", "y0", "x1", "y1", "rx", "ry", "L"]; const sc = o => { if (!o || typeof o !== "object") return; for (const p of px) if (typeof o[p] === "number") o[p] *= k; };
+  for (const n of ["booms", "rings", "flashes", "fire", "smoke", "sparks", "embers", "flares", "debris", "nums", "brk603"]) if (Array.isArray(b[n])) b[n].forEach(sc); for (const p of BT25.pc) sc(p);
+  if (b.flags) for (const sd of ["a", "d"]) for (const e of b.flags[sd] || []) { if (e.x != null) { e.x *= k; e.y *= k; if (e.px != null) e.px *= k; } }
+  if (b.mg) { b.mg.top *= k; b.mg.bot *= k; b.mg.W = Math.round(b.mg.W * k); b.mg.H = Math.round(b.mg.H * k); b.mgK = 1; } b.vbT = 0; b.fbox = null; if (b.cd87) b.cd87 *= k; if (b.scC) { b.scC.x *= k; b.scC.y *= k; }
+  for (const o of [b.lay, Object.values(b.clr || {}), Object.values(b.cdC || {}), Object.values(b.cdA || {})]) if (o) o.forEach(e => { if (e) { e.x *= k; e.y *= k; } });
+  if (b.l25 && b.l25.gk) for (const i in b.l25.gk) { const g = b.l25.gk[i]; g.rx *= k; g.ry *= k; g.gap *= k; g.wm *= k; } }
+function bt39Same(c, W, H) { return !!c && c.width > 8 && Math.abs(c.width / c.height / (W / H) - 1) < .01; }
+{ const l0 = beastLunge; beastLunge = function (b, scr, T) { const at = {}; try { for (const m of b.bAtk || []) if (scr[m.s]) at[m.s] = [scr[m.s].x, scr[m.s].y]; } catch (e) {} const r = l0.apply(this, arguments); try { b.lng39 = {}; for (const i in at) b.lng39[i] = [scr[i].x - at[i][0], scr[i].y - at[i][1]]; } catch (e) {} return r; }; }
+{ const k0 = bt25Lock; bt25Lock = function (b, scr, Q, W, H, top, bot) { const r = k0.apply(this, arguments);
+  try { if (!b || !b.l25 || b.l25.bad || !b.l25.side || !bt39Ok(b, Q)) return r; let P = b.l39; const f = bt25Fr(b);
+    if (P && (P.W !== W || P.H !== H)) { if (!P.bad && Math.abs(P.W / P.H / (W / H) - 1) < .01) { const k = W / P.W, seen = new Set(); for (const i in P.u) { const e = P.u[i]; if (seen.has(e)) continue; seen.add(e); for (const p of ["x", "y", "rx", "ry", "L", "sh"]) if (e[p]) e[p] *= k; } for (const sd of ["a", "d"]) for (const p of P.fl[sd]) { p[0] *= k; p[1] *= k; } P.W = W; P.H = H; } else P = b.l39 = null; }
+    if (P && !P.bad && b.intro > 0 && (Math.abs(P.ft - f.t) > .012 || Math.abs(P.fb - f.b) > .012) && (P.re || 0) < 3) { const N = bt39Plan(b, Q, W, H, b.l25); if (N) { N.re = (P.re || 0) + 1; P = b.l39 = N; } }
+    if (!P) { P = b.l39 = bt39Plan(b, Q, W, H, b.l25) || { W, H, bad: 1, u: {}, fl: { a: [], d: [] } }; }
+    if (P.bad) return r; const t = performance.now(), m = Math.min(W, H);
+    for (const i in P.u) { const e = P.u[i], p = scr[i]; if (!p) continue; const lg = b.lng39 && b.lng39[i], fc = (b.face && b.face[i]) || 1, dx = e.giant ? 0 : Math.sin(t * .00033 + e.ph) * m * .004, dy = e.giant ? Math.sin(t * .0004 + i) * m * .003 : Math.cos(t * .0003 + e.ph * 1.3) * m * .004;
+      scr[i] = Object.assign({}, p, { x: e.x + dx + (e.sh || 0) * fc + (lg ? lg[0] * .4 : 0), y: e.y + dy + (lg ? lg[1] * .4 : 0), s: e.s, fp: { i: +i, x: e.x, y: e.y, rx: e.rx, ry: e.ry * 1.18, w: 1 } }); }
+    b.scr25 = scr; } catch (e) { try { errCrumb("bt39 " + e.message); } catch (e2) {} b.l39 = { W, H, bad: 1, u: {}, fl: { a: [], d: [] } }; } return r; }; }
+function bt39Flag(b, sd, k) { const P = b && b.l39; return P && !P.bad && P.fl[sd] && P.fl[sd][k] || null; }
+/* large wings of small craft fly five abreast */
+function bt39Wing(q, n, v) { return v === 3 && n >= 2000 && battle && bLen(q.k) < .7 && SH[q.k] ? 5 : v; }
+/* the resolution: chosen once per fight from how the last fights ran on this device */
+{ const q0 = bt25Qs; bt25Qs = function (b, cv) { let v = q0.apply(this, arguments); try { if ((b.Q || []).length > 24 && MOBILE) v = Math.min(v, 2.25); const m = +localStorage.getItem(BT39.KEY); if (m >= 1) v = Math.min(v, m); } catch (e) {} return v; }; }
+{ const c0 = closeBattle; closeBattle = function () { try { const b = battle, F = b && b.f39; if (F && F.n > 150 && b.qs) { const a = F.ms / F.n; let v = b.qs; if (a > 21) v = Math.max(1.25, v - (a > 28 ? .5 : .25)); else if (a < 17.6) v = Math.min(4, v + .125); localStorage.setItem(BT39.KEY, v.toFixed(3)); } } catch (e) {} return c0.apply(this, arguments); }; }
+/* the fight between the lines: rolling volleys from every formation, and wings of fighters on strike runs across the gap. Pooled and capped; stops with the pause */
+function bt39Live(ctx, b, scr, t, real, lo, d) { const P = b.l39; if (!P || P.bad || lo || reduced || b.done || b.paused || b.intro > 0 || b.ending) return; const Q = b.Q, L = b.lv39 || (b.lv39 = { t: 0, nx: 0, sh: [], sp: [], wg: [], nw: 900, sd: 0 }), W = P.W, dt = Math.min(50, real), R = Math.random; L.t += dt; const now = L.t;
+  const pick = (sd, small) => { let r = null, n = 0; for (let i = 0; i < Q.length; i++) { const q = Q[i]; if (q.side !== sd || !(b.n[i] > 0) || !P.u[i] || !scr[i] || (b.repOf && b.repOf[i] != null)) continue; if (small && (!P.u[i].small || P.u[i].tur || !/^(fighter|heavyFighter|lancer|drone|spitter)$/.test(q.k))) continue; if (R() < 1 / ++n) r = i; } return r; };
+  const cap = MOBILE ? 34 : 60; if (now > L.nx && L.sh.length < cap) { L.nx = now + 110 + R() * 150; const sd = R() < .55 ? "d" : "a", i = pick(sd), j = pick(sd === "a" ? "d" : "a"); if (i != null && j != null) { const E = P.u[j], U = P.u[i], n = U.giant ? 5 : 3, col = (typeof iaSqO === "function" && iaSqO(Q[i], SIDE_COL[sd])) || SIDE_COL[sd].shot; for (let k = 0; k < n; k++) L.sh.push({ i, t0: now + k * 75, x0: scr[i].x + (R() - .5) * U.rx, y0: scr[i].y + (R() - .5) * U.ry * .7, x1: scr[j].x + (R() - .5) * E.rx * 1.1, y1: scr[j].y + (R() - .5) * E.ry * .9, T: 620 + R() * 260, c: SIDE_COL[sd].shot, g: `rgba(${SIDE_COL[sd].glow},1)` }); } }
+  if (now > L.nw && L.wg.length < (MOBILE ? 2 : 3)) { L.nw = now + 1900 + R() * 1200; const sd = (L.sd ^= 1) ? "d" : "a", i = pick(sd, 1), j = pick(sd === "a" ? "d" : "a"); if (i != null && j != null) { const q = Q[i]; L.wg.push({ k: q.k, acc: q.acc || b.acc[sd], sd, j, t0: now, T: 6800, x0: scr[i].x, y0: scr[i].y, x1: scr[j].x, y1: scr[j].y, b: (R() < .5 ? -1 : 1) * (.16 + R() * .12), l: Math.min(P.u[i].L * .6, W * .03), f: 0 }); } }
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+  for (let k = L.sh.length - 1; k >= 0; k--) { const s = L.sh[k], u = (now - s.t0) / s.T; if (u < 0) continue; if (u >= 1) { L.sh.splice(k, 1); if (L.sp.length < 24) L.sp.push({ x: s.x1, y: s.y1, t: now, g: s.g }); continue; } const x = s.x0 + (s.x1 - s.x0) * u, y = s.y0 + (s.y1 - s.y0) * u, dx = s.x1 - s.x0, dy = s.y1 - s.y0, l = Math.hypot(dx, dy) || 1, tl = Math.min(l * u, W * .035); ctx.globalAlpha = Math.min(1, u * 8) * .9; ctx.strokeStyle = s.c; ctx.lineWidth = 1.7 * d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx / l * tl, y - dy / l * tl); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = .8 * d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx / l * tl * .4, y - dy / l * tl * .4); ctx.stroke(); }
+  for (let k = L.sp.length - 1; k >= 0; k--) { const s = L.sp[k], u = (now - s.t) / 300; if (u >= 1) { L.sp.splice(k, 1); continue; } const r = W * .014 * (1 + u * .6); ctx.globalAlpha = (1 - u) * .8; ctx.drawImage(glowSprite("fire"), s.x - r, s.y - r, r * 2, r * 2); }
+  ctx.globalCompositeOperation = "source-over";
+  /* out, over the target's flank, round and home: one smooth loop */
+  for (let k = L.wg.length - 1; k >= 0; k--) { const w = L.wg[k], u0 = (now - w.t0) / w.T; if (u0 >= 1) { L.wg.splice(k, 1); continue; } const at = u => { const e = .5 - .5 * Math.cos(Math.PI * 2 * u), s = Math.sin(Math.PI * 2 * u) * w.b, dx = w.x1 - w.x0, dy = w.y1 - w.y0; return [w.x0 + dx * e * .74 - dy * s, w.y0 + dy * e * .74 + dx * s]; };
+    for (let j = 0; j < 3; j++) { const u = u0 - j * .022; if (u <= .004) continue; const p = at(u), q = at(u + .004), off = (j === 1 ? 1 : j === 2 ? -1 : 0) * w.l * 1.1, a = Math.atan2(q[1] - p[1], q[0] - p[0]), x = p[0] - Math.sin(a) * off, y = p[1] + Math.cos(a) * off, fade = Math.min(1, u * 14, (1 - u) * 14), fl = Math.cos(a) < 0 ? -1 : 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(fl < 0 ? a - Math.PI : a); ctx.globalAlpha = fade * .75; ctx.globalCompositeOperation = "lighter"; const pl = w.l * 1.9; ctx.drawImage(glowSprite(`rgba(${SIDE_COL[w.sd].glow},1)`), fl > 0 ? -pl * 1.05 : -pl * .1 + w.l * .1, -w.l * .13, pl * 1.15, w.l * .26); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fade; try { drawSide(ctx, w.k, 0, 0, w.l, w.acc, fl, true); } catch (e) {} ctx.restore();
+      if (u > .3 && u < .5 && b.n[w.j] > 0 && scr[w.j] && L.sh.length < cap && now > (w.f || 0)) { w.f = now + 90; const E = P.u[w.j]; L.sh.push({ t0: now, x0: x, y0: y, x1: scr[w.j].x + (R() - .5) * E.rx, y1: scr[w.j].y + (R() - .5) * E.ry, T: 260, c: SIDE_COL[w.sd].shot, g: "" }); } } }
+  ctx.restore(); ctx.globalAlpha = 1; }
+{ const f0 = drawBattleFlags; drawBattleFlags = function (ctx, b, scr, pos, W, H, t, real, T, lo, d) { try { if (!b.paused && b.intro <= 0 && !b.done) { const F = b.f39 || (b.f39 = { ms: 0, n: 0 }); F.ms += Math.min(real, 100); F.n++; } const L = W * .19; for (const o of b.rings) if (o.r1 > L && !o.c39) { o.c39 = 1; o.r1 = L; o.r0 = Math.min(o.r0, L * .5); } } catch (e) {} const r = f0.apply(this, arguments); try { bt39Live(ctx, b, scr, t, real, lo, d); } catch (e) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } return r; }; }
+/* which waiting 3D model may load now: any outside a fight; in the intro this fight's ships first; once the fight runs only its own ships, one every 2.5 s; -1: none yet */
+function bt39GlbPick() { const b = battle; if (!b || !b.Q) return 0; const K = b.k39 || (b.k39 = new Set(b.Q.map(q => q && q.k))), i = GLB_Q.findIndex(k => K.has(k)); if (b.intro > 0) return i >= 0 ? i : -1; if (b.done) return 0; const t = performance.now(); if (i < 0 || t < (b.g39 || 0)) return -1; b.g39 = t + 2500; return i; }
+function bt39GlbWait(b) { try { const K = b.k39 || (b.k39 = new Set(b.Q.map(q => q && q.k))); for (const k of K) if (GLB[k] && !GLB[k].scene && !GLB[k].fail && !GLB[k].slow) return true; } catch (e) {} return false; }
+function bt39Name(b, n, col, fz, d) { const M = b.nm39 || (b.nm39 = {}), k = n + col + Math.round(fz); if (M[k]) return M[k]; const c = document.createElement("canvas"), x = c.getContext("2d"), f = b.ff39 || (b.ff39 = cssFont()); x.font = `700 ${fz}px ${f}`; c.width = Math.ceil(x.measureText(n).width + 32 * d); c.height = Math.ceil(fz * 1.6 + 24 * d);
+  x.font = `700 ${fz}px ${f}`; x.textAlign = "center"; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 8 * d; x.fillText(n, c.width / 2, c.height * .6); return (M[k] = c); }
+
 /* ---------- v1333 the films: one short film per moment, recoloured by the game ----------
    CINE_HAVE lists the clips that ship in docs/art; an empty list changes nothing for players. Set complete: behind the emblem, in the set's colour.
    Titan defeated and the day's first big win: full screen before the results card. Tap to skip. The clip is fetched while
