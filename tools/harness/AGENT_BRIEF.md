@@ -1,0 +1,26 @@
+# Shared brief for the U.D.F. loot/Exchange remaster agents
+
+The owner approved the ideas quoted in your task ("Build it all and release it"); they are the spec. You build only your assigned part. Context: v1297-v1308 are live and v1309-v1312 are built on the branch (set signatures sg1_sig.js/sg2_bestiary.js, battle-reactive st3_battle.js, Titan specials st4_titan.js); v1305-v1306 loot economy, v1307-v1308 set hull effects st1_setfx.js + mastery st2_mastery.js; Exchange Bazaar, drop ceremonies, Resonance, hunt boards, living Mythics, Exotic traits, Celestial Hall, bounties, theme lines; the Black Market and Weekend Vault were retired in v1304).
+
+## Repo and build
+- Repo clone with full history: /home/claude/ultradeepfield (branch wip-v884-harvest, base commit 1dd3413c = live v1325 + built v1326; WIRES on line 4 currently end ...1323 1325 1326). Do NOT edit or commit there. Work in your own git worktree (the harness gives you one; if not, `git worktree add` under /home/claude/ultradeepfield/.claude/worktrees/<name> from origin/wip-v884-harvest).
+- Read handoff.md sections 1-5 first (patch workflow: never hand-edit docs/index.html; every change is tools/patches/pNNNN_wire.py (+ a .js beside it) using rep(a,b) exact-once replacements and setting GAME_V; see p1296_wire.py + lk3_chamber.js, p1293_wire.py + tr3_mx.js as examples). Prefer WRAPPING existing functions from your own .js (inserted before `function pnFight(x, f) {` or after a known anchor) over editing shared strings, because other agents patch the same file in parallel and patches apply in number order.
+- Add your patch numbers to the WIRES list on line 4 of tools/film/rebuild.sh in YOUR worktree (it currently ends ...1325 1326), run `bash tools/film/rebuild.sh` (must end "scripts ok 8"), and `python3 tools/qa/probe.py` (edit its hardcoded docs path to your worktree in your copy only; last line must be []).
+- Test harness: Playwright + Chromium preinstalled; three.js r128 at /tmp/poses/three.min.js; fonts in /tmp/fonts. Copy the persistent game controller from /tmp/claude-0/-home-claude/e70c80d3-ca16-5a84-8b92-65664923c2f5/scratchpad/ (live.py, e.sh, sh.sh, boot.sh, state.js, clean.js, clean2.js, tidy.js, cols.js, trboot.sh) into your own scratch dir; change SITE to your worktree's docs, the http port and the control port to your own unique values (given below) and update e.sh/sh.sh/boot.sh ports. Never `pkill -f live.py` (other sessions run copies) — kill only your own PID.
+- Game globals (S, G, ACT, sheet, openSheet, closeSheet, renderSheet, XC, udfXc ...) are reachable via window.__E in test2.html. In the harness `__E` returns {} for promises: read async results in a second eval.
+
+## Server (Supabase project slubtpfnimxtrfcozvhk)
+- If your part needs server rules (anything that must not be fakeable: counters, traits, serials, shared stock, rotations, rewards), write it as tools/sql/<name>_v1.sql (functions security definer, RLS respected; look at tools/sql/cos_v*.sql, xc_v*.sql, ss_v1.sql, cs_v1.sql for the house style and existing tables cos_def/cos_item/inv_*/xc_*). NEVER apply a migration. You may test it with the Supabase execute_sql tool ONLY inside a transaction that ends in ROLLBACK (BEGIN; ...; ROLLBACK;). Never write the words "drop" or "delete" anywhere in SQL, including comments and strings (use alternatives like "remove", "retire", "unset"). Never change real player data.
+- The client must keep working offline and when the server function doesn't exist yet (feature-detect: catch errors and fall back or hide).
+- docs/udf-supabase.js may need small additions (udfXc.<fn>); put those as a separate small patch file tools/patches/<name>_supa.py that edits docs/udf-supabase.js (look how earlier patches added udfXc functions, e.g. grep cosSig) and mention it.
+
+## Owner's rules (must follow)
+- Kids play: everything earn-only; paid items (◆) convenience only; Galactic Credits are earned by play.
+- Motion slow and realistic. No white-out flashes, no swelling or size pulsing, no soft solid-colour objects (texture everything). Elementals use only code-built models (never Meshy files). Don't invent lore beyond the approved plan doc text.
+- Change only the screens your part covers. Never restyle other screens. CSS scoped to your elements; never change `.sheet` positioning globally. Sheets you add must be opaque (no see-through HUD).
+- A redesign keeps every capability of the old screen (list them first).
+- Test full flows with realistic data at phone 412x915 (DPR 2, mobile), Fold 884x1030 (DPR 2.1) and short PC 1700x560 (MOB=0). Look at your screenshots and fix anything cramped, overlapping or text-heavy. Zero page errors.
+- Code style: never put code after a // comment on the same line (use /* */).
+
+## Hand-back
+Commit ONLY your new/changed patch files (tools/patches/pNNNN_wire.py, your .js, any _supa.py, tools/sql/*.sql) on a local branch named in your task; do not commit docs/index.html, docs/test2.html, rebuild.sh or probe.py; do not push. Report: commit id + branch + worktree path, files, what each patch does, SQL files and what they define + how you tested them, capability list kept, what you tested at which sizes, 4-6 screenshot paths, and anything not done or unverified. Be honest.
