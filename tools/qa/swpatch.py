@@ -1,6 +1,11 @@
 # v1140 open from the device's copy straight away; refresh in the background. Idempotent.
 import sys
 p = sys.argv[1]; s = open(p).read()
+# v1338 models moved to the media site: a model already saved on the device under the old address is used, not downloaded again
+if "v1338" not in s:
+    x = "c.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { c.put(r, res.clone()); c.keys()"; assert s.count(x) == 1
+    s = s.replace(x, "c.match(r).then(m => m || (/^\\/udf-media\\/models\\//.test(u.pathname) ? c.match(new URL(u.pathname.replace(\"/udf-media/\", \"./\") + u.search, self.registration.scope).href) : null)).then(m => m || fetch(r).then(res => { /* v1338 */ if (res.ok) { c.put(r, res.clone()); c.keys()")
+    open(p, "w").write(s); print("sw v1338 patched")
 if "v1140" in s: print("sw already patched"); sys.exit(0)
 a = '''    e.respondWith(fetch(fresh).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
       .catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./index.html") : Response.error()))));'''
