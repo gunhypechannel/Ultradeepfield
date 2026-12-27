@@ -6,6 +6,26 @@ if "v1338" not in s:
     x = "c.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { c.put(r, res.clone()); c.keys()"; assert s.count(x) == 1
     s = s.replace(x, "c.match(r).then(m => m || (/^\\/udf-media\\/models\\//.test(u.pathname) ? c.match(new URL(u.pathname.replace(\"/udf-media/\", \"./\") + u.search, self.registration.scope).href) : null)).then(m => m || fetch(r).then(res => { /* v1338 */ if (res.ok) { c.put(r, res.clone()); c.keys()")
     open(p, "w").write(s); print("sw v1338 patched")
+# v1340 pictures are kept across updates and asked for again when a download fails
+if "v1340" not in s:
+    def one(a, b2):
+        global s
+        assert s.count(a) == 1, a[:60]; s = s.replace(a, b2)
+    one('const SHELL = [', """const PICS = "udf-pics"; // v1340 pictures: kept across updates (each one is checked against the server again after an update)
+const isPic = p => /\\.(webp|png|jpg)$/.test(p) && !/\\/icons\\//.test(p);
+const wait = ms => new Promise(f => setTimeout(f, ms));
+/* v1340 a dropped connection or a busy server: two more tries before giving up */
+async function again(q) { for (let i = 0; ; i++) { try { const res = await fetch(q.clone()); if (res.ok || i > 1 || !(res.status === 429 || res.status >= 500)) return res; } catch (e) { if (i > 1) throw e; } await wait(i ? 1500 : 500); } }
+const seen = new Set();
+const SHELL = [""")
+    one('self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(', """async function keepPics() { const to = await caches.open(PICS); for (const k of await caches.keys()) { if (!/^udf-v\\d+$/.test(k) || k === CACHE) continue; const c = await caches.open(k); for (const q of await c.keys()) try { if (!isPic(new URL(q.url).pathname) || await to.match(q)) continue; const m = await c.match(q); if (m) await to.put(q, m); } catch (e) {} } }
+self.addEventListener("activate", e => { e.waitUntil(keepPics().catch(() => {}).then(() => caches.keys()).then(""")
+    one('k !== CACHE && k !== MODELS && k !== LIBS', 'k !== CACHE && k !== MODELS && k !== LIBS && k !== PICS')
+    one('  if (same && !u.pathname.startsWith("/__/")) {', """  if (same && r.mode !== "navigate" && isPic(u.pathname)) { // v1340 the device's copy at once; checked against the server once per run
+    u.searchParams.delete("rt"); const key = u.href, get = () => again(new Request(key, { cache: "no-cache", credentials: "same-origin" })).then(res => { if (res.ok) { const cp = res.clone(); caches.open(PICS).then(c => c.put(key, cp)).catch(() => {}); } return res; });
+    e.respondWith(caches.match(key).catch(() => null).then(m => { if (!m) return get().catch(() => Response.error()); if (!seen.has(key)) { seen.add(key); e.waitUntil(get().catch(() => {})); } return m; })); return; }
+  if (same && !u.pathname.startsWith("/__/")) {""")
+    open(p, "w").write(s); print("sw v1340 patched")
 if "v1140" in s: print("sw already patched"); sys.exit(0)
 a = '''    e.respondWith(fetch(fresh).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
       .catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./index.html") : Response.error()))));'''
