@@ -13399,7 +13399,7 @@ const BOT_EPOCH = RESET0 || Date.UTC(2026, 9, 19, 13, 40); // bot progression re
 /* v220 version check: the game knows its build number (shown in How to play › Game). On the website it asks version.json, never
    from a cache, a few seconds after opening, every 2 minutes and whenever you come back to the tab, and when a newer build is
    live it shows a one-tap "Update now" bar. Your game is saved first. Bump GAME_V and docs/version.json together on every release. */
-const GAME_V = 1341;
+const GAME_V = 1342;
 try { if (/[?&]u=\d+/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} /* v1140 */
 (() => { if (location.protocol !== "https:" && location.protocol !== "http:") return; let shown = false;
   const check = () => { if (shown || document.hidden) return; fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { try { udfOff(0); } catch (e) {} if (j && j.f) { G.flags = j.f; try { lr98(); } catch (e) {} } /* v740 server switches; v1098 the launch reset */ const v = j && +j.v; if (!(v > GAME_V) || shown) return; shown = true;
@@ -52372,8 +52372,8 @@ function fmScoutTick(O) { const S = O.scout; if (!S) return; const on = O.F.shot
       if (pre.length || post.length) s.lines = () => fmNarVo(pre).concat(L0 ? L0() : []).concat(fmNarVo(post)); }
     return R; }; })();
 /* the shelf tells you when there is something new to watch, and every chapter's weeks can be replayed from its card */
-function fmNewCheck() { try { if (!S || G.owner) return; S.fmSeen = S.fmSeen || {}; for (const f of fmLib()) { if (!f.on || S.fmSeen[f.k]) continue; S.fmSeen[f.k] = 1; dirty();
-      advLog(`🎬 New in the Cinematic Chronicle: ${f.n}. ${f.out}.`, "news"); toast(`🎬 New film in the Archives: ${f.n}`, "win"); } } catch (e) {} }
+function fmNewCheck() { try { if (!S || G.owner) return; S.fmSeen = S.fmSeen || {}; const nw = []; for (const f of fmLib()) { if (!f.on || S.fmSeen[f.k]) continue; S.fmSeen[f.k] = 1; dirty();
+      advLog(`🎬 New in the Cinematic Chronicle: ${f.n}. ${f.out}.`, "news"); nw.push(f.n); } if (nw.length) toast(nw.length > 1 ? `🎬 ${nw.length} new films in the Archives` : `🎬 New film in the Archives: ${nw[0]}`, "win"); } catch (e) {} }
 setInterval(fmNewCheck, 60000); setTimeout(fmNewCheck, 20000);
 setTimeout(() => { try { const h0 = fmLibHTML; fmLibHTML = function () { let h = h0(); for (const f of fmLib()) { if (!f.on || fm91Sil(f) || !/^c:/.test(f.k)) continue; const c = f.k.split(":")[1], b = `data-act="fmWatch" data-k="${f.k}"`; const i = h.indexOf(b); if (i < 0) continue; const j = h.indexOf("</em>", i); if (j < 0) continue; h = h.slice(0, j + 5) + `<button class="fmwk" data-act="fmWkLab2" data-k="${c}">▶ The season, week by week</button>` + h.slice(j + 5); } return h; };
     ACT.fmWkLab2 = d => { const c = +(d.k || 0), f = fmLib().find(x => x.k === "c:" + c); if (!f || !f.on) return; try { closeSheet(); } catch (e) {} chrPlay(fmWeeks(c)); }; } catch (e) {} }, 0);
@@ -61101,6 +61101,45 @@ setTimeout(() => Object.assign(ACT, { agOpen: () => openSheet({ type: "archives"
 .agr.seal{opacity:.62;border-style:dashed}.agr.seal .agi{height:48px;width:48px}
 @media (min-width:760px){.agl li{display:grid;grid-template-columns:1fr 1fr;gap:8px}.agl h3,.agl li>.note{grid-column:1/-1}.agr{margin:0}}`; document.head.appendChild(s); }
 
+/* ---------- v1342 the story films in the Cinematic Chronicle ----------
+   Eleven films made outside the game (production notes on the owner's PC). Files on the media site, tall and wide: films/sf_<k>.mp4 and
+   sf_<k>_w.mp4, the chapters as films/ch<n>.mp4 and ch<n>_w.mp4 (?v=FL_V; raise it when a file is replaced). A film opens when the story it tells
+   has happened here, like every film on the shelf. The chapter films show the seal holding: where it cracked, the in-game edition still plays. */
+const FL_V = 1342, FL_CH = 5, FL_S2 = VP_BASE + VP_LEN;
+const FL_NEW = [
+  { k: "s2t", n: "Season 2 trailer · The Signal", sub: "What comes after the omens", rt: "1½ min", col: "#5fe0d8", at: 0, syn: "A pulse from beyond the Rim, every ninety seconds, in our own call sign. Season 2 begins January 4." },
+  { k: "s1r", n: "Season 1 recap · Omens", sub: "The story so far", rt: "2 min", col: "#c88aff", at: FL_S2, syn: "The comets, the ring of cold lights and the first watch, told by the ones who saw it.", lock: "Releases when Season 1 ends" },
+  { k: "b7", n: "The Keeper", sub: "Lantern Nine", rt: "1 min", col: "#ffc56a", at: 0, syn: "Keeper Ilsa Varn, her grandmother's Lantern, and the one instruction she was left." },
+  { k: "b8", n: "One Name", sub: "The Advisor", rt: "1 min", col: "#8ad8ff", at: 0, syn: "She remembers every commander who stood beside her." },
+  { k: "b9", n: "Before the Name", sub: "The signal log", rt: "1 min", col: "#5fe0d8", at: FL_S2 + 4 * WEEK, syn: "Four days alone with the Signal.", lock: "Releases during Season 2" },
+  { k: "b6", n: "The Lost Scouts", sub: "Past the Rim", rt: "1 min", col: "#7fb8ff", at: FL_S2 + 6 * WEEK, syn: "Two scouts followed the Signal. Their beacons are still going.", lock: "Releases during Season 2" }];
+const flGet = k => FL_NEW.find(x => x.k === k), flCh = k => { const m = /^c:(\d+)$/.exec(k); return m && +m[1] < FL_CH ? +m[1] + 1 : 0; };
+{ const l0 = fmLib; fmLib = function () { const L = l0.apply(this, arguments), T = now(), own = !!G.owner;
+    for (const f of L) if (flCh(f.k)) f.rt = "about 3 min";
+    return FL_NEW.map(x => { const open = T >= x.at; return { k: x.k, n: x.n, sub: x.sub, img: `art/film/${x.k}.webp`, rt: x.rt, syn: x.syn, on: open || own, rel: open && x.at ? x.at : null, out: open ? "Story film" : own ? "Preview" : "", lock: x.lock || "" }; }).concat(L); };
+  const c0 = fm91Col; fm91Col = function (f) { const x = flGet(f.k); return x ? x.col : c0.apply(this, arguments); };
+  const r0 = fm22Rel; fm22Rel = function (f) { const x = flGet(f.k); return x ? x.at : r0.apply(this, arguments); }; }
+/* the player: tall or wide by the shape of the screen; closes at the end, on Close and on Escape */
+const FLP = { w: null };
+function flPlay(k) { if (FLP.w || document.getElementById("fmnewv")) return; const c = flCh(k), x = flGet(k); if (!c && !x) return; const wide = innerWidth > innerHeight, w = document.createElement("div"); w.id = "fmnewv"; w.className = "flv"; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", x ? x.n : "Chapter " + c);
+  w.innerHTML = `<div class="fmnv-in"><video src="${MEDIA}films/${c ? "ch" + c : "sf_" + k}${wide ? "_w" : ""}.mp4?v=${FL_V}" controls playsinline preload="auto"></video><button class="btn ghost" data-act="fmNewClose">✕ Close</button></div>`;
+  const v = w.querySelector("video"), fail = () => { if (FLP.w !== w) return; ACT.fmNewClose(); toast("The film didn't load. Check your connection and try again.", "warn"); };
+  FLP.w = w; FLP.key = e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); ACT.fmNewClose(); } }; FLP.vis = () => { if (document.hidden) v.pause(); };
+  v.muted = !!AU.muted; try { v.volume = Math.max(0, Math.min(1, AU.vol / 100)); } catch (e) {} v.addEventListener("error", fail); v.addEventListener("ended", () => { if (FLP.w === w) ACT.fmNewClose(); });
+  addEventListener("keydown", FLP.key, true); document.addEventListener("visibilitychange", FLP.vis); document.body.appendChild(w); G.cineOn = 1; v.play().catch(() => {}); /* refused without a fresh tap: the play button is there */
+  try { if (AU.mus && AU.ctx) { AU.fmG = AU.mus.gain.value; AU.mus.gain.setTargetAtTime(0, AU.ctx.currentTime, .15); } } catch (e) {} }
+setTimeout(() => { const x0 = ACT.fmNewClose, w0 = ACT.fmWatch;
+  ACT.fmNewClose = function () { if (FLP.w) { removeEventListener("keydown", FLP.key, true); document.removeEventListener("visibilitychange", FLP.vis); FLP.w = null; G.cineOn = 0; const v = document.querySelector("#fmnewv video"); x0.apply(this, arguments); if (v) try { v.removeAttribute("src"); v.load(); } catch (e) {} return; } return x0.apply(this, arguments); };
+  ACT.fmWatch = function (d) { const k = String(d.k || ""), c = flCh(k); if (flGet(k) || (c && fmChOut(c - 1) !== "cracked")) { const f = fmLib().find(y => y.k === k); if (!f || !f.on) return; return fm91Open(f, () => flPlay(k)); } return w0.apply(this, arguments); }; }, 0);
+document.head.insertAdjacentHTML("beforeend", `<style>#fmnewv.flv .fmnv-in{width:100%}#fmnewv.flv video{width:100%;min-height:0;flex:0 1 auto;height:calc(100% - 56px);object-fit:contain}#fmnewv.flv .btn{min-height:44px;flex:none}
+@media (orientation:landscape) and (max-height:560px){#fmnewv.flv video{height:100%;max-height:100%}#fmnewv.flv .btn{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:8px;z-index:2;background:rgba(0,0,0,.55)}}</style>`);
+/* the shelf is the last thing on a long Archives page: a button at the top goes straight to it */
+{ const a0 = shArch; shArch = function () { const h = a0.apply(this, arguments); if (!sheet || sheet.id) return h; let n = 0; try { n = fmLib().filter(f => f.on && !fm91Sil(f)).length; } catch (e) {}
+    return h.replace('<div class="arsum">', `<button class="eolink agln" data-act="flShelf"><span class="eot"><b>🎬 Story films</b><small>The Cinematic Chronicle · ${n ? `${n} ready to watch` : "sealed for now"}</small></span><i>›</i></button><div class="arsum">`); }; }
+setTimeout(() => { ACT.flShelf = () => { let stop = 0; const quit = () => { stop = 1; }, ev = ["touchstart", "wheel", "pointerdown", "keydown"]; for (const e of ev) addEventListener(e, quit, { passive: true, capture: true, once: true });
+    /* aimed again if the page is redrawn on the way, until the player touches it */
+    const go = () => { const e = document.querySelector(".sheet .fmlib"); if (stop || !e) return; const t = (e.previousElementSibling && e.previousElementSibling.previousElementSibling) || e, y = t.getBoundingClientRect().top; if (y < 0 || y > innerHeight * .5) t.scrollIntoView({ block: "start", behavior: "instant" }); };
+    go(); const t0 = Date.now(), iv = setInterval(() => { go(); if (stop || Date.now() - t0 > 4000) { clearInterval(iv); for (const e of ev) removeEventListener(e, quit, { capture: true }); } }, 200); }; }, 0);
 /* ---------- v1337 event cutscenes: a short film when a commander first opens a live event ----------
    One film per boss and one for the Battle for the Cube, wide and tall (art/ev-<key>-h/-v.mp4), with their own sound. Each plays once per
    commander by itself (S.evf), only while the event is live, never in the Academy, a battle or a story film; Replay is on the event page.
