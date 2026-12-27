@@ -25,6 +25,8 @@ om("F + k * 64);", "F + k * 18);")
 rep("function wave(par, R, sphere, col = VIO2) {", "function wave(par, R, sphere, col = VIO2, lim = 1) {")
 rep("m.scale.setScalar(.2 + f * 2.6); m.material.opacity = (1 - f) * (sphere ? .16 : .9); }; }", "m.scale.setScalar(.2 + f * 2.6 * lim); m.material.opacity = (1 - f) * (sphere ? .16 : .9); }; }")
 om("const shell = wave(body, 9, true, GRN), wring = wave(body, 14, false, GRN2);", "const shell = wave(body, 9, true, GRN, .42), wring = wave(body, 14, false, GRN2, .42);")
+# the bosses' painted plates stay in ordinary memory, so a graphics reset can't empty them (a boss came back white)
+rep('function cv(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }\n  function plateTex(', 'function cv(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d", { willReadFrequently: true }); return c; } /* v1341 */\n  function plateTex(')
 mk = "/* ---------- v1333 the films:"; assert s.count(mk) == 1
 s = s.replace(mk, open(os.path.join(here, "bt41_boss.js"), encoding="utf-8").read() + mk)
 open(p, "w", encoding="utf-8", newline="").write(s); print("p1341 ok")
