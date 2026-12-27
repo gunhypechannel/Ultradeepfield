@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 OUT=sys.argv[1]; A=sys.argv[2:]; DRY=0
 if A[0]=="d": DRY=int(A[1]); A=A[2:]
 W,H=os.environ.get("WH","1920x804").split("x"); D="C:/tmp/n1/cu/st/"; R="C:/home/claude/ultradeepfield/docs/"
-M={"/":D+"stage.html","/shots.js":D+"shots.js","/three.js":"C:/tmp/poses/three.min.js","/gltf.js":R+"lib/GLTFLoader-r128.js"}
+M={"/":D+"stage.html","/shots.js":D+"shots.js","/c1.js":D+"c1.js","/three.js":"C:/tmp/poses/three.min.js","/gltf.js":R+"lib/GLTFLoader-r128.js"}
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a): pass
     def handle(s):
