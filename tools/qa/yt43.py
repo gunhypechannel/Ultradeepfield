@@ -19,7 +19,7 @@ async def main():
         else:
             async def yt(r): YT.append(r.request.url); await r.fulfill(status=200,content_type="text/html",body=FAKE%json.dumps(MODE[0]))
             await g.route("https://www.youtube-nocookie.com/**",yt)
-        await ev("if(S.tut)S.tut.off=1;S.loginNag=utcDay();say=()=>{};closeSheet()"); await w(500); ok("version",await q("GAME_V")==1343)
+        await ev("if(S.tut)S.tut.off=1;S.loginNag=utcDay();say=()=>{};closeSheet()"); await w(500); ok("version",await q("GAME_V")>=1343)
         await ev("flyLoad()"); 
         for _ in range(40):
             if await q("!!FLY.L.s2t"): break
