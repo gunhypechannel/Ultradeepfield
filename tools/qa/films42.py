@@ -42,7 +42,10 @@ async def main():
         await play("b7",f"sf_b7{sfx}.mp4"); ok("story lock on",await q("G.cineOn===1")); await g.evaluate("()=>{document.querySelector('#fmnewv video').currentTime=13}"); await w(1300); r=await fit(); ok("player fits",r[0],str(r)); await shot("play")
         await g.click("#fmnewv .btn"); await w(500); ok("Close",await q("!document.getElementById('fmnewv')&&!G.cineOn&&!!sheet"))
         await play("b8",f"sf_b8{sfx}.mp4"); await g.keyboard.press("Escape"); await w(500); ok("Escape closes only the film",await q("!document.getElementById('fmnewv')&&!!sheet"))
-        await play("s2t",f"sf_s2t{sfx}.mp4"); await g.evaluate("()=>{const v=document.querySelector('#fmnewv video');v.currentTime=v.duration-.6}"); await w(2200); ok("closes at the end",await q("!document.getElementById('fmnewv')&&!G.cineOn"))
+        await play("s2t",f"sf_s2t{sfx}.mp4"); await g.evaluate("()=>{const v=document.querySelector('#fmnewv video');v.currentTime=v.duration-.6}"); 
+        try: await g.wait_for_function("()=>!document.getElementById('fmnewv')",timeout=15000)
+        except Exception: pass
+        ok("closes at the end",await q("!document.getElementById('fmnewv')&&!G.cineOn"),str(await g.evaluate("()=>{const v=document.querySelector('#fmnewv video');return v&&[v.currentTime,v.duration,v.paused,v.ended,v.seeking,v.readyState]}")))
         await ev("ACT.fmWatch({k:'s1r'})"); await w(300); ok("sealed film cannot be opened",await q("!document.getElementById('fm91')&&!document.getElementById('fmnewv')"))
         # chapters: held or preview = the new film, cracked = the in-game edition
         await ev("window.__o=fmChOut;window.__c=null;fmChOut=c=>c<5?window.__c||'held':null;window.__chp=null;fmChPlay=(c,e)=>{__chp=c+e}"); await ev("render(true)"); await w(500)
