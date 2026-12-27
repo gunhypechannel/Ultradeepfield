@@ -8,6 +8,7 @@ async def main():
         b,g,ev=await opn(p,SZ,PG); q=lambda j:g.evaluate("q=>__E(q)",j); w=g.wait_for_timeout; shot=lambda n:g.screenshot(path=f"C:/tmp/n1/fl42_{SZ}_{n}.jpg",type="jpeg",quality=88)
         async def film(r):
             n=r.request.url.split("/films/")[1].split("?")[0]
+            if n=="youtube.json": return await r.fulfill(status=404)
             if n.endswith(".json"): return await r.continue_()
             REQ.append(n); f=F+n
             if not os.path.exists(f): f=F+("stand_w.mp4" if "_w" in n else "stand.mp4")
@@ -16,7 +17,7 @@ async def main():
         await g.route("**/films/**",film); W,H=g.viewport_size["width"],g.viewport_size["height"]; wide=W>H; sfx="_w" if wide else ""
         await ev("if(S.tut)S.tut.off=1;S.loginNag=utcDay();say=()=>{};toast=m=>{(window.__T=window.__T||[]).push(m)};closeSheet()"); await w(400)
         lib=lambda:q("JSON.stringify(fmLib().map(f=>[f.k,f.on,fm91Sil(f)]))")
-        ok("version",await q("GAME_V")==1342)
+        ok("version",await q("GAME_V")>=1342)
         import json
         ok("one pop-up for the new films",await q("(()=>{const t=toast,s=S.fmSeen,L=[];toast=m=>L.push(m);S.fmSeen={};try{fmNewCheck()}finally{toast=t;S.fmSeen=s}return L.length===1&&/3 new films/.test(L[0])})()"))
         L={k:(on,sil) for k,on,sil in json.loads(await lib())}

@@ -1687,3 +1687,8 @@ Per-version detail is in **Recent versions** below. The big themes:
   - `release.sh`: Git Bash's /tmp is not C:\tmp on this PC; it now uses /c/tmp/udfmain and stops if the clone is missing (before, it carried on in the work copy).
   - udf-media's work copy is sparse (files show as deleted). Never `git add -A` there; use a separate index and commit-tree.
   - Owner's YouTube folder: `Desktop/UDF YouTube uploads`, 49 videos (11 wide films, 11 tall, 7 game trailers, 20 boss cutscenes). The uploads themselves are the main session's job.
+- **v1343 BUILT, NOT RELEASED (2026-12-27)** (owner: "YouTube, open films: link each film as it opens; sealed ones stay on our site until then"). `yt1_films.js` + `p1343_wire.py`: the film window plays a film from the owner's YouTube channel when it is listed in `films/youtube.json` on udf-media: `{"s2t":{"w":"<wide video id>","t":"<tall video id>"},"c:0":{...}}`. The list does not exist yet (no list = our own files, as in v1342). Adding a film needs no new release.
+  - List a film only once it has opened to players; the list is public. Keys: s2t, b7, b8 (open now), s1r (4 Jan), b9 (1 Feb), b6 (15 Feb), c:0 to c:4.
+  - Upright screens use "t"; with no tall upload they keep our tall file. Blocked, silent for 9 s or missing video: our own file plays. So a file can only be removed from udf-media once both uploads exist, and then YouTube has no fallback.
+  - Test: `tools/qa/yt43.py <size> <test2.html> [real]` (real = the public Announcement Trailer). The picture filling only part of the window on simulated phones is the simulator (a bare page does it too; real 2x scaling is right).
+  - Waiting for: films 02, 05, 06 on the channel (main session's job), their links, and the owner's yes to release.
