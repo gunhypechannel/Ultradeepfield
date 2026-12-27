@@ -73,6 +73,15 @@ cube('cone.material.opacity = .2 * hold * fl; cone2.material.opacity = .3 * hold
 cube('r.scale.setScalar(1.4 + 2.8 * u); r.material.opacity = .8 * hold * Math.sin(u * Math.PI); }); }\n    tflare', 'r.scale.setScalar(1.4 + 2.8 * u); r.material.opacity = .22 * hold * Math.sin(u * Math.PI); }); }\n    tflare')
 rep('  const pos = Q.map((q, i) => bPos(b, i, T));', '  const pos = b.pos40 = Q.map((q, i) => bPos(b, i, T));')
 rep('y = B0 - r * 1.04; cz.push', 'y = B0 - r * 1.04 - lbl * 1.5; cz.push')
+# Quetzalcoatl past the screen's edges; fewer pixels for a body that now covers the whole view
+rep('MOBILE ? 1.7e6 : 2.6e6 }; QHD.px', 'MOBILE ? 1.1e6 : 1.9e6 }; QHD.px')
+rep('if (c && PNR.r) { try { const M = pnEdgeMask()', 'if (c && PNR.r && !(b && QZ_FAM(k) && b.qz40 && PNR.qzFull && PNR.qzFull.on && bt40Fight(b))) { try { const M = pnEdgeMask()') # he runs off the screen, no soft rim
+# joint strikes on a phone held sideways
+rep('fl: { a: [], d: [] } }, lbl = bLblOn() ? 11 * d : 0;', 'fl: { a: [], d: [] } }, sh40 = bt40Sh(b, W, H), lbl = bLblOn() ? (sh40 ? 6 : 11) * d : 0; P.sh = sh40;')
+rep('fs = (busy || b.fmS ? 8.5 : 10.5) * dS, nm = bUnitName(q.k, busy || b.fmS ? 9 : 13)', 'sm40 = !!(b.l39 && b.l39.sh), fs = (busy || b.fmS || sm40 ? 8.5 : 10.5) * dS, nm = bUnitName(q.k, busy || b.fmS || sm40 ? 9 : 13)')
+rep('const f40 = Math.round((busy || b.fmS ? 8.5', 'const f40 = Math.round((busy || b.fmS || sm40 ? 8.5')
+rep('st = Math.min(hy * 2.3, fh * .6 / nF), my = T0 + fh * .42;', 'cg = cz.filter(z => z[0] < x + hx && z[1] > x - hx), y9 = Math.min(B0, ...cg.map(z => z[2])), y8 = sh40 && isL ? Math.max(T0, ...ui.filter(z => z[0] < x + hx && z[1] > x - hx && z[2] < H * .4).map(z => z[3])) : T0, st = sh40 && isL ? Math.min(hy * 2.3, (y9 - y8) / nF) : Math.min(hy * 2.3, fh * .6 / nF), my = sh40 && isL ? (y8 + y9) / 2 : T0 + fh * .42;')
+rep('PNR.fitQ = q; PNR.fitLr = Lr; if (q.k === "pn_ves")', 'if (QZ_FAM(q.k) && b.qz40 && bt40Fight(b)) { Lr = b.qz40.L / MBF_Z; cx = b.qz40.x; cy = b.qz40.y; } PNR.fitQ = q; PNR.fitLr = Lr; if (q.k === "pn_ves")')
 # --- joint strikes: a wing for each commander
 rep('for (const sd of ["a", "d"]) { const U = {}; Q.forEach((q, i) => { if (!q || q.side !== sd || q.k === "worldbreaker") return; const e = U[q.k] || (U[q.k] = { k: q.k, q, ix: [], n: 0 });', 'const WG = {}; for (const sd of ["a", "d"]) { const wg = WG[sd] = bt40Wings(b, Q, sd), U = {}; Q.forEach((q, i) => { if (!q || q.side !== sd || q.k === "worldbreaker") return; const w = wg ? wg.of(q) : 0, uk = w + q.k; if (wg) (P.wg || (P.wg = {}))[i] = w; const e = U[uk] || (U[uk] = { k: q.k, q, ix: [], n: 0, w });')
 rep('L = Object.values(U), G = L.filter(u => u.q.role', 'L = Object.values(U), G = wg ? [] : L.filter(u => u.q.role')
