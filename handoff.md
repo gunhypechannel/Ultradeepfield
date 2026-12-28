@@ -1711,3 +1711,9 @@ Per-version detail is in **Recent versions** below. The big themes:
   - Attack "wounds" (Old Wounds): five hooked bolts, the first at the strongest squadron. Rule `lv2A`: a ship type above 35% of fleet strength goes in with 25% less hull.
   - Still to do: show `lv2Tip()` to players before they send a fleet, cost per frame on phones, the map version, then Orrhal. Pictures: `python3 tools/qa/lev2.py TAG SIZE PAGE 1 N GAP` (run on a page patched with p1347).
 - **Film stage (invasions, `C:\tmp\n1\inv\st`), 2026-12-27:** sharper hulls from the Meshy originals (`hullFx`), `SS=2` films at double size, our fleets were unlit in every battle shot (lights now added in `setup`), season labels in `labels.py`. Queue: `film2.sh`; `cutall.sh` now prints LENGTH and fails if picture and sound differ.
+
+## Film voices, December batch (2026-12-27)
+- The new film lines are all recorded and checked (143 of 143 match). They are NOT in either repo on purpose (unreleased story). Finished clips + `vo.json`: `C:\home\claude\udf-bearers-backup\fin`, untouched takes in `raw`, build scripts `C:\tmp\n1\br\vo` (`get.py`, `fin.py`, `chk.py`).
+- ElevenLabs flow `qvWXBKlY769A8HBe2Hi0`: one text list + one voice node per speaker, connected "each". Start one list at a time (a queue limit refuses more). The status reply gives only 20 links per run; the rest come from creative_get_generations, 4 at a time.
+- Vael'Khor: ask for `rhS7yjXTU4uIlRxXhNW7` (Charlotte, Smooth & Seductive). The old code XB0fDUnXU5powFXDhCwa now silently gives another voice (Helen).
+- Transcribing a clip made in the same flow just returns the prompt text, tags included: not a real check. A real check needs one plain uploaded file, and that COSTS about 5.5 credits a second (748 s = 4,115). Always run estimate_only first and ask.
