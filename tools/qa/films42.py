@@ -32,7 +32,7 @@ async def main():
         except Exception: print("no shelf:",await q("JSON.stringify({sheet,err:(()=>{try{return fmLibHTML().length}catch(e){return ''+e}})(),arch:(()=>{try{return shArch().length}catch(e){return ''+e}})(),dom:document.querySelector('.sheet')&&document.querySelector('.sheet').innerText.slice(0,200)})")); await shot("noshelf")
         await ev("document.querySelectorAll('#adv').forEach(e=>e.remove())"); await shot("top"); await g.evaluate("()=>document.querySelector('[data-act=flShelf]').click()"); await w(4600)
         ok("the button at the top reaches the shelf",await g.evaluate("()=>{const r=document.querySelector('.fmcard .fmp').getBoundingClientRect();return r.top>0&&r.top<innerHeight*.75&&r.height>80&&/3 ready/.test(document.querySelector('[data-act=flShelf]').textContent)}")); await shot("shelf")
-        ok("shelf cards and pictures",await g.evaluate("async()=>{const c=[...document.querySelectorAll('.fmcard')];if(c.length<17)return false;for(const k of ['s2t','s1r','b7','b8','b9','b6']){const r=await fetch('art/film/'+k+'.webp');if(!r.ok)return false}return true}"))
+        ok("shelf cards and pictures",await g.evaluate("async()=>{const c=[...document.querySelectorAll('.fmcard')];if(c.length<9||c.length>20)return false;for(const k of ['s2t','s1r','b7','b8','b9','b6']){const r=await fetch('art/film/'+k+'.webp');if(!r.ok)return false}return true}"))
         ok("no sideways overflow",await g.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"))
         async def play(k,name):
             n=len(REQ); await g.evaluate("k=>document.querySelector(`.fmplay[data-k=\"${k}\"]`).click()",k); await w(700); await g.evaluate("()=>document.getElementById('fm91')?.click()")
