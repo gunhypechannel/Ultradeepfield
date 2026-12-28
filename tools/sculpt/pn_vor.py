@@ -177,7 +177,8 @@ for s in SIDES:
     M.add(nm('hd', s, 18), lambda p, s=s: cap(p, (HD[0] - .3, HD[1] - .5, .62 * s), (HD[0] - .3, HD[1] + .7, .62 * s), .07), GUN)
     M.add(nm('hd', s, 19), lambda p, s=s: tube_d(p, [(HD[0] - .1, HD[1] - .2, .45 * s), (HD[0] - .35, HD[1] - .55, .55 * s), (HD[0] - .45, HD[1] - .9, .35 * s)], .04, .04), BLK)   # cables
 M.add('hd5', lambda p: ell(p, (HD[0] + .42, HD[1] - .33, 0), (.02, .014, .13)), SKD)                                        # the hard mouth
-M.add('hd6', lambda p: np.maximum(ell(p, (HD[0] - .05, HD[1] + .35, 0), (.46, .37, .45)), -(p[..., 0] - HD[0] - .3)), BLK)   # the hair
+HAIR = mat((.10, .068, .052), .5, .05)   # v1346 dark brown-grey: near-black read as a hole in his head once the visor came down
+M.add('hd6', lambda p: np.maximum(ell(p, (HD[0] - .03, HD[1] + .10, 0), (.455, .56, .455)) + .013 * np.sin((p[..., 2] - .25 * (p[..., 0] - HD[0])) * 46), HD[1] + .2 + .10 * (p[..., 0] - HD[0]) - p[..., 1]), HAIR)   # the hair, swept back from a hairline above the visor
 VY = .075   # v1346 (owner: "fix Vorakh's yellow visor his head to be over his eyes"): it sat on the forehead (.34); his eyes are at .05
 M.add('hd7', lambda p: np.maximum(ell(p, (HD[0] + .05, HD[1] + VY, 0), (.47, .56, .48)), np.abs(p[..., 1] - HD[1] - VY) - .12), VIS)   # the visor band
 M.add('hd8', lambda p: np.maximum(ell(p, (HD[0] + .05, HD[1] + VY, 0), (.485, .56, .495)), np.abs(np.abs(p[..., 1] - HD[1] - VY) - .12) - .012), CHR)   # its chrome rims

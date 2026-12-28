@@ -12,7 +12,7 @@ async def main():
             if n.endswith(".json"): return await r.continue_()
             REQ.append(n); f=F+n
             if not os.path.exists(f): f=F+("stand_w.mp4" if "_w" in n else "stand.mp4")
-            d=open(f,"rb").read(); h=r.request.headers.get("range","bytes=0-").split("=")[1].split("-"); a=int(h[0]); z=int(h[1]) if h[1] else len(d)-1
+            d=open(f,"rb").read(); h=r.request.headers.get("range","bytes=0-").split("=")[1].split("-"); a=int(h[0]); z=min(int(h[1]) if h[1] else len(d)-1,a+(1<<20)-1)   # 1 MB pieces: whole films pushed through the debug channel crashed the test browser
             await r.fulfill(status=206,headers={"content-type":"video/mp4","accept-ranges":"bytes","content-range":f"bytes {a}-{z}/{len(d)}"},body=d[a:z+1])
         await g.route("**/films/**",film); W,H=g.viewport_size["width"],g.viewport_size["height"]; wide=W>H; sfx="_w" if wide else ""
         await ev("if(S.tut)S.tut.off=1;S.loginNag=utcDay();say=()=>{};toast=m=>{(window.__T=window.__T||[]).push(m)};closeSheet()"); await w(400)
