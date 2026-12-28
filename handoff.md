@@ -1717,3 +1717,9 @@ Per-version detail is in **Recent versions** below. The big themes:
 - ElevenLabs flow `qvWXBKlY769A8HBe2Hi0`: one text list + one voice node per speaker, connected "each". Start one list at a time (a queue limit refuses more). The status reply gives only 20 links per run; the rest come from creative_get_generations, 4 at a time.
 - Vael'Khor: ask for `rhS7yjXTU4uIlRxXhNW7` (Charlotte, Smooth & Seductive). The old code XB0fDUnXU5powFXDhCwa now silently gives another voice (Helen).
 - Transcribing a clip made in the same flow just returns the prompt text, tags included: not a real check. A real check needs one plain uploaded file, and that COSTS about 5.5 credits a second (748 s = 4,115). Always run estimate_only first and ask.
+
+## Film stage, December batch 2 (2026-12-27)
+- Stage: `C:\tmp\n1\br\st`, copy in `C:\home\claude\udf-bearers-backup\film-stage`. `films_br.py` holds every edit; shot lengths come from `vo.json`, so a re-recorded line moves the cut by itself. `g0.js` is generated: change `mkg.py`, copy fresh `stage.html` and `shoot.py` from `inv/st`, run it again.
+- `ta.sh OUT film...` = 3 small test frames of every shot, wide and phone; `sht.sh` makes a labelled sheet. `filmb.sh film...` films, scores and cuts both shapes into `out/<film>/w.mp4` and `t.mp4`, and keeps the raw frames of the newest six films only.
+- One browser at a time: tests touch a `PAUSE` file in both stages, and the film queues close their browser and carry on when it is gone. If a queue sits still, look for a left-over `PAUSE` file.
+- The giants' drawing began 7 units from the lens, so close-ups cut holes in them; it now begins at 1.
