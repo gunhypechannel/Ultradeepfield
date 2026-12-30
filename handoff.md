@@ -1726,3 +1726,8 @@ Per-version detail is in **Recent versions** below. The big themes:
 - `ta.sh OUT film...` = 3 small test frames of every shot, wide and phone; `sht.sh` makes a labelled sheet. `filmb.sh film...` films, scores and cuts both shapes into `out/<film>/w.mp4` and `t.mp4`, and keeps the raw frames of the newest six films only.
 - One browser at a time: tests touch a `PAUSE` file in both stages, and the film queues close their browser and carry on when it is gone. If a queue sits still, look for a left-over `PAUSE` file.
 - The giants' drawing began 7 units from the lens, so close-ups cut holes in them; it now begins at 1.
+
+## Film site swap (2026-12-30)
+- udf-media `fc41d7e` (before: `08225ed`): Season 1 recap, Season 2 trailer, The Lost Scouts, The Keeper, Chapters 1 to 10 and Chapter Zero replaced by the cuts with repaired portraits. Owner: "Yes, when all are done". Checked byte for byte on the public site and played in the released page, phone and PC. Site is 987 MB of 1000.
+- `s2t` and `b7` were taken out of `films/youtube.json`, because the YouTube copies still show the old portraits. Put them back with the new ids once those are uploaded again.
+- Tools: `tools/film/universe/hair` (`splice.py` refilms only the portrait shots; `game_copies.py` packs to the old file's size; `game_swap.sh check|go`; `phone_copies.py`).
