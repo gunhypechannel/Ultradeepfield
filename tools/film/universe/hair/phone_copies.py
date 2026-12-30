@@ -1,7 +1,7 @@
 """pack.py : phone-sized copies (720x1280, under 29 MB) of every phone film that is final; loops until the hair repairs end. Reads the big films only."""
 import os,json,subprocess,time,shutil,sys,glob
 B="C:/tmp/n1/"; SRC="C:/Users/Feare/Desktop/UDF YouTube uploads/YouTube upload order (all films)/Phone versions/"; OUT="C:/Users/Feare/Desktop/UDF phone films/"; W=B+"cq/pp/"; FF=os.environ["FF"]; ST=W+"state.json"
-HOLD={59,61,63,64,65,66,70,72,73,74,76,77,78,79,80,82,89,92,93}   # Bearers films being remade
+HOLD={59,60,61,62,63,64,65,66,67,69,70,71,72,73,74,76,77,78,79,80,82,89,92,93}   # Bearers films being remade
 st=json.load(open(ST)) if os.path.exists(ST) else {}
 def pending():
     """sizes of phone films whose hair repair has not been placed yet"""
