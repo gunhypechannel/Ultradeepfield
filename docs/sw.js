@@ -1,7 +1,7 @@
 /* Ultra Deep Field service worker: lets phones install the game and opens it fast.
    v1140: the game opens from the device's copy at once and refreshes it in the background; a new version shows on the next open or via Update now.
    Galaxy data never goes through here: Firebase handles that itself. */
-const CACHE = "udf-v1052";
+const CACHE = "udf-v1053";
 const LIBS = "udf-libs"; // v530 the 3D engine and fonts: kept across updates, so an update never downloads them again
 const MODELS = "udf-models"; // v356 3D models: fingerprinted file names, kept across updates
 const PICS = "udf-pics"; // v1340 pictures: kept across updates (each one is checked against the server again after an update)
