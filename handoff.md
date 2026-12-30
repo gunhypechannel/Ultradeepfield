@@ -42,7 +42,7 @@ Ultra Deep Field ("U.D.F.") is a space-empire strategy game, built for friends a
 | Work branch | `wip-v884-harvest` at v1336; v1329–v1336 are RELEASED (live). `bt-1328-titan` is merged into it; nothing is unmerged. |
 | Next patch number | **p1328** (p1316, p1324 unused) |
 | Backend | Supabase project `slubtpfnimxtrfcozvhk` (section 4c) |
-| Google Play | Submission 8 (release 7 / 1.0.2, v1292 screenshots + video) sent 2026-12-22; support ticket sent as "Erik Suckling". Managed publishing: the **owner** presses Publish |
+| Google Play | **PUBLISHED to production 2026-12-30** (owner: "Yes, publish it"): release 7 / 1.0.2, full rollout, 177 countries + rest of world, v1292 screenshots + video. Policy status: no issues. The default listing still has unsent draft changes |
 | Apple App Store | Not started (needs the owner's Apple Developer enrolment) |
 | Higgsfield | Plan Ultra, **0 credits left** (2026-12-26) |
 
