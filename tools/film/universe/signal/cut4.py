@@ -15,7 +15,7 @@ use=set()
 for q,(a,b,k) in enumerate(SEG):
     if k in NEW: use|=set(range(a,b+(xf.get(b,0))))
     if q and SEG[q-1][2] in NEW: use|=set(range(a,a+xf.get(a,0)))
-use|=set(range(SEG[-1][1]-1,NF)); print("new frames",len(use),"of",NF,"kept shots",[k for _,_,k in SEG if k not in NEW],flush=True)
+use|=set(range(SEG[-1][1]-1,NF)) if K=="S2" else set(); print("new frames",len(use),"of",NF,"kept shots",[k for _,_,k in SEG if k not in NEW],flush=True)
 raw=subprocess.Popen([FF,"-v","error","-i",OLD,"-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE)
 enc=subprocess.Popen([FF,"-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","24","-i","-","-i",OLD,"-map","0:v","-map","1:a","-c:a","copy","-c:v","libx264","-preset","medium","-crf","16","-maxrate","24M","-bufsize","34M","-profile:v","high","-pix_fmt","yuv420p","-map_metadata","-1","-movflags","+faststart",OUT],stdin=subprocess.PIPE)
 for n in range(NF):

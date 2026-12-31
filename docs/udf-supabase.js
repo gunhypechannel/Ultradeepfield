@@ -9,6 +9,11 @@
   var LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
   var configured = !!(CFG.url && CFG.anonKey && String(CFG.url + CFG.anonKey).indexOf("PASTE") < 0);
   var RECOVERY = /type=recovery/.test(location.hash); /* opened from a "set a new password" email */
+  /* v1351 (a player was locked out): the emailed link works once, so the new-password page must survive a reload until it is saved or put off, and a used link says so */
+  try { if (RECOVERY) localStorage.setItem("udf.rec", String(Date.now())); else if (Date.now() - (+localStorage.getItem("udf.rec") || 0) < 36e5) RECOVERY = true; } catch (x) {}
+  function recDone() { RECOVERY = false; try { localStorage.removeItem("udf.rec"); } catch (x) {} }
+  var DEADLINK = /error_code=otp_expired|error=access_denied/.test(location.hash);
+  if (DEADLINK) { try { history.replaceState(null, "", location.pathname + location.search); } catch (x) {} }
   var HERE = location.origin + location.pathname;
 
   function loadScript(src) {
@@ -294,7 +299,7 @@
           (reset ? "" : '<div class="pw"><input name="p" type="password" autocomplete="' + (up || np ? "new-password" : "current-password") + '" placeholder="' + (np ? "New password" : "Password") + (up || np ? ' (6+ characters)' : "") + '"><button type="button" class="eye" data-a="eye" aria-label="Show password">Show</button></div>') +
           '<div class="er' + (okMsg ? " ok" : "") + '" role="alert">' + esc(msg || okMsg || "") + '</div>' +
           '<button type="submit" class="p">' + (np ? "Save password" : reset ? "Send reset link" : up ? "Create account" : "Sign in") + '</button>' +
-          (np ? "" : '<div class="row">' + (mode === "in" ? '<button type="button" class="l" data-a="up">New here? Create account</button><button type="button" class="l" data-a="reset">Forgot password?</button>' : '<button type="button" class="l" data-a="in">Back to sign in</button>') + '</div>') +
+          (np ? '<div class="row"><button type="button" class="l" data-a="later">Not now</button></div>' : '<div class="row">' + (mode === "in" ? '<button type="button" class="l" data-a="up">New here? Create account</button><button type="button" class="l" data-a="reset">Forgot password?</button>' : '<button type="button" class="l" data-a="in">Back to sign in</button>') + '</div>') +
           (mode === "in" && resendOn ? '<div class="row"><button type="button" class="l" data-a="resend">Resend confirmation email</button></div>' : "") +
           (np ? "" : '<div class="row fbrow"><button type="button" class="l" data-a="fb">Trouble signing in? Send feedback</button></div>') +
           (np ? "" : '<p class="tip legal">' + (up ? "By creating an account you agree to the " : "") + '<a href="https://gunhypechannel.github.io/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://gunhypechannel.github.io/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>' + (up ? "." : "") + '</p>') + '</form>';   /* v1102 */
@@ -304,6 +309,7 @@
       w.addEventListener("click", function (e) {
         var b = e.target.closest("[data-a]"); if (!b) return; e.preventDefault();
         var a = b.getAttribute("data-a");
+        if (a === "later") { recDone(); return sb.auth.getSession().then(function (r) { var q = r && r.data && r.data.session; if (q) done(q.user); else { mode = "in"; draw(); } }); }
         if (a === "google") sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: HERE, queryParams: { prompt: "select_account" } } }).then(function (r) { if (r && r.error) say(authMsg(r.error)); });
         else if (a === "resend") { var ei = w.querySelector("input[name=e]"), em2 = ei ? (ei.value || "").trim() : lastEmail(); if (!em2) return say("Type your email first.");
           if (busy) return; busy = true; say("…", true);
@@ -317,8 +323,8 @@
         var em = f.e ? (f.e.value || "").trim() : "", pw = f.p ? f.p.value || "" : "";
         try { if (em) localStorage.setItem("udf.lastEmail", em); } catch (x) {}
         function go(p, then) { busy = true; say("…", true); p.then(function (r) { busy = false; if (r && r.error) { var em3 = authMsg(r.error); if (/confirmed|few emails/.test(em3) && !resendOn) { resendOn = true; if (mode === "up") mode = "in"; draw(em3); return; } return say(em3); } then(r && r.data); }, function (er) { busy = false; say(authMsg(er)); }); }
-        if (mode === "newpw") { if (pw.length < 6) return say("Use at least 6 characters."); return go(sb.auth.updateUser({ password: pw }), function (d) { try { history.replaceState(null, "", HERE); } catch (x) {} done(d && d.user); }); }
-        if (mode === "reset") return go(sb.auth.resetPasswordForEmail(em, { redirectTo: HERE }), function () { mode = "in"; draw("", "Check your email for the reset link."); });
+        if (mode === "newpw") { if (pw.length < 6) return say("Use at least 6 characters."); return go(sb.auth.updateUser({ password: pw }), function (d) { try { history.replaceState(null, "", HERE); } catch (x) {} recDone(); savedPw(d && d.user); }); }
+        if (mode === "reset") return go(sb.auth.resetPasswordForEmail(em, { redirectTo: HERE }), function () { mode = "in"; draw("", "Sent. Open the newest email from us (check Spam too): each link works once. Set your new password on the page it opens, then come back here and sign in with it."); });
         if (mode === "up") {
           var nm = (f.n.value || "").trim().slice(0, 24); if (nm.length < 2) return say("Pick a commander name (2+ characters).");
           return go(sb.auth.signUp({ email: em, password: pw, options: { data: { name: nm }, emailRedirectTo: HERE } }), function (d) {
@@ -327,9 +333,10 @@
             mode = "in"; resendOn = true; draw("", "Account made! Open the link we just emailed you (check Spam too). It signs you straight in. Already tapped it? Just sign in here.");
           });
         }
-        go(sb.auth.signInWithPassword({ email: em, password: pw }), function (d) { done(d && d.user); });
+        go(sb.auth.signInWithPassword({ email: em, password: pw }), function (d) { recDone(); done(d && d.user); });
       });
-      draw();
+      function savedPw(u) { w.innerHTML = '<div class="bx"><div class="logo"></div><h1>ULTRA DEEP FIELD</h1><p style="color:#8ff0c8;font-size:17px;font-weight:700">Password saved.</p><p>Playing in the app? Go back to it and sign in with your new password.</p><button type="button" class="p">Play here</button></div>'; w.querySelector("button").onclick = function () { done(u); }; }
+      if (DEADLINK && mode === "in") { DEADLINK = false; draw("That email link was already used or is too old: each one works once. To set a new password, tap Forgot password? for a fresh email. If you were confirming a new account, just sign in."); } else draw();
       /* Google sign-in comes back here with the session already set */
       var sub = sb.auth.onAuthStateChange(function (ev, s) { if (mode !== "newpw" && s && s.user && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) setTimeout(function () { done(s.user); }, 0); });
     });
