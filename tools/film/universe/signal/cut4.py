@@ -1,8 +1,8 @@
 # cut4.py w|t OUT.mp4 : film 004 with its new shots. Kept shots come straight from the finished film; sound untouched
 import sys,os,subprocess,numpy as np; from PIL import Image
-B="C:/tmp/n1/"; v,OUT=sys.argv[1:3]; tall=v=="t"; OLD=B+f"cu/st/hx_S2/{v}.mp4"; FF=os.environ["FF"]; N0=sys.argv[3:]
-OUT=os.path.abspath(OUT); os.chdir(B+"cu/st"); sys.path.insert(0,B+"cu/st"); s=open("cut.py",encoding="utf-8").read(); sys.argv=["cut.py","S2",B+f"f004/tmp_{v}.mp4"]+(["tall"] if tall else [])
-c="SEASON TWO  ·  4 JANUARY"; assert s.count(c)==1; s=s.replace(c,"SEASON TWO")
+B="C:/tmp/n1/"; K=os.environ.get("FILM","S2"); v,OUT=sys.argv[1:3]; tall=v=="t"; OLD=B+f"cu/st/hx_{K}/{v}.mp4"; FF=os.environ["FF"]; N0=sys.argv[3:]
+OUT=os.path.abspath(OUT); os.chdir(B+"cu/st"); sys.path.insert(0,B+"cu/st"); s=open("cut.py",encoding="utf-8").read(); sys.argv=["cut.py",K,B+f"f004/tmp_{K}{v}.mp4"]+(["tall"] if tall else [])
+c="SEASON TWO  ·  4 JANUARY"; assert s.count(c)==1; s=s.replace(c,"SEASON TWO") if K=="S2" else s
 i=s.index("enc=subprocess.Popen("); j=s.index("\n",i); s=s[:i]+s[j+1:]; s=s.replace("for n in range(A0,A1):","def comp(n):",1); i=s.index("    enc.stdin.write("); s=s[:i]+"    return c\n"
 import re; i=re.search(r"^im=lambda k,i:.*$",s,re.M); s=s[:i.start()]+"LN={}"+s[i.end():]
 G={"__name__":"cut"}; exec(compile(s,"cut.py","exec"),G); W,H=G["W"],G["H"]; D=B+"f004/"+("tall/" if tall else "full/"); X=B+"f004/ex_"+v+"/"; NEW=set(os.listdir(D)); cnt={}

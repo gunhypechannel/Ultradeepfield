@@ -23,10 +23,10 @@ async def main():
             k=json.dumps({a:(bool(v) if a in("opn","cine","adv","celeb") else v) for a,v in s.items()})
             if k!=last or ((s.get("cine") or s.get("opn")) and n%6==0): 
                 print(f"{time.time()-t0:5.1f}s",json.dumps({a:v for a,v in s.items() if v not in(None,False,[],"")},ensure_ascii=False)[:420],flush=True)
-                if (k!=last or n%10==0) and n<900: await g.screenshot(path=f"run2/{SZ}_{int(time.time()-t0):03d}.jpg",type="jpeg",quality=60)
+                if (k!=last or n%10==0) and n<900: await g.screenshot(path=f"run3/{SZ}_{int(time.time()-t0):03d}.jpg",type="jpeg",quality=60)
             last=k; n+=1
             # what a player taps: Begin, the choice, Continue; films and battles are left to play
-            await g.evaluate("""()=>{const v=e=>e&&e.offsetParent!==null; const o=document.querySelector('#opn [data-op=go]'); if(v(o))return o.click();
+            await g.evaluate("""()=>{const v=e=>e&&e.offsetParent!==null; const o=document.querySelector('#opn [data-op=go]'); if(v(o)&&!o.closest('.out'))return o.click();
               const w=[...document.querySelectorAll('#opn [data-op=fac].go,#opn .opch [data-op]')].filter(b=>b.getClientRects().length&&!/skip/i.test(b.innerText)); if(w.length){const x=document.querySelector('#opn [data-op=fac].go')||w[0]; if(!x.__t)x.__t=Date.now(); else if(Date.now()-x.__t>2500){x.__t=Date.now();x.click()} return}
               const a=document.querySelector('#adv'); if(a&&!a.__t){a.__t=Date.now()} if(a&&Date.now()-a.__t>5000){a.__t=Date.now();const n=a.querySelector('[data-act*=dv]:not([data-act*=kip])')||a;n.click();return}
               const c=document.querySelector('#celeb button'); if(v(c)){if(!c.__t)c.__t=Date.now(); else if(Date.now()-c.__t>4000)c.click(); return}

@@ -40,4 +40,19 @@ rep("function lr98() {", "const frDue = () => { try { const L = +((G.flags || {}
 rep('async function shRefresh(force) { if (G.mode !== "online"', 'async function shRefresh(force) { if (frDue() || G.mode !== "online"')
 rep("async function lkClaim() { if (LK.busy ||", "async function lkClaim() { if (frDue() || LK.busy ||")
 rep("async function invBoot() { if (!invOn() ||", "async function invBoot() { if (frDue() || !invOn() ||")
+# v1337's event-film styling (.cine: invisible until .on) also matched #app.cine, so the whole game was invisible in every cinematic moment: a new
+# player HEARD the opening over a black screen. The film overlays now carry a class of their own.
+rep(".cine{position:absolute;inset:0;overflow:hidden;opacity:0;", ".evfilm{position:absolute;inset:0;overflow:hidden;opacity:0;")
+rep(".cine.on{opacity:1}", ".evfilm.on{opacity:1}")
+rep('className = "cine evf"', 'className = "cine evfilm evf"')
+rep('className = "cine " + cls', 'className = "cine evfilm " + cls')
+# "Choose your House" sat behind the lower two buttons: under them now, for as long as they are up
+rep("#opn .opsub p.ask{", "#opn:has(.opbt.fac) .opsub{bottom:calc(5vh + 24px + env(safe-area-inset-bottom,0px))}\n#opn .opsub p.ask{")
+# the Founder's Week badge lay over the buttons of "This World Is Ours"
+rep("body:has(#app.opnon) .bsban,", "body:has(#celeb) #lbchip{opacity:0!important;visibility:hidden!important;pointer-events:none!important}\nbody:has(#app.opnon) .bsban,")
+# a galaxy that has just started has no alliance to join, and a new commander cannot found one: the Academy stopped here for good
+rep('t: "Join an alliance", say: "Nobody survives an Eclipse alone. Join an alliance, or found your own. Allies share boss hunts, joint strikes and supplies.", ok: s => !!myAlly() || G.mode !== "online"',
+ 'get t() { return allyNone() ? "Visit the Alliances page" : "Join an alliance"; }, get say() { return allyNone() ? "Nobody survives an Eclipse alone. No alliance has room yet, Commander: take a look at the Alliances page. From Commander Level 3 you can found your own." : "Nobody survives an Eclipse alone. Join an alliance, or found your own. Allies share boss hunts, joint strikes and supplies."; }, ok: s => { if (allyNone() && view === "ally" && !s.tutAlS) { s.tutAlS = 1; dirty(); } return !!myAlly() || G.mode !== "online" || !!s.tutAlS; }')
+rep("const TUT = [", """const allyNone = () => { try { return G.mode === "online" && G.ready && !Object.values(G.alliances || {}).some(a => a && a.open !== false && Object.keys(a.members || {}).length < allyCap(a)); } catch (e) { return false; } };
+const TUT = [""")
 open(p, "w", encoding="utf-8", newline="").write(s); print("p1351 ok")
