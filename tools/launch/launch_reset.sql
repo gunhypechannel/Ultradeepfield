@@ -27,5 +27,7 @@ truncate public.ally_gifts, public.ally_gift_rcpt, public.ally_glv, public.fight
   -- the Depths and the bank
   public.dep_state, public.dep_raid, public.dep_raid_hit, public.dep_raid_claim, public.dep_ally_claim, public.dep_sig, public.bk_state, public.bk_claim, public.bk_coll;
 update public.cos_def set minted = 0 where minted <> 0;
+-- the black market's season follows the new season start
+do $$ declare f text; begin select pg_get_functiondef('public.xc_bm_si(date)'::regprocedure) into f; f := regexp_replace(f, 'date ''[0-9-]{10}''', 'date ''__DAY__'''); execute f; end $$;
 commit;
 -- check: select split_part(path,'/',1), count(*) from public.docs group by 1;   -- only feedback and profiles left
