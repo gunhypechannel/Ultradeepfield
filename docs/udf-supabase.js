@@ -10,6 +10,7 @@
   var configured = !!(CFG.url && CFG.anonKey && String(CFG.url + CFG.anonKey).indexOf("PASTE") < 0);
   var RECOVERY = /type=recovery/.test(location.hash); /* opened from a "set a new password" email */
   var HERE = location.origin + location.pathname;
+  var LINKERR = (function () { try { var h = new URLSearchParams(String(location.hash || "").replace(/^#/, "")); return h.get("error_code") || h.get("error") || ""; } catch (x) { return ""; } })(); /* fb-20261231 an email link that expired or was already used */
 
   function loadScript(src) {
     return new Promise(function (ok, fail) {
@@ -276,7 +277,7 @@
     });
     setTimeout(function () { try { f.t.focus(); } catch (x) {} }, 50);
   }
-  function signInScreen(startMode) {
+  function signInScreen(startMode, startMsg) {
     return new Promise(function (resolve) {
       addCss();
       var w = document.createElement("div"); w.id = "udfAuth"; w.className = "udfa"; document.body.appendChild(w);
@@ -331,6 +332,7 @@
       });
       draw();
       /* Google sign-in comes back here with the session already set */
+      if (startMsg) draw(startMsg); /* fb-20261231 */
       var sub = sb.auth.onAuthStateChange(function (ev, s) { if (mode !== "newpw" && s && s.user && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) setTimeout(function () { done(s.user); }, 0); });
     });
   }
@@ -345,7 +347,11 @@
       if (s && RECOVERY) return signInScreen("newpw");
       if (s) return s.user;
       /* v237: no usable sign-in: wipe whatever stale one is left on this device (no network), so an old token can't sign the next login out */
-      return Promise.resolve(sb.auth.signOut({ scope: "local" })).catch(function () {}).then(function () { return signInScreen("in"); });
+      return Promise.resolve(sb.auth.signOut({ scope: "local" })).catch(function () {}).then(function () {
+        if (!LINKERR) return signInScreen("in");
+        try { history.replaceState(null, "", HERE + location.search); } catch (x) {} /* fb-20261231 */
+        return signInScreen("in", "That email link has expired or was already used (each link works once). To set a new password, tap \u201cForgot password?\u201d below and open only the newest email from us.");
+      });
     }).then(function (u) {
       me = u; startLive();
       /* v237: a SIGNED_OUT we didn't ask for is usually a stale token racing the fresh login (another tab, or the old sign-in this
