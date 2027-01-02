@@ -27,9 +27,12 @@ async def main():
         ev=lambda g,s:g.evaluate("s=>{try{return __dbg.ev(s)}catch(e){return 'ERR '+e}}",s)
         g=await pg(2); await g.wait_for_timeout(5000)
         await g.evaluate("""async()=>{const w=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector('#udfAuth '+s);for(let i=0;i<20&&!q('form,input');i++)await w(300);const n=[...document.querySelectorAll('#udfAuth button')].find(b=>/create account/i.test(b.innerText));n&&n.click();await w(500);const set=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};for(const e of document.querySelectorAll('#udfAuth input')){if(e.type==='checkbox'){e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}else if(e.name==='e'||e.type==='email')set(e,'t@example.com');else if(e.name==='p'||e.type==='password')set(e,'test-only-123');else set(e,'Tester')};await w(200);q('button[type=submit]').click()}"""); await g.wait_for_timeout(9000); print("auth box:",await g.evaluate("(document.querySelector('#udfAuth')||{}).innerText||'gone'")); print("2 Jan:",await ev(g,"JSON.stringify([new Date(now()).toISOString(),G.mode,!!S.lrAt])"))
-        await ev(g,"S.shards=7777;S.b.metalMine=12;S.homeName='Oldhome';S.cinSeen=1;S.proDone=1;dirty();flush();1"); await g.wait_for_timeout(4000); await g.close()
-        cur[0]=NEW; g=await pg(4); await g.wait_for_timeout(8000); print("4 Jan loaded:",await ev(g,"JSON.stringify([new Date(now()).toISOString(),G.mode,S.shards,S.lrAt,frDue()])")); await g.wait_for_timeout(15000)
+        await ev(g,"S.shards=7777;S.b.metalMine=12;S.homeName='Oldhome';S.faction='terran';S.intro=1;S.facAsked=1;S.cinSeen=1;S.proDone=1;dirty();flush();1"); await g.wait_for_timeout(4000); await g.close()
+        cur[0]=NEW; g=await pg(4); await g.wait_for_timeout(8000); print("4 Jan loaded:",await ev(g,"JSON.stringify([new Date(now()).toISOString(),G.mode,S.shards,S.lrAt,frDue()])")); 
+        for i in range(14):
+            await g.wait_for_timeout(2500); print(i,await ev(g,"JSON.stringify([S.shards,frDue(),!!document.querySelector('#opn'),!!G.askFac0,sheet&&sheet.type,S.faction,S.cinSeen,S.proDone,document.visibilityState,document.getElementById('boot')?1:0])"),flush=True)
+            if await ev(g,"!!document.querySelector('#opn')"): break
         r=await ev(g,"JSON.stringify([S.shards,S.b.metalMine,S.homeName,!!S.lrAt,frDue(),!!document.querySelector('#opn'),seaPlan?Math.floor((now()-SRV0)/864e5):0])"); print("after:",r); ok("old empire restarted",r.startswith("[") and "7777" not in r and ",12," not in r); ok("opening plays",'true,false,true' in r)
-        await g.screenshot(path="C:/tmp/n1/np/day2.jpg",type="jpeg",quality=70); await ev(g,"S.shards=55;dirty();flush();1"); await g.wait_for_timeout(3000); await g.close()
+        await g.screenshot(path="C:/tmp/n1/np/day2_%d.jpg"%os.getpid()+"",type="jpeg",quality=70); await ev(g,"S.shards=55;dirty();flush();1"); await g.wait_for_timeout(3000); await g.close()
         g=await pg(4); await g.wait_for_timeout(18000); ok("not a second time",await ev(g,"S.shards")==55,await ev(g,"S.shards")); ok("no errors",not E,E[:3]); await b.close()
 asyncio.run(main())
